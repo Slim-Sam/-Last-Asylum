@@ -287,6 +287,10 @@ ann('lang_abc march_harvest_tips (RU/EN)', '✅', 'Добыча походов',
 
 ann('ExploreDungeon exploreHelp/secret2 (RU/EN)', '✅', 'Исследование', 'Разовые награды за зоны; простой накапливается до 8ч и зависит от пройденного этапа', 'ЗНАНИЯ/26')
 
+ann('lang_abc congress_occupy_score_function_tips / cannon (RU/EN)', '✅', 'Королевский город', '1 отряд на игрока в гарнизоне; башня 10–6с, потери 1% вместимости', 'ЗНАНИЯ/21')
+ann('lang_abc city_war_function_tips (RU/EN)', '✅', 'Захват городов', 'Объявление войны, разница наград участников и альянса, реальные потери', 'ЗНАНИЯ/24')
+ann('lang_abc supply_new_call_tips (RU/EN)', '✅', 'Неожиданные встречи', 'Одна бесплатная встреча в день, шанс коробки 5% на встречу', 'ЗНАНИЯ/29')
+
 # ===== Классификация =====
 UI_MARKS = ('Cell','Panel','Item','View','Sub','Tips','Window','Button','Win','Prefab',
             'Scene','Anim','Effect','Bar','Slider','Pop','NGUI','Atlas','Icon','UI')
