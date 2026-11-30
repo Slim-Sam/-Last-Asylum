@@ -15,150 +15,83 @@ import android.media.Image;
 import android.media.ImageReader;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.util.DisplayMetrics;
-
+import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 
-/** Захват экрана через MediaProjection: один кадр → PNG в scan/. */
+/** Один кадр после системного согласия; никаких сетевых отправок. */
 public class CaptureService extends Service {
-
-    public static final String CH = "helper_capture";
-    private static MediaProjection mp;
-    private static VirtualDisplay vd;
-    private static ImageReader reader;
-    private static final Handler main = new Handler(Looper.getMainLooper());
-    private static volatile boolean armed = false;
-    private static int grabTries = 0;
-
-    private static Notification note;
-    private static volatile String scanKey = "scan";
-
-    public static void begin(Activity act, int resultCode, Intent data, String key) {
-        scanKey = (key == null || key.length() == 0) ? "scan" : key;
-        Context c = (act != null) ? act.getApplicationContext() : App.ctx();
-        if (c == null) return; // защита: Application ещё не создан — не падаем
-        try {
-            note = new Notification.Builder(c, ensureChannel(c))
-                    .setSmallIcon(android.R.drawable.ic_menu_camera)
-                    .setContentTitle("Помощник: захват экрана")
-                    .build();
-        } catch (Exception e) { note = null; }
-        try {
-            c.startForegroundService(new Intent(c, CaptureService.class));
-        } catch (Exception ignored) {}
-        try {
-            MediaProjectionManager mpm = (MediaProjectionManager) c.getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-            if (mp != null) { try { mp.stop(); } catch (Exception ignored) {} }
-            mp = mpm.getMediaProjection(resultCode, data);
-            if (mp == null) { toast("Разрешение не выдано"); stopSvc(); return; }
-            DisplayMetrics dm = c.getResources().getDisplayMetrics();
-            int w = dm.widthPixels, h = dm.heightPixels, d = dm.densityDpi;
-            reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2);
-            reader.setOnImageAvailableListener(r -> { /* кадры приходят фоном */ }, main);
-            vd = mp.createVirtualDisplay("helper", w, h, d, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    reader.getSurface(), null, main);
-            armed = true;
-            grabTries = 0;
-            main.postDelayed(CaptureService::grab, 800);
-        } catch (Exception e) {
-            toast("Захват не запущен: " + e.getMessage());
-            stopSvc();
-        }
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private MediaProjection projection;
+    private VirtualDisplay display;
+    private ImageReader reader;
+    private String category="scan";
+    private int tries;
+    private boolean done;
+    private final MediaProjection.Callback callback=new MediaProjection.Callback(){@Override public void onStop(){cleanup();}};
+    /** Совместимость с кнопкой в основном экране. */
+    public static void begin(Activity a,int result,Intent permission,String key){
+        Intent i=new Intent(a,CaptureService.class);i.putExtra("result",result);i.putExtra("permission",permission);i.putExtra("category",key);
+        if(Build.VERSION.SDK_INT>=26)a.startForegroundService(i);else a.startService(i);
     }
-
-    private static void grab() {
-        if (!armed) return;
-        try {
-            Image img = reader.acquireLatestImage();
-            if (img == null) {
-                if (++grabTries < 8) { main.postDelayed(CaptureService::grab, 300); return; }
-                toast("Кадр не получен"); stopSvc(); return;
-            }
-            int w = img.getWidth(), h = img.getHeight();
-            Image.Plane p = img.getPlanes()[0];
-            ByteBuffer bb = p.getBuffer().duplicate();
-            bb.order(ByteOrder.LITTLE_ENDIAN);
-            int row = p.getRowStride(), pix = p.getPixelStride();
-            int[] px = new int[w * h];
-            byte[] line = new byte[row];
-            for (int y = 0; y < h; y++) {
-                bb.position(y * row);
-                bb.get(line, 0, row);
-                java.nio.IntBuffer ib = ByteBuffer.wrap(line).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();
-                for (int x = 0; x < w; x++) {
-                    int rgba = ib.get(x);
-                    int r = (rgba) & 0xFF, g = (rgba >> 8) & 0xFF, b = (rgba >> 16) & 0xFF;
-                    px[y * w + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
-                }
-            }
-            img.close();
-            Bitmap bmp = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
-            File f = save(bmp);
-            toast(f != null ? "Скрин сохранён: " + scanKey : "Не сохранено");
-            MainActivity m = MainActivity.get();
-            if (m != null && f != null) {
-                final String fname = f.getName();
-                main.postDelayed(() -> m.runOnUiThread(() -> m.notifyScanDone(scanKey, fname)), 300);
-            }
-            stopSvc();
-        } catch (Exception e) {
-            toast("Ошибка захвата: " + e.getMessage());
-            stopSvc();
-        }
-    }
-
-    private static File save(Bitmap bmp) {
-        try {
-            File dir = App.ctx().getExternalFilesDir("scan");
-            File f = new File(dir, scanKey + "_" + System.currentTimeMillis() + ".png");
-            FileOutputStream fo = new FileOutputStream(f);
-            bmp.compress(Bitmap.CompressFormat.PNG, 95, fo);
-            fo.close();
-            return f;
-        } catch (Exception e) { return null; }
-    }
-
-    private static void stopSvc() {
-        armed = false;
-        try { if (vd != null) vd.release(); } catch (Exception ignored) {}
-        try { if (mp != null) mp.stop(); } catch (Exception ignored) {}
-        vd = null; mp = null; reader = null;
-        try { App.ctx().stopService(new Intent(App.ctx(), CaptureService.class)); } catch (Exception ignored) {}
-    }
-
-    private static String ensureChannel(Context c) {
-        NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
-        NotificationChannel ch = new NotificationChannel(CH, "Захват экрана", NotificationManager.IMPORTANCE_LOW);
-        nm.createNotificationChannel(ch);
-        return CH;
-    }
-
-    private static void toast(String s) {
-        Context c = App.ctx();
-        if (c == null || s == null) return;
-        main.post(() -> android.widget.Toast.makeText(c, s, android.widget.Toast.LENGTH_SHORT).show());
-    }
-
-    @Override
-    public int onStartCommand(Intent i, int f, int id) {
-        if (note != null) {
-            try {
-                if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    startForeground(52, note, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
-                } else {
-                    startForeground(52, note);
-                }
-            } catch (Exception ignored) {}
-        }
+    @Override public int onStartCommand(Intent intent,int flags,int startId){
+        try{
+            if(intent==null){stopSelf();return START_NOT_STICKY;}
+            NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+            if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel("helper_capture","Захват экрана",NotificationManager.IMPORTANCE_LOW));
+            Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,"helper_capture"):new Notification.Builder(this);
+            Notification n=b.setSmallIcon(android.R.drawable.ic_menu_camera).setContentTitle("Помощник: снимок экрана").setContentText("Захват только после разрешения").build();
+            if(Build.VERSION.SDK_INT>=29)startForeground(52,n,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);else startForeground(52,n);
+            String k=intent.getStringExtra("category");if(k!=null&&k.matches("[a-z0-9_]{1,60}"))category=k;
+            Intent permission=intent.getParcelableExtra("permission"); int result=intent.getIntExtra("result",Activity.RESULT_CANCELED);
+            if(permission==null || result!=Activity.RESULT_OK)throw new IllegalStateException("Разрешение не получено");
+            MediaProjectionManager pm=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
+            projection=pm.getMediaProjection(result,permission); if(projection==null)throw new IllegalStateException("Разрешение не получено");
+            projection.registerCallback(callback,main);
+            DisplayMetrics dm=new DisplayMetrics();getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+            reader=ImageReader.newInstance(dm.widthPixels,dm.heightPixels,PixelFormat.RGBA_8888,2);
+            display=projection.createVirtualDisplay("asylum-scan",dm.widthPixels,dm.heightPixels,dm.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,main);
+            main.postDelayed(this::grab,1400);
+        }catch(Exception e){toast("Ошибка захвата: "+e.getMessage());cleanup();}
         return START_NOT_STICKY;
     }
-
-    @Override
-    public IBinder onBind(Intent i) { return null; }
+    private android.view.WindowManager getWindowManager(){return (android.view.WindowManager)getSystemService(WINDOW_SERVICE);}
+    private void grab(){
+        if(done || reader==null)return; Image img=null; boolean retry=false;
+        try{
+            img=reader.acquireLatestImage();
+            if(img==null){if(++tries<10){retry=true;main.postDelayed(this::grab,250);return;}throw new IllegalStateException("Кадр не получен");}
+            int w=img.getWidth(),h=img.getHeight();Image.Plane p=img.getPlanes()[0];int pixel=p.getPixelStride(),row=p.getRowStride();
+            if(pixel<4)throw new IllegalStateException("Неподдерживаемый формат кадра");
+            ByteBuffer buffer=p.getBuffer();int base=buffer.position();int[] colors=new int[w*h];
+            for(int y=0;y<h;y++) for(int x=0;x<w;x++){
+                int at=base+y*row+x*pixel;
+                int r=buffer.get(at)&255,g=buffer.get(at+1)&255,b=buffer.get(at+2)&255;
+                colors[y*w+x]=0xff000000|(r<<16)|(g<<8)|b;
+            }
+            Bitmap bitmap=Bitmap.createBitmap(colors,w,h,Bitmap.Config.ARGB_8888);
+            File dir=getExternalFilesDir("scan");if(dir==null)throw new IllegalStateException("Хранилище недоступно");
+            File file=new File(dir,category+"_"+System.currentTimeMillis()+".png");
+            try(FileOutputStream out=new FileOutputStream(file)){if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IllegalStateException("Ошибка записи PNG");}
+            bitmap.recycle();toast("Снимок сохранён: "+category);
+            MainActivity a=MainActivity.get();if(a!=null)a.notifyScanDone(category,file.getName());
+        }catch(Exception e){toast("Не удалось сохранить снимок: "+e.getMessage());}
+        finally{if(img!=null)img.close();if(!retry)cleanup();}
+    }
+    private void cleanup(){
+        if(done)return;done=true;main.removeCallbacksAndMessages(null);
+        if(display!=null){try{display.release();}catch(Exception ignored){}display=null;}
+        if(reader!=null){try{reader.close();}catch(Exception ignored){}reader=null;}
+        if(projection!=null){try{projection.unregisterCallback(callback);projection.stop();}catch(Exception ignored){}projection=null;}
+        OverlayService.restore();stopForeground(true);stopSelf();
+    }
+    private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
+    @Override public void onDestroy(){cleanup();super.onDestroy();}
+    @Override public IBinder onBind(Intent i){return null;}
 }

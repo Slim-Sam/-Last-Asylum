@@ -25,7 +25,6 @@ public class MainActivity extends Activity {
     private static MainActivity instance;
     private WebView web;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private int pendingUploadReq = 0;
     /** Ключ пункта чек-листа, для которого сейчас делается скрин. */
     public static volatile String pendingScanKey = "scan";
 
@@ -38,7 +37,7 @@ public class MainActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(true);
         web.getSettings().setAllowFileAccessFromFileURLs(true);
-        web.getSettings().setAllowUniversalAccessFromFileURLs(true);
+        web.getSettings().setAllowUniversalAccessFromFileURLs(false);
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new Host(), "AndroidHost");
         setContentView(web);
@@ -143,10 +142,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean toggleOverlay() {
             try {
-                boolean running = OverlayService.running;
-                if (running) stopService(new Intent(MainActivity.this, OverlayService.class));
-                else startService(new Intent(MainActivity.this, OverlayService.class));
-                return !running;
+                if (OverlayService.running) { runOnUiThread(() -> stopService(new Intent(MainActivity.this, OverlayService.class))); return false; }
+                if (!android.provider.Settings.canDrawOverlays(MainActivity.this)) {
+                    runOnUiThread(() -> {
+                        toast("Разреши отображение поверх других приложений, затем включи окно снова");
+                        Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    });
+                    return false;
+                }
+                runOnUiThread(() -> {
+                    Intent i = new Intent(MainActivity.this, OverlayService.class);
+                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+                });
+                return true;
             } catch (Exception e) { return false; }
         }
 
@@ -155,24 +165,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void uploadToGithub() {
-            final int req = ++pendingUploadReq;
-            new Thread(() -> {
-                String msg;
-                try {
-                    msg = ProfileUploader.uploadAll(MainActivity.this);
-                } catch (Exception e) {
-                    msg = "Ошибка: " + e.getMessage();
-                }
-                final String m = msg;
-                final boolean ok = m.startsWith("OK");
-                main.post(() -> {
-                    if (web != null && req == pendingUploadReq) {
-                        String jsMsg = m.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ");
-                        web.evaluateJavascript(
-                            "window.onUploadDone && window.onUploadDone(" + ok + ",\"" + jsMsg + "\");", null);
-                    }
-                });
-            }).start();
+            main.post(() -> {
+                if (web != null) web.evaluateJavascript(
+                    "window.onUploadDone && window.onUploadDone(false, 'Загрузка отключена: используй локальный экспорт снимков.')", null);
+            });
         }
 
         @JavascriptInterface

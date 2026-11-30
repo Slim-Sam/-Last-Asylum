@@ -66,7 +66,7 @@ button.act.warn{background:var(--acc2);color:#201403}
   <div class="card"><h2>🏗 Здания</h2><div id="blds"></div></div>
   <div class="card"><h2>🔬 Технологии (Колледж)</h2><div id="techs"></div></div>
   <div class="card"><h2>❄️ Сезон 2 «Ледниковая эпоха»</h2>
-    <div class="list-item">🧊 Старт <b>19.11.2026</b>, баннер-окно до <b>13.12.2026</b></div>
+    <div class="list-item">🧊 Даты начала и окончания зависят от сервера: проверяй таймер в игре</div>
     <div class="list-item">🔥 <b>Пылающая печь</b> (здание 2009): Выкл → Горение → Перегрузка; авто-розжиг; печь альянса общая</div>
     <div class="list-item">⛏ <b>Уголь</b> = опорные пункты (рудники 2001–2005); <b>Огненные кристаллы</b> = города (столпы 2006–2008) → идут в рейтинг</div>
     <div class="list-item">⚖️ Фракции: <b>Порядок</b> vs <b>Нирвана</b></div>
@@ -107,7 +107,7 @@ button.act.warn{background:var(--acc2);color:#201403}
 
 <section id="s-prof">
   <div class="card"><h2>👤 Профиль аккаунта</h2>
-    <div class="muted">Заполняй что актуально — данные идут ассистенту на GitHub для анализа.</div>
+    <div class="muted">Данные сохраняются на устройстве. Выгрузка в GitHub отключена; для снимков используй экспорт ZIP в плавающем окне.</div>
     <h3>🏰 Здания (имя = уровень)</h3><div id="pb"></div>
     <button class="act gray" onclick="addRow('pb')">➕ здание</button>
     <h3>🦸 Герои (имя = ур./★)</h3><div id="ph"></div>
@@ -120,7 +120,7 @@ button.act.warn{background:var(--acc2);color:#201403}
     <textarea id="pvip" rows="2" placeholder="VIP ур., эпоха, альянс, должность…"></textarea>
     <div style="margin-top:10px">
       <button class="act" onclick="saveProfile(true)">💾 Сохранить</button>
-      <button class="act warn" onclick="saveProfile(false);doUpload()">📤 Выгрузить на GitHub</button>
+      <button class="act warn" onclick="saveProfile(false);doUpload()">🔒 Загрузка отключена</button>
     </div>
     <div id="status"></div>
   </div>
@@ -128,10 +128,10 @@ button.act.warn{background:var(--acc2);color:#201403}
 
 <section id="s-scan">
   <div class="card"><h2>📸 Чек-лист сканов для ассистента</h2>
-    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Герои уже отмечены все — ненужных сними с галки. Потом «Выгрузить» — и я заберу всё.</div>
+    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Список героев для съёмки не подтверждает состав аккаунта. Автоматическая загрузка отключена. Открой плавающее окно и сохрани ZIP вручную.</div>
     <div id="cl" style="margin-top:8px"></div>
     <div style="margin-top:10px">
-      <button class="act warn" onclick="doUpload()">📤 Выгрузить все сканы</button>
+      <button class="act warn" onclick="doUpload()">🔒 Загрузка отключена</button>
       <button class="act gray" onclick="if(confirm('Сбросить все галочки? Скрины останутся.')){CL_STATE={};saveCL();renderCl()}">♻️ Сброс галочек</button>
     </div>
     <div id="status"></div>
@@ -282,7 +282,7 @@ function saveProfile(silent){
     resources: document.getElementById('pres').value,
     vip:       document.getElementById('pvip').value,
     updated:   new Date().toISOString(),
-    uid: "1249841435"
+    uid: (loadP().uid || "")
   };
   localStorage.profile = JSON.stringify(p, null, 1);
   AH.saveProfile(JSON.stringify(p, null, 1));
@@ -312,7 +312,7 @@ window.onUploadDone = (ok,msg)=> setStatus(ok? '✅ '+msg : '❌ '+msg, ok);
 
 /* ---------- ЧЕК-ЛИСТ СКАНОВ ---------- */
 const CL_GROUPS = [
-  {id:'hero', name:'🦸 Герои', hint:'Все герои игры уже отмечены ✅ — кого НЕТ, просто сними галку. Общий скрин галереи + по каждому герою вкладки: Характеристики / Звёзды / Навык / Пробуждение'},
+  {id:'hero', name:'🦸 Герои', hint:'Выбери героев для съёмки, либо используй плавающее окно. Список для снимков не подтверждает, какие герои у тебя есть.'},
   {id:'bld', name:'🏗 Стройка', items:[
     {k:'bld_city',n:'Общий скрин города (все здания)'},
     {k:'bld_main',n:'Святилище (главное)'},
@@ -360,10 +360,9 @@ function clKeyLabel(k){
 }
 function myHeroes(){ return CL_STATE._myHeroes||[]; }
 function ensureRoster(){
-  // По умолчанию ВСЕ герои игры отмечены; снятые хранятся в _myHeroes отсутствием
+  // Без автоматического предположения, что все герои есть у игрока.
   if (!CL_STATE._myHeroes) {
-    const roster = (D.hero_roster||D.heroes||[]);
-    CL_STATE._myHeroes = roster.map(h=>({k:'h_'+translit(h.n||h), n:h.n||h}));
+    CL_STATE._myHeroes = [];
     saveCL();
   }
 }
@@ -379,7 +378,7 @@ function renderCl(){
   const roster = (D.hero_roster||D.heroes||[]).map(h=>h.n||h);
   const mine = myHeroes();
   let html = '';
-  // Герои: все по умолчанию, галку снимать
+  // Герои: список для съёмки
   html += `<details open><summary><b>🦸 Герои</b> <span class="cnt">${mine.length} из ${roster.length} в списке</span></summary>`;
   html += `<div class="muted" style="margin:6px 0">${CL_GROUPS[0].hint}</div>`;
   html += `<div>${roster.map(n=>{const on=mine.find(x=>x.n===n);return `<span class="pill ${on?'g':''}" style="cursor:pointer" onclick="toggleRoster('${esc(n)}')">${on?'✔ ':'✕ '}${esc(n)}</span>`}).join('')}</div>`;

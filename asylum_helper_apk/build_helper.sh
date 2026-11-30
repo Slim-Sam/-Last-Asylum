@@ -32,15 +32,12 @@ echo "[2/6] Link resources & manifest (assets inline)..."
 echo "[3/6] Compile Java (source 8)..."
 rm -rf "$WORK/src"
 cp -a "$PROJ/src" "$WORK/src"
-if [ -f "$PROJ/.builtin_pat" ]; then
-  _PAT=$(tr -d '\n\r' < "$PROJ/.builtin_pat")
-  sed -i "s|__BUILTIN_PAT__|${_PAT}|" "$WORK/src/ru/doublejoy/asylumhelper/ProfileUploader.java"
-fi
+# Никогда не встраивать секреты в приложение.
 find "$WORK/src" "$WORK/gen" -name "*.java" > "$WORK/sources.txt"
 javac -encoding UTF-8 -source 1.8 -target 1.8 \
   -classpath "$ANDROID_JAR" \
   -d "$WORK/classes" \
-  @"$WORK/sources.txt" 2>&1 | grep -v "bootstrap class path" || true
+  @"$WORK/sources.txt"
 
 echo "[4/6] DEX..."
 find "$WORK/classes" -name "*.class" > "$WORK/classes.txt"
