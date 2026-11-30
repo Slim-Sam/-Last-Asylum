@@ -297,6 +297,10 @@ ann('HeroRoad (language RU/EN)', '✅', 'Путь героя', 'Сложност
 ann('Pioneer rookieQuest (language RU/EN)', '✅', 'События', '8 дней: выполнять первые 7, 8-й забирать; допнаграда по уровню Святилища при получении', 'ЗНАНИЯ/10')
 ann('Troop / Barrack / SlgBattle / Uav / HuntWar (language RU/EN)', '✅', 'Отряды', 'Тексты интерфейса просмотрены; занятая очередь, предупреждения и требования R4/R5', 'ЗНАНИЯ/03, 20')
 
+ann('WorldMap guild_farm (language RU/EN)', '✅', 'Сбор', 'Ферма альянса: до 10 участников одного альянса, лимит и таймер', 'ЗНАНИЯ/11')
+ann('Item resource supplies (raw RU/EN)', '✅', 'Ресурсы', 'Фиксированные/на выбор/по уровню Святилища, названия ID не равны названию ресурса', 'ЗНАНИЯ/11')
+ann('WorldMap txt506–508 vs Troop txt39–41 (RU/EN)', '🔍', 'Классы', 'Тексты описывают противоположные циклы −20% урона, причина не установлена', 'ЗНАНИЯ/03')
+
 # ===== Классификация =====
 UI_MARKS = ('Cell','Panel','Item','View','Sub','Tips','Window','Button','Win','Prefab',
             'Scene','Anim','Effect','Bar','Slider','Pop','NGUI','Atlas','Icon','UI')
