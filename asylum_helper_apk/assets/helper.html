@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Помощник Last Asylum</title>
+<style>
+:root{--bg:#0e1520;--card:#182230;--card2:#1f2b3a;--acc:#4db8c4;--acc2:#e0a13d;--txt:#dce6f0;--dim:#8296ad;--ok:#5fbf77;--bad:#d66}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,sans-serif;padding-bottom:66px}
+header{background:linear-gradient(135deg,#14202e,#0e1520);padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #2a3a4e}
+header h1{font-size:17px;margin:0;flex:1}
+header h1 small{color:var(--dim);font-weight:400}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b111a;border-top:1px solid #2a3a4e}
+nav button{flex:1;background:none;border:none;color:var(--dim);font-size:11px;padding:8px 2px 9px}
+nav button b{display:block;font-size:19px;margin-bottom:2px}
+nav button.on{color:var(--acc)}
+main{padding:12px}
+section{display:none}
+section.on{display:block}
+.card{background:var(--card);border:1px solid #263650;border-radius:12px;padding:12px;margin-bottom:10px}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--acc)}
+.card h3{font-size:14px;margin:10px 0 6px;color:var(--acc2)}
+.pill{display:inline-block;background:var(--card2);border-radius:20px;padding:2px 10px;margin:2px;font-size:13px}
+.pill.g{color:var(--ok)}.pill.o{color:var(--acc2)}.pill.b{color:#7fb2e5}
+input,select,textarea{background:#0e1826;border:1px solid #2e4258;color:var(--txt);border-radius:8px;padding:8px;font-size:14px;width:100%}
+button.act{background:var(--acc);color:#062024;border:none;border-radius:9px;padding:10px 14px;font-weight:600;font-size:14px;margin:4px 4px 4px 0;width:auto}
+button.act.gray{background:#2a3a4e;color:var(--txt)}
+button.act.warn{background:var(--acc2);color:#201403}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.row input{flex:1}
+.row .del{background:none;border:none;color:var(--bad);font-size:16px;padding:4px}
+.muted{color:var(--dim);font-size:12.5px}
+.list-item{background:var(--card2);border-radius:9px;padding:8px 10px;margin-bottom:6px}
+.tag{display:inline-block;font-size:11px;border-radius:4px;padding:1px 6px;margin-left:4px;background:#0d2233;color:#9fc6e8}
+.kv{display:flex;justify-content:space-between;border-bottom:1px solid #22334a;padding:4px 0;font-size:13.5px}
+.kv span:first-child{color:var(--dim)}
+.timer{font-variant-numeric:tabular-nums;color:var(--acc2);font-weight:700}
+#status{font-size:13px;min-height:18px;color:var(--dim)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.search{margin-bottom:8px}
+.cnt{color:var(--dim);font-size:12px}
+.hero{background:var(--card2);border-radius:10px;padding:10px;margin-bottom:8px}
+.hero b{font-size:15px}
+.dmg{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧭 Помощник Last Asylum <small id="ver">v1.0.2</small></h1>
+  <button class="act gray" id="ovbtn" style="margin:0">🫧 Оверлей</button>
+</header>
+<main>
+<section id="s-guide">
+  <div class="card"><h2>📚 Справочник</h2>
+    <input class="search" id="q" placeholder="🔍 поиск по справочнику…">
+    <div id="qres"></div>
+  </div>
+  <div class="card"><h2>👑 Короли Демонов (Демон-мародёры)</h2><div id="dks"></div>
+    <div class="muted">Первая цифра ID героя = класс: 1 Воин · 2 Колдун · 3 Рейнджер. Бонус к урону даёт контр-класс и сезонные эксклюзивки.</div></div>
+  <div class="card"><h2>🦸 Герои (по сезону 2)</h2><div id="heroes"></div></div>
+  <div class="card"><h2>⚔️ Классы и роли</h2>
+    <div id="classes"></div>
+    <div class="muted">Роли отряда: Танк держит удар · Урон бьёт · Поддержка лечит/бустит.</div></div>
+  <div class="card"><h2>🎽 Слоты снаряжения (16)</h2><div id="gear"></div></div>
+  <div class="card"><h2>🏗 Здания</h2><div id="blds"></div></div>
+  <div class="card"><h2>🔬 Технологии (Колледж)</h2><div id="techs"></div></div>
+  <div class="card"><h2>❄️ Сезон 2 «Ледниковая эпоха»</h2>
+    <div class="list-item">🧊 Старт <b>19.11.2026</b>, баннер-окно до <b>13.12.2026</b></div>
+    <div class="list-item">🔥 <b>Пылающая печь</b> (здание 2009): Выкл → Горение → Перегрузка; авто-розжиг; печь альянса общая</div>
+    <div class="list-item">⛏ <b>Уголь</b> = опорные пункты (рудники 2001–2005); <b>Огненные кристаллы</b> = города (столпы 2006–2008) → идут в рейтинг</div>
+    <div class="list-item">⚖️ Фракции: <b>Порядок</b> vs <b>Нирвана</b></div>
+    <div class="list-item">🏰 Цитадели: приспешники → <b>Ледяной бегемот</b> (вирус → Сопротивление)</div>
+    <div class="list-item">👑 Лорд до 60 ур., дерево навыков сезона сбрасывается с возвратом очков</div>
+    <div class="list-item">🗓 Войны: объявление <b>вт/пт</b>, бои <b>ср/сб</b></div>
+    <h3>Словарь сезона (из конфигов)</h3><div id="s2"></div></div>
+</section>
+
+<section id="s-timer">
+  <div class="card"><h2>⏱ Таймеры</h2>
+    <div id="cal"></div>
+    <h3>Мои таймеры</h3>
+    <div id="myt"></div>
+    <div class="row"><input id="tname" placeholder="Название (возврат войск, щит…)"><input id="tdate" type="datetime-local" style="flex:0 0 46%"></div>
+    <button class="act" onclick="addTimer()">➕ Добавить</button>
+  </div>
+</section>
+
+<section id="s-opt">
+  <div class="card"><h2>🎯 Оптимайзер урона по Королю Демонов</h2>
+    <label class="muted">Какой Король Демонов?</label>
+    <select id="dktype">
+      <option value="Воин">Воин (ID 64…)</option>
+      <option value="Рейнджер">Рейнджер (ID 54…)</option>
+      <option value="Колдун">Колдун (ID 44…)</option>
+    </select>
+    <button class="act" onclick="optRun()">Посчитать</button>
+    <div id="optout"></div>
+    <div class="muted">v1 — правила контр-классов и сезонных приоритетов. Точный расчёт «что на кого надеть» ассистент делает по скринам шмота (пришли через Скан или чат).</div>
+  </div>
+  <div class="card"><h2>🎽 Приоритет слотов под босса</h2>
+    <div class="muted">Общий порядок усиления урона по боссу:</div>
+    <div class="pill o">Брошь (урон)</div><div class="pill o">Перо (крит)</div><div class="pill o">Амулет (атака)</div><div class="pill o">Наручи</div><div class="pill b">Остальные — выживание/ресурсы</div>
+    <div class="muted" style="margin-top:6px">Точные статы каждого слота уточняются по сканам инвентаря.</div>
+  </div>
+</section>
+
+<section id="s-prof">
+  <div class="card"><h2>👤 Профиль аккаунта</h2>
+    <div class="muted">Заполняй что актуально — данные идут ассистенту на GitHub для анализа.</div>
+    <h3>🏰 Здания (имя = уровень)</h3><div id="pb"></div>
+    <button class="act gray" onclick="addRow('pb')">➕ здание</button>
+    <h3>🦸 Герои (имя = ур./★)</h3><div id="ph"></div>
+    <button class="act gray" onclick="addRow('ph')">➕ герой</button>
+    <h3>⚔️ Войска (тип = количество)</h3><div id="pt"></div>
+    <button class="act gray" onclick="addRow('pt')">➕ войско</button>
+    <h3>🎁 Ресурсы / заметки</h3>
+    <textarea id="pres" rows="4" placeholder="ускорения, ключи, осколки, уголь/кристаллы…"></textarea>
+    <h3>🏆 VIP / прочее</h3>
+    <textarea id="pvip" rows="2" placeholder="VIP ур., эпоха, альянс, должность…"></textarea>
+    <div style="margin-top:10px">
+      <button class="act" onclick="saveProfile(true)">💾 Сохранить</button>
+      <button class="act warn" onclick="saveProfile(false);doUpload()">📤 Выгрузить на GitHub</button>
+    </div>
+    <div id="status"></div>
+  </div>
+</section>
+
+<section id="s-scan">
+  <div class="card"><h2>📸 Чек-лист сканов для ассистента</h2>
+    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Герои уже отмечены все — ненужных сними с галки. Потом «Выгрузить» — и я заберу всё.</div>
+    <div id="cl" style="margin-top:8px"></div>
+    <div style="margin-top:10px">
+      <button class="act warn" onclick="doUpload()">📤 Выгрузить все сканы</button>
+      <button class="act gray" onclick="if(confirm('Сбросить все галочки? Скрины останутся.')){CL_STATE={};saveCL();renderCl()}">♻️ Сброс галочек</button>
+    </div>
+    <div id="status"></div>
+  </div>
+</section>
+</main>
+<nav>
+  <button data-t="guide" class="on"><b>📚</b>Справ.</button>
+  <button data-t="timer"><b>⏱</b>Таймеры</button>
+  <button data-t="opt"><b>🎯</b>Босс</button>
+  <button data-t="prof"><b>👤</b>Профиль</button>
+  <button data-t="scan"><b>🔍</b>Скан</button>
+</nav>
+<script>
+/* Безопасный мост: в APK — AndroidHost, в браузере — fallback (XHR к helper_data.json) */
+const AH = (typeof AndroidHost !== 'undefined') ? AndroidHost : {
+  loadData(){ try { const x=new XMLHttpRequest(); x.open('GET','helper_data.json',false); x.send(); return x.responseText||'{}'; } catch(e){ return '{}'; } },
+  saveProfile(){ return false; }, loadProfile(){ return ''; }, getScans(){ return '[]'; },
+  makeScan(){ return false; }, makeScanFor(){ return false; }, pickScreenshot(){ return false; }, pickFor(){ return false; },
+  toggleOverlay(){ return false; }, overlayRunning(){ return false; }, uploadToGithub(){}, toast(s){ console.log(s); }
+};
+let D = {};
+try { D = JSON.parse(AH.loadData()); } catch(e) { D = {}; }
+
+/* ---------- навигация ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById('s-'+b.dataset.t).classList.add('on');
+  if (b.dataset.t==='scan') renderScans();
+});
+
+/* ---------- справочник ---------- */
+function esc(s){return String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
+const CLS = D.classes||{}, ROLES=D.army_roles||{};
+document.getElementById('classes').innerHTML =
+  Object.entries(CLS).map(([k,v])=>`<span class="pill b">ID ${k}xxx — ${esc(v)}</span>`).join('')+
+  Object.entries(ROLES).map(([k,v])=>`<span class="pill">${k}: ${esc(v)}</span>`).join('');
+document.getElementById('heroes').innerHTML = (D.heroes||[]).map(h=>{
+  const cls = CLS[h.c]||'?';
+  const tags = h.s2?`<span class="tag">${esc(h.s2)}</span>`:'';
+  return `<div class="hero"><b>${esc(h.n)}</b> <span class="tag">${esc(h.q)}</span> <span class="tag">${esc(cls)}</span>${tags}</div>`;
+}).join('');
+document.getElementById('gear').innerHTML = (D.gear_slots||[]).map(s=>`<span class="pill">${esc(s.name)}</span>`).join('');
+document.getElementById('dks').innerHTML = (D.demon_kings||[]).map(d=>
+  `<div class="list-item"><b>${esc(d.type)}</b> (${d.id}) → ${esc(d.tip)}</div>`).join('');
+function nameRows(obj, hint){
+  const ks = Object.entries(obj||{});
+  return ks.map(([k,v])=>`<div class="kv" data-q="${esc((k+' '+v).toLowerCase())}"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+}
+document.getElementById('blds').innerHTML = nameRows(D.building_names);
+document.getElementById('techs').innerHTML = nameRows(D.tech_notes);
+const s2s = D.season2_strings||{};
+document.getElementById('s2').innerHTML = Object.entries(s2s).slice(0,60).map(([k,v])=>
+  `<div class="kv" data-q="${esc((k+' '+v).toLowerCase())}"><span>${esc(k.split(':')[1]||k)}</span><span>${esc(v)}</span></div>`).join('')
+  + `<div class="muted">…всего ${Object.keys(s2s).length} строк — поиск ниже найдёт нужную</div>`;
+document.getElementById('q').oninput = e=>{
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('#s-guide .kv').forEach(el=>{
+    el.style.display = (!q || (el.dataset.q||'').includes(q)) ? '' : 'none';
+  });
+};
+
+/* ---------- таймеры ---------- */
+const CAL = D.calendar||[];
+document.getElementById('cal').innerHTML = CAL.map(c=>
+  `<div class="list-item"><b>${esc(c.t)}</b> — ${esc(c.when||c.until||'')}<div class="muted">${esc(c.note||'')}</div></div>`).join('');
+function getT(){ try{return JSON.parse(localStorage.myTimers||'[]')}catch(e){return []} }
+function setT(a){ localStorage.myTimers = JSON.stringify(a); }
+function addTimer(){
+  const n = document.getElementById('tname').value.trim(), d = document.getElementById('tdate').value;
+  if(!n||!d){ AH.toast('Введи название и дату'); return; }
+  const a = getT(); a.push({n, d}); setT(a); renderT();
+  document.getElementById('tname').value='';
+}
+function delT(i){ const a=getT(); a.splice(i,1); setT(a); renderT(); }
+function renderT(){
+  const a = getT();
+  document.getElementById('myt').innerHTML = a.map((t,i)=>
+    `<div class="list-item"><b>${esc(t.n)}</b> <span class="timer" data-d="${t.d}"></span>
+     <button class="del" onclick="delT(${i})">✕</button></div>`).join('') || '<div class="muted">нет таймеров</div>';
+  tick();
+}
+function tick(){
+  document.querySelectorAll('.timer[data-d]').forEach(el=>{
+    const ms = new Date(el.dataset.d) - Date.now();
+    el.textContent = ms<=0 ? ' ⏰ время!' : ' → ' + fmt(ms);
+  });
+}
+function fmt(ms){
+  const s=Math.floor(ms/1000), d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60), ss=s%60;
+  return (d?d+'д ':'') + h+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+}
+setInterval(tick,1000);
+renderT();
+
+/* ---------- оптимайзер ---------- */
+const COUNTER = {"Воин":["Колдун","Рейнджер"],"Рейнджер":["Воин","Колдун"],"Колдун":["Воин","Рейнджер"]};
+const S2PRI = ["Зоя","Эш","Красная Леди","Джокер"]; // дамаг по монстрам сезона (вики, 30.11.2026)
+function optRun(){
+  const dk = document.getElementById('dktype').value;
+  const good = COUNTER[dk]||[];
+  const avoid = Object.keys(COUNTER).find(k=>k!==dk && !COUNTER[k].includes(dk))||'—';
+  const prof = loadP();
+  const heroes = prof.heroes||[];
+  let mine = '';
+  if (heroes.length){
+    const names = heroes.map(h=>h.k||'').join(' ').toLowerCase();
+    const picks = S2PRI.filter(n=>names.includes(n.toLowerCase()));
+    mine = picks.length
+      ? `<div class="list-item">Из твоего профиля приоритет сезона: <b>${picks.join(', ')}</b></div>`
+      : `<div class="list-item">В профиле нет сезонных дамагеров — добавь их во вкладке Профиль.</div>`;
+  } else {
+    mine = `<div class="list-item muted">Заполни героев в Профиле — подставлю твоих.</div>`;
+  }
+  document.getElementById('optout').innerHTML =
+    `<div class="list-item">Босс: <b>${esc(dk)}</b> → брать героев классов <b>${good.join(' и ')}</b> (контр-класс)</div>`+
+    `<div class="list-item">Сезонные дамагеры по монстрам: <b>${S2PRI.join(', ')}</b></div>`+
+    mine+
+    `<div class="list-item muted">Шмот: перед боем перекинь урон-предметы (брошь/перо/амулет) на главных дамагеров.</div>`;
+}
+
+/* ---------- профиль ---------- */
+const PROFS = {pb:'Здания: имя = уровень', ph:'Герои: имя = ур./★', pt:'Войска: тип = кол-во'};
+function rowsOf(id){ return [...document.querySelectorAll('#'+id+' input')].map(i=>({k:i.dataset.k||i.placeholder||'', v:i.value})); }
+function addRow(id, k, v){
+  const host = document.getElementById(id);
+  const r = document.createElement('div'); r.className='row';
+  r.innerHTML = `<input placeholder="${esc(PROFS[id].split('=')[0].trim())}" value="${esc(k||'')}">
+                 <input placeholder="значение" value="${esc(v||'')}" style="flex:0 0 35%">
+                 <button class="del" onclick="this.parentNode.remove()">✕</button>`;
+  host.appendChild(r);
+}
+function loadP(){
+  try{
+    const s = localStorage.profile;
+    if (s) return JSON.parse(s);
+    const f = AH.loadProfile();
+    return f? JSON.parse(f) : {};
+  }catch(e){ return {}; }
+}
+function saveProfile(silent){
+  const p = {
+    buildings: rowsOf('pb').filter(r=>r.k||r.v).map(r=>r.k+' = '+r.v),
+    heroes:    rowsOf('ph').filter(r=>r.k||r.v).map(r=>r.k+' = '+r.v),
+    troops:    rowsOf('pt').filter(r=>r.k||r.v).map(r=>r.k+' = '+r.v),
+    resources: document.getElementById('pres').value,
+    vip:       document.getElementById('pvip').value,
+    updated:   new Date().toISOString(),
+    uid: "1249841435"
+  };
+  localStorage.profile = JSON.stringify(p, null, 1);
+  AH.saveProfile(JSON.stringify(p, null, 1));
+  if (!silent) setStatus('✅ Профиль сохранён', true);
+  return p;
+}
+function restoreProfile(){
+  const p = loadP();
+  (p.buildings||[]).forEach(s=>{const [k,...r]=s.split(' = ');addRow('pb',k,r.join(' = '))});
+  (p.heroes||[]).forEach(s=>{const [k,...r]=s.split(' = ');addRow('ph',k,r.join(' = '))});
+  (p.troops||[]).forEach(s=>{const [k,...r]=s.split(' = ');addRow('pt',k,r.join(' = '))});
+  document.getElementById('pres').value = p.resources||'';
+  document.getElementById('pvip').value = p.vip||'';
+  if (!(p.buildings||[]).length) addRow('pb','Святилище','');
+  if (!(p.heroes||[]).length) ['Артур','Шэдоу','Зоя'].forEach(n=>addRow('ph',n,''));
+  if (!(p.troops||[]).length) addRow('pt','T5','');
+}
+function setStatus(t, ok){
+  const el = document.getElementById('status');
+  el.textContent = t; el.className = ok?'ok':'bad';
+}
+function doUpload(){
+  setStatus('⏳ Выгрузка…');
+  try { AH.uploadToGithub(); } catch(e){ setStatus('❌ '+e.message); }
+}
+window.onUploadDone = (ok,msg)=> setStatus(ok? '✅ '+msg : '❌ '+msg, ok);
+
+/* ---------- ЧЕК-ЛИСТ СКАНОВ ---------- */
+const CL_GROUPS = [
+  {id:'hero', name:'🦸 Герои', hint:'Все герои игры уже отмечены ✅ — кого НЕТ, просто сними галку. Общий скрин галереи + по каждому герою вкладки: Характеристики / Звёзды / Навык / Пробуждение'},
+  {id:'bld', name:'🏗 Стройка', items:[
+    {k:'bld_city',n:'Общий скрин города (все здания)'},
+    {k:'bld_main',n:'Святилище (главное)'},
+    {k:'bld_lazaret',n:'Лазарет'},{k:'bld_barracks',n:'Казарма'},
+    {k:'bld_college',n:'Колледж'},{k:'bld_tavern',n:'Таверна'},
+    {k:'bld_storage',n:'Склады'},{k:'bld_wall',n:'Стены/башни'},
+    {k:'bld_furnace',n:'🔥 Пылающая печь (эпоха)'}]},
+  {id:'crow', name:'🐦 Ворон', items:[
+    {k:'crow_main',n:'Ворон (уровень/навыки)'},
+    {k:'crow_workshop',n:'Мастерская'},{k:'crow_nest',n:'Гнездо'}]},
+  {id:'lab', name:'🔬 Лаба (Колледж)', items:[
+    {k:'lab_overall',n:'Общая панель исследований'},
+    {k:'lab_battle',n:'Ветка боевые'},{k:'lab_econ',n:'Экономика'},
+    {k:'lab_science',n:'Наука'},{k:'lab_skill',n:'Навыки'},{k:'lab_talent',n:'Таланты'}]},
+  {id:'relic', name:'💎 Реликвии', hint:'3 вкладки + прокрутка: в пункте 📸 можно жать несколько раз — скрины суммируются', items:[
+    {k:'relic_main',n:'Экран реликвий (общий)'},
+    {k:'relic_tab1',n:'Вкладка 1'},
+    {k:'relic_tab2',n:'Вкладка 2'},
+    {k:'relic_tab3',n:'Вкладка 3'},
+    {k:'relic_scroll',n:'Прокрутка списка (несколько скринов)'}]},
+  {id:'troop', name:'⚔️ Войска', items:[
+    {k:'troop_levels',n:'Казарма: уровни T-серий'},
+    {k:'troop_army',n:'Состав армии (кол-ва)'},
+    {k:'troop_squad',n:'Боевой состав/отряды'}]},
+  {id:'gear', name:'🎽 Шмот', items:[
+    {k:'gear_inv1',n:'Инвентарь снаряжения (стр. 1)'},
+    {k:'gear_inv2',n:'Инвентарь (стр. 2/прокрутка)'},
+    {k:'gear_onhero',n:'Шмот, надетый на героях'}]},
+  {id:'misc', name:'👑 Прочее', items:[
+    {k:'lord',n:'Лорд + специализация/навыки эпохи'},
+    {k:'vip',n:'VIP-панель'},{k:'res',n:'Ресурсы (панель)'},
+    {k:'bag',n:'Рюкзак: ускорения/ключи/материалы'},
+    {k:'uav',n:'Дрон (UAV)'},{k:'hotel',n:'Отель/клиника'},
+    {k:'alliance',n:'Альянс: техи/должность'}]},
+];
+const HERO_TABS = 'вкладки: Характеристики / Звёзды / Навык / Пробуждение';
+function clLoad(){ try{return JSON.parse(localStorage.clState||'{}')}catch(e){return {}} }
+let CL_STATE = clLoad();
+function saveCL(){ localStorage.clState = JSON.stringify(CL_STATE); }
+function clShots(k){ return (CL_STATE[k]&&CL_STATE[k].shots)||[]; }
+function clKeyLabel(k){
+  if (k.startsWith('h_')) { const m=(CL_STATE._myHeroes||[]).find(x=>x.k===k); return m? m.n : k; }
+  for (const g of CL_GROUPS){ const it=(g.items||[]).find(x=>x.k===k); if (it) return g.name+' · '+it.n; }
+  return k;
+}
+function myHeroes(){ return CL_STATE._myHeroes||[]; }
+function ensureRoster(){
+  // По умолчанию ВСЕ герои игры отмечены; снятые хранятся в _myHeroes отсутствием
+  if (!CL_STATE._myHeroes) {
+    const roster = (D.hero_roster||D.heroes||[]);
+    CL_STATE._myHeroes = roster.map(h=>({k:'h_'+translit(h.n||h), n:h.n||h}));
+    saveCL();
+  }
+}
+function setHero(k,n,on){
+  let a = CL_STATE._myHeroes||[];
+  if (on) { if (!a.find(x=>x.k===k)) a.push({k,n}); }
+  else a = a.filter(x=>x.k!==k);
+  CL_STATE._myHeroes = a; saveCL(); renderCl();
+}
+function renderCl(){
+  const host = document.getElementById('cl');
+  ensureRoster();
+  const roster = (D.hero_roster||D.heroes||[]).map(h=>h.n||h);
+  const mine = myHeroes();
+  let html = '';
+  // Герои: все по умолчанию, галку снимать
+  html += `<details open><summary><b>🦸 Герои</b> <span class="cnt">${mine.length} из ${roster.length} в списке</span></summary>`;
+  html += `<div class="muted" style="margin:6px 0">${CL_GROUPS[0].hint}</div>`;
+  html += `<div>${roster.map(n=>{const on=mine.find(x=>x.n===n);return `<span class="pill ${on?'g':''}" style="cursor:pointer" onclick="toggleRoster('${esc(n)}')">${on?'✔ ':'✕ '}${esc(n)}</span>`}).join('')}</div>`;
+  html += `<div class="row" style="margin-top:6px"><input id="custhero" placeholder="свой герой (если нет в списке)…"><button class="act gray" onclick="addCustHero()">➕</button></div>`;
+  html += mine.map(m=>{
+    const s = clShots(m.k).length;
+    return clItemRow(m.k, m.n+' ('+HERO_TABS+')', s);
+  }).join('');
+  html += `</details>`;
+  // Фиксированные группы
+  for (const g of CL_GROUPS.slice(1)){
+    const total = g.items.reduce((a,i)=>a+(clShots(i.k).length?1:0),0);
+    html += `<details><summary><b>${g.name}</b> <span class="cnt">${total}/${g.items.length}</span></summary>`;
+    html += g.items.map(i=>clItemRow(i.k, i.n, clShots(i.k).length)).join('');
+    html += `</details>`;
+  }
+  html += `<div class="muted" style="margin-top:6px">Всего скринов: <b>${Object.values(CL_STATE).reduce((a,x)=>a+((x&&x.shots)||[]).length,0)}</b></div>`;
+  host.innerHTML = html;
+}
+function clItemRow(k, label, shots){
+  const done = shots>0;
+  return `<div class="row" style="background:${done?'#16281c':'var(--card2)'};border-radius:9px;padding:6px 8px">
+    <span style="flex:1;font-size:13.5px">${done?'✅ ':'⬜ '}${esc(label)}${done?` <span class="cnt">(${shots} скр.)</span>`:''}</span>
+    <button class="act" style="margin:0;padding:7px 10px" onclick="AH.makeScanFor('${k}')">📸</button>
+    <button class="act gray" style="margin:0;padding:7px 10px" onclick="AH.pickFor('${k}')">🖼</button>
+    ${done?`<button class="del" onclick="resetKey('${k}')">✕</button>`:''}
+  </div>`;
+}
+function toggleRoster(n){ const m=myHeroes().find(x=>x.n===n); setHero('h_'+translit(n), n, !m); }
+function addCustHero(){
+  const el=document.getElementById('custhero'); const n=el.value.trim();
+  if(!n) return; setHero('h_'+translit(n), n, true); el.value='';
+}
+function resetKey(k){ delete CL_STATE[k]; saveCL(); renderCl(); }
+function translit(s){
+  const t={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+  return String(s).toLowerCase().split('').map(c=>t[c]!==undefined?t[c]:c).join('').replace(/[^a-z0-9]/g,'').slice(0,20)||'x';
+}
+window.onScanForKey = (k, fname)=>{
+  if (!CL_STATE[k]) CL_STATE[k]={shots:[]};
+  if (!CL_STATE[k].shots.includes(fname)) CL_STATE[k].shots.push(fname);
+  saveCL(); renderCl();
+  setStatus('✅ '+clKeyLabel(k)+' — скрин сохранён', true);
+};
+function renderScans(){ renderCl(); }
+renderCl();
+
+/* ---------- оверлей ---------- */
+const ov = document.getElementById('ovbtn');
+function ovSync(){ ov.textContent = AH.overlayRunning()? '🫧 Вкл' : '🫧 Выкл'; }
+ov.onclick = ()=>{ AH.toggleOverlay(); setTimeout(ovSync, 300); };
+ovSync();
+
+restoreProfile();
+document.getElementById('ver').textContent = 'v1.0.2 · данные ' + (D.meta&&D.meta.v||'');
+</script>
+</body>
+</html>

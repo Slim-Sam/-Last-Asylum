@@ -1,0 +1,219 @@
+package ru.doublejoy.asylumhelper;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+/**
+ * «Помощник Last Asylum» — главный экран (WebView SPA: Справочник/Таймеры/Оптимайзер/Профиль/Скан).
+ */
+public class MainActivity extends Activity {
+
+    private static MainActivity instance;
+    private WebView web;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private int pendingUploadReq = 0;
+    /** Ключ пункта чек-листа, для которого сейчас делается скрин. */
+    public static volatile String pendingScanKey = "scan";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        instance = this;
+        web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setAllowFileAccess(true);
+        web.getSettings().setAllowFileAccessFromFileURLs(true);
+        web.getSettings().setAllowUniversalAccessFromFileURLs(true);
+        web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Host(), "AndroidHost");
+        setContentView(web);
+        web.loadUrl("file:///android_asset/helper.html");
+
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 41);
+        }
+    }
+
+    public static MainActivity get() { return instance; }
+
+    public WebView web() { return web; }
+
+    private void toast(String s) {
+        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+    }
+
+    private final class Host {
+
+        @JavascriptInterface
+        public String loadData() {
+            try {
+                InputStream in = getAssets().open("helper_data.json");
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                in.close();
+                return bo.toString("UTF-8");
+            } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public boolean saveProfile(String json) {
+            try {
+                FileOutputStream fo = openFileOutput("profile.json", MODE_PRIVATE);
+                fo.write(json.getBytes("UTF-8"));
+                fo.close();
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public String loadProfile() {
+            try {
+                java.io.FileInputStream fi = openFileInput("profile.json");
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = fi.read(buf)) > 0) bo.write(buf, 0, n);
+                fi.close();
+                return bo.toString("UTF-8");
+            } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public String getScans() {
+            try {
+                File dir = getExternalFilesDir("scan");
+                StringBuilder sb = new StringBuilder("[");
+                File[] fs = dir == null ? new File[0] : dir.listFiles();
+                java.text.SimpleDateFormat unused = null;
+                for (int i = 0; i < (fs == null ? 0 : fs.length); i++) {
+                    if (i > 0) sb.append(',');
+                    sb.append('"').append(fs[i].getName()).append('"');
+                }
+                sb.append(']');
+                return sb.toString();
+            } catch (Exception e) { return "[]"; }
+        }
+
+        @JavascriptInterface
+        public boolean makeScan() {
+            return makeScanFor("scan");
+        }
+
+        @JavascriptInterface
+        public boolean makeScanFor(String key) {
+            try {
+                pendingScanKey = (key == null || key.length() == 0) ? "scan" : key;
+                MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                startActivityForResult(mpm.createScreenCaptureIntent(), 77);
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean pickScreenshot() { return pickFor("scan"); }
+
+        @JavascriptInterface
+        public boolean pickFor(String key) {
+            try {
+                pendingScanKey = (key == null || key.length() == 0) ? "scan" : key;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.setType("image/*");
+                startActivityForResult(Intent.createChooser(i, "Выбери скриншот игры"), 78);
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean toggleOverlay() {
+            try {
+                boolean running = OverlayService.running;
+                if (running) stopService(new Intent(MainActivity.this, OverlayService.class));
+                else startService(new Intent(MainActivity.this, OverlayService.class));
+                return !running;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean overlayRunning() { return OverlayService.running; }
+
+        @JavascriptInterface
+        public void uploadToGithub() {
+            final int req = ++pendingUploadReq;
+            new Thread(() -> {
+                String msg;
+                try {
+                    msg = ProfileUploader.uploadAll(MainActivity.this);
+                } catch (Exception e) {
+                    msg = "Ошибка: " + e.getMessage();
+                }
+                final String m = msg;
+                final boolean ok = m.startsWith("OK");
+                main.post(() -> {
+                    if (web != null && req == pendingUploadReq) {
+                        String jsMsg = m.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ");
+                        web.evaluateJavascript(
+                            "window.onUploadDone && window.onUploadDone(" + ok + ",\"" + jsMsg + "\");", null);
+                    }
+                });
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void toast(String s) {
+            Toast.makeText(MainActivity.this, s, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Колбэк из CaptureService/галереи: скрин для пункта чек-листа сохранён. */
+    public void notifyScanDone(final String key, final String fname) {
+        main.post(() -> {
+            if (web != null) {
+                String k = key.replace("'", "").replace("\\", "");
+                String f = fname.replace("'", "").replace("\\", "");
+                web.evaluateJavascript("window.onScanForKey && window.onScanForKey('" + k + "','" + f + "');", null);
+            }
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        final String key = pendingScanKey;
+        if (requestCode == 77 && resultCode == RESULT_OK && data != null) {
+            CaptureService.begin(this, resultCode, data, key);
+        } else if (requestCode == 78 && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
+            try {
+                File dir = getExternalFilesDir("scan");
+                String name = key + "_" + System.currentTimeMillis() + ".png";
+                InputStream in = getContentResolver().openInputStream(uri);
+                OutputStream out = new FileOutputStream(new File(dir, name));
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                in.close(); out.close();
+                toast("Скриншот сохранён: " + key);
+                notifyScanDone(key, name);
+            } catch (Exception e) {
+                toast("Не удалось сохранить: " + e.getMessage());
+            }
+        }
+    }
+}
