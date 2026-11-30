@@ -185,6 +185,15 @@ ann('DecorateUpgrade (10019)', '✅', 'Реликвии', 'Утерянный с
 ann('DropInfo (180006)', '✅', 'Реликвии', 'Сундук реликвий UR: 7 предметов × 14.3%', 'ЗНАНИЯ/06')
 ann('BuildingUpgrade.luac', '🔍', 'Реликвии', 'cost-серии decor 18/54/162 (дубликаты-косточки, таблицы рядом с ресурсами)', 'ЗНАНИЯ/06')
 
+
+# --- Формулы навыков (волна 7, ядро боёв) ---
+ann('HeroSkillBase', '✅', 'Формулы', '⭐ ЯДРО УРОНА: dmg=coef×(1+0.05×n1)×100×звёздМнож; пороги ★4/9/14→24/34→49; коэф 0.28-0.87; 257 героев', 'ЗНАНИЯ/27')
+ann('PvpHeroTestBase', '🔍', 'Боевые тесты', '162 боевых юнита (11000-64xxx): attackCd, attrInfo, skillStr', 'ЗНАНИЯ/27')
+ann('SlgNpcHeroConfig', '✅', 'NPC', 'NPC-герои: агр 1200, атака 200, погоня 1100, скорость 400, ★5', 'ЗНАНИЯ/27')
+ann('SLGConstant/TroopConstant', '🔍', 'Константы боя', 'atLeastSoldierRatio, compareAbilityRatio, type2MaxSoldier (значения в GlobalConfig)', 'ЗНАНИЯ/27')
+ann('WorldConstant', '🔍', 'Мир', 'damageFluctuateMin/Max (разброс урона), MonsterDefenceScale, радиусы монстров', 'ЗНАНИЯ/27')
+ann('SlgMonsterAttr (9001-3)', '✅', 'Короли', 'Составы волн Королей: count 88→166 (раунды 5004-6011); HP серверные', 'ЗНАНИЯ/27')
+
 # ===== Классификация =====
 UI_MARKS = ('Cell','Panel','Item','View','Sub','Tips','Window','Button','Win','Prefab',
             'Scene','Anim','Effect','Bar','Slider','Pop','NGUI','Atlas','Icon','UI')
