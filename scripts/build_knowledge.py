@@ -210,3 +210,161 @@ w.close()
 print("06_Шмот")
 
 print("ГОТОВО: файлы в", OUT)
+
+# ============ 07. Боссы ============
+w = W("07_Боссы.md")
+w.write("# 👹 Боссы (мировые/выходного дня/Бездна/Чёрный лес/Вороньи)\n\n")
+for t, title in [("WeekendBoss", "Босс выходного дня"), ("WeekendBossTask", "Задания босса выходного дня"),
+                 ("WorldBossTalk", "Реплики мирового босса"), ("AbyssBoss", "Босс Бездны"),
+                 ("AbyssBossTask", "Задания Бездны"), ("AttackBossMonster", "Атакующие боссы-монстры"),
+                 ("WanderBossTask", "Блуждающие боссы"), ("WBE", "WBE")]:
+    recs = plain(t) if t != "WBE" else []
+    if recs:
+        w.write(f"## {title} ({t}) — {len(recs)} записей\n\n")
+        for r in recs[:60]:
+            w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:220]}\n")
+        if len(recs) > 60: w.write(f"- …и ещё {len(recs)-60} (полностью в кэше)\n")
+        w.write("\n")
+w.write("## Короли Демонов (из MiniData/DarkKing данных)\n\n")
+w.write("- Воин 6400101 · Рейнджер 5400101 · Колдун 4400101 (ID из данных мини-игры)\n")
+dk = jit("DarkKingAttr") or jit("SlgDarkKing")
+if dk:
+    w.write(f"\n### DarkKing статы (jit) — {len(dk)} записей\n\n")
+    write_grouped(w, grouped(dk))
+w.close()
+print("07_Боссы")
+
+# ============ 08. Сезон 2 (числа) ============
+w = W("08_Сезон2_Ледниковая_числа.md")
+w.write("# ❄️ Сезон 2 «Ледниковая эпоха» — числа из конфигов\n\n")
+for t, title, lim in [("VolcanoConfig", "🔥 Пылающая печь: конфиг", 100),
+                      ("VolcanoStage", "Печь: стадии", 100),
+                      ("VolcanoResource", "Печь: ресурсы", 100),
+                      ("VolcanoGteItem", "Печь: предметы", 100),
+                      ("VolcanoSystemDesc", "Печь: описания системы", 100),
+                      ("BlackMineFort", "⛏ Уголь: форты", 200),
+                      ("BlackMineVein", "Уголь: жилы", 200),
+                      ("BlackMineHeapInfo", "Уголь: кучи", 100),
+                      ("BlackMineSkill", "Уголь: навыки", 100),
+                      ("TemperatureSource", "🌡 Температура: источники", 100),
+                      ("TemperatureChangeWay", "Температура: изменения", 100),
+                      ("TemperatureAchievement", "Температура: ачивки", 100),
+                      ("SeasonFaction", "⚖️ Фракции (Порядок/Нирвана)", 50),
+                      ("SeasonConfig", "Конфиг сезона", 50)]:
+    recs = plain(t)
+    if recs:
+        w.write(f"## {title} ({t}) — {len(recs)} записей\n\n")
+        for r in recs[:lim]:
+            w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:230]}\n")
+        if len(recs) > lim: w.write(f"- …и ещё {len(recs)-lim} (в кэше)\n")
+        w.write("\n")
+w.write("## Навыки лорда сезона (LordSeasonSkill)\n\n")
+for r in plain("LordSeasonSkill"):
+    w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:220]}\n")
+w.close()
+print("08_Сезон2")
+
+# ============ 09. VIP / Альянс / Лорд ============
+w = W("09_VIP_Альянс_Лорд.md")
+w.write("# 👑 VIP · 🤝 Альянс · 🧑‍💼 Лорд\n\n")
+w.write("## VIP-привилегии (VipPrivilege)\n\n")
+for r in plain("VipPrivilege"):
+    w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:220]}\n")
+w.write("\n## VIP-инфо (VipInfo)\n\n")
+for r in plain("VipInfo")[:30]:
+    w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:200]}\n")
+w.write("\n## Техи альянса: типы (UnionTechType)\n\n")
+for r in plain("UnionTechType"):
+    w.write(f"- **{r['id']}**: {strip_colors(r.get('name',''))}\n")
+w.write("\n## Техи альянса (UnionTech) — все записи\n\n")
+ut = plain("UnionTech")
+w.write(f"Всего: {len(ut)}\n\n")
+write_grouped(w, grouped(ut))
+w.write("\n## Профессии лорда (LordJob)\n\n")
+for r in plain("LordJob"):
+    w.write(f"- **{r['id']} {strip_colors(r.get('name',''))}**: {strip_colors(r.get('desc',''))[:200]}\n")
+w.write("\n## Навыки лорда (LordJobSkill)\n\n")
+ljs = plain("LordJobSkill")
+w.write(f"Всего: {len(ljs)}\n\n")
+for r in ljs[:100]:
+    w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:220]}\n")
+w.write("\n## Центр альянса / ранги (UnionRankJob, UnionCenterBuilding)\n\n")
+for t in ("UnionRankJob", "UnionCenterBuilding"):
+    recs = plain(t)
+    if recs:
+        w.write(f"### {t} — {len(recs)}\n")
+        for r in recs[:50]:
+            w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:200]}\n")
+w.close()
+print("09_VIP_Альянс_Лорд")
+
+# ============ 10. Ивенты и мини-игры ============
+w = W("10_Ивенты_и_мини-игры.md")
+w.write("# 🎪 Ивенты и мини-игры\n\n")
+w.write("## Мини-игры (из карточки мастера и Eliminate-семейства)\n\n")
+cm = jit("CardMasterGame") or []
+if cm:
+    w.write(f"### CardMasterGame (jit) — {len(cm)} записей\n\n")
+    write_grouped(w, grouped(cm))
+for t, title in [("EliminateMasterAct", "Eliminate Master (актив)"),
+                 ("MiniEliminateMasterAct", "Mini Eliminate Master"),
+                 ("MiniEliminateMasterPass", "Mini Eliminate: прохождения"),
+                 ("CardMasterActPass", "Card Master: этапы"),
+                 ("BurstBattle", "BurstBattle (язык)"),
+                 ("ChampionDuel", "Champion Duel (язык)"),
+                 ("CrystalRiddleActivity", "Crystal Riddle"),
+                 ("MonopolyEvent", "Монополия"),
+                 ("LuckyDrawSevenBase", "Счастливая семёрка"),
+                 ("WeekendBoss", "Босс выходного дня")]:
+    recs = plain(t)
+    if title.endswith("(язык)"):
+        lt = lang_table(t)
+        if lt:
+            w.write(f"### {title} — {len(lt)} строк\n\n")
+            for k, v in list(lt.items())[:60]: w.write(f"- {k}: {v}\n")
+            w.write("\n")
+        continue
+    if recs:
+        w.write(f"### {title} ({t}) — {len(recs)} записей\n\n")
+        for r in recs[:50]:
+            w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:220]}\n")
+        if len(recs) > 50: w.write(f"- …ещё {len(recs)-50} в кэше\n")
+        w.write("\n")
+w.write("## Активности: список и описание (ActivityBase/ActivityDisplay)\n\n")
+ab = plain("ActivityBase")
+w.write(f"ActivityBase: {len(ab)} записей\n\n")
+for r in ab[:80]:
+    w.write(f"- **{r.get('id')}** {strip_colors(r.get('name',''))}: {strip_colors(r.get('des',''))[:120]}\n")
+w.close()
+print("10_Ивенты")
+
+# ============ 11. Экономика ============
+w = W("11_Экономика.md")
+w.write("# 💰 Экономика (формулы, ресурсы, магазин)\n\n")
+w.write("## Формулы (Formula) — названия всех игровых формул\n\n")
+for r in plain("Formula"):
+    w.write(f"- **{r['id']}** {strip_colors(r.get('name',''))}\n")
+w.write("\n## Ресурсы (ResourceInfo)\n\n")
+for r in plain("ResourceInfo")[:60]:
+    w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:180]}\n")
+w.write("\n## Магазин (ShopBase)\n\n")
+sb = plain("ShopBase")
+w.write(f"Всего: {len(sb)}\n\n")
+for r in sb[:80]:
+    w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:180]}\n")
+w.write("\n## Очки/валюта (ScoreItem)\n\n")
+for r in plain("ScoreItem"):
+    w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:180]}\n")
+w.write("\n## Бонусы/льготы (DefineBenefit, HqBenefitInfo)\n\n")
+for t in ("DefineBenefit", "HqBenefitInfo"):
+    recs = plain(t)
+    if recs:
+        w.write(f"### {t} — {len(recs)}\n")
+        for r in recs[:50]:
+            w.write(f"- {json.dumps(safe({k: fmt(v) for k, v in r.items()}), ensure_ascii=False)[:180]}\n")
+w.write("\n## Монстр-инфо для охоты (SlgMonsterInfo — сгруппировано)\n\n")
+smi = jit("SlgMonsterInfo")
+if smi:
+    write_grouped(w, grouped(smi))
+w.close()
+print("11_Экономика")
