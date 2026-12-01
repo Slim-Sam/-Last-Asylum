@@ -96,18 +96,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getScans() {
-            try {
-                File dir = getExternalFilesDir("scan");
-                StringBuilder sb = new StringBuilder("[");
-                File[] fs = dir == null ? new File[0] : dir.listFiles();
-                java.text.SimpleDateFormat unused = null;
-                for (int i = 0; i < (fs == null ? 0 : fs.length); i++) {
-                    if (i > 0) sb.append(',');
-                    sb.append('"').append(fs[i].getName()).append('"');
-                }
-                sb.append(']');
-                return sb.toString();
-            } catch (Exception e) { return "[]"; }
+            try{return ProfileUploader.pendingNames(MainActivity.this).toString();}catch(Exception e){return "null";}
         }
 
         @JavascriptInterface
@@ -177,6 +166,11 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onResume(){
+        super.onResume();
+        if(web!=null)web.evaluateJavascript("window.refreshScans && window.refreshScans();",null);
+    }
+
     private void goToGame() {
         if(!android.provider.Settings.canDrawOverlays(this)){
             toast("Разреши отображение поверх других приложений, затем нажми «В игру» снова");
@@ -223,13 +217,16 @@ public class MainActivity extends Activity {
             Uri uri = data.getData();
             try {
                 File dir = getExternalFilesDir("scan");
-                String name = key + "_" + System.currentTimeMillis() + ".png";
-                InputStream in = getContentResolver().openInputStream(uri);
-                OutputStream out = new FileOutputStream(new File(dir, name));
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                in.close(); out.close();
+                if(dir==null||uri==null)throw new java.io.IOException("Хранилище недоступно");
+                String safe=key.matches("[a-z0-9_]{1,60}")?key:"scan";
+                String name=safe+"_"+System.currentTimeMillis()+"_"+java.util.UUID.randomUUID().toString().substring(0,8)+".img";
+                File tmp=new File(dir,name+".tmp"),outFile=new File(dir,name);
+                try{try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(tmp)){
+                    if(in==null)throw new java.io.IOException("Нет доступа к изображению");
+                    byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
+                }
+                if(!tmp.renameTo(outFile))throw new java.io.IOException("Не удалось завершить запись");}
+                finally{tmp.delete();}
                 toast("Скриншот сохранён: " + key);
                 notifyScanDone(key, name);
             } catch (Exception e) {

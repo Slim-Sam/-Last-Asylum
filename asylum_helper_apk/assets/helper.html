@@ -112,7 +112,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 
 <section id="s-scan" class="on">
   <div class="card"><h2>📸 Чек-лист сканов для ассистента</h2>
-    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Список героев для съёмки не подтверждает состав аккаунта. Для отправки выбери «Отправить» в плавающем окне или ниже.</div>
+    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Список героев для съёмки не подтверждает состав аккаунта. Кнопка «Отправить» без дополнительного подтверждения отправляет все ожидающие снимки в приватный репозиторий и после подтверждения удаляет копии Помощника. Оригиналы из галереи остаются. Проверь, что на снимках нет паролей и кодов.</div>
     <div id="cl" style="margin-top:8px"></div>
     <div style="margin-top:10px">
       <button class="act warn" onclick="doUpload()">📤 Отправить архив снимков</button>
@@ -337,7 +337,8 @@ const HERO_TABS = 'вкладки: Характеристики / Звёзды /
 function clLoad(){ try{return JSON.parse(localStorage.clState||'{}')}catch(e){return {}} }
 let CL_STATE = clLoad();
 function saveCL(){ localStorage.clState = JSON.stringify(CL_STATE); }
-function clShots(k){ return (CL_STATE[k]&&CL_STATE[k].shots)||[]; }
+let PENDING_SCANS = null;
+function clShots(k){ const shots=(CL_STATE[k]&&CL_STATE[k].shots)||[]; return PENDING_SCANS ? shots.filter(name=>PENDING_SCANS.has(name)) : shots; }
 function clKeyLabel(k){
   if (k.startsWith('h_')) { const m=(CL_STATE._myHeroes||[]).find(x=>x.k===k); return m? m.n : k; }
   for (const g of CL_GROUPS){ const it=(g.items||[]).find(x=>x.k===k); if (it) return g.name+' · '+it.n; }
@@ -380,7 +381,7 @@ function renderCl(){
     html += g.items.map(i=>clItemRow(i.k, i.n, clShots(i.k).length)).join('');
     html += `</details>`;
   }
-  html += `<div class="muted" style="margin-top:6px">Всего скринов: <b>${Object.values(CL_STATE).reduce((a,x)=>a+((x&&x.shots)||[]).length,0)}</b></div>`;
+  html += `<div class="muted" style="margin-top:6px">Ожидают отправки по чек-листу: <b>${Object.keys(CL_STATE).reduce((a,k)=>a+clShots(k).length,0)}</b></div>`;
   host.innerHTML = html;
 }
 function clItemRow(k, label, shots){
@@ -405,11 +406,20 @@ function translit(s){
 window.onScanForKey = (k, fname)=>{
   if (!CL_STATE[k]) CL_STATE[k]={shots:[]};
   if (!CL_STATE[k].shots.includes(fname)) CL_STATE[k].shots.push(fname);
+  if (PENDING_SCANS) PENDING_SCANS.add(fname);
   saveCL(); renderCl();
   setStatus('✅ '+clKeyLabel(k)+' — скрин сохранён', true);
 };
-function renderScans(){ renderCl(); }
-renderCl();
+window.refreshScans = ()=>{
+  try {
+    const names=JSON.parse(AH.getScans());
+    if (!Array.isArray(names)) throw new Error('Список снимков недоступен');
+    PENDING_SCANS=new Set(names);
+  } catch(e) { /* Не менять учёт, если список недоступен. */ }
+  renderCl();
+};
+function renderScans(){ window.refreshScans(); }
+window.refreshScans();
 
 /* ---------- оверлей ---------- */
 const ov = document.getElementById('ovbtn');

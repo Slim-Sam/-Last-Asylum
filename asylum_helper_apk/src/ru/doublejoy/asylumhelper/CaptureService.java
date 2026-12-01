@@ -109,9 +109,11 @@ public class CaptureService extends Service {
             }
             Bitmap bitmap=Bitmap.createBitmap(colors,w,h,Bitmap.Config.ARGB_8888);
             File dir=getExternalFilesDir("scan");if(dir==null)throw new IllegalStateException("Хранилище недоступно");
-            File file=new File(dir,category+"_"+System.currentTimeMillis()+".png");
-            try(FileOutputStream out=new FileOutputStream(file)){if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IllegalStateException("Ошибка записи PNG");}
-            finally{bitmap.recycle();}
+            File file=new File(dir,category+"_"+System.currentTimeMillis()+"_"+java.util.UUID.randomUUID().toString().substring(0,8)+".png");
+            File tmp=new File(dir,file.getName()+".tmp");
+            try{try(FileOutputStream out=new FileOutputStream(tmp)){if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IllegalStateException("Ошибка записи PNG");}
+                if(!tmp.renameTo(file))throw new IllegalStateException("Не удалось завершить запись PNG");}
+            finally{tmp.delete();bitmap.recycle();}
             toast("Снимок сохранён: "+category);
             MainActivity a=MainActivity.get();if(a!=null)a.notifyScanDone(category,file.getName());
         }catch(Exception e){toast("Не удалось сохранить снимок: "+e.getMessage());}

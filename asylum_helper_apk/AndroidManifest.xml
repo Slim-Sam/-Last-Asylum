@@ -43,6 +43,7 @@
 
         <activity
             android:name=".ScanActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 

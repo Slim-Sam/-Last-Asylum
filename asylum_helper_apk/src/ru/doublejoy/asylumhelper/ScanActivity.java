@@ -21,7 +21,7 @@ public class ScanActivity extends Activity {
     private boolean awaitingCapture;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        if(state!=null){ category=state.getString("category","scan"); awaitingCapture=state.getBoolean("awaitingCapture"); return; }
+        if(state!=null){ category=state.getString("category","scan"); awaitingCapture=state.getBoolean("awaitingCapture"); if("upload".equals(getIntent().getAction())){toast("Если отправка ещё идёт, дождись её завершения. Если прервалась, нажми «Отправить» для проверки результата.");finishAndRestore();} return; }
         String key=getIntent().getStringExtra("category"); if(key!=null && key.matches("[a-z_]{1,40}"))category=key;
         try{
             String action=getIntent().getAction();
@@ -37,22 +37,24 @@ public class ScanActivity extends Activity {
                         .setMessage("В этой сборке нет токена отправки. Нужна сборка с настроенным доступом.")
                         .setPositiveButton("Закрыть",(d,w)->finishAndRestore()).setOnCancelListener(d->finishAndRestore()).show();
                 }else{
-                    new android.app.AlertDialog.Builder(this).setTitle("Отправить снимки?")
-                        .setMessage("В приватный репозиторий -Last-Asylum будут отправлены новые снимки из всех категорий одним ZIP. Проверь, что на них нет паролей и кодов.")
-                        .setPositiveButton("Отправить",(d,w)->{
-                            final android.app.ProgressDialog progress=new android.app.ProgressDialog(this);
-                            progress.setMessage("Архив создаётся и отправляется…");progress.setCancelable(false);
-                            boolean started=ProfileUploader.start(this,(ok,message)->{
-                                if(!isFinishing())progress.dismiss();
-                                new android.app.AlertDialog.Builder(this).setTitle(ok ? "Готово" : "Ошибка отправки")
-                                    .setMessage(message).setPositiveButton("Закрыть",(dd,ww)->finishAndRestore())
-                                    .setOnCancelListener(dd->finishAndRestore()).show();
-                            });
-                            if(!started){toast("Отправка уже выполняется");finishAndRestore();}else progress.show();
-                        }).setNegativeButton("Отмена",(d,w)->finishAndRestore()).setOnCancelListener(d->finishAndRestore()).show();
+                    final android.app.ProgressDialog progress=new android.app.ProgressDialog(this);
+                    progress.setTitle("Отправка снимков");progress.setMessage("Подготовка…");progress.setCancelable(false);
+                    boolean started=ProfileUploader.start(this,new ProfileUploader.Callback(){
+                        @Override public void progress(int sent,int total,String message){
+                            if(!isFinishing()&&!isDestroyed())progress.setMessage(message);
+                        }
+                        @Override public void done(boolean ok,String message){
+                            if(isFinishing()||isDestroyed())return;
+                            progress.dismiss();OverlayService.restore();
+                            new android.app.AlertDialog.Builder(ScanActivity.this).setTitle(ok?"Готово":"Отправка остановлена")
+                                .setMessage(message).setPositiveButton("Закрыть",(d,w)->finishAndRestore())
+                                .setOnCancelListener(d->finishAndRestore()).show();
+                        }
+                    });
+                    if(!started){toast("Отправка уже выполняется");finishAndRestore();}else progress.show();
                 }
             }else if("export".equals(action)){
-                File dir=getExternalFilesDir("scan"); File[] fs=dir==null?null:dir.listFiles();
+                File dir=getExternalFilesDir("scan"); File[] fs=dir==null?null:dir.listFiles((d,n)->!n.endsWith(".tmp"));
                 if(fs==null||fs.length==0){toast("Снимков пока нет");finishAndRestore();return;}
                 Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");i.putExtra(Intent.EXTRA_TITLE,"last-asylum-snimki.zip");startActivityForResult(i,EXPORT);
             }else finishAndRestore();
@@ -88,11 +90,13 @@ public class ScanActivity extends Activity {
         String type=getContentResolver().getType(uri);String ext=".img";
         if("image/png".equals(type))ext=".png";else if("image/jpeg".equals(type))ext=".jpg";else if("image/webp".equals(type))ext=".webp";
         File out=new File(dir,category+"_"+System.currentTimeMillis()+"_"+java.util.UUID.randomUUID().toString().substring(0,8)+ext);
-        try(InputStream in=getContentResolver().openInputStream(uri);OutputStream os=new FileOutputStream(out)){if(in==null)throw new java.io.IOException("Нет доступа");byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)os.write(b,0,n);return true;}
-        catch(Exception e){out.delete();return false;}
+        File tmp=new File(dir,out.getName()+".tmp");
+        try{try(InputStream in=getContentResolver().openInputStream(uri);OutputStream os=new FileOutputStream(tmp)){if(in==null)throw new java.io.IOException("Нет доступа");byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)os.write(b,0,n);}
+            if(!tmp.renameTo(out))throw new java.io.IOException("Не удалось завершить запись");return true;}
+        catch(Exception e){tmp.delete();return false;}
     }
     private void export(Uri uri)throws Exception{
-        if(uri==null)throw new java.io.IOException("Файл не выбран");File dir=getExternalFilesDir("scan");File[] files=dir==null?null:dir.listFiles(File::isFile);
+        if(uri==null)throw new java.io.IOException("Файл не выбран");File dir=getExternalFilesDir("scan");File[] files=dir==null?null:dir.listFiles(f->f.isFile()&&!f.getName().endsWith(".tmp"));
         OutputStream raw=getContentResolver().openOutputStream(uri,"w");if(raw==null)throw new java.io.IOException("Нет доступа");
         try(ZipOutputStream zip=new ZipOutputStream(raw)){if(files!=null)for(File f:files){zip.putNextEntry(new ZipEntry(f.getName()));try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)zip.write(b,0,n);}zip.closeEntry();}}
     }
