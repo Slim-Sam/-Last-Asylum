@@ -99,3 +99,42 @@ def records_from_luac(path, min_keys=2):
         seen.add(sig)
         recs.append(t2)
     return recs
+
+
+def reconstruct_literal_tables(path):
+    """Реконструировать прямолинейные литералы главного прототипа до первого runtime-кода.
+
+    Для выборочного аудита: регистры Lua и вложенные таблицы, SETLIST, без исполнения
+    циклов/вызовов/дочерних функций и без применения __index. Возвращает все таблицы
+    в порядке создания. Неподдерживаемые инструкции вызывают ошибку. Эта функция
+    не расшифровывает неоднозначные числовые константы тега 3 и не подтверждает
+    текущую конфигурацию сервера. Результат дополнительно сверять с локализацией,
+    ручной последовательностью инструкций и таблицей дефолтов (обычно __index).
+    """
+    consts, code = parse_main(path)
+    regs, out = {}, []
+    def reg(i):
+        if i not in regs: raise ValueError(f'неинициализированный регистр R{i}')
+        return regs[i]
+    for pc in range(len(code) // 4):
+        w = struct.unpack_from('<I', code, pc * 4)[0]
+        op = w & 0x7f; a = (w >> 7) & 255; k = (w >> 15) & 1
+        b = (w >> 16) & 255; c = (w >> 24) & 255; bx = (w >> 15) & 0x1ffff
+        if op in (9, 11, 12):  # далее метатаблицы/вызовы/функции: не исполняем
+            break
+        if op == 19:
+            regs[a] = {}; out.append(regs[a])
+        elif op == 0: regs[a] = reg(b)
+        elif op in (1, 2): regs[a] = bx - 65535
+        elif op == 3: regs[a] = consts[bx]
+        elif op == 5: regs[a] = False
+        elif op == 7: regs[a] = True
+        elif op == 18: reg(a)[consts[b]] = consts[c] if k else reg(c)
+        elif op == 16: reg(a)[reg(b)] = consts[c] if k else reg(c)
+        elif op == 17: reg(a)[b] = consts[c] if k else reg(c)
+        elif op == 78:
+            if k or b == 0: raise ValueError(f'неподдерживаемый SETLIST pc={pc}')
+            for j in range(1, b + 1): reg(a)[c + j] = reg(a + j)
+        elif op not in (81, 82):
+            raise ValueError(f'неподдерживаемый opcode={op} pc={pc}')
+    return out
