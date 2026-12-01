@@ -409,6 +409,36 @@ def main():
     L.append(f'**Покрытие:** luac {len(decs)} = данных≈{stats["data"]} · UI≈{stats["ui"]} · логика≈{stats["logic"]}; raw: basedb {bb} + language {lang}. Аннотировано ключевых: {len(A)}.')
     L.append('\n⚠️ Число аннотаций и отсутствие 🔍 среди них не означают, что каждый индексируемый файл прочитан или проверен; классификация по имени не является разбором.')
     L.append('')
+    # Ручной учёт полных прочтений, отдельно от автоматического индексирования.
+    full_ru_language = set((
+        "Bag Barrack Troop SlgBattle Uav HeroRoad HuntWar Pioneer Worker "
+        "Arena Hospital Hotel ProduceFactory RallyHunt Escort DailyToDo Shop Vip Pub "
+        "CovertTask AllianceExpedition Volcano LuckySeven Commander WorldBoss AllianceCompetitionLeague CastleSkin DailyTipLan GamePlayLan Temperature BurningFrost Season2 WorldMap "
+        "Building ExploreDungeon ZombieAttCity MiddleAges_RareEarths MiddleAges_RareEarthsRank Item Task Guide Radar MainWin Mall PickOneGift Present Era Era2 "
+        "LordJob TrendWorld AgeMain CampMedal HermitMerchantWin SeasonEliminate Activity Season "
+        "ActivityAllianceBoss AllianceFlagCapture BurstBattle ChampionDuel Chapter Chat Common Corpsetide CrowGratitude CrystalRiddle EliminateMaster ErrorCode FateRevelation Hero HonorExpedition Login Mail Maintenance MiddleAges_ZombieEliminate MiddleAges_ZombieSiege MiniEliminateMaster MiniGameActivity PreLanguage Setting ShootTreasure Tech Temple Union Visitor Weapon WeekendBoss ZoneContest lang_abc_ext monopoly"
+    ).split())
+    ru_lang = [f for f in raws if f.startswith('gamedata_language_f_ru.')]
+    ru_basedb = [f for f in raws if f.startswith('gamedata_basedb_f_ru.')]
+    lang_names = {f.split('__', 1)[1][:-4] for f in ru_lang}
+    if not full_ru_language <= lang_names:
+        raise ValueError('В учёте полных RU файлов есть отсутствующие файлы: ' + str(full_ru_language - lang_names))
+    L.append('## 🇷🇺 Учёт русской локализации по файлам')
+    L.append('')
+    L.append(f'Кэш v1.0.124: language RU {len(ru_lang)}, из них вручную целиком прочитано {len(full_ru_language)}; EN целиком прочитано ранее 56 пар, для новой волны EN проверен выборочно. Полное чтение текста ≠ аудит логики и доступности. Оставшиеся language частично изучались.')
+    L.append('')
+    L.append('| RU language | Статус |')
+    L.append('|---|---|')
+    for f in ru_lang:
+        name = f.split('__', 1)[1][:-4]
+        L.append(f'| `{name}` | ' + ('Прочитан целиком RU' if name in full_ru_language else 'Частично; требуется полное чтение') + ' |')
+    L.append('')
+    L.append(f'**Отдельно: {len(ru_basedb)} файлов русских basedb** с игровыми названиями/описаниями и данными; список ниже — автоматический индекс, НЕ подтверждение полного изучения. Item, ActivityDisplay и другие проверялись адресно.')
+    L.append('')
+    names = [f.split('__', 1)[1][:-4] for f in ru_basedb]
+    for i in range(0, len(names), 12):
+        L.append('- ' + ' · '.join('`' + n + '`' for n in names[i:i+12]))
+    L.append('')
     L.append('## 🔑 Ключевые файлы (аннотации)')
     L.append('')
     L.append('| Файл | Статус | Система | Что внутри / зачем | Выводы |')
