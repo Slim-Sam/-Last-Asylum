@@ -239,6 +239,9 @@ ann('MonopolyEvent', '✅', 'Монополия', 'RU целиком: 286 зап
 ann('MdMonopolyEvent', '✅', 'Монополия', 'RU целиком: 291 запись, 153 name/title; ID неполностью совпадают с MonopolyEvent', 'ЗНАНИЯ/24')
 ann('ExploreDungeonSecretChapter', '✅', 'Экспедиция', 'RU целиком: 500 записей с одинаковым названием; не доказательство 500 глав', 'ЗНАНИЯ/24')
 ann('PointSource', '✅', 'События', 'RU целиком: 574 источника действий; величины очков и актуальные события не подтверждены', 'ЗНАНИЯ/21')
+ann('CollegeTech', '✅', 'Колледж', 'RU целиком: 348 описаний технологий; конфликт отдельных подписей отрядов, значения отдельно', 'ЗНАНИЯ/02, 30')
+ann('UavModuleStar', '✅', 'Ворон', 'RU целиком: 188 описаний и параметров; EN выборочно, дополнительные подстановки не установлены', 'ЗНАНИЯ/28')
+ann('SlgRallyInfo', '✅', 'Штурмы', 'RU целиком: 819 названий; повторённые имена не означают одинаковую логику', 'ЗНАНИЯ/16')
 ann('GuideDialog', '✅', 'Обучение', 'RU целиком: 422 реплики; практические подсказки требуют проверки механики и версии', 'ЗНАНИЯ/22, 28, 30')
 ann('SlgMonsterInfo', '✅', 'Боссы', 'RU целиком: 1333 записи, в основном названия; повторённые имена не равны доступным целям', 'ЗНАНИЯ/07')
 ann('MatchLevelData', '✅', 'Арены', 'RU целиком: 818 записей названий; не доказательство числа доступных уровней', 'ЗНАНИЯ/19')
@@ -493,6 +496,8 @@ def main():
     full_ru_basedb.update("PointSource MatchLevelData SeasonSlgMonsterInfo".split())
     # Последующие три RU basedb прочитаны целиком; EN сверена выборочно.
     full_ru_basedb.update("GuideDialog BattlePassTask SlgMonsterInfo".split())
+    # Последующие три RU basedb прочитаны полностью; EN сверена выборочно.
+    full_ru_basedb.update("CollegeTech UavModuleStar SlgRallyInfo".split())
     basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
     if not full_ru_basedb <= basedb_names:
         raise ValueError('В учёте полных RU basedb есть отсутствующие файлы: ' + str(full_ru_basedb - basedb_names))
