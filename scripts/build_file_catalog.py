@@ -86,7 +86,7 @@ ann('AbyssRaidRecommendInfo', '✅', 'Бездна', 'Подбор рейда: �
 
 # --- Сезон 2/шахты ---
 ann('TemperatureSource (raw)', '✅', 'Сезон 2', 'Источники температуры: метель 100+, зоны 200+, печь 400+', 'ЗНАНИЯ/17')
-ann('TemperatureChangeWay (raw)', '✅', 'Сезон 2', '7 способов обогрева; горение ≥50℃, макс 300℃; Королевский +10℃', 'ЗНАНИЯ/17')
+ann('TemperatureChangeWay (raw)', '✅', 'Сезон 2', 'горение: разные подсказки 40℃/50℃; макс 300℃; Королевский +10℃', 'ЗНАНИЯ/17')
 ann('BlackMineSkill (raw)', '✅', 'Шахты', 'Долина кристаллов: Дозор +5000 за провал! кд 60с; марш +25%', 'ЗНАНИЯ/17')
 ann('BlackMineVein (raw)', '✅', 'Шахты', 'Жилы: Кристальное скопление 1001–3, Мгновенный кластер 2001–3', 'ЗНАНИЯ/17')
 ann('UnionGiftLevelCfg (raw)', '✅', 'Альянс', 'Подарки альянса: ур.5 почта R4+, 8 караваны+10%, 10 +2R4, 12 грабежи−1', 'ЗНАНИЯ/17')
@@ -469,6 +469,12 @@ def main():
         "BuildingDetails BuildingArea LightHope MapSkinInfo ExchangeShop TrendWorld WorldCircularMenuList "
         "ClinicStar UnionTech ChampionDuelIntroduction EightDaysActTask PlayerExterior MatchSkillState LeaderBoard "
         "AEArena ResourceInfo AbyssBossTask HeroGrowthTask "
+    ).split())
+    # Ручной проход: следующие 21 RU-файл полностью.
+    full_ru_basedb.update((
+        "HeroAwakenShow ModelConfigBase GetSource SeasonMechCity LordJobSkill ClinicDialogue WorkerExt "
+        "ChatTemplate MileStone FunctionUnlock ActivityMainlandOilWell WeekendBossTask ConditionGift ActivityTarget "
+        "SmartContestQuestion StormTask AgeRuleS2 ActivityBase SeasonSlgRallyInfo FAQInformationStep TemperatureSource "
     ).split())
     basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
     if not full_ru_basedb <= basedb_names:
