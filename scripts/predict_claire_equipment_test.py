@@ -73,5 +73,35 @@ def main():
     print("Игрок подтвердил неизменность других условий; серверное округление неизвестно.")
 
 
+def transfer_prediction():
+    """Conditional stat transfer; screen inputs are historical, not an observation."""
+    D = Decimal
+    # Exact candidate values from v1.0.124, consistent with item windows.
+    old_flat = {'atk': D('20965.76'), 'hp': D('1247150.77'), 'def': D('11621.45')}
+    new_flat = {'atk': D('22148.23'), 'hp': D('1280259.87'), 'def': D('12094.45')}
+    base = {'atk': D('22679'), 'hp': D('1386507'), 'def': D('14694')}
+    old_total = {'atk': D('90347'), 'hp': D('8072068'), 'def': D('67785')}
+    # level + star from wiki; DEF rounded rows 11430 + 3264 = 14694.
+    # HP and DEF equipment bonuses are both 17% in both observed sets.
+    dp = {'atk': D('.01'), 'hp': D(0), 'def': D(0)}
+    print('\nПеренос четырёх вещей: модель для Клэр (не проверка результата в игре):')
+    for stat in ('atk', 'hp', 'def'):
+        change = new_flat[stat] - old_flat[stat] + dp[stat] * base[stat]
+        print(f'{stat}: {old_total[stat]} + ({new_flat[stat]} − {old_flat[stat]}) '
+              f'+ {dp[stat]}×{base[stat]} = ~{old_total[stat] + change}')
+    assert new_flat['atk'] - old_flat['atk'] + dp['atk'] * base['atk'] == D('1409.26')
+    assert new_flat['hp'] - old_flat['hp'] == D('33109.10')
+    assert new_flat['def'] - old_flat['def'] == D('473.00')
+    # Independent Marlena before/after panel, rounded wiki base ATK 18511+5286.
+    predicted = new_flat['atk'] + D('.30') * D('23797')
+    observed = D(98534 - 69247)
+    assert abs(predicted - observed) < 2
+    print(f'Проверка Марлены: прогноз дельты ATK {predicted}; экран {observed}; '
+          'скрытые дроби и другие изменения не установлены.')
+    print('Клэр: предполагаем старые 60/4 меч и наручи, старые 44/0 броня и сапоги, '
+          'неизменность прочих источников и совпадение экземпляров; сервер не проверен.')
+
+
 if __name__ == "__main__":
     main()
+    transfer_prediction()
