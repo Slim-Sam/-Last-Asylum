@@ -43,7 +43,7 @@ ann('AirDropBasicNew', '✅', 'Мир', 'Аирдропы: веса пулов 4
 ann('HeroCamp', '✅', 'Герои', 'Классы 1Воин/2Колдун/3Рейнджер, контр-круг −20%', 'ЗНАНИЯ/04')
 ann('HeroCampAttr', '✅', 'Герои', 'Фракции: 3=+5%, 3+2=+10%, 4=+15%, 5=+20% HP/атк/защ', 'ЗНАНИЯ/04')
 ann('HeroCampScore', '✅', 'Герои', 'Оценка подбора отряда (PvP)', 'ЗНАНИЯ/04')
-ann('HeroInfo', '✅', 'Герои', 'Ростер 31 герой (для чек-листа сканов)', 'Помощник')
+ann('HeroInfo', '✅', 'Герои', 'Имена и описания; одинаковые имена встречаются у разных ID', 'ЗНАНИЯ/04')
 ann('HeroAwakenLevel', '🔍', 'Герои', 'Выборочная реконструкция вложенных уровней, Source=706 не ID героя; старые подсчёты ненадёжны', 'ЗНАНИЯ/20')
 ann('HeroAwakenBreak', '🔍', 'Герои', 'Выборочные атрибуты прорыва, старый подсчёт смешанных таблиц ненадёжен', 'ЗНАНИЯ/20')
 ann('HeroAwakenShow', '✅', 'Герои', '30 навыков пробуждения (raw: HeroAwakenShow.txt), Души фракций', 'ЗНАНИЯ/20')
@@ -78,7 +78,7 @@ ann('LordJobLevel', '✅', 'Лорд', '62 записи: опыт 1000/5000/6000
 
 # --- Арены/Бездна ---
 ann('AEArena', '✅', 'Арены', 'Правила 1001/2001/3001/4001: судьба и треугольная используют рейтинг общей мощи героев', 'ЗНАНИЯ/19, 31')
-ann('AEArenaNpc', '✅', 'Арены', '381 бот: сила под ранг (ранг10≈2.93М; 600≈645К)', 'ЗНАНИЯ/19')
+ann('AEArenaNpc', '✅', 'Арены', '380 локализованных записей; в luac id 101: 594–608/764500; id 106: 669–683/645000', 'ЗНАНИЯ/19')
 ann('AEArenaBattleCountReward', '✅', 'Арены', 'Награды за 20/40/100/200/400 боёв', 'ЗНАНИЯ/19')
 ann('AbyssBoss', '✅', 'Бездна', 'Короли Демонов: 4400101/5400101/6400101, monsterId 9002/9003, benefitType 10021/22', 'ЗНАНИЯ/17, 19')
 ann('AbyssBossDamageReward', '✅', 'Бездна', 'Награды за урон: алмазы/ускорения 5м/ящики', 'ЗНАНИЯ/19')
@@ -476,6 +476,8 @@ def main():
         "ChatTemplate MileStone FunctionUnlock ActivityMainlandOilWell WeekendBossTask ConditionGift ActivityTarget "
         "SmartContestQuestion StormTask AgeRuleS2 ActivityBase SeasonSlgRallyInfo FAQInformationStep TemperatureSource "
     ).split())
+    # Полностью прочитаны эти четыре RU-файла.
+    full_ru_basedb.update("AEArenaNpc HeroInfo SecretHero PlayerBenefitDisplay".split())
     basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
     if not full_ru_basedb <= basedb_names:
         raise ValueError('В учёте полных RU basedb есть отсутствующие файлы: ' + str(full_ru_basedb - basedb_names))
