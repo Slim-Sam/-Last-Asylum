@@ -416,7 +416,7 @@ def main():
         "CovertTask AllianceExpedition Volcano LuckySeven Commander WorldBoss AllianceCompetitionLeague CastleSkin DailyTipLan GamePlayLan Temperature BurningFrost Season2 WorldMap "
         "Building ExploreDungeon ZombieAttCity MiddleAges_RareEarths MiddleAges_RareEarthsRank Item Task Guide Radar MainWin Mall PickOneGift Present Era Era2 "
         "LordJob TrendWorld AgeMain CampMedal HermitMerchantWin SeasonEliminate Activity Season "
-        "ActivityAllianceBoss AllianceFlagCapture BurstBattle ChampionDuel Chapter Chat Common Corpsetide CrowGratitude CrystalRiddle EliminateMaster ErrorCode FateRevelation Hero HonorExpedition Login Mail Maintenance MiddleAges_ZombieEliminate MiddleAges_ZombieSiege MiniEliminateMaster MiniGameActivity PreLanguage Setting ShootTreasure Tech Temple Union Visitor Weapon WeekendBoss ZoneContest lang_abc_ext monopoly"
+        "ActivityAllianceBoss AllianceFlagCapture BurstBattle ChampionDuel Chapter Chat Common Corpsetide CrowGratitude CrystalRiddle EliminateMaster ErrorCode FateRevelation Hero HonorExpedition Login Mail Maintenance MiddleAges_ZombieEliminate MiddleAges_ZombieSiege MiniEliminateMaster MiniGameActivity PreLanguage Setting ShootTreasure Tech Temple Union Visitor Weapon WeekendBoss ZoneContest lang_abc lang_abc_ext monopoly"
     ).split())
     ru_lang = [f for f in raws if f.startswith('gamedata_language_f_ru.')]
     ru_basedb = [f for f in raws if f.startswith('gamedata_basedb_f_ru.')]
@@ -425,7 +425,7 @@ def main():
         raise ValueError('В учёте полных RU файлов есть отсутствующие файлы: ' + str(full_ru_language - lang_names))
     L.append('## 🇷🇺 Учёт русской локализации по файлам')
     L.append('')
-    L.append(f'Кэш v1.0.124: language RU {len(ru_lang)}, из них вручную целиком прочитано {len(full_ru_language)}; EN целиком прочитано ранее 56 пар, для новой волны EN проверен выборочно. Полное чтение текста ≠ аудит логики и доступности. Оставшиеся language частично изучались.')
+    L.append(f'Кэш v1.0.124: language RU {len(ru_lang)}, из них вручную целиком прочитано {len(full_ru_language)}; EN целиком прочитано ранее 56 пар, для новой волны EN проверен выборочно. Полное чтение текста ≠ аудит логики и доступности. Другие проверки и соответствие серверной логике требуют отдельного анализа.')
     L.append('')
     L.append('| RU language | Статус |')
     L.append('|---|---|')
@@ -433,7 +433,13 @@ def main():
         name = f.split('__', 1)[1][:-4]
         L.append(f'| `{name}` | ' + ('Прочитан целиком RU' if name in full_ru_language else 'Частично; требуется полное чтение') + ' |')
     L.append('')
-    L.append(f'**Отдельно: {len(ru_basedb)} файлов русских basedb** с игровыми названиями/описаниями и данными; список ниже — автоматический индекс, НЕ подтверждение полного изучения. Item, ActivityDisplay и другие проверялись адресно.')
+    full_ru_basedb = set(("PatrolTextTips constructionBase Warfrenzy UnionCenterWarlordMissile BlackMineFort SpecialMissionMiniGame SeasonConfig AttackBossMonster Emoji VolcanoConfig Present PickOneGiftAct ExpeditionBenefit SoldierType EmptyActivity chatUI VipSpecialFree RallyTargets GuideVideoCaption StoryChapter MarkType HeroRoadConfig ActivityTempleBattleGroup RankUnionGroup LuckyDrawBoxType OnlineRewardTip VolcanoResource UnionTechType ActivityRally SevenDaySignAct EmergencyDisplay WorldMapUIFilter ActivitySquadBattleRank StrongerAbilityItem AirDropBouns CGCaption UltimatePrizeAct HonourExpedition MailUrlTrans RescueNpc UnionQuit").split())
+    basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
+    if not full_ru_basedb <= basedb_names:
+        raise ValueError('В учёте полных RU basedb есть отсутствующие файлы: ' + str(full_ru_basedb - basedb_names))
+    L.append(f'**Отдельно: {len(ru_basedb)} файлов русских basedb** с игровыми названиями/описаниями. Вручную полностью прочитано {len(full_ru_basedb)}; остальные проиндексированы, некоторые (Item, ActivityDisplay и др.) проверялись адресно. Список ниже не означает полного изучения.')
+    L.append('')
+    L.append('**Прочитаны целиком RU basedb:** ' + ' · '.join('`' + n + '`' for n in sorted(full_ru_basedb)))
     L.append('')
     names = [f.split('__', 1)[1][:-4] for f in ru_basedb]
     for i in range(0, len(names), 12):

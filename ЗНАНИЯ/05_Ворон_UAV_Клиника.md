@@ -8932,3 +8932,8 @@
 
 **?** (6 ур.): {"2_1": "icon_zs_yaoyuqingli", "2_2": "icon_zs_yaoyuqingli", "2_3": "icon_zs_qingli", "2_4": "icon_zs_qingli", "50_1": "icon_zs_yaoyugaizao", "50_2": "icon_zs_yaoyugaizao", "50_3": "icon_zs_yaoyugaizao"}; {"2_1": "icon_zs_baoza", "2_2": "icon_zs_zhiliao", "2_3": "icon_zs_weiyao", "2_4": "icon_zs_xiaodu"}; {"2_1": "icon_zs_qingli", "2_2": "icon_zs_qingli", "2_3": "icon_zs_qingli", "2_4": "icon_zs_qingli", "50_1": "icon_zs_hejiu_02", "50_2": "icon_zs_hejiu_02", "50_3": "icon_zs_hejiu_02"}; {"arrowShow": 1, "copperShow": 1}; {"1_1": "icon_zs_dengji", "1_2": "icon_zs_dengji", "1_3": "icon_zs_dengji", "crownIcon": {}, "icon": "icon_zs_kanzhenyisheng", "type": 1, "10001": {"arrowShow": 1, "copperShow": 1}}; {"data": {}, "len": 53, "key": "id", "isNeedTransform": true, "first": 10001, "excelName": "Clinic_诊所"}
 
+
+
+### Сохранённый размер лечения (`lang_abc:hospital_rule_des`, RU/EN)
+
+При частичном лечении игра запоминает затраченное время как шаблон следующего лечения; после полного лечения шаблон сбрасывается. При недостатке ресурсов система лечит столько, на сколько их хватает. Перед запуском проверять количество и расход — нельзя считать, что шаблон неизменен после полного лечения. Это текст клиента v1.0.124, не тест сервера.
