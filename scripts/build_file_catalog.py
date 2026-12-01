@@ -158,7 +158,8 @@ ann('BarBase', '✅', 'Герои', 'Бар: бесплатный наём ге�
 ann('EmbassyBase', '✅', 'Альянс', 'Помощь: max 4', 'ЗНАНИЯ/25')
 ann('BarracksBase', '✅', 'Войска', 'Казарма ability 600→280200', 'ЗНАНИЯ/25')
 ann('WallBase', '✅', 'Оборона', 'Стена ability 400→313300', 'ЗНАНИЯ/25')
-ann('SlgMonsterAttr', '🔍', 'Монстры', 'Автоматическая выгрузка ненадёжна; связи полей требуют проверки', 'ЗНАНИЯ/03')
+ann('SlgMonsterAttr', '✅', 'Монстры', 'RU целиком с группировкой без потери ID: 5061 запись, 51 имя и 144 записи без имени', 'ЗНАНИЯ/33')
+ann('RadarTask', '✅', 'Сокол', 'RU целиком с группировкой без потери ID: 1711 описаний, 36 текстовых групп', 'ЗНАНИЯ/33')
 ann('SlgNpcHeroConfig', '🔍', 'NPC', '28 NPC-героев: alert 1200, атака 200, погоня 1100, скорость 400', '—')
 ann('MonopolyBase', '✅', 'Мини-игры', 'Монополия: двойной кубик 60 алмазов, dailyActId 820050108', 'ЗНАНИЯ/24')
 ann('ExpeditionLevel', '🔍', 'Экспедиция', 'Конфиг уровней; в подсказке ВТ/ЧТ/ВС и 48ч противоречат интервалу ЧТ–ВС', 'ЗНАНИЯ/32')
@@ -506,7 +507,7 @@ def main():
     basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
     if not full_ru_basedb <= basedb_names:
         raise ValueError('В учёте полных RU basedb есть отсутствующие файлы: ' + str(full_ru_basedb - basedb_names))
-    grouped_full_ru_basedb = {'UavLevel', 'UavAdvance', 'SlgArmyAttr'}
+    grouped_full_ru_basedb = {'UavLevel', 'UavAdvance', 'SlgArmyAttr', 'SlgMonsterAttr', 'RadarTask'}
     if grouped_full_ru_basedb & full_ru_basedb or not grouped_full_ru_basedb <= basedb_names:
         raise ValueError('Некорректный учёт полной проверки по группам')
     L.append(f'**Отдельно: {len(ru_basedb)} файлов русских basedb** с игровыми названиями/описаниями. Вручную полностью прочитано {len(full_ru_basedb)}; ещё {len(grouped_full_ru_basedb)} проверены целиком по всем группам повторяющихся строк без потери данных (не ручное чтение каждой исходной строки); всего полным охватом {len(full_ru_basedb | grouped_full_ru_basedb)}. Оставшиеся {len(basedb_names - full_ru_basedb - grouped_full_ru_basedb)} проиндексированы или ранее проверялись адресно, полного охвата нет. Список ниже не означает полного изучения.')

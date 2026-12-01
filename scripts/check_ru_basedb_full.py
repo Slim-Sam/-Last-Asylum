@@ -7,7 +7,11 @@ lines=p.read_text().splitlines();assert lines[0]=='local data = {' and lines[-1]
 patterns={
 'UavLevel':re.compile(r'^\s*\["(\d+)"\] = \{\s*\["id"\] = (\d+),\s*\["skillName"\] = "((?:\\.|[^"\\])*)",\s*\["skillDes"\] = "((?:\\.|[^"\\])*)",\},$'),
 'UavAdvance':re.compile(r'^\s*\["(\d+)"\] = \{\s*\["id"\] = (\d+),\s*\["Title"\] = "((?:\\.|[^"\\])*)",\s*\["Description1"\] = "((?:\\.|[^"\\])*)",(?:\s*\["Description2"\] = "((?:\\.|[^"\\])*)",)?\},$'),
-'SlgArmyAttr':re.compile(r'^\s*\["(\d+)"\] = \{\s*\["id"\] = (\d+),(?:\s*\["name"\] = "((?:\\.|[^"\\])*)",)?\},$')}
+'SlgArmyAttr':re.compile(r'^\s*\["(\d+)"\] = \{\s*\["id"\] = (\d+),(?:\s*\["name"\] = "((?:\\.|[^"\\])*)",)?\},$'),
+'SlgMonsterAttr':re.compile(r'^\s*\["(\d+)"\] = \{\s*\["id"\] = (\d+),(?:\s*\["name"\] = "((?:\\.|[^"\\])*)",)?\},$'),
+'RadarTask':re.compile(r'^\s*\["(\d+)"\] = \{\s*\["id"\] = (\d+),\s*\["name"\] = "((?:\\.|[^"\\])*)",\s*\["des"\] = "((?:\\.|[^"\\])*)",\},$')}
+batch=int(sys.argv[4]) if len(sys.argv)>4 else 50
+assert batch > 0
 pattern=patterns[name];groups=collections.OrderedDict();seen=set()
 for line_no,line in enumerate(lines[1:-1],2):
  m=pattern.fullmatch(line)
@@ -21,6 +25,6 @@ def runs(ids):
   if i!=prev+1:out.append(str(a) if a==prev else f'{a}–{prev}');a=i
   prev=i
  out.append(str(a) if a==prev else f'{a}–{prev}');return ','.join(out)
-print(f'{name}: полностью проверены структура и значения {len(seen)} строк, {len(groups)} уникальных комбинаций полей; никаких иных полей нет. Группы {part*50+1}–{min((part+1)*50,len(groups))}:')
+print(f'{name}: полностью проверены структура и значения {len(seen)} строк, {len(groups)} уникальных комбинаций полей; никаких иных полей нет. Группы {part*batch+1}–{min((part+1)*batch,len(groups))}:')
 for n,(vals,ids) in enumerate(groups.items()):
- if part*50<=n<(part+1)*50:print(f'{n+1:03} | {len(ids)} | ID {runs(ids)} | {vals!r}')
+ if part*batch<=n<(part+1)*batch:print(f'{n+1:03} | {len(ids)} | ID {runs(ids)} | {vals!r}')
