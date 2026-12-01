@@ -462,6 +462,14 @@ def main():
         "VolcanoResource VolcanoStage VolcanoSystemDesc WanderBossTask Warfrenzy WeekendBoss WeekendBossTalk WelfareCenter "
         "WorldBossTalk WorldMapLegend WorldMapUIFilter ZoneContestScore chatUI constructionBase "
     ).split())
+    # Ручной проход: следующие 32 RU-файла полностью.
+    full_ru_basedb.update((
+        "LuckyDrawSevenBase ActivitySquadBattleDescription ItemIcon HqBenefitInfo BuildingAreaSurvivor PvpHeroTestBase SecretTask "
+        "UnionAuth eraGuildFarm BuildingNpcDialog MechCity UnionMilestoneTaskCfg AgeRule ActivityMainlandDescription "
+        "BuildingDetails BuildingArea LightHope MapSkinInfo ExchangeShop TrendWorld WorldCircularMenuList "
+        "ClinicStar UnionTech ChampionDuelIntroduction EightDaysActTask PlayerExterior MatchSkillState LeaderBoard "
+        "AEArena ResourceInfo AbyssBossTask HeroGrowthTask "
+    ).split())
     basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
     if not full_ru_basedb <= basedb_names:
         raise ValueError('В учёте полных RU basedb есть отсутствующие файлы: ' + str(full_ru_basedb - basedb_names))
