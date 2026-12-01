@@ -174,7 +174,7 @@ ann('ArmyTypeAttr', '✅', 'Войска', 'attackType+buildingId+дальнос
 ann('ExchangeShop (302)', '✅', 'Обменник', 'Медали славы: свитки обучения (Hot), ящики, лимиты 10-399; цены серверные', 'ЗНАНИЯ/32')
 ann('UnionFlagWarRule', '✅', 'Война флагов', 'Замок 10, день 15, сезон каждые 6 дней, 15 заявок, 6 отрядов; победа +3/ничья +1', 'ЗНАНИЯ/32')
 ann('UnionFlagWarStageConfig', '✅', 'Война флагов', '6 лиг: Начальная→Стажёр→Рооки→Элитная→Эпическая→Легендарная; медали 60→240+', 'ЗНАНИЯ/32')
-ann('BattlePassTask', '✅', 'Пропуск', '884 заданий/117 типов; сезон2 = 30048001; задания: UR-караван, оранжевые тайные, звёзды Зои', 'ЗНАНИЯ/32')
+ann('BattlePassTask', '✅', 'Пропуск', 'RU целиком: 884 описания заданий; ID ActivityBase 30048001 не является ID задания; EN выборочно', 'ЗНАНИЯ/32')
 ann('AgeConfig', '✅', 'Эпоха', 'Сезон1=30037001 (previewDay 5), Сезон2=30048001', 'ЗНАНИЯ/32')
 
 # --- Сезонные войны/Храм (волна 5) ---
@@ -239,6 +239,8 @@ ann('MonopolyEvent', '✅', 'Монополия', 'RU целиком: 286 зап
 ann('MdMonopolyEvent', '✅', 'Монополия', 'RU целиком: 291 запись, 153 name/title; ID неполностью совпадают с MonopolyEvent', 'ЗНАНИЯ/24')
 ann('ExploreDungeonSecretChapter', '✅', 'Экспедиция', 'RU целиком: 500 записей с одинаковым названием; не доказательство 500 глав', 'ЗНАНИЯ/24')
 ann('PointSource', '✅', 'События', 'RU целиком: 574 источника действий; величины очков и актуальные события не подтверждены', 'ЗНАНИЯ/21')
+ann('GuideDialog', '✅', 'Обучение', 'RU целиком: 422 реплики; практические подсказки требуют проверки механики и версии', 'ЗНАНИЯ/22, 28, 30')
+ann('SlgMonsterInfo', '✅', 'Боссы', 'RU целиком: 1333 записи, в основном названия; повторённые имена не равны доступным целям', 'ЗНАНИЯ/07')
 ann('MatchLevelData', '✅', 'Арены', 'RU целиком: 818 записей названий; не доказательство числа доступных уровней', 'ЗНАНИЯ/19')
 ann('SeasonSlgMonsterInfo', '✅', 'Сезон', 'RU целиком, EN примеры: рекомендации героев для отдельных сезонных целей', 'ЗНАНИЯ/08')
 ann('alliance_quit_punish_desc_04', '✅', 'Альянс', '⚠️ 24 ч после повторного вступления = нет Гонки за эликсиром', 'ЗНАНИЯ/33')
@@ -489,6 +491,8 @@ def main():
     full_ru_basedb.update("ExploreDungeonSecretChapter MdMonopolyEvent MonopolyEvent DefineBenefit".split())
     # Эти три RU basedb также прочитаны полностью; EN сверена по примерам.
     full_ru_basedb.update("PointSource MatchLevelData SeasonSlgMonsterInfo".split())
+    # Последующие три RU basedb прочитаны целиком; EN сверена выборочно.
+    full_ru_basedb.update("GuideDialog BattlePassTask SlgMonsterInfo".split())
     basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
     if not full_ru_basedb <= basedb_names:
         raise ValueError('В учёте полных RU basedb есть отсутствующие файлы: ' + str(full_ru_basedb - basedb_names))
