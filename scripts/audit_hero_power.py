@@ -1,0 +1,89 @@
+import sys,struct,collections
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent));from lua54_dump import parse_main
+
+def reconstruct(path):
+ c,b=parse_main(path);r={};out=[];pc=0
+ def reg(i):
+  if i not in r:raise ValueError(f'undefined R{i}')
+  return r[i]
+ while pc < len(b)//4:
+  w=struct.unpack_from('<I',b,pc*4)[0];op=w&127;a=w>>7&255;k=w>>15&1;bb=w>>16&255;cc=w>>24&255;bx=w>>15&131071
+  try:
+   if op==9:break
+   if op==11:
+    if c[cc]=='createtable':
+     if pc+9>=len(b)//4 or (struct.unpack_from('<I',b,(pc+9)*4)[0]&127)!=19:raise ValueError('unexpected createtable branch')
+     pc+=9;continue
+    break
+   elif op==0:r[a]=reg(bb)
+   elif op in (1,2):r[a]=bx-65535
+   elif op==3:r[a]=c[bx]
+   elif op==5:r[a]=False
+   elif op==7:r[a]=True
+   elif op==19:r[a]={};out.append(r[a])
+   elif op==12:r[a]=reg(bb)[reg(cc)]
+   elif op==13:r[a]=reg(bb)[cc]
+   elif op==16:reg(a)[reg(bb)]=c[cc] if k else reg(cc)
+   elif op==17:reg(a)[bb]=c[cc] if k else reg(cc)
+   elif op==18:reg(a)[c[bb]]=c[cc] if k else reg(cc)
+   elif op==78:
+    if k or bb==0:raise ValueError('unsupported setlist')
+    for j in range(1,bb+1):reg(a)[cc+j]=reg(a+j)
+   elif op in (81,82):pass
+   else:raise ValueError(f'unsupported opcode {op}')
+  except Exception as e:raise RuntimeError(f'{path} pc={pc} op={op} a={a} b={bb} c={cc}: {e}') from e
+  pc+=1
+ return out,pc
+
+
+
+def main():
+ import argparse,hashlib
+ parser=argparse.ArgumentParser(description='Структурный проход таблиц мощи клиента 1.0.124')
+ parser.add_argument('dec', type=Path, help='папка с расшифрованными luac')
+ args=parser.parse_args()
+ expected={'HeroSkillBase':2127,'HeroAwakenLevel':600,'DefineBenefit':346,'Parameter':869,'EquipmentStrengthen':436,'EquipmentPromotion':88,'HeroUniqueEquipment':51,'HeroInfo':317}
+ all_data={}; all_tables={}
+ for name,count in expected.items():
+  path=args.dec/(name+'.luac');tables,pc=reconstruct(str(path));data=max(tables,key=len)
+  if len(data)!=count or not all(isinstance(row,dict) for row in data.values()):raise ValueError(f'{name}: неожиданная структура')
+  bad=[(k,row['id']) for k,row in data.items() if 'id' in row and str(row['id'])!=str(k)]
+  if name=='Parameter':
+   if set((str(a),str(b)) for a,b in bad)!={('equip_promotion_need_buildinglv ','equip_promotion_need_buildinglv'),('report_max_num ','report_max_num')}:raise ValueError(f'{name}: неожиданные расхождения id: {bad}')
+  elif bad:raise ValueError(f'{name}: несоответствие id: {bad[:5]}')
+  fields=collections.Counter(k for row in data.values() for k in row)
+  print(f'{name}: записей={len(data)} pc={pc} sha256={hashlib.sha256(path.read_bytes()).hexdigest()}')
+  print('  Явные поля:', ', '.join(f'{k}:{v}' for k,v in sorted(fields.items())))
+  all_data[name]=data;all_tables[name]=tables
+ skills=all_data['HeroSkillBase']; ts=all_tables['HeroSkillBase']
+ default=next(x for x in ts if x.get('id')==1001 and x.get('power')=='28000+1500*n1' and 'unlockLevel' in x)
+ counts=collections.Counter(row.get('power',default['power']) for row in skills.values())
+ if sum(counts.values())!=2127:raise ValueError('Не все выражения учтены')
+ print('\nВСЕ ВЫРАЖЕНИЯ МОЩИ НАВЫКОВ, с учётом default:')
+ for expr,n in sorted(counts.items()):print(f'  {expr}: {n}')
+ rows=all_data['HeroAwakenLevel'];ts=all_tables['HeroAwakenLevel']
+ default=next(x for x in ts if x.get('heroId')==10007 and x.get('id')==1 and x.get('awakenSkillPower')==320000 and 'level' in x)
+ counts=collections.Counter(x.get('awakenSkillPower',default['awakenSkillPower']) for x in rows.values())
+ pairs=collections.Counter((x.get('heroId',default['heroId']),x.get('level',default['level'])) for x in rows.values())
+ heroes={hero for hero,_ in pairs}
+ if len(heroes)!=15 or any(pairs[(hero,level)]!=1 for hero in heroes for level in range(1,41)):
+  raise ValueError('Ожидались 15 героев, у каждого уровни 1–40 без пропусков')
+ print('  Проверено 15 героев × 40 уровней')
+ print('\nВСЕ ЗНАЧЕНИЯ awakenSkillPower, с учётом default:')
+ for value,n in sorted(counts.items()):print(f'  {value}: {n}')
+ vals=[x for x in rows.values() if x.get('heroId',default['heroId'])==30006 and x.get('level',default['level'])==21]
+ if len(vals)!=1:raise ValueError('Неоднозначная строка пробуждения Марлены')
+ print('\nМарлена 30006, пробуждение 21:', vals[0])
+ print('\nМарлена: все данные power навыков')
+ for k,row in skills.items():
+  if row.get('heroId',10007)==30006:
+   print(' ',k,'slot',row.get('skillSlot',1),'star',row.get('skillStar',0),'awaken',row.get('unlockAwaken',0),'power',row.get('power','28000+1500*n1'))
+ print('\nDefineBenefit: все ненулевые явные powerFactor')
+ for k,row in all_data['DefineBenefit'].items():
+  if row.get('powerFactor',0)!=0:
+   value=row['powerFactor']
+   if isinstance(value,int) and abs(value)>2**53: value=struct.unpack('<d',struct.pack('<q',value))[0]
+   print(' ',k,value,'specBattleAttr',row.get('specBattleAttr',0))
+ print('\nПроверено структурно, не исполнено на сервере; двойную интерпретацию чисел надо проверять по полям.')
+if __name__=='__main__':main()
