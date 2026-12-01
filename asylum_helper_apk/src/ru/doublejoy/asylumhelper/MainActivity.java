@@ -117,12 +117,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean makeScanFor(String key) {
-            try {
-                pendingScanKey = (key == null || key.length() == 0) ? "scan" : key;
-                MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-                startActivityForResult(mpm.createScreenCaptureIntent(), 77);
-                return true;
-            } catch (Exception e) { return false; }
+            final String safeKey=(key==null||key.isEmpty())?"scan":key;
+            if(!CaptureService.takeScreenshot(safeKey)){
+                runOnUiThread(()->toast("Сначала нажми «В игру» и разреши захват экрана"));
+                return false;
+            }
+            return true;
         }
 
         @JavascriptInterface
@@ -141,23 +141,8 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean toggleOverlay() {
-            try {
-                if (OverlayService.running) { runOnUiThread(() -> stopService(new Intent(MainActivity.this, OverlayService.class))); return false; }
-                if (!android.provider.Settings.canDrawOverlays(MainActivity.this)) {
-                    runOnUiThread(() -> {
-                        toast("Разреши отображение поверх других приложений, затем включи окно снова");
-                        Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                Uri.parse("package:" + getPackageName()));
-                        startActivity(i);
-                    });
-                    return false;
-                }
-                runOnUiThread(() -> {
-                    Intent i = new Intent(MainActivity.this, OverlayService.class);
-                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
-                });
-                return true;
-            } catch (Exception e) { return false; }
+            runOnUiThread(MainActivity.this::goToGame);
+            return true;
         }
 
         @JavascriptInterface
@@ -192,6 +177,25 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void goToGame() {
+        if(!android.provider.Settings.canDrawOverlays(this)){
+            toast("Разреши отображение поверх других приложений, затем нажми «В игру» снова");
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName())));
+            return;
+        }
+        if(OverlayService.running && CaptureService.isReady()){launchGame();return;}
+        try{
+            MediaProjectionManager pm=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
+            startActivityForResult(pm.createScreenCaptureIntent(),77);
+        }catch(Exception e){toast("Не удалось запросить разрешение захвата");}
+    }
+    private void launchGame() {
+        Intent game=getPackageManager().getLaunchIntentForPackage("com.phs.global");
+        if(game!=null){try{startActivity(game);return;}catch(Exception ignored){}}
+        toast("Открой Last Asylum вручную — плавающее окно готово");
+        moveTaskToBack(true);
+    }
+
     /** Колбэк из CaptureService/галереи: скрин для пункта чек-листа сохранён. */
     public void notifyScanDone(final String key, final String fname) {
         main.post(() -> {
@@ -207,8 +211,14 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         final String key = pendingScanKey;
-        if (requestCode == 77 && resultCode == RESULT_OK && data != null) {
-            CaptureService.begin(this, resultCode, data, key);
+        if (requestCode == 77) {
+            if(resultCode != RESULT_OK || data == null){toast("Захват экрана отменён");return;}
+            try{
+                CaptureService.begin(this,resultCode,data);
+                Intent overlay=new Intent(this,OverlayService.class);
+                if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(overlay);else startService(overlay);
+                launchGame();
+            }catch(Exception e){stopService(new Intent(this,CaptureService.class));toast("Не удалось запустить окно: "+e.getMessage());}
         } else if (requestCode == 78 && resultCode == RESULT_OK && data != null) {
             Uri uri = data.getData();
             try {

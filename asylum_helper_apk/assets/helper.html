@@ -33,7 +33,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 <header>
   <span class="brand-mark">LA</span>
   <h1>Помощник Last Asylum <small id="ver">v1.0.3</small></h1>
-  <button class="act gray" id="ovbtn" style="margin:0">🫧 Оверлей</button>
+  <button class="act gray" id="ovbtn" style="margin:0">🎮 В игру</button>
 </header>
 <main>
 <section id="s-guide">
@@ -415,7 +415,7 @@ renderCl();
 
 /* ---------- оверлей ---------- */
 const ov = document.getElementById('ovbtn');
-function ovSync(){ ov.textContent = AH.overlayRunning()? '🫧 Вкл' : '🫧 Выкл'; }
+function ovSync(){ ov.textContent = '🎮 В игру'; }
 ov.onclick = ()=>{ AH.toggleOverlay(); setTimeout(ovSync, 300); };
 ovSync();
 

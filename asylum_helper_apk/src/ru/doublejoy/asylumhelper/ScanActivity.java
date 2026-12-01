@@ -26,8 +26,8 @@ public class ScanActivity extends Activity {
         try{
             String action=getIntent().getAction();
             if("capture".equals(action)){
-                MediaProjectionManager pm=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
-                startActivityForResult(pm.createScreenCaptureIntent(),CAPTURE);
+                if(!CaptureService.takeScreenshot(category))toast("Сначала нажми «В игру» и разреши захват экрана");
+                finishAndRestore();
             }else if("gallery".equals(action)){
                 Intent i=new Intent(Intent.ACTION_GET_CONTENT); i.setType("image/*"); i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true); i.addCategory(Intent.CATEGORY_OPENABLE);
                 startActivityForResult(Intent.createChooser(i,"Выбери снимки игры"),GALLERY);
@@ -64,11 +64,7 @@ public class ScanActivity extends Activity {
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
         if(result!=RESULT_OK||data==null){finishAndRestore();return;}
-        if(req==CAPTURE){
-            try{Intent i=new Intent(this,CaptureService.class);i.putExtra("category",category);i.putExtra("result",result);i.putExtra("permission",data);awaitingCapture=true;
-                if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);finish();
-            }catch(Exception e){toast("Не удалось запустить снимок: "+e.getMessage());finishAndRestore();}
-        }else if(req==GALLERY){
+        if(req==GALLERY){
             toast("Сохранение выбранных снимков…");
             new Thread(() -> {
                 int count=0,failed=0;

@@ -72,7 +72,7 @@ public class OverlayService extends Service {
             Button cats=button(label(selected)+(categoriesOpen?" ▲":" ▼"),0xff171f30,0xff64748b);
             Button capture=button("Снимок",0xff0284c7,0xff7dd3fc),gallery=button("Галерея",0xff1e3a8a,0xff60a5fa),send=button("Отправить",0xff059669,0xff6ee7b7);
             actions.addView(cats,new LinearLayout.LayoutParams(0,-1,1.25f));addWeighted(actions,capture,1.0f);addWeighted(actions,gallery,.9f);addWeighted(actions,send,1.05f);
-            cats.setOnClickListener(v->{categoriesOpen=!categoriesOpen;render();});capture.setOnClickListener(v->launch("capture"));gallery.setOnClickListener(v->launch("gallery"));send.setOnClickListener(v->launch("upload"));
+            cats.setOnClickListener(v->{categoriesOpen=!categoriesOpen;render();});capture.setOnClickListener(v->{if(!CaptureService.takeScreenshot(selected))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});gallery.setOnClickListener(v->launch("gallery"));send.setOnClickListener(v->launch("upload"));
             TextView status=text("Категория: "+label(selected)+" · снимков: "+countScans(),10,0xffcbd5e1);status.setPadding(dp(3),dp(4),0,0);card.addView(status);
             if(categoriesOpen){ScrollView scroll=new ScrollView(this);GridLayout grid=new GridLayout(this);grid.setColumnCount(2);
                 for(int i=0;i<keys.length;i++){final String key=keys[i];Button cat=button(labels[i]+(key.equals(selected)?" ✓":""),key.equals(selected)?0xff065f46:0xff171f30,0xff64748b);
@@ -92,8 +92,9 @@ public class OverlayService extends Service {
     private int countScans(){File d=getExternalFilesDir("scan");File[] f=d==null?null:d.listFiles((dir,name)->name.startsWith(selected+"_"));return f==null?0:f.length;}
     private void openMain(){Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);}
     private void launch(String action){try{root.setVisibility(View.INVISIBLE);Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",selected);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){root.setVisibility(View.VISIBLE);Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
+    public static void hideForCapture(){if(instance!=null&&instance.root!=null)instance.root.setVisibility(View.INVISIBLE);}
     public static void restore(){if(instance!=null&&instance.root!=null)instance.root.post(()->{if(instance!=null){instance.root.setVisibility(View.VISIBLE);instance.render();}});}
-    @Override public void onDestroy(){running=false;instance=null;if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
+    @Override public void onDestroy(){running=false;instance=null;stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
     @Override public int onStartCommand(Intent i,int f,int id){return START_NOT_STICKY;}
     @Override public IBinder onBind(Intent i){return null;}
 }
