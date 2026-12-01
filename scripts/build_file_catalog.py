@@ -204,8 +204,8 @@ ann('SlgMonsterAttr (9001-3)', '🔍', 'Короли', 'Составы волн 
 
 # --- Ворон полный (волна 8) ---
 ann('UavLevel', '✅', 'Ворон', '634 ур., фазы 0-5, power 8.6К→4.65М; кормление fruit; урон 10158 до 84000', 'ЗНАНИЯ/28')
-ann('UavComponent', '✅', 'Ворон', '6 слотов × 12 тиров: HP/атак 29→35730, бонус 10016 до +15%, крит до +20%', 'ЗНАНИЯ/28')
-ann('UavComponentSuit', '✅', 'Ворон', 'Наборы: power 1400→188000 (ур.1-12), защита серии', 'ЗНАНИЯ/28')
+ann('UavComponent', '✅', 'Ворон', 'RU целиком: 2520 подписей, 6 имён; выборочно сверены поля luac и типы DefineBenefit', 'ЗНАНИЯ/28')
+ann('UavComponentSuit', '✅', 'Ворон', 'RU названия наборов; выборочная реконструкция luac с __index, условия действия требуют проверки', 'ЗНАНИЯ/28')
 ann('UavAdvance', '✅', 'Ворон', 'Продвинутые: прогресс 1000, урон 10158 298→595+', 'ЗНАНИЯ/28')
 ann('DefineBenefit (powerFactor)', '✅', 'Мощь', '⭐ HP×0.15, Атака×12.5, Защита×7 = мощь; 10156/10157 = вторичные атака/защита ворона', 'ЗНАНИЯ/28')
 
@@ -501,6 +501,8 @@ def main():
     full_ru_basedb.update("CollegeTech UavModuleStar SlgRallyInfo".split())
     # RU Worker и GoToTarget прочитаны целиком, EN выборочно.
     full_ru_basedb.update("Worker GoToTarget".split())
+    # RU подписи компонентов прочитаны целиком.
+    full_ru_basedb.add("UavComponent")
     basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
     if not full_ru_basedb <= basedb_names:
         raise ValueError('В учёте полных RU basedb есть отсутствующие файлы: ' + str(full_ru_basedb - basedb_names))
