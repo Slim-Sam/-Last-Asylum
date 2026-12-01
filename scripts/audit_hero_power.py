@@ -42,6 +42,7 @@ def main():
  import argparse,hashlib
  parser=argparse.ArgumentParser(description='Структурный проход таблиц мощи клиента 1.0.124')
  parser.add_argument('dec', type=Path, help='папка с расшифрованными luac')
+ parser.add_argument('--systems', action='store_true', help='дополнительно проверить таблицы технологий, реликвий и Ворона')
  args=parser.parse_args()
  expected={'HeroSkillBase':2127,'HeroAwakenLevel':600,'DefineBenefit':346,'Parameter':869,'EquipmentStrengthen':436,'EquipmentPromotion':88,'HeroUniqueEquipment':51,'HeroInfo':317}
  all_data={}; all_tables={}
@@ -85,5 +86,26 @@ def main():
    value=row['powerFactor']
    if isinstance(value,int) and abs(value)>2**53: value=struct.unpack('<d',struct.pack('<q',value))[0]
    print(' ',k,value,'specBattleAttr',row.get('specBattleAttr',0))
+ if args.systems:
+  expected2={'CollegeTechLevel':2287,'DecorateUpgrade':604,'UavComponent':2448,'UavComponentSuit':24,'UavAdvance':900,'UavModuleStar':188,'UavModuleSynthesis':32,'HeroBenefitDisplay':204}
+  def beans(x):
+   if isinstance(x,dict):
+    if 'Type' in x and 'Value' in x:yield x
+    for z in x.values():yield from beans(z)
+  types={10002,10003,10004,10005,10006,10007,10014,10015,10016,10017,10022,10040,10037,10156,10157,10158}
+  print('\nСВЯЗАННЫЕ СИСТЕМЫ: подсчёт явных вложенных полей, без подстановки дефолтов')
+  for name,count in expected2.items():
+   path=args.dec/(name+'.luac'); ts,pc=reconstruct(str(path)); data=max(ts,key=len)
+   if len(data)!=count or not all(isinstance(row,dict) for row in data.values()):raise ValueError(f'{name}: неожиданные данные')
+   bad=[(k,row['id']) for k,row in data.items() if 'id' in row and str(row['id'])!=str(k)]
+   if bad:raise ValueError(f'{name}: расхождение id {bad[:5]}')
+   fields=collections.Counter(); benefit=collections.Counter(); sources=collections.Counter()
+   for row in data.values():
+    fields.update(row.keys())
+    for b in beans(row):
+     benefit[b['Type']]+=1;sources[b.get('Source','default')]+=1
+   print(f'{name}: записей={len(data)} pc={pc} sha256={hashlib.sha256(path.read_bytes()).hexdigest()}')
+   print('  поля',dict(sorted(fields.items())), 'источники',dict(sources))
+   print('  интересующие типы:',dict(sorted((k,v) for k,v in benefit.items() if k in types)))
  print('\nПроверено структурно, не исполнено на сервере; двойную интерпретацию чисел надо проверять по полям.')
 if __name__=='__main__':main()
