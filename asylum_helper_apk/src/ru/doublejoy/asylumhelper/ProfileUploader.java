@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/** Один архив новых снимков через GitHub Contents API; токен вводится пользователем. */
+/** Один архив новых снимков через GitHub Contents API; токен подставляется при сборке. */
 public final class ProfileUploader {
     private static final String REPO="Slim-Sam/-Last-Asylum", BRANCH="master", DIR="helper_data/scans";
     private static final String SETTINGS="helper_upload_settings", SENT="helper_uploaded_files";
@@ -36,7 +36,7 @@ public final class ProfileUploader {
     public interface Callback { void done(boolean success,String text); }
     public static void saveToken(Context c,String value){c.getSharedPreferences(SETTINGS,0).edit().putString("pat",value.trim()).apply();}
     public static void clearToken(Context c){c.getSharedPreferences(SETTINGS,0).edit().remove("pat").apply();}
-    public static boolean hasToken(Context c){return !c.getSharedPreferences(SETTINGS,0).getString("pat","").isEmpty();}
+    public static boolean hasToken(Context c){return !BuiltinToken.value().isEmpty();}
     public static boolean isRunning(){return RUNNING.get();}
     public static boolean start(Context ctx,Callback callback){
         if(!RUNNING.compareAndSet(false,true))return false;
@@ -51,8 +51,8 @@ public final class ProfileUploader {
         },"helper-upload").start();return true;
     }
     private static String upload(Context c)throws Exception{
-        String token=c.getSharedPreferences(SETTINGS,0).getString("pat","").trim();
-        if(token.isEmpty())throw new Exception("сначала настрой GitHub в приложении");
+        String token=BuiltinToken.value();
+        if(token.isEmpty())throw new Exception("в сборке отсутствует токен отправки");
         SharedPreferences prefs=c.getSharedPreferences(SENT,0);
         Set<String> already=new HashSet<>(prefs.getStringSet("files",Collections.emptySet()));
         File dir=c.getExternalFilesDir("scan");File[] all=dir==null?null:dir.listFiles(File::isFile);

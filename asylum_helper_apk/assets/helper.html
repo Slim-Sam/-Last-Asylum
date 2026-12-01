@@ -105,7 +105,6 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
     <textarea id="pvip" rows="2" placeholder="VIP ур., эпоха, альянс, должность…"></textarea>
     <div style="margin-top:10px">
       <button class="act" onclick="saveProfile(true)">💾 Сохранить</button>
-      <button class="act gray" onclick="AH.uploadSettings()">⚙️ Настроить GitHub</button>
     </div>
     <div id="status"></div>
   </div>
@@ -118,7 +117,6 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
     <div style="margin-top:10px">
       <button class="act warn" onclick="doUpload()">📤 Отправить архив снимков</button>
       <button class="act gray" onclick="AH.exportScans()">💾 Сохранить ZIP локально</button>
-      <button class="act gray" onclick="AH.uploadSettings()">⚙️ Настроить GitHub</button>
       <button class="act gray" onclick="if(confirm('Сбросить все галочки? Скрины останутся.')){CL_STATE={};saveCL();renderCl()}">♻️ Сброс галочек</button>
     </div>
     <div id="status"></div>

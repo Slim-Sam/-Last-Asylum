@@ -33,13 +33,12 @@ public class ScanActivity extends Activity {
                 startActivityForResult(Intent.createChooser(i,"Выбери снимки игры"),GALLERY);
             }else if("upload".equals(action)){
                 if(!ProfileUploader.hasToken(this)){
-                    new android.app.AlertDialog.Builder(this).setTitle("Настройка GitHub")
-                        .setMessage("Для отправки архива в приватный -Last-Asylum нужен токен с правом записи. Токен вводится только на устройстве, не в чат.")
-                        .setPositiveButton("Настроить",(d,w)->{startActivity(new Intent(this,UploadSettingsActivity.class));finishAndRestore();})
-                        .setNegativeButton("Отмена",(d,w)->finishAndRestore()).setOnCancelListener(d->finishAndRestore()).show();
+                    new android.app.AlertDialog.Builder(this).setTitle("Отправка недоступна")
+                        .setMessage("В этой сборке нет токена отправки. Нужна сборка с настроенным доступом.")
+                        .setPositiveButton("Закрыть",(d,w)->finishAndRestore()).setOnCancelListener(d->finishAndRestore()).show();
                 }else{
                     new android.app.AlertDialog.Builder(this).setTitle("Отправить снимки?")
-                        .setMessage("В приватный репозиторий -Last-Asylum будут отправлены ВСЕ новые снимки из всех категорий одним ZIP. Проверь, что на них нет паролей и кодов. Уже отправленные файлы повторно не включаются.")
+                        .setMessage("В приватный репозиторий -Last-Asylum будут отправлены новые снимки из всех категорий одним ZIP. Проверь, что на них нет паролей и кодов.")
                         .setPositiveButton("Отправить",(d,w)->{
                             final android.app.ProgressDialog progress=new android.app.ProgressDialog(this);
                             progress.setMessage("Архив создаётся и отправляется…");progress.setCancelable(false);
@@ -50,8 +49,7 @@ public class ScanActivity extends Activity {
                                     .setOnCancelListener(dd->finishAndRestore()).show();
                             });
                             if(!started){toast("Отправка уже выполняется");finishAndRestore();}else progress.show();
-                        }).setNeutralButton("Настройки",(d,w)->{startActivity(new Intent(this,UploadSettingsActivity.class));finishAndRestore();})
-                        .setNegativeButton("Отмена",(d,w)->finishAndRestore()).setOnCancelListener(d->finishAndRestore()).show();
+                        }).setNegativeButton("Отмена",(d,w)->finishAndRestore()).setOnCancelListener(d->finishAndRestore()).show();
                 }
             }else if("export".equals(action)){
                 File dir=getExternalFilesDir("scan"); File[] fs=dir==null?null:dir.listFiles();
