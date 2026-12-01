@@ -1,0 +1,64 @@
+{
+  "snapshot_date": "2026-11-30",
+  "site": "https://wiki-last-asylum.com",
+  "sitemap": "https://wiki-last-asylum.com/sitemap.xml",
+  "robots": "https://wiki-last-asylum.com/robots.txt",
+  "sitemap_count": 386,
+  "sitemap_captured": 386,
+  "extra_discovered_captured": 372,
+  "pages_total": 758,
+  "source_pages": 370,
+  "html_tables": 1682,
+  "table_rows": 12412,
+  "sitemap_missing": [],
+  "errors": [],
+  "unfetched_discovered_auth_pages": [
+    "https://wiki-last-asylum.com/en/forgot",
+    "https://wiki-last-asylum.com/en/register",
+    "https://wiki-last-asylum.com/ru/forgot",
+    "https://wiki-last-asylum.com/ru/register"
+  ],
+  "comparison": {
+    "paired_pages_excluding_home": 192,
+    "paired_tables_by_position": 839,
+    "numeric_tokens_equal": 409,
+    "numeric_tokens_different_not_proven_errors": 430,
+    "page_slugs_differing_table_counts": [
+      "alliance",
+      "markdown-help",
+      "surprise-encounter"
+    ]
+  },
+  "limitations": [
+    "public HTML main only, not full HTML/assets",
+    "not all possible URLs discoverable",
+    "dynamic user interactions not exhaustively traversed",
+    "source page markdown retained as plain text",
+    "browser form states and account data not captured",
+    "no independent proof of current game server accuracy"
+  ],
+  "js_sha256": {
+    "1_d-mac-a_ya-.js": "85928378deac8e73048bc46e495b5e61fa7a710e198ac5d042656aa8e33f3932",
+    "1ph1em_uon2ye.js": "1074eb8ca8cdb71c49a6d42fb8d1744438ea66bc0e863fa852bcaa459c1c99ca",
+    "09dvvnnsnpr7s.js": "5ec645b72724759ca28ee06ba64c6694480c594fb4ddb37d4eff204f510b1ac0",
+    "1935957pypf2j.js": "80459da743251c6133727422bf067ab0bdc9e3e20788d38255287a956727ec5f"
+  },
+  "files": {
+    "pages.jsonl.gz": {
+      "bytes": 1617207,
+      "sha256": "a2361d8f0ce342f1680b71041535c08396c11eea1eae7668fd9be187c9759d1c"
+    },
+    "hero_model.json": {
+      "bytes": 27168,
+      "sha256": "e07fe59c3650df5aff3a27f7a15a08149983880f3e6e1dce284ee47abe9422e9"
+    },
+    "build_model.json": {
+      "bytes": 122279,
+      "sha256": "8698d0d4c51e0de51aaf1d27b301e02fed9e578a51a8eb53db86fbd9eb44853a"
+    },
+    "event_rewards.json": {
+      "bytes": 27657,
+      "sha256": "6efdaa7ebb34d277367bba2522b0fa917c89d8a1e376580ff4aa67aa83f225e8"
+    }
+  }
+}
