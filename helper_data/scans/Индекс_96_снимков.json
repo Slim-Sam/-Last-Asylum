@@ -85,7 +85,18 @@
       1080,
       2340
     ],
-    "sha": "eaa2ff28bf6694fa2fb6e7c122a428e0b746e20d65f423818315d80731889687"
+    "sha": "eaa2ff28bf6694fa2fb6e7c122a428e0b746e20d65f423818315d80731889687",
+    "hero_observation": {
+      "name_on_screen": "Марлена",
+      "level": 150,
+      "personal_power": 4442412,
+      "attack": 98533,
+      "health": 8435956,
+      "defense": 74504,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 9,
@@ -162,7 +173,18 @@
       1080,
       2340
     ],
-    "sha": "99160da9341f4330f05c625f2c0301fba04be9c6939d8e70ad7208ac4b63f670"
+    "sha": "99160da9341f4330f05c625f2c0301fba04be9c6939d8e70ad7208ac4b63f670",
+    "hero_observation": {
+      "name_on_screen": "Даскал",
+      "level": 150,
+      "personal_power": 4220370,
+      "attack": 62477,
+      "health": 12423123,
+      "defense": 78650,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 16,
@@ -195,7 +217,18 @@
       1080,
       2340
     ],
-    "sha": "e29a7acf33ca4d674fe490204fd6e9224cbbe5bdc11c0ba65645282417a2b548"
+    "sha": "e29a7acf33ca4d674fe490204fd6e9224cbbe5bdc11c0ba65645282417a2b548",
+    "hero_observation": {
+      "name_on_screen": "Артур",
+      "level": 150,
+      "personal_power": 3718127,
+      "attack": 57403,
+      "health": 11212916,
+      "defense": 71403,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 19,
@@ -239,7 +272,18 @@
       1080,
       2340
     ],
-    "sha": "77475581e4577a9ce0d277d0dbc7ae1bc1b55184836e0434e54bf01b5237c1c6"
+    "sha": "77475581e4577a9ce0d277d0dbc7ae1bc1b55184836e0434e54bf01b5237c1c6",
+    "hero_observation": {
+      "name_on_screen": "Клэр",
+      "level": 150,
+      "personal_power": 3665465,
+      "attack": 90347,
+      "health": 8072068,
+      "defense": 67785,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 23,
@@ -272,7 +316,18 @@
       1080,
       2340
     ],
-    "sha": "5f488a76bf0797eb4a1d2f34f6ef4e63262d37269267127b4453827d7856df36"
+    "sha": "5f488a76bf0797eb4a1d2f34f6ef4e63262d37269267127b4453827d7856df36",
+    "hero_observation": {
+      "name_on_screen": "Харпер",
+      "level": 150,
+      "personal_power": 3235777,
+      "attack": 70169,
+      "health": 8053957,
+      "defense": 63407,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 26,
@@ -305,7 +360,18 @@
       1080,
       2340
     ],
-    "sha": "bf1dc74ab1aad2851f51e7a137ea1f5af5bc9db1c01787ac54e5480cd997e1bc"
+    "sha": "bf1dc74ab1aad2851f51e7a137ea1f5af5bc9db1c01787ac54e5480cd997e1bc",
+    "hero_observation": {
+      "name_on_screen": "Синтия",
+      "level": 150,
+      "personal_power": 2811665,
+      "attack": 67512,
+      "health": 7121204,
+      "defense": 57908,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 29,
@@ -349,7 +415,18 @@
       1080,
       2340
     ],
-    "sha": "970e2a05cc3ec4abb92df94026cea007220653aea38ae0349609e91b48115789"
+    "sha": "970e2a05cc3ec4abb92df94026cea007220653aea38ae0349609e91b48115789",
+    "hero_observation": {
+      "name_on_screen": "Анни",
+      "level": 150,
+      "personal_power": 2626551,
+      "attack": 66676,
+      "health": 6659381,
+      "defense": 54943,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 33,
@@ -393,7 +470,18 @@
       1080,
       2340
     ],
-    "sha": "549a5c979ece74cd1877b382f00dd89dc1d043c5918b6b4d4769d0355597d0d2"
+    "sha": "549a5c979ece74cd1877b382f00dd89dc1d043c5918b6b4d4769d0355597d0d2",
+    "hero_observation": {
+      "name_on_screen": "Красная Леди",
+      "level": 150,
+      "personal_power": 2484582,
+      "attack": 66504,
+      "health": 6857469,
+      "defense": 56374,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 37,
@@ -426,7 +514,18 @@
       1080,
       2340
     ],
-    "sha": "28363ac33fbb0695605ee35c18636e273a1b40e47c39418daf68e3295a3cbe0e"
+    "sha": "28363ac33fbb0695605ee35c18636e273a1b40e47c39418daf68e3295a3cbe0e",
+    "hero_observation": {
+      "name_on_screen": "Шэдоу",
+      "level": 150,
+      "personal_power": 2372232,
+      "attack": 44952,
+      "health": 8348265,
+      "defense": 53285,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 40,
@@ -459,7 +558,18 @@
       1080,
       2340
     ],
-    "sha": "ad1d909117a40a71fb275cfee0a7a2149dae5723324538ce763aef023798bd86"
+    "sha": "ad1d909117a40a71fb275cfee0a7a2149dae5723324538ce763aef023798bd86",
+    "hero_observation": {
+      "name_on_screen": "Джокер",
+      "level": 150,
+      "personal_power": 2155571,
+      "attack": 56494,
+      "health": 6236397,
+      "defense": 49692,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 43,
@@ -470,7 +580,18 @@
       1080,
       2340
     ],
-    "sha": "8d80d93f0243eba89ec4e2793d75f3911c7ee367ae798d6324b79a261b4fd974"
+    "sha": "8d80d93f0243eba89ec4e2793d75f3911c7ee367ae798d6324b79a261b4fd974",
+    "hero_observation": {
+      "name_on_screen": "Белла",
+      "level": 150,
+      "personal_power": 2258837,
+      "attack": 41580,
+      "health": 7523069,
+      "defense": 49122,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 44,
@@ -503,7 +624,8 @@
       1080,
       2340
     ],
-    "sha": "d3d96a921aebaddc00e6379de3cf8cd8483d088c09c049c488229b638ea4c073"
+    "sha": "d3d96a921aebaddc00e6379de3cf8cd8483d088c09c049c488229b638ea4c073",
+    "visually_repeats_screen": 43
   },
   {
     "n": 47,
@@ -536,7 +658,18 @@
       1080,
       2340
     ],
-    "sha": "9f2040c7a7a8a1677646959ca53f8f2392f7d6337ba2bda01b4608932653e381"
+    "sha": "9f2040c7a7a8a1677646959ca53f8f2392f7d6337ba2bda01b4608932653e381",
+    "hero_observation": {
+      "name_on_screen": "Люциус",
+      "level": 150,
+      "personal_power": 2189477,
+      "attack": 41195,
+      "health": 7375544,
+      "defense": 47966,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 50,
@@ -569,7 +702,18 @@
       1080,
       2340
     ],
-    "sha": "5ef8fd209b44cdff1cc5c61622c6b56912be8288a0a4f9d84c5c9f8018ff4cd3"
+    "sha": "5ef8fd209b44cdff1cc5c61622c6b56912be8288a0a4f9d84c5c9f8018ff4cd3",
+    "hero_observation": {
+      "name_on_screen": "Гриффит",
+      "level": 150,
+      "personal_power": 2172571,
+      "attack": 42689,
+      "health": 7292604,
+      "defense": 48796,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 53,
@@ -602,7 +746,18 @@
       1080,
       2340
     ],
-    "sha": "a60e40d29afda7b4126629b5ae82ce2f0cd79b0e8b98b385ca6737207fc6d3be"
+    "sha": "a60e40d29afda7b4126629b5ae82ce2f0cd79b0e8b98b385ca6737207fc6d3be",
+    "hero_observation": {
+      "name_on_screen": "Селия",
+      "level": 150,
+      "personal_power": 2148583,
+      "attack": 49160,
+      "health": 6198158,
+      "defense": 46874,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 56,
@@ -635,7 +790,18 @@
       1080,
       2340
     ],
-    "sha": "ea7dd1a6ff4e569085c57418eb097002dcb926f2f6f00fc0cf8a955cc7a83327"
+    "sha": "ea7dd1a6ff4e569085c57418eb097002dcb926f2f6f00fc0cf8a955cc7a83327",
+    "hero_observation": {
+      "name_on_screen": "Хастар",
+      "level": 150,
+      "personal_power": 2104037,
+      "attack": 41630,
+      "health": 7089881,
+      "defense": 47987,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 59,
@@ -668,7 +834,18 @@
       1080,
       2340
     ],
-    "sha": "db11d4e6a4ba9832d4cc53e8fd87d70cd3c20cebaf78e34e08f4d301f71266ea"
+    "sha": "db11d4e6a4ba9832d4cc53e8fd87d70cd3c20cebaf78e34e08f4d301f71266ea",
+    "hero_observation": {
+      "name_on_screen": "Эш",
+      "level": 150,
+      "personal_power": 2072906,
+      "attack": 50855,
+      "health": 6038708,
+      "defense": 47039,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 62,
@@ -701,7 +878,18 @@
       1080,
       2340
     ],
-    "sha": "5c61d811b50e13fc0e168c3d4bb50fffaa64b152f51e3ce44bd3107c4e3caea2"
+    "sha": "5c61d811b50e13fc0e168c3d4bb50fffaa64b152f51e3ce44bd3107c4e3caea2",
+    "hero_observation": {
+      "name_on_screen": "Стеллар",
+      "level": 150,
+      "personal_power": 1948524,
+      "attack": 45373,
+      "health": 6055709,
+      "defense": 45312,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 65,
@@ -734,7 +922,18 @@
       1080,
       2340
     ],
-    "sha": "c98c692c6471dfe90312139aed672165e491c2e2cccbf0a23fee627f7c694d0c"
+    "sha": "c98c692c6471dfe90312139aed672165e491c2e2cccbf0a23fee627f7c694d0c",
+    "hero_observation": {
+      "name_on_screen": "Кессо",
+      "level": 150,
+      "personal_power": 1860398,
+      "attack": 46947,
+      "health": 5715132,
+      "defense": 43867,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 68,
@@ -767,7 +966,18 @@
       1080,
       2340
     ],
-    "sha": "f408fe3116d651aba07d37c35ff16190aa1d8fcc44429e8b3fd7e93a9e8f2d13"
+    "sha": "f408fe3116d651aba07d37c35ff16190aa1d8fcc44429e8b3fd7e93a9e8f2d13",
+    "hero_observation": {
+      "name_on_screen": "Бестар",
+      "level": 150,
+      "personal_power": 1851089,
+      "attack": 47111,
+      "health": 5591267,
+      "defense": 43641,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 71,
@@ -800,7 +1010,18 @@
       1080,
       2340
     ],
-    "sha": "960ac18e2b762f4612f5c4c79abc00509d28970b0e9c6a1acedfb24444854136"
+    "sha": "960ac18e2b762f4612f5c4c79abc00509d28970b0e9c6a1acedfb24444854136",
+    "hero_observation": {
+      "name_on_screen": "Гренвальд",
+      "level": 150,
+      "personal_power": 1835876,
+      "attack": 48473,
+      "health": 5440814,
+      "defense": 42707,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 74,
@@ -833,7 +1054,18 @@
       1080,
       2340
     ],
-    "sha": "56342a81f691c9e30bd7ba9cad52ec29ac33d00f94553eca5f5e814ae3824cd3"
+    "sha": "56342a81f691c9e30bd7ba9cad52ec29ac33d00f94553eca5f5e814ae3824cd3",
+    "hero_observation": {
+      "name_on_screen": "Сивир",
+      "level": 150,
+      "personal_power": 1834297,
+      "attack": 46753,
+      "health": 5655163,
+      "defense": 43629,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 77,
@@ -866,7 +1098,18 @@
       1080,
       2340
     ],
-    "sha": "f0373698d19b3216586d5b77a7061a803d6d964feef85251bd2e412774a622c2"
+    "sha": "f0373698d19b3216586d5b77a7061a803d6d964feef85251bd2e412774a622c2",
+    "hero_observation": {
+      "name_on_screen": "Дюран",
+      "level": 150,
+      "personal_power": 1930594,
+      "attack": 38653,
+      "health": 6720005,
+      "defense": 44466,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 80,
@@ -899,7 +1142,18 @@
       1080,
       2340
     ],
-    "sha": "3ef703fb1bd68376d635231d9c80ba3d64a4264f845f043db50cbea5f86fe585"
+    "sha": "3ef703fb1bd68376d635231d9c80ba3d64a4264f845f043db50cbea5f86fe585",
+    "hero_observation": {
+      "name_on_screen": "Кафа",
+      "level": 97,
+      "personal_power": 1636452,
+      "attack": 37565,
+      "health": 5074233,
+      "defense": 37713,
+      "leadership": 338,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 83,
@@ -932,7 +1186,18 @@
       1080,
       2340
     ],
-    "sha": "e032d61030be5a55f13fedd81517d9187d3ef862c36f1d01efb26828307b84c7"
+    "sha": "e032d61030be5a55f13fedd81517d9187d3ef862c36f1d01efb26828307b84c7",
+    "hero_observation": {
+      "name_on_screen": "Уильям",
+      "level": 50,
+      "personal_power": 1466954,
+      "attack": 32503,
+      "health": 4825247,
+      "defense": 34794,
+      "leadership": 254,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 86,
@@ -965,7 +1230,18 @@
       1080,
       2340
     ],
-    "sha": "46a0c1ae6c25c212070e725172f356f14bc72c68091ec3da48e215fc177c6aee"
+    "sha": "46a0c1ae6c25c212070e725172f356f14bc72c68091ec3da48e215fc177c6aee",
+    "hero_observation": {
+      "name_on_screen": "Робин",
+      "level": 52,
+      "personal_power": 1462884,
+      "attack": 32238,
+      "health": 4800715,
+      "defense": 34673,
+      "leadership": 248,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
   },
   {
     "n": 89,

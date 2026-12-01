@@ -43,6 +43,7 @@ def main():
  parser=argparse.ArgumentParser(description='Структурный проход таблиц мощи клиента 1.0.124')
  parser.add_argument('dec', type=Path, help='папка с расшифрованными luac')
  parser.add_argument('--systems', action='store_true', help='дополнительно проверить таблицы технологий, реликвий и Ворона')
+ parser.add_argument('--screens', type=Path, help='индекс снимков с вручную прочитанными характеристиками героев')
  args=parser.parse_args()
  expected={'HeroSkillBase':2127,'HeroAwakenLevel':600,'DefineBenefit':346,'Parameter':869,'EquipmentStrengthen':436,'EquipmentPromotion':88,'HeroUniqueEquipment':51,'HeroInfo':317}
  all_data={}; all_tables={}
@@ -114,5 +115,27 @@ def main():
    print(f'{name}: записей={len(data)} pc={pc} sha256={hashlib.sha256(path.read_bytes()).hexdigest()}')
    print('  поля',dict(sorted(fields.items())), 'источники',dict(sources))
    print('  интересующие типы:',dict(sorted((k,v) for k,v in benefit.items() if k in types)))
+ if args.screens:
+  import json
+  records=json.loads(args.screens.read_text(encoding='utf-8'))
+  if not isinstance(records,list):raise ValueError('Индекс снимков должен быть списком')
+  seen=set();ob=[]
+  for r in records:
+   n=r['n']
+   if n in seen:raise ValueError(f'повтор номера снимка {n}')
+   seen.add(n)
+   if 'hero_observation' not in r:continue
+   o=r['hero_observation'];fields=('level','personal_power','attack','health','defense','leadership')
+   if o.get('method')!='manual_screen_read' or o.get('owned_screen') is not True or not o.get('name_on_screen'):raise ValueError(f'неподтверждённое наблюдение {n}')
+   if any(type(o.get(k)) is not int or o[k]<0 for k in fields):raise ValueError(f'неверные значения {n}')
+   # Всё в двадцатых единицы, чтобы не искажать гипотезу округлением float.
+   weighted20=3*o['health']+250*o['attack']+140*o['defense']
+   residual20=o['personal_power']*20-weighted20
+   ob.append((n,o,weighted20,residual20))
+  if not ob:raise ValueError('В индексе нет вручную прочитанных наблюдений')
+  print('\nНАБЛЮДЕНИЯ СНИМКОВ: предположение трёх весов, НЕ серверная формула')
+  for n,o,w,d in ob:
+   print(f"  {n:03d} {o['name_on_screen']} ур={o['level']} БМ={o['personal_power']} HP={o['health']} ATK={o['attack']} DEF={o['defense']} лидерство={o['leadership']} сумма={w/20:.2f} разность={d/20:.2f}")
+  print(f'Всего {len(ob)} наблюдений; разность не является доказанным вкладом навыков или других систем.')
  print('\nПроверено структурно, не исполнено на сервере; двойную интерпретацию чисел надо проверять по полям.')
 if __name__=='__main__':main()
