@@ -235,7 +235,9 @@ ann('RadarTreasure', '✅', 'Радар', '37 сокровищ: Пиратско
 ann('Union quit_txt1', '✅', 'Альянс', '⚠️ Повторное вступление = 24 ч без Пиратских наград', 'ЗНАНИЯ/33')
 
 # --- Монополия кампания + валюты (волна 14b) ---
-ann('MonopolyEvent', '🔍', 'Монополия', '286 записей, 153 name/title; число этапов не доказано; примеры сюжетных названий', 'ЗНАНИЯ/24')
+ann('MonopolyEvent', '✅', 'Монополия', 'RU целиком: 286 записей, 153 name/title; количество доступных этапов не установлено', 'ЗНАНИЯ/24')
+ann('MdMonopolyEvent', '✅', 'Монополия', 'RU целиком: 291 запись, 153 name/title; ID неполностью совпадают с MonopolyEvent', 'ЗНАНИЯ/24')
+ann('ExploreDungeonSecretChapter', '✅', 'Экспедиция', 'RU целиком: 500 записей с одинаковым названием; не доказательство 500 глав', 'ЗНАНИЯ/24')
 ann('alliance_quit_punish_desc_04', '✅', 'Альянс', '⚠️ 24 ч после повторного вступления = нет Гонки за эликсиром', 'ЗНАНИЯ/33')
 
 # --- Проверка источников и новые темы ---
@@ -480,6 +482,8 @@ def main():
     full_ru_basedb.update("AEArenaNpc HeroInfo SecretHero PlayerBenefitDisplay".split())
     # Четыре следующих RU basedb прочитаны полностью, EN — адресно.
     full_ru_basedb.update("TargetReward UavAdvanceIncreaseSkill Building HeroBenefitDisplay".split())
+    # Следующие четыре RU basedb прочитаны целиком; EN проверен адресно.
+    full_ru_basedb.update("ExploreDungeonSecretChapter MdMonopolyEvent MonopolyEvent DefineBenefit".split())
     basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
     if not full_ru_basedb <= basedb_names:
         raise ValueError('В учёте полных RU basedb есть отсутствующие файлы: ' + str(full_ru_basedb - basedb_names))
