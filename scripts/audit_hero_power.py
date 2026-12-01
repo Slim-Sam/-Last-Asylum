@@ -80,6 +80,13 @@ def main():
  for k,row in skills.items():
   if row.get('heroId',10007)==30006:
    print(' ',k,'slot',row.get('skillSlot',1),'star',row.get('skillStar',0),'awaken',row.get('unlockAwaken',0),'power',row.get('power','28000+1500*n1'))
+ print('\nСверка maxAbility c шестью предварительно просмотренными скриншотами 091–096:')
+ previews=[(91,'Зоя',50003,918563),(92,'Луи',50005,1044341),(93,'Белл',50008,920570),(94,'Билли',50009,980246),(95,'Ульфрид',50010,1033739),(96,'Николь',50013,920570)]
+ for n,name,hid,shown in previews:
+  row=all_data['HeroInfo'][str(hid)]; value=row['maxAbility']
+  if value!=shown:raise ValueError(f'скриншот {n}: ожидается {shown}, HeroInfo {value}')
+  print(f'  {n:03d} {name} id={hid}: maxAbility={value} = значение, прочитанное со скриншота')
+ print('  Числа скриншотов внесены вручную, не OCR; это предпросмотр, не поле ability принадлежащего героя.')
  print('\nDefineBenefit: все ненулевые явные powerFactor')
  for k,row in all_data['DefineBenefit'].items():
   if row.get('powerFactor',0)!=0:
