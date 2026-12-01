@@ -107,7 +107,7 @@ button.act.warn{background:var(--acc2);color:#201403}
 
 <section id="s-prof">
   <div class="card"><h2>👤 Профиль аккаунта</h2>
-    <div class="muted">Данные сохраняются на устройстве. Выгрузка в GitHub отключена; для снимков используй экспорт ZIP в плавающем окне.</div>
+    <div class="muted">Данные профиля сохраняются на устройстве. Снимки отправляются отдельно одним архивом после подтверждения.</div>
     <h3>🏰 Здания (имя = уровень)</h3><div id="pb"></div>
     <button class="act gray" onclick="addRow('pb')">➕ здание</button>
     <h3>🦸 Герои (имя = ур./★)</h3><div id="ph"></div>
@@ -120,7 +120,7 @@ button.act.warn{background:var(--acc2);color:#201403}
     <textarea id="pvip" rows="2" placeholder="VIP ур., эпоха, альянс, должность…"></textarea>
     <div style="margin-top:10px">
       <button class="act" onclick="saveProfile(true)">💾 Сохранить</button>
-      <button class="act warn" onclick="saveProfile(false);doUpload()">🔒 Загрузка отключена</button>
+      <button class="act gray" onclick="AH.uploadSettings()">⚙️ Настроить GitHub</button>
     </div>
     <div id="status"></div>
   </div>
@@ -128,10 +128,12 @@ button.act.warn{background:var(--acc2);color:#201403}
 
 <section id="s-scan">
   <div class="card"><h2>📸 Чек-лист сканов для ассистента</h2>
-    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Список героев для съёмки не подтверждает состав аккаунта. Автоматическая загрузка отключена. Открой плавающее окно и сохрани ZIP вручную.</div>
+    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Список героев для съёмки не подтверждает состав аккаунта. Для отправки выбери «Отправить» в плавающем окне или ниже.</div>
     <div id="cl" style="margin-top:8px"></div>
     <div style="margin-top:10px">
-      <button class="act warn" onclick="doUpload()">🔒 Загрузка отключена</button>
+      <button class="act warn" onclick="doUpload()">📤 Отправить архив снимков</button>
+      <button class="act gray" onclick="AH.exportScans()">💾 Сохранить ZIP локально</button>
+      <button class="act gray" onclick="AH.uploadSettings()">⚙️ Настроить GitHub</button>
       <button class="act gray" onclick="if(confirm('Сбросить все галочки? Скрины останутся.')){CL_STATE={};saveCL();renderCl()}">♻️ Сброс галочек</button>
     </div>
     <div id="status"></div>
@@ -151,7 +153,7 @@ const AH = (typeof AndroidHost !== 'undefined') ? AndroidHost : {
   loadData(){ try { const x=new XMLHttpRequest(); x.open('GET','helper_data.json',false); x.send(); return x.responseText||'{}'; } catch(e){ return '{}'; } },
   saveProfile(){ return false; }, loadProfile(){ return ''; }, getScans(){ return '[]'; },
   makeScan(){ return false; }, makeScanFor(){ return false; }, pickScreenshot(){ return false; }, pickFor(){ return false; },
-  toggleOverlay(){ return false; }, overlayRunning(){ return false; }, uploadToGithub(){}, toast(s){ console.log(s); }
+  toggleOverlay(){ return false; }, overlayRunning(){ return false; }, uploadToGithub(){}, uploadSettings(){}, exportScans(){}, toast(s){ console.log(s); }
 };
 let D = {};
 try { D = JSON.parse(AH.loadData()); } catch(e) { D = {}; }
@@ -305,7 +307,7 @@ function setStatus(t, ok){
   el.textContent = t; el.className = ok?'ok':'bad';
 }
 function doUpload(){
-  setStatus('⏳ Выгрузка…');
+  setStatus('Открываем подтверждение отправки…');
   try { AH.uploadToGithub(); } catch(e){ setStatus('❌ '+e.message); }
 }
 window.onUploadDone = (ok,msg)=> setStatus(ok? '✅ '+msg : '❌ '+msg, ok);

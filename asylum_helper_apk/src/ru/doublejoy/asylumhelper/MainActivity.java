@@ -165,10 +165,25 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void uploadToGithub() {
-            main.post(() -> {
-                if (web != null) web.evaluateJavascript(
-                    "window.onUploadDone && window.onUploadDone(false, 'Загрузка отключена: используй локальный экспорт снимков.')", null);
+            runOnUiThread(() -> {
+                Intent i = new Intent(MainActivity.this, ScanActivity.class);
+                i.setAction("upload");
+                startActivity(i);
             });
+        }
+
+        @JavascriptInterface
+        public void exportScans() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(MainActivity.this, ScanActivity.class);
+                i.setAction("export");
+                startActivity(i);
+            });
+        }
+
+        @JavascriptInterface
+        public void uploadSettings() {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, UploadSettingsActivity.class)));
         }
 
         @JavascriptInterface
