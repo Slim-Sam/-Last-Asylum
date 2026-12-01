@@ -478,6 +478,8 @@ def main():
     ).split())
     # Полностью прочитаны эти четыре RU-файла.
     full_ru_basedb.update("AEArenaNpc HeroInfo SecretHero PlayerBenefitDisplay".split())
+    # Четыре следующих RU basedb прочитаны полностью, EN — адресно.
+    full_ru_basedb.update("TargetReward UavAdvanceIncreaseSkill Building HeroBenefitDisplay".split())
     basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
     if not full_ru_basedb <= basedb_names:
         raise ValueError('В учёте полных RU basedb есть отсутствующие файлы: ' + str(full_ru_basedb - basedb_names))
