@@ -1,0 +1,256 @@
+{
+  "version": "1.0.124 cached client",
+  "files_sha256": {
+    "HeroSkillBase.luac": "387f7566c69017c8f48aa0df91dffd7d81e69cebc14b844d9b61df4786b3bc38",
+    "HeroCampAttr.luac": "d1b7549cdb1bf8d0f899deb2f68fbf5e8283544b106b123d339a04594075a346",
+    "SlgMonsterAttr.luac": "f131bd2aa973454cbfbc47fd747551fc10b42953ca7b8554447c2772f4e09903",
+    "HeroInfo.luac": "e2ec4757a3801fc654187777e90b05be59e883c1ad5824d65f9fe21625677c64",
+    "FightSettle.luac": "08109c55001e22be7718e20e7fafa760a38669b0211d92e9acd662686d2c0d92"
+  },
+  "verified_screen_examples": [
+    [
+      3000615,
+      35,
+      717.75
+    ],
+    [
+      5001115,
+      10,
+      373.5
+    ],
+    [
+      5002013,
+      25,
+      607.5
+    ],
+    [
+      5000213,
+      21,
+      510.45
+    ]
+  ],
+  "parameters": [
+    {
+      "id": 3000615,
+      "level": 35,
+      "formula": "0.87*(1+0.05*n1)*100*3",
+      "parameter": 717.75,
+      "skillIds": {
+        "1": 30020131,
+        "2": 3002051
+      },
+      "unlockAwaken": 1
+    },
+    {
+      "id": 3000623,
+      "level": 35,
+      "formula": "4.51*(1+0.05*n1)*100*2.5",
+      "parameter": 3100.625,
+      "skillIds": {
+        "1": 3002023
+      },
+      "unlockAwaken": 0
+    },
+    {
+      "id": 3000635,
+      "level": 35,
+      "formula": "1.95*(1+0.05*n1)*100*2.5",
+      "parameter": 1340.625,
+      "skillIds": {
+        "1": 30020331
+      },
+      "unlockAwaken": 10
+    },
+    {
+      "id": 3000645,
+      "level": 35,
+      "formula": "8*(1+0.025*n1)+8",
+      "parameter": 23.0,
+      "skillIds": {
+        "1": 3002043,
+        "2": 3002052
+      },
+      "unlockAwaken": 20
+    },
+    {
+      "id": 5002013,
+      "level": 25,
+      "formula": "0.9*(1+0.05*n1)*100*3",
+      "parameter": 607.5,
+      "skillIds": {
+        "1": 2002113
+      },
+      "unlockAwaken": 0
+    },
+    {
+      "id": 5002033,
+      "level": 25,
+      "formula": "0.92*(1+0.05*n1)*100*3.4",
+      "parameter": 703.8,
+      "skillIds": {
+        "1": 2002133
+      },
+      "unlockAwaken": 0
+    },
+    {
+      "id": 5002043,
+      "level": 30,
+      "formula": "8*(1+0.025*n1)+14",
+      "parameter": 28.0,
+      "skillIds": {
+        "1": 2002143
+      },
+      "unlockAwaken": 0
+    },
+    {
+      "id": 5000223,
+      "level": 30,
+      "formula": "15*(1+0.025*n1)+4.5",
+      "parameter": 30.75,
+      "skillIds": {
+        "1": 3007023
+      },
+      "unlockAwaken": 0
+    },
+    {
+      "id": 5000243,
+      "level": 30,
+      "formula": "6*(1+0.025*n1)+6",
+      "parameter": 16.5,
+      "skillIds": {
+        "1": 3007043
+      },
+      "unlockAwaken": 0
+    },
+    {
+      "id": 5001115,
+      "level": 10,
+      "formula": "0.83*(1+0.05*n1)*100*3",
+      "parameter": 373.5,
+      "skillIds": {
+        "1": 30050131,
+        "2": 3005051
+      },
+      "unlockAwaken": 1
+    },
+    {
+      "id": 5001122,
+      "level": 9,
+      "formula": "3.948*(1+0.05*n1)*100*1",
+      "parameter": 572.46,
+      "skillIds": {
+        "1": 3005022
+      },
+      "unlockAwaken": 0
+    },
+    {
+      "id": 5001123,
+      "level": 9,
+      "formula": "3.948*(1+0.05*n1)*100*3",
+      "parameter": 1717.38,
+      "skillIds": {
+        "1": 3005023
+      },
+      "unlockAwaken": 0
+    },
+    {
+      "id": 5001133,
+      "level": 9,
+      "formula": "1.79*(1+0.05*n1)*100*3",
+      "parameter": 778.65,
+      "skillIds": {
+        "1": 3005033
+      },
+      "unlockAwaken": 0
+    },
+    {
+      "id": 5001143,
+      "level": 9,
+      "formula": "8*(1+0.025*n1)+8",
+      "parameter": 17.8,
+      "skillIds": {
+        "1": 3005043
+      },
+      "unlockAwaken": 0
+    }
+  ],
+  "camp_tiers": {
+    "3": {
+      "sameCampHeroCount": 4,
+      "raw_percent_values": [
+        0.15,
+        0.15,
+        0.15
+      ]
+    },
+    "4": {
+      "sameCampHeroCount": 5,
+      "raw_percent_values": [
+        0.2,
+        0.2,
+        0.2
+      ]
+    }
+  },
+  "boss_attr_70102": {
+    "headId": 93016,
+    "hero": {
+      "1": {
+        "id": 141001,
+        "level": 20,
+        "pos": 0,
+        "sk": 1,
+        "star": 0
+      },
+      "2": {
+        "id": 141002,
+        "level": 20,
+        "pos": 1,
+        "sk": 1,
+        "star": 0
+      },
+      "3": {
+        "id": 141003,
+        "level": 20,
+        "pos": 2,
+        "sk": 1,
+        "star": 0
+      },
+      "4": {
+        "id": 141004,
+        "level": 20,
+        "pos": 3,
+        "sk": 1,
+        "star": 0
+      },
+      "5": {
+        "id": 141005,
+        "level": 20,
+        "pos": 4,
+        "sk": 1,
+        "star": 0
+      }
+    },
+    "id": 70102,
+    "recAbility": 100000,
+    "soldier": {
+      "1": {
+        "count": 20000,
+        "id": 2010
+      }
+    }
+  },
+  "enemy_hero_ids_no_explicit_skillGroupIds": [
+    141001,
+    141002,
+    141003,
+    141004,
+    141005
+  ],
+  "enemy_default_skillGroupIds": {},
+  "fight_settle_9_and_31_battleTime": {
+    "9": 90,
+    "31": 90
+  },
+  "caveat": "skillId link, cast intervals, runtime target count, damage resolution, boss-specific FightSettle type and server behavior are not established; not a damage simulation."
+}
