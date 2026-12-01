@@ -21,9 +21,10 @@ def main():
     # Внешняя вики: UR Claire, уровень 150 и полный звёздный ряд.
     atk = Decimal(22679)
     bid, level, star, stage = 100501, 60, 4, 0
-    item_power = math.floor(sum(equipment_power(strengthen, strengthen_default,
-                                                promotion, promotion_default,
-                                                bid, level, star, stage)))
+    raw_item_power = sum(equipment_power(strengthen, strengthen_default,
+                                         promotion, promotion_default,
+                                         bid, level, star, stage))
+    item_power = math.floor(raw_item_power)
     bonuses = {}
     for row, default in ((strengthen[str(bid * 1000 + level)], strengthen_default),
                          (promotion[str(bid * 100 + star * 10 + stage)], promotion_default)):
@@ -39,6 +40,36 @@ def main():
     print(f"При базовой атаке {atk} предполагаемая дельта {hypothetical_delta} без округления")
     observed = Decimal(3665465 - 3299532)
     print(f"Разница разновременных кадров {observed}; остаток {observed - hypothetical_delta}")
+    assert raw_item_power == Decimal('324827.5')
+    # Это подгонка дробной части базового состояния, не наблюдаемая величина.
+    example_baseline = Decimal('3299532.5')
+    example_power = example_baseline + raw_item_power + percent * Decimal('12.5') * atk
+    assert math.floor(example_power) == 3665465
+    print(f"Подобранный пример с дробной мощью предмета {raw_item_power}: "
+          f"{example_power} -> {math.floor(example_power)}")
+
+    # Проверка характеристик — отдельная от проверки БМ: учтены накопленные
+    # дополнительные бонусы всех пройденных уровней и этапов продвижения.
+    extras = {}
+    rows = [(strengthen.get(str(bid * 1000 + lv)), strengthen_default)
+            for lv in range(level + 1)]
+    rows += [(promotion.get(str(bid * 100 + st * 10 + sub)), promotion_default)
+             for st in range(star + 1)
+             for sub in range((stage if st == star else 4) + 1)]
+    for row, default in rows:
+        if row is not None:
+            for benefit in row.get("equipAdditionalBenefit", default.get("equipAdditionalBenefit", {})).values():
+                typ = benefit["Type"]
+                extras[typ] = extras.get(typ, Decimal(0)) + number(benefit["Value"])
+    assert bonuses[10003] == Decimal('10695.06')
+    assert bonuses[10004] == Decimal('7190.75')
+    assert extras[10003] == Decimal(1500)
+    atk_loss = bonuses[10003] + extras[10003] + percent * atk
+    def_loss = bonuses[10004] + extras.get(10004, Decimal(0))
+    assert atk_loss == Decimal('15483.515') and def_loss == Decimal('7190.75')
+    print(f"Прогноз потери ATK: {atk_loss}, разница экранных целых: {90347-74864}")
+    print(f"Прогноз потери DEF: {def_loss}, разница экранных целых: {67785-60594}")
+    print("Отклонения совместимы с floor по конечным значениям, но не доказывают его.")
     print("Игрок подтвердил неизменность других условий; серверное округление неизвестно.")
 
 

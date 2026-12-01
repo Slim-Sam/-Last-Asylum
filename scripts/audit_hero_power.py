@@ -137,5 +137,20 @@ def main():
   for n,o,w,d in ob:
    print(f"  {n:03d} {o['name_on_screen']} ур={o['level']} БМ={o['personal_power']} HP={o['health']} ATK={o['attack']} DEF={o['defense']} лидерство={o['leadership']} сумма={w/20:.2f} разность={d/20:.2f}")
   print(f'Всего {len(ob)} наблюдений; разность не является доказанным вкладом навыков или других систем.')
+  # Независимые экраны: сумма принадлежащих героев сопоставляется с
+  # разновременными панелями аккаунта, а не считается серверной формулой.
+  if len(ob)==25 and len({o['name_on_screen'] for _,o,_,_ in ob})==25:
+   total=sum(o['personal_power'] for _,o,_,_ in ob)
+   hero_group=58655087
+   other_groups=44048250+9726000+5551866+8758813
+   account_total=128591160
+   gap=account_total-(hero_group+other_groups)
+   print('\nСопоставление разновременных снимков аккаунта:')
+   print(f'  сумма {len(ob)} персональных БМ={total}; группа герой={hero_group}; разница={total-hero_group}')
+   print(f'  остальные четыре группы={other_groups}; общий итог={account_total}; незакрытый остаток={gap}')
+   print(f'  сумма героев + прочие группы={total+other_groups}; расхождение с итогом={account_total-total-other_groups}')
+   nearest=min(ob,key=lambda x:abs(x[1]['personal_power']-gap))
+   print(f"  ближе всех к остатку: {nearest[1]['name_on_screen']} {nearest[1]['personal_power']}; отличие={gap-nearest[1]['personal_power']}")
+   print('  Из равенства не следует причина: снимки разных моментов; пропуск героя не доказан.')
  print('\nПроверено структурно, не исполнено на сервере; двойную интерпретацию чисел надо проверять по полям.')
 if __name__=='__main__':main()
