@@ -434,6 +434,34 @@ def main():
         L.append(f'| `{name}` | ' + ('Прочитан целиком RU' if name in full_ru_language else 'Частично; требуется полное чтение') + ' |')
     L.append('')
     full_ru_basedb = set(("PatrolTextTips constructionBase Warfrenzy UnionCenterWarlordMissile BlackMineFort SpecialMissionMiniGame SeasonConfig AttackBossMonster Emoji VolcanoConfig Present PickOneGiftAct ExpeditionBenefit SoldierType EmptyActivity chatUI VipSpecialFree RallyTargets GuideVideoCaption StoryChapter MarkType HeroRoadConfig ActivityTempleBattleGroup RankUnionGroup LuckyDrawBoxType OnlineRewardTip VolcanoResource UnionTechType ActivityRally SevenDaySignAct EmergencyDisplay WorldMapUIFilter ActivitySquadBattleRank StrongerAbilityItem AirDropBouns CGCaption UltimatePrizeAct HonourExpedition MailUrlTrans RescueNpc UnionQuit").split())
+    # Дополнительный ручной проход: файлы целиком, без усечения вывода.
+    full_ru_basedb.update((
+        "AEArenaBattleCountReward AEArenaSeasonUnionReward AbyssBoss ActivityDailyScoreTaskStyle ActivityMainlandFort ActivityMainlandFortPrototype ActivityMainlandLeague ActivityMonsterRefresh "
+        "ActivityRally ActivitySquadBattleFort ActivitySquadBattlePersonalAchievement ActivitySquadBattlePersonalReward ActivitySquadBattleRank ActivitySummary ActivityTabShow ActivityTempleBattleBuild "
+        "ActivityTempleBattleGroup ActivityTempleBattleKingDecree ActivityTempleBattleLv ActivityTempleBattleStateReward ActivityTempleBattleTitle AgeConfig AgeFunctionShow AgeMain "
+        "AgeWeekCard AirDropBouns AllianceBoss AllianceBossDonate AllianceBossJobBenefit AllianceCompetitionReward AllianceCompetitionStage AllianceLeagueRanks "
+        "ArenaActivityShop AttackBossMonster BarracksBase BlackMineFort BlackMineHeapInfo BlackMineSkill BlackMineVein BoxItemPreviewDesc "
+        "BuildingAreaReward BuildingAttrsTranslates CGCaption CardMasterActPass CardMasterGame CardMasterTutorial CastleRewards ChampionDuelMottoTemplate "
+        "ChapterInfo ChargedShieldBase ChatFunction ChatSetting ChatTrigger CityTips ClinicArea ClinicRoom "
+        "ClinicSkill CollegeTechType ComprehensiveIconCfg CorpseTide CorpseTideTask CrystalRiddleActivity CrystalRiddleTask Dialog "
+        "DialogVisitor EightDaysActGuideCfg EliminateMasterAct EmergencyDisplay EmergencyTaskGroup Emoji EmptyActivity EquipmentBase "
+        "EquipmentPromotion EscortCartDetails EscortConvoyDescription ExpeditionBenefit FAQInformation FightSettle FightSettleShow FlipCardTask "
+        "Formula GoldenEgg GuideDialogModle GuideVideoCaption HeroBackgroundReward HeroCamp HeroCampAttr HeroCampScore "
+        "HeroGrowth HeroRoadBase HeroRoadConfig HomeCircularMenuList HonourExpedition LoadingTips LoginTranslate LordJob "
+        "LordSeasonSkill LuckyDrawAct LuckyDrawBoxType LuckyDrawSevenElem MailTab MailTypeScan MailUrlTrans MainInterfaceRecommendPosition "
+        "MapEmoji MarkType MatchChapter MechCityWarTask MiniEliminateMasterAct MiniEliminateMasterPass MonopolyBoardEvent MonthCard "
+        "NewCardsPool OctaClashScore OnlineRewardTip Operational PatrolTextTips PickOneGiftAct PlayerProfile Present "
+        "Push RadarTreasure RallyTargets RankUnionGroup ReportCompare ReportContent ReportTarget RescueNpc "
+        "ResourceLoad ResourceSearch ScoreItem ScoutAuth SeasonConfig SeasonFaction SeasonMechCityWarTask SeasonRewardGroup "
+        "SettingReport SettingUI SevenDaySignAct ShopBase Sidebar SkillState SlgNpcHeroConfig SmartContestBase "
+        "SoldierAttr SoldierType SpecialMissionMiniGame SpecificLikeTarget StoryChapter StoryTask StrongerAbilityItem StrongerAbilitySource "
+        "TabGroup TechBenefitDisplay TemperatureAchievement TemperatureChangeWay TowerAuth TreasureBoxShow TrialTask UavComponentSuit "
+        "UavPreview UavSkillDes UltimatePrizeAct UnionCenterBuilding UnionCenterWarlordMissile UnionExpeditionAct UnionExpeditionTriple UnionFlagWarStage "
+        "UnionGiftCfg UnionGiftLevelCfg UnionGuide UnionLanguage UnionMark UnionQuit UnionRankJob UnionTechType "
+        "UnlockSystem VipInfo VipPrivilege VipSpecialFree VisitorOption VolcanoConfig VolcanoGteItem VolcanoGuide "
+        "VolcanoResource VolcanoStage VolcanoSystemDesc WanderBossTask Warfrenzy WeekendBoss WeekendBossTalk WelfareCenter "
+        "WorldBossTalk WorldMapLegend WorldMapUIFilter ZoneContestScore chatUI constructionBase "
+    ).split())
     basedb_names = {f.split('__', 1)[1][:-4] for f in ru_basedb}
     if not full_ru_basedb <= basedb_names:
         raise ValueError('В учёте полных RU basedb есть отсутствующие файлы: ' + str(full_ru_basedb - basedb_names))
