@@ -113,6 +113,18 @@ from audit_college_tech import branches as _lab_branches
 from pathlib import Path as _Path
 data["lab_branches"] = _lab_branches(_Path(DEC).parent)
 assert len(data["lab_branches"]) == 18 and sum(len(b["techs"]) for b in data["lab_branches"]) == 348
+# Ветки, которые НЕ предлагаются для снимков (02.12.2026, «убери лишние ветки»): их состояние однозначно
+# видно на «Обзоре веток» — MAX (все узлы на максимуме), 0% (все узлы 0) или «закрыто». Каталог веток
+# остаётся полным; если такая ветка начнёт качаться (появится % на обзоре) — вернуть её, убрав ключ отсюда.
+data["lab_skip"] = {
+    "develop": "MAX на обзоре 02.12.2026",
+    "squad1": "MAX на обзоре 02.12.2026",
+    "duel": "MAX на обзоре 02.12.2026",
+    "squad3": "закрыта: нужен «Отряд 2» ≥ 25% (на 02.12 — 10%)",
+    "ranger": "0% на обзоре 02.12.2026",
+    "warlock": "0% на обзоре 02.12.2026",
+}
+assert set(data["lab_skip"]) <= {b["key"] for b in data["lab_branches"]}
 
 # --- Реликвии: с 02.12.2026 в Помощнике только «Обзор» (relics_overview) — каталог и уровни в данные APK
 # не кладём; разбор реликвий — scripts/audit_relics.py.
