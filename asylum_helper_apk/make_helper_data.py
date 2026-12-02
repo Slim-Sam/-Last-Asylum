@@ -115,7 +115,8 @@ data["lab_branches"] = _lab_branches(_Path(DEC).parent)
 assert len(data["lab_branches"]) == 18 and sum(len(b["techs"]) for b in data["lab_branches"]) == 348
 
 # --- Реликвии: каталог 42 шт. (DecorateUpgrade + Building RU) и открытые у игрока (Зал реликвий 01.12.2026).
-# В плавающем окне «Реликвии» предлагаются только открытые: подборки relics_r<id>; закрытые не выводим.
+# «Реликвии»: подборки relics_<overview|ur|ssr|sr>; по account_relics + star_levels окно называет открытые реликвии
+# с полоской фрагментов (их карточку снимать внутри вкладки галереи). Закрытые не выводим.
 from audit_relics import catalog as _relic_catalog, ACCOUNT as _RELIC_ACCOUNT
 data["relics"] = _relic_catalog(_Path(DEC).parent)
 _relic_ids = {r["id"] for r in data["relics"]}
