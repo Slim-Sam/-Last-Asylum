@@ -34,13 +34,23 @@ assert.equal(cell(source('Бонус снаряжения'), 'Общая защ�
 assert.equal(cell(source('Бонус снаряжения'), 'Атака героя-воина ↑'), '30%');
 assert.equal(cell(source('Бонус технологий'), 'Атака героя-воина ↑'), '12,5%');
 assert.equal(cell(source('Бонус Ворона'), 'Шанс крита ↑'), '1%');
-assert.equal(cell(source('Эксклюзивное оружие'), 'Общая защита героя'), '0');
+// Системы, которых у героя нет (HeroInfo v1.0.124), не выводятся: у Марлены нет доп. оружия, у Клэр — ни пробуждения, ни оружия.
+const heroSources = name => data.entries.filter(e => e.parent === data.entries.find(h => h.depth === 1 && h.node.name === name).id && e.node.sourceRow).map(e => e.node.name);
+assert(!heroSources('Марлена').includes('Эксклюзивное оружие'));
+assert(heroSources('Марлена').includes('Пробуждение героя'));
+assert(!heroSources('Клэр').includes('Эксклюзивное оружие') && !heroSources('Клэр').includes('Пробуждение героя'));
+assert.equal(dom.window.eval("absentSystem({name:'Клэр'},{name:'Эксклюзивное оружие',atk:'5'})"), false, 'non-zero value is never hidden');
+assert.equal(dom.window.eval("absentSystem({name:'Даскал'},{name:'Эксклюзивное оружие',atk:'0'})"), false);
+assert.equal(dom.window.eval("absentSystem({name:'Клэр'},{name:'Эксклюзивное оружие',atk:'0'})"), true);
 assert.equal(cell(source('Бонус уровня'), 'Шанс крита ↑'), '');
 assert.equal(cell(source('Звёздная система'), 'Общее здоровье героя ↑'), '5%');
 assert.equal(cell(source('Бонус технологий'), 'Получаемый героем физический урон ↓'), '30%');
 assert(!children.some(e => ['Характеристики','Другие характеристики'].includes(e.node.name)));
 assert.equal(children.filter(e => e.node.sourceRow).length, new Set(children.filter(e => e.node.sourceRow).map(e => e.node.name)).size);
 // Verify every transposed input value, not just the examples above.
+// Exception: a zero-valued row of a system the hero does not have (awakening / exclusive weapon) is intentionally hidden.
+const hiddenZero = (heroName, name, value) => /^0(,0+)?%?$/.test(String(value).trim()) &&
+  dom.window.eval(`absentSystem({name:${JSON.stringify(heroName)}},{name:sourceName(${JSON.stringify(name)})})`);
 for (const hero of data.tree[0].children) {
   const stats = hero.children?.find(b => b.name === 'Характеристики');
   if (!stats) continue;
@@ -52,7 +62,9 @@ for (const hero of data.tree[0].children) {
     const key = ['atk','hp','def','lead'].find(k => stat[k] != null);
     for (const s of stat.children || []) {
       if (s[key] == null) continue;
-      assert.equal(sources.find(r => r.node.name === s.name).node[key], s[key]);
+      const row = sources.find(r => r.node.name === s.name);
+      if (!row) { assert(hiddenZero(hero.name, s.name, s[key]), hero.name + ' / ' + s.name); continue; }
+      assert.equal(row.node[key], s[key]);
     }
   }
   const extra = hero.children.find(b => b.name === 'Другие характеристики');
@@ -62,7 +74,9 @@ for (const hero of data.tree[0].children) {
     assert.equal(e.node[key], getPercent(stat.note));
     for (const s of stat.children || []) {
       const normalized = dom.window.eval(`sourceName(${JSON.stringify(s.name)})`);
-      assert.equal(sources.find(r => r.node.name === normalized).node[key], getPercent(s.note));
+      const row = sources.find(r => r.node.name === normalized);
+      if (!row) { assert(hiddenZero(hero.name, normalized, getPercent(s.note)), hero.name + ' / ' + normalized); continue; }
+      assert.equal(row.node[key], getPercent(s.note));
     }
   }
 }
