@@ -33,7 +33,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 <body>
 <header>
   <span class="brand-mark">LA</span>
-  <h1>Помощник Last Asylum <small id="ver">v1.0.6</small></h1>
+  <h1>Помощник Last Asylum <small id="ver">v1.0.7</small></h1>
   <button class="act gray" id="ovbtn" style="margin:0">🎮 В игру</button>
 </header>
 <main>
@@ -340,8 +340,8 @@ const CL_GROUPS = [
     {k:'crow_drone_stats',n:'Характеристики'},{k:'crow_drone_gear',n:'Снаряжение ворона'},
     {k:'crow_drone_growth',n:'Развитие Ворона'},{k:'crow_drone_epigraph',n:'Чертеж эпиграфа'},
     {k:'crow_drone_drone',n:'Дрон'}]},
-  {id:'lab', name:'🔬 Лаборатория', hint:'Ветка целиком, с прокруткой: на каждой технологии должен читаться уровень «N/макс».',
-   items:[{k:'research_overview',n:'Обзор веток (% «Исследовано»)'}].concat((D.lab_branches||[]).map(b=>
+  {id:'lab', name:'🔬 Лаборатория', hint:'Ветка целиком, с прокруткой: на каждой технологии должен читаться уровень «N/макс». Ветки с MAX, 0% и закрытые не нужны — их видно на «Обзоре веток».',
+   items:[{k:'research_overview',n:'Обзор веток (% «Исследовано»)'}].concat((D.lab_branches||[]).filter(b=>!(D.lab_skip||{})[b.key]).map(b=>
     ({k:'research_'+b.key, n:b.name+' · '+b.techs.length+' техн.'})))},
   /* Реликвии: только «Обзор» (relics_overview) — уровни и фрагменты ассистент восстанавливает сам. */
   {id:'relic', name:'💎 Реликвии', hint:'Только вкладка «Обзор» Зала реликвий: общая мощь и «Детали бонусов реликвий».',
@@ -466,7 +466,7 @@ ov.onclick = ()=>{ AH.toggleOverlay(); setTimeout(ovSync, 300); };
 ovSync();
 
 restoreProfile();
-document.getElementById('ver').textContent = 'v1.0.6 · данные ' + (D.meta&&D.meta.v||'');
+document.getElementById('ver').textContent = 'v1.0.7 · данные ' + (D.meta&&D.meta.v||'');
 </script>
 </body>
 </html>

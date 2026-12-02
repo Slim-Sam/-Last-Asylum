@@ -51,7 +51,7 @@ public class OverlayService extends Service {
     private String hero,heroCat="stats";
     private static final String[] HERO_CAT_KEYS={"stats","gear","skills","awaken","weapon"};
     private static final String[] HERO_CAT_LABELS={"Характеристики","Снаряжение","Навыки","Пробуждение","Доп. оружие"};
-    /** Подразделы разделов: research → «Обзор веток» + 18 веток (helper_data.json → lab_branches), crow_drone → вкладки Ворона и дрон. */
+    /** Подразделы разделов: research → «Обзор веток» + ветки в работе (helper_data.json → lab_branches без lab_skip), crow_drone → вкладки Ворона и дрон. */
     private final List<String> labKeys=new ArrayList<>(),labNames=new ArrayList<>(),labHints=new ArrayList<>();
     private static final String[] CROW_KEYS={"stats","gear","growth","epigraph","drone"};
     private static final String[] CROW_LABELS={"Характеристики","Снаряжение ворона","Развитие Ворона","Чертеж эпиграфа","Дрон"};
@@ -139,8 +139,8 @@ public class OverlayService extends Service {
             if(owned!=null)for(int i=0;i<owned.length();i++){String name=owned.optString(i,"");if(name.isEmpty()||heroNames.contains(name))continue;heroNames.add(name);
                 JSONObject sys=systems==null?null:systems.optJSONObject(name);if(sys!=null){if(sys.has("awaken"))awaken.add(name);if(sys.has("weapon"))weapon.add(name);}}
             labKeys.add("overview");labNames.add("Обзор веток");labHints.add(" (список веток и % «Исследовано»)");
-            JSONArray lab=d.optJSONArray("lab_branches");
-            if(lab!=null)for(int i=0;i<lab.length();i++){JSONObject br=lab.optJSONObject(i);if(br==null)continue;String key=br.optString("key","");if(!key.matches("[a-z0-9_]{1,30}"))continue;
+            JSONArray lab=d.optJSONArray("lab_branches");JSONObject labSkip=d.optJSONObject("lab_skip"); // MAX / 0% / закрытые — видны на «Обзоре», отдельный снимок не нужен
+            if(lab!=null)for(int i=0;i<lab.length();i++){JSONObject br=lab.optJSONObject(i);if(br==null)continue;String key=br.optString("key","");if(!key.matches("[a-z0-9_]{1,30}")||(labSkip!=null&&labSkip.has(key)))continue;
                 JSONArray t=br.optJSONArray("techs");labKeys.add(key);labNames.add(br.optString("name",key));labHints.add(" · "+(t==null?0:t.length())+" техн., до "+br.optInt("levels")+" ур.");}
         }catch(Exception ignored){}
         hero=heroNames.isEmpty()?null:heroNames.get(0);
