@@ -199,10 +199,16 @@ for(const sourceName of ['Бонус уровня','Бонус звёздног�
 const relics=source('Реликвии');
 assert.equal(relics,undefined,'Unknown hero relic contribution is not replaced by account collection');
 assert(!children.some(e => ['Снаряжение','Навыки','Пробуждение','Эксклюзивное оружие'].includes(e.node.name) && !e.node.sourceRow));
-// 02.12: у Даскала теперь полный снимок (архив 202431); пример героя без разбора — Артур.
+// 02.12: Даскал (архив 202431), Артур и Клэр (архив 205321) сняты полностью; пример героя без разбора — Харпер.
+const harper = data.entries.find(e => e.depth === 1 && e.node.name === 'Харпер');
+assert.equal(harper.node.bonus0, undefined, 'Unknown hero bonuses must not become zero');
+assert(!data.entries.some(e=>e.parent===harper.id&&e.node.name==='Бонус уровня'),'Do not create empty sources');
 const arthur = data.entries.find(e => e.depth === 1 && e.node.name === 'Артур');
-assert.equal(arthur.node.bonus0, undefined, 'Unknown hero bonuses must not become zero');
-assert(!data.entries.some(e=>e.parent===arthur.id&&e.node.name==='Бонус уровня'),'Do not create empty sources');
+assert.equal(arthur.node.bm, '3 727 503');
+assert.equal(cell(arthur, 'Атака героя-воина ↑'), '62,6%');
+const arthurAwake = data.entries.find(e => e.parent === arthur.id && e.node.name === 'Пробуждение героя');
+assert.equal(cell(arthurAwake, 'Общая атака героя'), '0', 'Arthur has the awakening system at level 0: explicit zero stays');
+assert(rowFor(arthurAwake).querySelector('.label').textContent.includes('ур. 0'));
 const daskal = data.entries.find(e => e.depth === 1 && e.node.name === 'Даскал');
 const daskalSrc = name => data.entries.find(e => e.parent === daskal.id && e.node.sourceRow && e.node.name === name);
 assert.equal(daskal.node.bm, '4 229 746');
@@ -226,7 +232,7 @@ assert.equal(dom.window.metricNumber('0,1%')+dom.window.metricNumber('0,2%'),dom
 const checks=Array.from(data.checks);
 const mismatches=checks.filter(c=>c.state==='mismatch');
 assert.equal(mismatches.length,0);
-const rounded=checks.filter(c=>c.state==='rounding');assert.equal(rounded.length,21); // 02.12 20:23: +7 — полный снимок Даскала (3 итога, 2 снаряжения, 2 реликвии)
+const rounded=checks.filter(c=>c.state==='rounding');assert.equal(rounded.length,31); // 02.12 20:23: +7 Даскал; 20:48: +7 Артур, +3 Клэр (здоровье героя и вещей, защита вещей)
 for(const name of ['Марлена','Клэр'])assert.equal(rounded.find(c=>c.scope===name&&c.key==='atk').delta,2e6);
 assert.equal(rounded.find(c=>c.scope==='Клэр'&&c.key==='def').delta,2e6);
 assert.equal(rounded.find(c=>c.scope==='Марлена'&&c.key==='def').delta,1e6);
@@ -234,11 +240,11 @@ for(const [key,delta] of [['atk',2],['hp',2],['def',1]])assert.equal(rounded.fin
 assert.equal(checks.find(c=>c.scope==='Даскал'&&c.key==='lead').state,'match');
 assert.equal(rounded.find(c=>c.scope==='Марлена'&&c.key==='hp').delta,2e6);
 const claireHp=checks.find(c=>c.scope==='Клэр'&&c.key==='hp');
-assert.equal(claireHp.state,'partial');assert.equal(claireHp.delta,2e6,'Unknown survivor HP prevents complete comparison');
+assert.equal(claireHp.state,'rounding');assert.equal(claireHp.delta,2e6,'02.12: new panel has no survivor HP row, sum is complete');
 for(const [key,delta] of [['atk',1],['hp',1],['def',2]])assert.equal(rounded.find(c=>c.scope==='Марлена / снаряжение'&&c.key===key).delta,delta*1e6);
-assert.equal(checks.filter(c=>c.state==='match').length,98); // 02.12 20:23: +33 — проценты, лидерство, снаряжение и реликвии Даскала
-assert.equal(checks.filter(c=>c.state==='derived').length,10); // +1: БМ четырёх вещей Даскала 897 472
-for(const name of ['Артур','Харпер'])for(const key of ['atk','hp','def','lead'])assert.equal(checks.find(c=>c.scope===name&&c.key===key).state,'partial');
+assert.equal(checks.filter(c=>c.state==='match').length,138); // 02.12: +33 Даскал; 20:48: +40 Артур и Клэр
+assert.equal(checks.filter(c=>c.state==='derived').length,12); // +1 БМ вещей Даскала 897 472; +2 Артур 896 089, Клэр 1 067 817
+for(const name of ['Харпер'])for(const key of ['atk','hp','def','lead'])assert.equal(checks.find(c=>c.scope===name&&c.key===key).state,'partial');
 assert.equal(doc.querySelectorAll('#checks-body tr').length,checks.length);
 assert.equal(rowFor(marlena).querySelectorAll('.mismatch').length,0);
 assert.equal(rowFor(gear).querySelectorAll('.mismatch').length,0);
@@ -293,7 +299,7 @@ assert.notEqual(knight.node.hp,'102 000','Do not use upgrade previews');
 assert(rowFor(relicList.find(e=>e.node.name==='Карманные часы')).querySelector('.label').textContent.includes('Очередь отправки на Тайные операции +3'));
 for(const [name,title,value] of [['Панацея','Общая защита героя','2 153'],['Панацея','Урон по монстрам ↑','1,54%'],['Эполет колдуна','Общая атака героя','409'],['Эполет воина','Общее здоровье героя','60 066'],['Эполет рейнджера','Общая защита героя','403'],['Зуб зверя','Общее здоровье героя','59 814'],['Светоч эпохи','Лидерство','2']])
  assert.equal(cell(relicList.find(e=>e.node.name===name),title),value);
-for(const scope of ['Марлена / реликвии','Даскал / реликвии','Клэр / реликвии','Аккаунт / реликвии']){
+for(const scope of ['Марлена / реликвии','Даскал / реликвии','Артур / реликвии','Клэр / реликвии','Аккаунт / реликвии']){
  const own=checks.filter(c=>c.scope===scope);assert.equal(own.length,5);
  assert.deepEqual(own.map(c=>c.state),['match','rounding','rounding','match','match']); // 02.12: защита 4 444 против 4 443
 }
@@ -303,10 +309,14 @@ const [hall,rest]=data.entries.filter(e=>e.parent===building.id);
 assert.equal(hall.node.name,'Зал реликвий · открытые реликвии');
 assert.equal(data.entries.filter(e=>e.parent===hall.id).length,23,'Economy-only relic is not a hero stat row');
 assert.equal(rest.node.name,'Не от реликвий · источник не установлен');
-for(const [title,value] of [['Общая атака героя','1 444'],['Общее здоровье героя','201 748'],['Общая защита героя','1 444'],['Лидерство','100'],['Урон по монстрам ↑','']] /* 02.12: Зал реликвий 3 135/493 551/4 443 */)assert.equal(cell(rest,title),value);
+for(const [title,value] of [['Общая атака героя','1 446'],['Общее здоровье героя','202 000'],['Общая защита героя','1 461'],['Лидерство','100'],['Урон по монстрам ↑','']] /* Клэр 02.12 20:48: здания 4 581/695 551/5 904 − Зал реликвий 3 135/493 551/4 443 */)assert.equal(cell(rest,title),value);
 const gearOf=name=>{const hero=data.entries.find(e=>e.depth===1&&e.node.name===name);const g=data.entries.find(e=>e.parent===hero.id&&e.node.name==='Бонус снаряжения');return data.entries.filter(e=>e.parent===g.id)};
 const claireSword=gearOf('Клэр').find(e=>e.node.name.startsWith('Меч'));
 assert.equal(cell(claireSword,'Общая атака героя'),'12 195');assert.equal(cell(claireSword,'Шанс крита ↑'),'39%');
+// 02.12 20:48: броня и сапоги Клэр сняты напрямую (раньше — только сравнение с вещами Марлены).
+assert.equal(cell(gearOf('Клэр').find(e=>e.node.name.startsWith('Броня')),'Общее здоровье героя'),'536 715');
+assert.equal(cell(gearOf('Клэр').find(e=>e.node.name.startsWith('Перчатки')),'Общая атака героя'),'8 770');
+assert.equal(cell(gearOf('Артур').find(e=>e.node.name.startsWith('Броня')),'Общее здоровье героя'),'991 747');
 const daskalArmor=gearOf('Даскал').find(e=>e.node.name.startsWith('Броня'));
 assert.equal(cell(daskalArmor,'Общее здоровье героя'),'1 009 747');assert.equal(cell(daskalArmor,'Сопротивление физическому урону'),'30%');
 // 02.12 20:23: все четыре вещи Даскала с карточек (архив 202431, кадры 53–68).
@@ -336,6 +346,6 @@ dom.window.compareTotal({name:'percent',bonus0:'12%'},'bonus0',[{bonus0:'10%'}])
 assert.equal(dom.window.eval('checks.at(-1).state'),'mismatch','Absolute tolerance is not a 2 percentage point tolerance');
 dom.window.compareTotal({name:'partial tolerance',hp:'12'},'hp',[{hp:'10'},{hp:null}]);
 assert.equal(dom.window.eval('checks.at(-1).state'),'partial','Rounding does not hide missing components');
-assert(doc.querySelector('#checks-summary').textContent.includes('21 в пределах округления · 0 расхождений'));
-console.log('PASS: 33 metric columns; unified formatting/calculation, 21 rounding tolerances, 24 relics, 0 mismatches, partial/derived checks, Crow BM breakdown, all heroes/systems, 20 gear items, zeros/unknowns, controls');
+assert(doc.querySelector('#checks-summary').textContent.includes('31 в пределах округления · 0 расхождений'));
+console.log('PASS: 33 metric columns; unified formatting/calculation, 31 rounding tolerances, 24 relics, 0 mismatches, partial/derived checks, Crow BM breakdown, all heroes/systems, 20 gear items, zeros/unknowns, controls');
 dom.window.close();
