@@ -1,0 +1,69 @@
+// Run with jsdom available, e.g. NODE_PATH=/tmp/account-map-test/node_modules node scripts/test_account_map.cjs
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {JSDOM} = require('jsdom');
+const html = fs.readFileSync('КАРТА_АККАУНТА.html', 'utf8');
+const dom = new JSDOM(html, {runScripts: 'dangerously'});
+const {document: doc} = dom.window;
+const data = dom.window.eval('({tree, columns, entries})');
+const cols = Array.from(data.columns, ([key, title]) => [key, title]);
+const col = title => cols.findIndex(([, name]) => name === title) + 1;
+const rows = () => Array.from(doc.querySelectorAll('#body > tr'));
+const rowFor = entry => rows()[data.entries.indexOf(entry)];
+const marlena = data.entries.find(e => e.depth === 1 && e.node.name === 'Марлена');
+const children = data.entries.filter(e => e.parent === marlena.id);
+const source = name => children.find(e => e.node.sourceRow && e.node.name === name);
+const cell = (entry, title) => rowFor(entry).children[col(title)].textContent;
+assert.equal(cols.length, 26); // BM + four absolute stats + 21 percentage groups
+assert.equal(doc.querySelectorAll('#head th').length, 27);
+assert.equal(new Set(cols.map(([, title]) => title)).size, cols.length);
+assert(!rowFor(source('Бонус уровня')).hidden, 'Marlena sources are visible on opening');
+assert.equal(cell(marlena, 'Общая защита героя'), '74 504');
+assert.equal(cell(marlena, 'Лидерство'), '454');
+assert.equal(cell(marlena, 'Атака героя-воина ↑'), '75,5%');
+assert.equal(cell(source('Бонус уровня'), 'Общая защита героя'), '18 427');
+assert.equal(cell(source('Бонус уровня'), 'Лидерство'), '350');
+assert.equal(cell(source('Бонус снаряжения'), 'Общая защита героя'), '12 094');
+assert.equal(cell(source('Бонус снаряжения'), 'Атака героя-воина ↑'), '30,0%');
+assert.equal(cell(source('Бонус технологий'), 'Атака героя-воина ↑'), '12,5%');
+assert.equal(cell(source('Бонус Ворона'), 'Шанс крита ↑'), '1,0%');
+assert.equal(cell(source('Эксклюзивное оружие'), 'Общая защита героя'), '0');
+assert.equal(cell(source('Бонус уровня'), 'Шанс крита ↑'), '—');
+assert.equal(cell(source('Звёздная система'), 'Общее здоровье героя ↑'), '5,0%');
+assert.equal(cell(source('Бонус технологий'), 'Получаемый героем физический урон ↓'), '30,0%');
+assert(!children.some(e => ['Характеристики','Другие характеристики'].includes(e.node.name)));
+assert.equal(children.filter(e => e.node.sourceRow).length, new Set(children.filter(e => e.node.sourceRow).map(e => e.node.name)).size);
+// Verify every transposed input value, not just the examples above.
+for (const hero of data.tree[0].children) {
+  const stats = hero.children?.find(b => b.name === 'Характеристики');
+  if (!stats) continue;
+  const e = data.entries.find(e => e.depth === 1 && e.node.name === hero.name);
+  const sources = data.entries.filter(c => c.parent === e.id && c.node.sourceRow);
+  for (const stat of stats.children || []) {
+    const key = ['atk','hp','def','lead'].find(k => stat[k] != null);
+    for (const s of stat.children || []) {
+      if (s[key] == null) continue;
+      assert.equal(sources.find(r => r.node.name === s.name).node[key], s[key]);
+    }
+  }
+  const extra = hero.children.find(b => b.name === 'Другие характеристики');
+  for (const stat of extra?.children || []) {
+    const key = cols.find(([, title]) => title === stat.name)[0];
+    const getPercent = note => note.match(/^\s*([+−-]?\d+(?:[.,]\d+)?%)/)?.[1] ?? null;
+    assert.equal(e.node[key], getPercent(stat.note));
+    for (const s of stat.children || []) {
+      const normalized = dom.window.eval(`sourceName(${JSON.stringify(s.name)})`);
+      assert.equal(sources.find(r => r.node.name === normalized).node[key], getPercent(s.note));
+    }
+  }
+}
+const daskal = data.entries.find(e => e.depth === 1 && e.node.name === 'Даскал');
+assert.equal(daskal.node.bonus0, undefined, 'Unknown hero bonuses must not become zero');
+assert.equal(cell(data.entries.find(e => e.parent === daskal.id && e.node.name === 'Бонус уровня'), 'Общая защита героя'), '—');
+doc.getElementById('collapse').click();
+assert(rows().slice(1).every(r => r.hidden));
+doc.getElementById('expand').click();
+assert(rows().every(r => !r.hidden));
+for (const row of rows()) assert.equal(row.children.length, cols.length + 1);
+console.log('PASS: 26 stat columns; all source values, zeros/unknowns, default expansion and expand/collapse');
+dom.window.close();
