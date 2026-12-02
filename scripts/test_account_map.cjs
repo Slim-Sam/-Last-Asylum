@@ -206,7 +206,7 @@ assert.equal(mismatches.find(c=>c.scope==='Марлена'&&c.key==='hp').delta,
 const claireHp=checks.find(c=>c.scope==='Клэр'&&c.key==='hp');
 assert.equal(claireHp.state,'partial');assert.equal(claireHp.delta,2e6,'Unknown survivor HP prevents complete comparison');
 for(const [key,delta] of [['atk',1],['hp',1],['def',2]])assert.equal(mismatches.find(c=>c.scope==='Марлена / снаряжение'&&c.key===key).delta,delta*1e6);
-assert.equal(checks.filter(c=>c.state==='match').length,55);
+assert.equal(checks.filter(c=>c.state==='match').length,56);
 assert.equal(checks.filter(c=>c.state==='derived').length,9);
 for(const name of ['Даскал','Артур','Харпер'])for(const key of ['atk','hp','def','lead'])assert.equal(checks.find(c=>c.scope===name&&c.key===key).state,'partial');
 assert.equal(doc.querySelectorAll('#checks-body tr').length,checks.length);
@@ -214,13 +214,42 @@ assert.equal(rowFor(marlena).querySelectorAll('.mismatch').length,3);
 assert.equal(rowFor(gear).querySelectorAll('.mismatch').length,3);
 const systems=data.entries.find(e=>e.node.name==='Общие системы · отдельные снимки');
 const sysChildren=data.entries.filter(e=>e.parent===systems.id);
+const crowPower=sysChildren.find(e=>e.node.name==='Ворон · БМ · ур. 135');
+assert(crowPower);
+const powerParts=data.entries.filter(e=>e.parent===crowPower.id);
+assert.deepEqual(Array.from(powerParts,e=>[e.node.name,e.node.bm]),[
+ ['Уровень Ворона','4 037 083'],['Снаряжение Ворона','2 214 430'],['Набор Ворона','97 300'],['Навык эпиграфа Ворона','2 410 000']
+]);
+assert.equal(cell(crowPower,'БМ'),'8 758 813');
+assert.equal(powerParts.reduce((sum,e)=>sum+dom.window.metricNumber(e.node.bm),0),dom.window.metricNumber(crowPower.node.bm));
+for(const e of powerParts){
+ assert.equal(e.node.children,undefined,'BM categories are terminal rows');
+ assert.equal(rowFor(e).querySelector('button'),null);
+ assert.equal(e.node.evidence.file,'screens/troops_1796114673756.png');
+ for(const title of ['Общая атака героя','Общее здоровье героя','Общая защита героя'])assert.equal(cell(e,title),'');
+}
+const powerCheck=checks.find(c=>c.scope==='Аккаунт / БМ Ворона');
+assert.equal(powerCheck.state,'match');assert.equal(powerCheck.delta,0);
+const crowPanels=sysChildren.find(e=>e.node.name==='Ворон · панели характеристик, не состав БМ');
+assert(crowPanels);assert.equal(cell(crowPanels,'БМ'),'');
+// Reveal just Crow's actual breakdown, independently of reference panels.
+doc.getElementById('collapse').click();
+rowFor(data.entries[0]).querySelector('button').click();
+rowFor(systems).querySelector('button').click();
+assert(!rowFor(crowPower).hidden);assert(powerParts.every(e=>rowFor(e).hidden));
+rowFor(crowPower).querySelector('button').click();
+assert(powerParts.every(e=>!rowFor(e).hidden));
+assert(data.entries.filter(e=>e.parent===crowPanels.id).every(e=>rowFor(e).hidden));
+rowFor(crowPower).querySelector('button').click();
+assert(powerParts.every(e=>rowFor(e).hidden));
+doc.getElementById('expand').click();
 const vip=sysChildren.find(e=>e.node.name==='VIP · ур. 11');
 assert.equal(cell(vip,'Атака героя ↑ · панель системы'),'2,5%');
 assert.equal(cell(vip,'Атака героя-воина ↑'),'','Do not infer generic system bonus classification');
 assert.equal(cell(vip,'Общая атака героя ↑'),'','Do not confuse generic bonus labels with the star-system multiplier');
 const crow=data.entries.find(e=>e.node.name.startsWith('Развитие Ворона'));
 assert.equal(cell(crow,'Атака Ворона'),'8 153');assert.equal(cell(crow,'Общая атака героя'),'');
-const crowGear=data.entries.find(e=>e.node.name.startsWith('Снаряжение Ворона'));
+const crowGear=data.entries.find(e=>e.parent===crowPanels.id&&e.node.name.startsWith('Снаряжение Ворона'));
 assert.equal(cell(crowGear,'Наносимый героем урон ↑'),'5,175%');
 assert.equal(cell(crowGear,'Здоровье героя ↑ · панель системы'),'8%');
 assert.equal(cell(crowGear,'Атака героя ↑ · панель системы'),'5%');
@@ -244,5 +273,5 @@ dom.window.compareTotal({name:'partial',hp:'10'},'hp',[{hp:'10'},{hp:null}]);
 assert.equal(dom.window.eval('checks.at(-1).state'),'partial','Matching known parts must not hide an unknown');
 dom.window.compareTotal({name:'zero',hp:'0'},'hp',[{hp:'0'}]);
 assert.equal(dom.window.eval('checks.at(-1).state'),'match','Explicit zeros are valid values');
-console.log('PASS: 33 metric columns; unified formatting/calculation, 8 mismatches, partial/derived checks, all heroes/systems, 20 gear items, zeros/unknowns, controls');
+console.log('PASS: 33 metric columns; unified formatting/calculation, 8 mismatches, partial/derived checks, Crow BM breakdown, all heroes/systems, 20 gear items, zeros/unknowns, controls');
 dom.window.close();
