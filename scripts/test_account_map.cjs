@@ -66,6 +66,26 @@ for (const hero of data.tree[0].children) {
     }
   }
 }
+// Each source now opens its actual composition in the same table.
+for (const s of children.filter(e => e.node.sourceRow)) assert(s.node.children?.length);
+const gear = source('Бонус снаряжения');
+const gearItems = data.entries.filter(e => e.parent === gear.id);
+assert(gearItems.some(e => e.node.name === 'Меч · MR · ур. 60 · 5★'));
+assert(gearItems.some(e => e.node.name === 'Перчатки / наручи · MR · ур. 60 · 5★'));
+assert(gearItems.some(e => e.node.name === 'Броня · UR · ур. 44 · 0★'));
+assert(gearItems.some(e => e.node.name === 'Сапоги · UR · ур. 44 · 0★'));
+assert(gearItems.every(e => rowFor(e).hidden));
+rowFor(gear).querySelector('button').click();
+assert(gearItems.every(e => !rowFor(e).hidden));
+rowFor(gear).querySelector('button').click();
+assert(gearItems.every(e => rowFor(e).hidden));
+assert(source('Бонус технологий').node.children[0].name.includes('не установлен'));
+assert(source('Бонус звёздного уровня').node.children.some(c => c.name === 'Звёзды героя · 10'));
+assert(source('Бонус уровня').node.children.some(c => c.name === 'Уровень героя · 150'));
+const relics = source('Реликвии');
+assert.equal(relics.node.atk, undefined, 'Do not assign the collection bonus to the hero');
+assert(relics.node.children[0].children.some(c => c.name === 'Тяжёлый рыцарь'));
+assert(!children.some(e => ['Снаряжение','Навыки','Пробуждение','Эксклюзивное оружие'].includes(e.node.name) && !e.node.sourceRow));
 const daskal = data.entries.find(e => e.depth === 1 && e.node.name === 'Даскал');
 assert.equal(daskal.node.bonus0, undefined, 'Unknown hero bonuses must not become zero');
 assert.equal(cell(data.entries.find(e => e.parent === daskal.id && e.node.name === 'Бонус уровня'), 'Общая защита героя'), '');
@@ -75,5 +95,5 @@ doc.getElementById('expand').click();
 assert(rows().every(r => !r.hidden));
 for (const row of rows()) assert.equal(row.children.length, cols.length + 1);
 for (const cell of doc.querySelectorAll('td.empty')) assert.equal(cell.textContent, '');
-console.log('PASS: 26 stat columns; all source values, zeros/unknowns, default expansion and expand/collapse');
+console.log('PASS: 26 stat columns; all source values, zeros/unknowns, source composition, gear metadata, default expansion and expand/collapse');
 dom.window.close();
