@@ -147,6 +147,22 @@ function sourceStatValues(hero,source){
   }
   return values;
 }
+function awakeningSummary(hero,row){
+  const branch=hero.children?.find(c=>c.name==='Пробуждение');
+  if(!branch)return;
+  const level=branch.children?.find(c=>c.name==='Уровень пробуждения')?.note?.match(/^\s*(\d+)($|\s|·)/)?.[1];
+  const cap=branch.children?.find(c=>c.name==='Максимальный уровень навыка')?.note?.match(/^\s*(\d+)($|\s|·)/)?.[1];
+  row.displayName=row.name+(level?' · ур. '+level:'')+(cap?' · предел навыка '+cap:'');
+  // Только показанные текущие параметры; предпросмотр следующего уровня не читаем.
+  for(const child of branch.children||[]){
+    if(!['Атака героя','Здоровье героя','Защита героя','Сопротивление урону'].includes(child.name))continue;
+    const values=child.name==='Сопротивление урону'?equipmentValues(child):Object.fromEntries(
+      baseColumns.slice(1).filter(([key])=>child[key]!=null&&child[key]!=='').map(([key])=>[key,child[key]])
+    );
+    for(const [key,value] of Object.entries(values))if(row[key]==null||row[key]==='')row[key]=value;
+  }
+  row.note='';
+}
 function sourceComposition(hero,name){
   const own=title=>hero.children?.find(c=>c.name===title);
   const system=title=>accountSystems.children?.find(c=>c.name===title);
@@ -169,7 +185,7 @@ function sourceComposition(hero,name){
     case 'Бонус снаряжения':return own('Снаряжение')?.children?.filter(item=>equipmentSlots.includes(item.name)).map(equipmentDetail)||unknown('Предметы снаряжения');
     case 'Бонус Ворона':return contextBranch(system('Ворон'),'Ворон · развитие и снаряжение');
     case 'Бонус Зала чести':return contextBranch(system('Зал чести'),'Зал чести · наставники');
-    case 'Пробуждение героя':return own('Пробуждение')?.children?.map(detailView)||unknown('Узлы пробуждения');
+    case 'Пробуждение героя':return [];
     case 'Эксклюзивное оружие':return own('Эксклюзивное оружие')?.children?.map(detailView)||unknown('Эксклюзивное оружие');
     case 'Навык':return own('Навыки')?.children?.map(detailView)||unknown('Навыки');
     case 'VIP':return contextBranch(system('VIP 11'),'VIP · уровень 11');
@@ -227,6 +243,7 @@ function tableView(nodes,depth=0){
     for(const row of sources.values()){
       const parts=sourceComposition(node,row.name);
       if(parts.length)row.children=parts;
+      if(row.name==='Пробуждение героя')awakeningSummary(node,row);
     }
     const gearPower=equipmentPower(node),gearSource=sources.get('Бонус снаряжения');
     if(gearSource&&gearPower!==null){
@@ -268,7 +285,7 @@ function render(){
     }else{
       const dot=document.createElement('span');dot.className='dot';dot.textContent='·';dot.setAttribute('aria-hidden','true');wrap.append(dot);
     }
-    const label=document.createElement('span');label.className='label';label.textContent=d.name;wrap.append(label);first.append(wrap);
+    const label=document.createElement('span');label.className='label';label.textContent=d.displayName||d.name;wrap.append(label);first.append(wrap);
     if(d.note){const note=document.createElement('div');note.className='note';note.textContent=d.note;first.append(note)}
     tr.append(first);
     for(const [key,title] of columns){
