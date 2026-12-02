@@ -34,7 +34,8 @@ jobs:
             yes | "$SDKM" --sdk_root="$SDK" 'platforms;android-34' 'build-tools;34.0.0' > /dev/null
           fi
           ls "$SDK/build-tools/34.0.0/apksigner" "$SDK/platforms/android-34/android.jar"
-          javac -version
+          javac -version; java -version 2>&1 | head -1; ls "$SDK/build-tools"
+          echo "::notice::$(javac -version 2>&1) · build-tools: $(ls "$SDK/build-tools" | tr '\n' ' ')"
       - name: Версия из манифеста
         id: ver
         run: |
@@ -64,7 +65,9 @@ jobs:
           [ -n "${HELPER_GITHUB_PAT:-}" ] || { echo '::error::Нет secret HELPER_GITHUB_PAT и разового параметра pat'; exit 1; }
           if ! bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1; then
             cat "$RUNNER_TEMP/build.log"
-            echo "::error::$(tail -c 900 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
+            echo "::error::$(grep -n -m8 -iE 'error|exception|warning: |Caused' "$RUNNER_TEMP/build.log" | cut -c1-300 | tr '\n' ' ' | sed 's/%/%25/g')"
+            echo "::error::$(grep -n -B2 -A6 -m1 -iE 'exception' "$RUNNER_TEMP/build.log" | cut -c1-250 | tr '\n' ' ' | sed 's/%/%25/g')"
+            echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
             exit 1
           fi
           cat "$RUNNER_TEMP/build.log"; ls -l "$RUNNER_TEMP/unsigned.apk"
