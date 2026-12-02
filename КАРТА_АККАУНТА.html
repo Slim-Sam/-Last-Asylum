@@ -101,6 +101,7 @@ function equipmentNodeView(node){
   if(['Базовые характеристики','Бонусы уровней усиления','Бонусы звёзд'].includes(node.name))copy.note='';
   return copy;
 }
+const equipmentSlots=['Меч','Броня','Перчатки / наручи','Сапоги'];
 function equipmentDetail(item){
   const copy=equipmentNodeView(item),note=item.note||'';
   const rarity=note.match(/\b(MR|UR|SSR|SR|R)\b/)?.[1];
@@ -108,18 +109,22 @@ function equipmentDetail(item){
   let stars=note.match(/(\d+)★/)?.[1];
   const starBranch=item.children?.find(c=>c.name==='Бонусы звёзд');
   if(stars===undefined&&starBranch?.children?.some(c=>/не активирован/.test(c.note||'')))stars='0';
-  const metadata=[rarity,level?'ур. '+level:null,stars!==undefined?stars+'★':'звёзды не установлены'].filter(Boolean);
+  // Пять улучшений завершают звезду. Серые звёзды не доказывают шаг 0/5.
+  const knownStep=Number.isInteger(item.starStep)&&item.starStep>=0&&item.starStep<5?item.starStep:null;
+  const maxStarsConfirmed=stars==='5'&&starBranch?.children?.some(c=>c.name==='Звезда 5');
+  const starLabel=stars!==undefined?stars+'★'+(maxStarsConfirmed?'':' + '+(knownStep??'?')+'/5'):'звёзды ? · шаг '+(knownStep??'?')+'/5';
+  const metadata=[rarity,level?'ур. '+level:null,starLabel].filter(Boolean);
   // Для исторических комплектов сохраняем их собственные подписи.
   if(rarity||level){copy.name=item.name+' · '+metadata.join(' · ');copy.note='';}
   // Вещь показываем одной итоговой строкой, без базы/усиления/звёзд под ней.
-  if(['Меч','Броня','Перчатки / наручи','Сапоги'].includes(item.name))delete copy.children;
+  if(equipmentSlots.includes(item.name))delete copy.children;
   return copy;
 }
 // БМ складываем только для полного набора четырёх показанных вещей.
 // Снимки прошлых комплектов и вложенные параметры в сумму не входят.
 function equipmentPower(hero){
   const gear=hero.children?.find(c=>c.name==='Снаряжение');
-  const slots=['Меч','Броня','Перчатки / наручи','Сапоги'];
+  const slots=equipmentSlots;
   const values=slots.map(name=>{
     const matches=(gear?.children||[]).filter(item=>item.name===name);
     if(matches.length!==1)return null;
@@ -147,7 +152,7 @@ function sourceComposition(hero,name){
       const stars=(hero.note||'').match(/(\d+)\s*зв[её]зд/i)?.[1];
       return stars?[{name:'Звёзды героя · '+stars}]:unknown('Звёзды героя');
     }
-    case 'Бонус снаряжения':return own('Снаряжение')?.children?.map(equipmentDetail)||unknown('Предметы снаряжения');
+    case 'Бонус снаряжения':return own('Снаряжение')?.children?.filter(item=>equipmentSlots.includes(item.name)).map(equipmentDetail)||unknown('Предметы снаряжения');
     case 'Бонус Ворона':return contextBranch(system('Ворон'),'Ворон · развитие и снаряжение');
     case 'Бонус Зала чести':return contextBranch(system('Зал чести'),'Зал чести · наставники');
     case 'Пробуждение героя':return own('Пробуждение')?.children?.map(detailView)||unknown('Узлы пробуждения');

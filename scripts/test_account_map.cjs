@@ -70,6 +70,18 @@ for (const hero of data.tree[0].children) {
 for (const s of children.filter(e => e.node.sourceRow)) assert(s.node.children?.length);
 const gear = source('Бонус снаряжения');
 const gearItems = data.entries.filter(e => e.parent === gear.id);
+assert.equal(gearItems.length, 4, 'Only the shown four items, no historical loadouts');
+for(const hero of data.entries.filter(e => e.depth === 1)) {
+ const src=data.entries.find(e => e.parent === hero.id && e.node.name === 'Бонус снаряжения');
+ if(!src)continue;
+ const items=data.entries.filter(e => e.parent === src.id);
+ assert(!items.some(e => /Комплект в бою|Другой комплект/.test(e.node.name)));
+}
+const progressFixture={name:'Меч',note:'UR · ур. 44 · 2★',starStep:3};
+assert(dom.window.equipmentDetail(progressFixture).name.endsWith('2★ + 3/5'));
+assert(dom.window.equipmentDetail({...progressFixture,starStep:0}).name.endsWith('2★ + 0/5'));
+assert(dom.window.equipmentDetail({...progressFixture,starStep:undefined}).name.endsWith('2★ + ?/5'));
+
 assert.equal(cell(gear, 'БМ'), '1 131 456');
 assert.equal(gear.node.bm, '1 131 456');
 assert.equal(marlena.node.bm, '4 442 461', 'Gear total must not replace hero power');
@@ -84,8 +96,8 @@ assert.equal(dom.window.equipmentPower(historicalGear), '1 131 456');
 
 assert(gearItems.some(e => e.node.name === 'Меч · MR · ур. 60 · 5★'));
 assert(gearItems.some(e => e.node.name === 'Перчатки / наручи · MR · ур. 60 · 5★'));
-assert(gearItems.some(e => e.node.name === 'Броня · UR · ур. 44 · 0★'));
-assert(gearItems.some(e => e.node.name === 'Сапоги · UR · ур. 44 · 0★'));
+assert(gearItems.some(e => e.node.name === 'Броня · UR · ур. 44 · 0★ + ?/5'));
+assert(gearItems.some(e => e.node.name === 'Сапоги · UR · ур. 44 · 0★ + ?/5'));
 const sword = gearItems.find(e => e.node.name.startsWith('Меч ·'));
 const armor = gearItems.find(e => e.node.name.startsWith('Броня ·'));
 const gloves = gearItems.find(e => e.node.name.startsWith('Перчатки / наручи ·'));
