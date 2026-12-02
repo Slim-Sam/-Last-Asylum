@@ -44,7 +44,24 @@ def hours(sec):
     return f'{sec/3600:,.0f} ч'.replace(',', ' ') if sec >= 3600 else f'{sec/60:.0f} мин'
 
 
-def run(cache: Path, md=False):
+# Ключи подборок снимков Помощника (research_<ключ>), порядок — sort ветки в игре.
+BRANCH_KEYS = {1: 'develop', 2: 'economy', 3: 'hero', 4: 'soldier', 5: 'squad1', 6: 'squad2', 7: 'squad3',
+               8: 'squad4', 9: 'duel', 10: 'caravan', 11: 'elite', 12: 'attack', 13: 'defense',
+               14: 'full_develop', 15: 'prosper', 16: 'warrior', 17: 'ranger', 18: 'warlock'}
+
+
+def branches(cache: Path):
+    """Компактная структура для Помощника: ветка → условия → технологии (id, имя, макс. уровень)."""
+    out = []
+    for tid, name, lab, extra, items in run(cache, structured=True):
+        out.append({'key': BRANCH_KEYS[tid], 'type': tid, 'name': name,
+                    'open': f'лаб. {lab}' + (', ' + ', '.join(extra) if extra else ''),
+                    'levels': sum(x[2] for x in items),
+                    'techs': [[i, nm, mx] for i, nm, mx, *_ in items]})
+    return out
+
+
+def run(cache: Path, md=False, structured=False):
     dec, raw = cache / 'dec', cache / 'raw'
     tech, tdef = main_and_default(dec / 'CollegeTech.luac', lambda x: 'techType' in x and 'maxLevel' in x)
     lvl, ldef = main_and_default(dec / 'CollegeTechLevel.luac', lambda x: 'techId' in x and 'upgradeTime' in x)
@@ -56,6 +73,7 @@ def run(cache: Path, md=False):
     # EN: 10048 = Hero DEF↑ in PvP Battles (Attacker); RU-перевод ошибочно пишет «Защитник».
     bname[10048] = {'name': 'Защита героя↑ в PvP-боях (Атакующий; в RU ошибочно «Защитник»)'}
 
+    yname_of = lambda x: yname.get(int(x), {}).get('name', f'ветка {x}')
     levels = collections.defaultdict(dict)
     for row in lvl.values():
         levels[g(row, ldef, 'techId')][g(row, ldef, 'level')] = row
@@ -66,7 +84,7 @@ def run(cache: Path, md=False):
         tid = g(trow, ydef, 'id')
         cond = g(trow, ydef, 'precondition')
         lab = next((int(c['param1'] == '7' and c['param2']) for c in cond.values() if c['id'] == 20107), None)
-        extra = [f"исследовано ветки {c['param1']} ≥ {c['param2']}%" for c in cond.values() if c['id'] == 20205]  # ConditionMeet: TechTypeProgress
+        extra = [f"«{yname_of(c['param1'])}» исследовано ≥ {c['param2']}%" for c in cond.values() if c['id'] == 20205]  # ConditionMeet: TechTypeProgress
         items, sum_time, scroll, power = [], 0, 0, 0
         for k, row in sorted(tech.items(), key=lambda kv: int(kv[0])):
             if g(row, tdef, 'techType') != tid:
@@ -100,6 +118,8 @@ def run(cache: Path, md=False):
         totals[tid] = (len(items), sum(x[2] for x in items), sum_time, scroll, power)
         report.append((tid, yname.get(tid, {}).get('name', '?'), lab, extra, items))
 
+    if structured:
+        return report
     sha = {n: hashlib.sha256((dec / f'{n}.luac').read_bytes()).hexdigest()[:12] for n in ('CollegeTech', 'CollegeTechLevel', 'CollegeTechType')}
     out = [f'Проверено: CollegeTech {len(tech)}, CollegeTechLevel {len(lvl)}, типов {len(ttype)}; sha256 {sha}']
     for tid, name, lab, extra, items in report:
