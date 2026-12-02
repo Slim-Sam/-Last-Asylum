@@ -98,8 +98,9 @@ public final class ProfileUploader {
             }
             if(batch.isEmpty())continue;
             report(h,cb,sent,total,"Создаётся архив: "+sent+" из "+total+" отправлено");
-            ByteArrayOutputStream raw=new ByteArrayOutputStream();JSONArray entries=new JSONArray(),files=new JSONArray();
-            try(ZipOutputStream zip=new ZipOutputStream(raw)){
+            ByteArrayOutputStream raw=new ByteArrayOutputStream((int)Math.min(size+65536,MAX_TOTAL+65536));JSONArray entries=new JSONArray(),files=new JSONArray();
+            try(ZipOutputStream zip=new ZipOutputStream(raw)){zip.setLevel(java.util.zip.Deflater.BEST_SPEED); // JPEG уже сжат: быстрый уровень, без лишней работы процессора
+
                 for(File f:batch){
                     String name=f.getName();long beforeSize=f.length(),beforeTime=f.lastModified();MessageDigest digest=MessageDigest.getInstance("SHA-256");
                     JSONObject item=new JSONObject();item.put("file","screens/"+name);item.put("category_key",categoryFor(name));item.put("category_path",pathFor(name));item.put("file_modified_ms",beforeTime);entries.put(item);
@@ -115,8 +116,8 @@ public final class ProfileUploader {
             MessageDigest git=MessageDigest.getInstance("SHA-1");git.update(("blob "+archive.length+"\0").getBytes(StandardCharsets.UTF_8));git.update(archive);
             JSONObject j=new JSONObject();j.put("name",name);j.put("sha",hex(git.digest()));j.put("files",files);
             if(!p.edit().putString("inflight",j.toString()).commit())throw new Exception("не удалось сохранить журнал отправки");
-            checkPrivate(token);
-            report(h,cb,sent,total,"Отправка: "+sent+" из "+total+" подтверждено, следующая порция: "+batch.size());
+            // Приватность уже проверена в начале сеанса; повторный GET перед каждой порцией только замедлял отправку.
+            report(h,cb,sent,total,"Отправка одним архивом: "+batch.size()+" сн., "+Math.max(1,archive.length/1024)+" КБ ("+sent+" из "+total+" подтверждено)");
             JSONObject body=new JSONObject();body.put("message","Снимки Помощника: "+batch.size());body.put("branch",BRANCH);body.put("content",Base64.encodeToString(archive,Base64.NO_WRAP));
             Response r=call("PUT",contentsUrl(name),token,body.toString().getBytes(StandardCharsets.UTF_8));
             if(r.code!=201)throw new Exception("GitHub вернул HTTP "+r.code+"; при следующей попытке результат этой порции будет проверен");
@@ -161,7 +162,7 @@ public final class ProfileUploader {
     }
     private static String hashFile(File f)throws Exception{MessageDigest d=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)d.update(b,0,n);}return hex(d.digest());}
     private static String hex(byte[] bytes){StringBuilder s=new StringBuilder(bytes.length*2);for(byte b:bytes)s.append(String.format(Locale.US,"%02x",b&255));return s.toString();}
-    /** Полный путь подборки из имени файла: heroes_marlena_awaken_<время>_<id>.png → heroes_marlena_awaken. */
+    /** Полный путь подборки из имени файла: heroes_marlena_awaken_<время>_<id>.jpg → heroes_marlena_awaken. */
     static String pathFor(String name){String base=name.replaceFirst("\\.[A-Za-z0-9]+$","");int u=base.lastIndexOf('_');int t=u>0?base.lastIndexOf('_',u-1):-1;return t>0?base.substring(0,t):"other";}
     private static String categoryFor(String name){String[] keys={"heroes","buildings","troops","research","resources","gear","relics","crow_drone","era_lord","events","vip_alliance","shop"};for(String key:keys)if(name.startsWith(key+"_"))return key;return "other";}
     private static class Response{int code;String body;Response(int c,String b){code=c;body=b;}}

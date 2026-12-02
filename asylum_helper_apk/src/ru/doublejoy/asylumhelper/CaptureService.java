@@ -25,8 +25,16 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 
-/** Одна сессия MediaProjection. Кадры, PNG и освобождение ресурсов — в одном рабочем потоке. */
+/**
+ * Одна сессия MediaProjection. Кадры, JPEG и освобождение ресурсов — в одном рабочем потоке.
+ * Быстрый путь как в решалке: виртуальный экран сразу уменьшен до CAP_MAX_W по ширине,
+ * пиксели копируются одним copyPixelsFromBuffer, снимок пишется JPEG (≈130 КБ вместо ≈1,2 МБ PNG).
+ */
 public class CaptureService extends Service {
+    /** 720 px по ширине: уровни x/5, цифры статов и подписи читаются; кадр в 9 раз легче PNG 1080. */
+    static final int CAP_MAX_W = 720;
+    private static final int JPEG_QUALITY = 85;
+    private static final int FIRST_GRAB_MS = 150, RETRY_MS = 80, MAX_TRIES = 12;
     private static volatile CaptureService instance;
     private final Handler main = new Handler(Looper.getMainLooper());
     private HandlerThread captureThread;
@@ -47,7 +55,11 @@ public class CaptureService extends Service {
             stopSelf();
         }
         @Override public void onCapturedContentResize(int w, int h) {
-            if (closing || w <= 0 || h <= 0 || display == null || (w == width && h == height)) return;
+            if (closing || w <= 0 || h <= 0 || display == null) return;
+            int[] wh = scaled(w, h);
+            w = wh[0];
+            h = wh[1];
+            if (w == width && h == height) return;
             ImageReader next = null;
             try {
                 next = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2);
@@ -116,8 +128,9 @@ public class CaptureService extends Service {
             if (projection == null) throw new IllegalStateException("Разрешение не получено");
             projection.registerCallback(callback, worker);
             density = dm.densityDpi;
-            width = dm.widthPixels;
-            height = dm.heightPixels;
+            int[] wh = scaled(dm.widthPixels, dm.heightPixels);
+            width = wh[0];
+            height = wh[1];
             reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
             display = projection.createVirtualDisplay("asylum-scan", width, height, density,
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, worker);
@@ -125,6 +138,13 @@ public class CaptureService extends Service {
             ready = true;
             instance = this;
         } catch (Exception e) { fail(e); }
+    }
+    /** Размер захвата: ширина не больше CAP_MAX_W, пропорции экрана сохраняются, стороны чётные. */
+    static int[] scaled(int w, int h) {
+        double k = w > CAP_MAX_W ? (double) CAP_MAX_W / w : 1.0;
+        int sw = Math.max(2, ((int) Math.round(w * k) / 2) * 2);
+        int sh = Math.max(2, ((int) Math.round(h * k) / 2) * 2);
+        return new int[]{sw, sh};
     }
     private void fail(Exception e) {
         toast("Ошибка захвата: " + e.getMessage());
@@ -148,7 +168,7 @@ public class CaptureService extends Service {
     private void discardAndGrab() {
         if (closing || reader == null) { capturing = false; OverlayService.restore(); return; }
         try { Image old = reader.acquireLatestImage(); if (old != null) old.close(); } catch (Exception ignored) {}
-        worker.postDelayed(this::grab, 350);
+        worker.postDelayed(this::grab, FIRST_GRAB_MS);
     }
     private void grab() {
         if (closing || reader == null) { capturing = false; OverlayService.restore(); return; }
@@ -158,31 +178,37 @@ public class CaptureService extends Service {
         try {
             img = reader.acquireLatestImage();
             if (img == null) {
-                if (++tries < 10) { retry = true; worker.postDelayed(this::grab, 250); return; }
+                if (++tries < MAX_TRIES) { retry = true; worker.postDelayed(this::grab, RETRY_MS); return; }
                 throw new IllegalStateException("Кадр не получен");
             }
             int w = img.getWidth(), h = img.getHeight();
             Image.Plane p = img.getPlanes()[0];
             int pixel = p.getPixelStride(), row = p.getRowStride();
-            if (pixel < 4) throw new IllegalStateException("Неподдерживаемый формат кадра");
-            ByteBuffer buffer = p.getBuffer();
-            int base = buffer.position();
-            int[] colors = new int[w * h];
-            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-                int at = base + y * row + x * pixel;
-                int r = buffer.get(at) & 255, g = buffer.get(at + 1) & 255, b = buffer.get(at + 2) & 255;
-                colors[y * w + x] = 0xff000000 | (r << 16) | (g << 8) | b;
+            if (pixel != 4) throw new IllegalStateException("Неподдерживаемый формат кадра");
+            // RGBA_8888 кадра совпадает с раскладкой ARGB_8888 Bitmap в памяти: одно нативное копирование.
+            Bitmap padded = Bitmap.createBitmap(row / pixel, h, Bitmap.Config.ARGB_8888);
+            ByteBuffer src = p.getBuffer();
+            if (src.remaining() < row * h) {
+                // На части устройств у последней строки нет хвостового выравнивания — дополняем нулями.
+                ByteBuffer full = ByteBuffer.allocate(row * h);
+                full.put(src);
+                full.rewind();
+                src = full;
             }
-            bitmap = Bitmap.createBitmap(colors, w, h, Bitmap.Config.ARGB_8888);
+            padded.copyPixelsFromBuffer(src);
+            img.close();
+            img = null;
+            if (padded.getWidth() == w) bitmap = padded;
+            else { bitmap = Bitmap.createBitmap(padded, 0, 0, w, h); padded.recycle(); }
             File dir = getExternalFilesDir("scan");
             if (dir == null) throw new IllegalStateException("Хранилище недоступно");
-            File file = new File(dir, category + "_" + System.currentTimeMillis() + "_" + java.util.UUID.randomUUID().toString().substring(0, 8) + ".png");
+            File file = new File(dir, category + "_" + System.currentTimeMillis() + "_" + java.util.UUID.randomUUID().toString().substring(0, 8) + ".jpg");
             File tmp = new File(dir, file.getName() + ".tmp");
             try {
                 try (FileOutputStream out = new FileOutputStream(tmp)) {
-                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) throw new IllegalStateException("Ошибка записи PNG");
+                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw new IllegalStateException("Ошибка записи JPEG");
                 }
-                if (!tmp.renameTo(file)) throw new IllegalStateException("Не удалось завершить запись PNG");
+                if (!tmp.renameTo(file)) throw new IllegalStateException("Не удалось завершить запись снимка");
             } finally { tmp.delete(); }
             toast("Снимок сохранён: " + category);
             final String savedCategory = category;
