@@ -43,7 +43,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
     <div id="qres"></div>
   </div>
   <div class="card"><h2>👑 Короли Демонов (Демон-мародёры)</h2><div id="dks"></div>
-    <div class="muted">Первая цифра ID героя = класс: 1 Воин · 2 Колдун · 3 Рейнджер. Бонус к урону даёт контр-класс и сезонные эксклюзивки.</div></div>
+    <div class="muted">Класс героя — по значку в игре (по ID не определяется). У каждого короля свой класс: событие даёт +50% урона одному классу, а по правилам классов один класс наносит ему на 20% меньше (для королей не проверено).</div></div>
   <div class="card"><h2>🦸 Герои (по сезону 2)</h2><div id="heroes"></div></div>
   <div class="card"><h2>⚔️ Классы и роли</h2>
     <div id="classes"></div>
@@ -228,12 +228,13 @@ setInterval(tick,1000);
 renderT();
 
 /* ---------- оптимайзер ---------- */
-const COUNTER = {"Воин":["Колдун","Рейнджер"],"Рейнджер":["Воин","Колдун"],"Колдун":["Воин","Рейнджер"]};
+// босс-класс → [класс с +50% от события, класс, от которого босс получает −20% (HeroCamp)]
+const COUNTER = {"Воин":["Рейнджер","Колдун"],"Рейнджер":["Колдун","Воин"],"Колдун":["Воин","Рейнджер"]};
 const S2PRI = ["Зоя","Эш","Красная Леди","Джокер"]; // дамаг по монстрам сезона (вики, 30.11.2026)
 function optRun(){
   const dk = document.getElementById('dktype').value;
-  const good = COUNTER[dk]||[];
-  const avoid = Object.keys(COUNTER).find(k=>k!==dk && !COUNTER[k].includes(dk))||'—';
+  const good = (COUNTER[dk]||[])[0]||'—';
+  const avoid = (COUNTER[dk]||[])[1]||'—';
   const prof = loadP();
   const heroes = prof.heroes||[];
   let mine = '';
@@ -247,10 +248,10 @@ function optRun(){
     mine = `<div class="list-item muted">Заполни героев в Профиле — подставлю твоих.</div>`;
   }
   document.getElementById('optout').innerHTML =
-    `<div class="list-item">Босс: <b>${esc(dk)}</b> → брать героев классов <b>${good.join(' и ')}</b> (контр-класс)</div>`+
+    `<div class="list-item">Босс: <b>${esc(dk)}</b> → главные — <b>${esc(good)}</b> (+50% урона от события); <b>${esc(avoid)}</b> — хуже всех (по правилам классов −20%; для короля не проверено)</div>`+
     `<div class="list-item">Сезонные дамагеры по монстрам: <b>${S2PRI.filter(isOwned).join(', ')||'нет среди открытых'}</b></div>`+
     mine+
-    `<div class="list-item muted">Шмот: перед боем перекинь урон-предметы (брошь/перо/амулет) на главных дамагеров.</div>`;
+    `<div class="list-item muted">Реликвии (брошь, перо, амулет…) действуют на всех героев сразу — перекидывать их не нужно. Перед боем: облик «Зелень» (атака +10%, здоровье +5% на 3 дня), пожертвования боссу альянса.</div>`;
 }
 
 /* ---------- профиль ---------- */
