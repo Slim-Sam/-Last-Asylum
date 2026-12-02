@@ -77,6 +77,25 @@ for(const hero of data.entries.filter(e => e.depth === 1)) {
  const items=data.entries.filter(e => e.parent === src.id);
  assert(!items.some(e => /Комплект в бою|Другой комплект/.test(e.node.name)));
 }
+const expectedStars={
+ 'Даскал':[[0,0],[2,2],[0,0],[2,0]],
+ 'Артур':[[0,1],[2,0],[0,0],[2,0]],
+ 'Марлена':[[5,0],[0,0],[5,0],[0,0]],
+ 'Клэр':[[4,0],[0,0],[4,0],[0,0]],
+ 'Харпер':[[0,0],[0,0],[0,0],[0,0]]
+};
+for (const [heroName, readings] of Object.entries(expectedStars)) {
+ const raw = data.tree[0].children.find(h => h.name === heroName);
+ const rawItems=raw.children.find(b => b.name === 'Снаряжение').children;
+ ['Меч','Броня','Перчатки / наручи','Сапоги'].forEach((slot,i)=>{
+  const item=rawItems.find(x=>x.name===slot);
+  assert.equal(item.fullStars,readings[i][0]);assert.equal(item.starStep,readings[i][1]);
+  assert(item.starEvidence.file.endsWith('.png'));
+  const label=dom.window.equipmentDetail(item).name;
+  assert(!label.includes('?'), 'All shown equipment star steps have been read');
+  if(item.fullStars<5)assert(label.endsWith(`${item.fullStars}★ + ${item.starStep}/5`));
+ });
+}
 const progressFixture={name:'Меч',note:'UR · ур. 44 · 2★',starStep:3};
 assert(dom.window.equipmentDetail(progressFixture).name.endsWith('2★ + 3/5'));
 assert(dom.window.equipmentDetail({...progressFixture,starStep:0}).name.endsWith('2★ + 0/5'));
@@ -96,8 +115,8 @@ assert.equal(dom.window.equipmentPower(historicalGear), '1 131 456');
 
 assert(gearItems.some(e => e.node.name === 'Меч · MR · ур. 60 · 5★'));
 assert(gearItems.some(e => e.node.name === 'Перчатки / наручи · MR · ур. 60 · 5★'));
-assert(gearItems.some(e => e.node.name === 'Броня · UR · ур. 44 · 0★ + ?/5'));
-assert(gearItems.some(e => e.node.name === 'Сапоги · UR · ур. 44 · 0★ + ?/5'));
+assert(gearItems.some(e => e.node.name === 'Броня · UR · ур. 44 · 0★ + 0/5'));
+assert(gearItems.some(e => e.node.name === 'Сапоги · UR · ур. 44 · 0★ + 0/5'));
 const sword = gearItems.find(e => e.node.name.startsWith('Меч ·'));
 const armor = gearItems.find(e => e.node.name.startsWith('Броня ·'));
 const gloves = gearItems.find(e => e.node.name.startsWith('Перчатки / наручи ·'));
