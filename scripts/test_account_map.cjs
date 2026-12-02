@@ -67,7 +67,22 @@ for (const hero of data.tree[0].children) {
   }
 }
 // Each source now opens its actual composition in the same table.
-for (const s of children.filter(e => e.node.sourceRow)) assert(s.node.children?.length);
+for (const s of children.filter(e => e.node.sourceRow && e.node.name !== 'Пробуждение героя')) assert(s.node.children?.length);
+
+const awakening=source('Пробуждение героя');
+assert.equal(awakening.node.children, undefined);
+assert.equal(rowFor(awakening).querySelector('button'), null);
+assert.equal(rowFor(awakening).querySelector('.note'), null);
+assert.equal(rowFor(awakening).querySelector('.label').textContent, 'Пробуждение героя · ур. 21 · предел навыка 35');
+assert.equal(cell(awakening, 'Общая атака героя'), '4 753');
+assert.equal(cell(awakening, 'Общее здоровье героя'), '476 586');
+assert.equal(cell(awakening, 'Общая защита героя'), '6 506');
+assert.equal(cell(awakening, 'Сопротивление физическому урону'), '3,0%');
+assert.equal(cell(awakening, 'Сопротивление энергетическому урону'), '3,0%');
+for(const e of data.entries.filter(e=>e.node.sourceRow && e.node.name==='Пробуждение героя')) {
+ assert.equal(e.node.children, undefined, 'No split awakening property rows for any hero');
+ assert.equal(rowFor(e).querySelector('.note'), null);
+}
 const gear = source('Бонус снаряжения');
 const gearItems = data.entries.filter(e => e.parent === gear.id);
 assert.equal(gearItems.length, 4, 'Only the shown four items, no historical loadouts');
