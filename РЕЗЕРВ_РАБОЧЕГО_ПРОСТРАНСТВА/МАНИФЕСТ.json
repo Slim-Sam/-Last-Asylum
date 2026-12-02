@@ -1,0 +1,496 @@
+{
+  "description": "Резерв несекретных файлов из /home/user; данные Last-Asylum хранятся в самих отслеживаемых файлах репозитория, не дублируются здесь. Разреженная checkout не означает удаления архивов из Git.",
+  "main_repository_git_head_before_backup": "e83ee0834c6dda943d33aa370a7321de9a431390",
+  "main_worktree_mode_change": {
+    "path": "asylum_helper_apk/build_helper.sh",
+    "working_mode": "0644",
+    "git_mode": "100755",
+    "note": "Режим в рабочей копии отличается; не изменён в Git во избежание разрушения исполняемости."
+  },
+  "files": [
+    {
+      "path": "Asylum_Helper_1.0.2.apk",
+      "bytes": 119427,
+      "sha256_saved": "8b126594ad716e0037d36464179a5bc8acdef651e7b061efc41da5d6aefdb0ab",
+      "mode": "0o644"
+    },
+    {
+      "path": "Asylum_Helper_1.0.3.apk",
+      "bytes": 127619,
+      "sha256_saved": "d05e640f92b8076f4182043b2c5f8ef4d1e158382ba2ac164a047cc8e7f3ab55",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/.gitignore",
+      "bytes": 35,
+      "sha256_saved": "41b5ab17f1acaae8727ab7ab964c4f6547836967e108c8c8001e71f30da7d8b3",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/AndroidManifest.xml",
+      "bytes": 2424,
+      "sha256_saved": "c9e418b2e97452b3e4a3c17553c3e313e5f110d0cc9de5f369a7883d3c6ec653",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/assets/helper.html",
+      "bytes": 28270,
+      "sha256_saved": "13e65a8dd9442c8ab92f7f17f028aebe00e5b5a83f9cfa18a53716739c3c5e1e",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/assets/helper_data.json",
+      "bytes": 45779,
+      "sha256_saved": "657c018ed740e7435ef25f261fea633bba104dd8c4d344dca0dbf12bee94fdd6",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/build_helper.sh",
+      "bytes": 2007,
+      "sha256_saved": "d0d73dc42f34e0c12d04f4f0431714d03618d7689b71477c6ef8859cb29fa432",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/make_helper_data.py",
+      "bytes": 5991,
+      "sha256_saved": "7857f1de16b5c68787c5cc81fc23e2f6460f95338ca97102fdaaa7eeee3be9f6",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/res/drawable-nodpi/ic_launcher.png",
+      "bytes": 68130,
+      "sha256_saved": "a897134613c35b5245bdddc28ff624d4eba9a251dbece5689d83555635ee1014",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/res/values/strings.xml",
+      "bytes": 130,
+      "sha256_saved": "3b0f8b07196519c2ecb8778428e9b2731f5d6160207ed2b997b30c87f167a799",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/src/ru/doublejoy/asylumhelper/App.java",
+      "bytes": 260,
+      "sha256_saved": "0525e4eb9b5dc325e26dd75a7fb0a77903141732235dfb11fcf9463beb687226",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/src/ru/doublejoy/asylumhelper/CaptureService.java",
+      "bytes": 6687,
+      "sha256_saved": "9e5df39057a50b38af0a8c1908691f8d1e3b5347341fc381e59f5448bb39ae0b",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/src/ru/doublejoy/asylumhelper/MainActivity.java",
+      "bytes": 9256,
+      "sha256_saved": "234c7390a15a2daf176e780200dd6354736c5d63e7962877728653249dfd1618",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/src/ru/doublejoy/asylumhelper/OverlayService.java",
+      "bytes": 10307,
+      "sha256_saved": "d17262420c6738766cf29d7abc2afc7a00967e79eec60a3b8cced48956c2c02d",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ProfileUploader.java",
+      "bytes": 8497,
+      "sha256_saved": "92cfc317fe3e77ab3d71efadf2f475f3d7a741a0301ee86b711a67bab55977cf",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ScanActivity.java",
+      "bytes": 8642,
+      "sha256_saved": "2e00d0ed912ace3ad1f4c6d4b6b0120b01cba51963e80d35968ed8efb8f6f7ec",
+      "mode": "0o644"
+    },
+    {
+      "path": "asylum_helper_apk/src/ru/doublejoy/asylumhelper/UploadSettingsActivity.java",
+      "bytes": 2567,
+      "sha256_saved": "1494c5be78891033ba300a8f929facd4f5d06b01f70b33a6e03e5d49eb2d4ec5",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/.gitignore",
+      "bytes": 35,
+      "sha256_saved": "41b5ab17f1acaae8727ab7ab964c4f6547836967e108c8c8001e71f30da7d8b3",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/AndroidManifest.xml",
+      "bytes": 1665,
+      "sha256_saved": "80070aaa50baf45b86c585e8649a2726bdf1013897dfd18602f26c217d0c265a",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/assets/solver.html",
+      "bytes": 456167,
+      "sha256_saved": "4da9ff60038474578d65c1d4fc7bea51d83f2420c5248e46d2e05b690a76a6ba",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/assets/stages_config.json",
+      "bytes": 72650,
+      "sha256_saved": "1276c9297f4fcafd5a472434524865181fdaad11528ecdeb5a5579b6370e52e8",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/assets/sud_crest.png",
+      "bytes": 492130,
+      "sha256_saved": "dab80e6df073d093e56dbb0e3688afb0b2de0b68a01bb4b4f1227e800f5d365e",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/assets/sud_crest.webp",
+      "bytes": 75460,
+      "sha256_saved": "736e6edf1729fadb3d910d06d4d946f1a40e3646c2c26c85f1dcd5be89ed7244",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/base_ui_source.html",
+      "bytes": 392795,
+      "sha256_saved": "f5426c1b14241936885cc6324b927d065eca7c105a3a22fe15f8a957977d562e",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/build_apk.sh",
+      "bytes": 2800,
+      "sha256_saved": "1801087a33cc8aa0b6c5134b49824c7852b4fb60289c3db73fb0ad1129c6ba45",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/make_apk_html.py",
+      "bytes": 175436,
+      "sha256_saved": "bbf1b0ba0bdf04d4507569cd11841e12cb773fdd643f39e9cd48f3e67f05ce93",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/chip_1.png",
+      "bytes": 6694,
+      "sha256_saved": "20db40f235a537088d17b549b30e596234a0d2d95d610d2136b35575dae5501c",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/chip_2.png",
+      "bytes": 6292,
+      "sha256_saved": "826c2a5303a922152fb0f076bb06f30f9f87bf92aae044ac31300b37d2ae287d",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/chip_3.png",
+      "bytes": 6109,
+      "sha256_saved": "593c54bd9395957e9f256125525dd5883577195a54da5db33434c0108bb5ca76",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/chip_4.png",
+      "bytes": 6594,
+      "sha256_saved": "42aab58a4fb4b61e2f05f0e11914f4fcaaa334c7fc0c958341a93270ac434b33",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/chip_5.png",
+      "bytes": 5746,
+      "sha256_saved": "3f808c72396dc2a64e7dfe047652579fa4032f9388152300df8d2a19c0ec76b6",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/chip_6.png",
+      "bytes": 5522,
+      "sha256_saved": "8f5bfe1591cd8570fbc1a0566fd91c9e6037b696ecc4a19beb593017960738b9",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/chip_7.png",
+      "bytes": 6266,
+      "sha256_saved": "f3cc2a309ebf0e2bff982a4bd5b234fc7a05cf5021c273a52a2dabf47eef4ea6",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/chip_8.png",
+      "bytes": 5300,
+      "sha256_saved": "f4d2ae1669e503a49f58971f315185c84a62b24dc5e431e065b8ca784060262d",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/ic_launcher.png",
+      "bytes": 68130,
+      "sha256_saved": "a897134613c35b5245bdddc28ff624d4eba9a251dbece5689d83555635ee1014",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/ic_pred_bad.png",
+      "bytes": 1183,
+      "sha256_saved": "68a76e11bb63c1bfec09499ae5cf43eb9486656d89d8e413690bb11e6e3de99b",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/ic_pred_ok.png",
+      "bytes": 1781,
+      "sha256_saved": "33c38f9a3c912aed2bd23b7954ecfdccc1983581c6d15cdd929974cba621cfaf",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/drawable-nodpi/sud_crest.png",
+      "bytes": 17975,
+      "sha256_saved": "e4e33a6fcbfc19aa606cfbb5e7e16405ad5793a6004accf9d274a88a6a7874b1",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/res/values/strings.xml",
+      "bytes": 165,
+      "sha256_saved": "34d7d191360899a468cbaa4884ed1682e216672a530479f3c2ade5f08d63c2de",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/src/ru/doublejoy/solver/AnalysisChannel.java",
+      "bytes": 16687,
+      "sha256_saved": "65580e73ee001c5d633cdedc982087ae994adf508e200c9c1e90b44c62ef08e0",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/src/ru/doublejoy/solver/AppState.java",
+      "bytes": 27198,
+      "sha256_saved": "7273bf35a07685a05315e32431937c4fc03f02aa327fd8bf49e1bffd6861d0ae",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/src/ru/doublejoy/solver/CaptureOverlayService.java",
+      "bytes": 165281,
+      "sha256_saved": "ff2ed533bd54f831e7488acb7fbff85851d1b7240a2a438099a89206ca044574",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/src/ru/doublejoy/solver/GitHubLogUploader.java",
+      "bytes": 9429,
+      "sha256_saved": "47a73939ce781fe01951f369f4043d8c462097d4c0c157bda185b2da44a3e6bc",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java",
+      "bytes": 71042,
+      "sha256_saved": "e6371123483aecb1152e1babc5de099a2de0c08cea13b7e86fd1605726286b4c",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/src/ru/doublejoy/solver/LogScreenStore.java",
+      "bytes": 31412,
+      "sha256_saved": "fc6c4f78a39173638c1d984a33cfb9095f7dc48c89d723c014b41e5a05c2d3fb",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/src/ru/doublejoy/solver/MainActivity.java",
+      "bytes": 35834,
+      "sha256_saved": "a30e2c2879c1a06b090a907d6f6586df86fa5b87f8c95879b055466192939d22",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/src/ru/doublejoy/solver/MiniHexOverlayView.java",
+      "bytes": 13211,
+      "sha256_saved": "1206ec3bcc1a3533af121bb25c7f4705ce2d22d7f9b52f96455e7d051af7d35b",
+      "mode": "0o644"
+    },
+    {
+      "path": "double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java",
+      "bytes": 340087,
+      "sha256_saved": "e781dc2e6876a8923546d38c11b841905de3be93533426ded39d1f1aa0c31ecc",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/Screenshot_2026-11-29-14-46-45-089_com.phs.global.jpg",
+      "bytes": 369037,
+      "sha256_saved": "d28555585871b5462c08f1f625fbec078f34528a3f42b5caae04d7a1e7caa76c",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/Screenshot_2026-11-30-13-04-48-085_com.miui.bugreport.jpg",
+      "bytes": 591640,
+      "sha256_saved": "687ad4f2bdb0d8910a3aa8ecae5aec6a6b171d649d6807b811c06c27732b0894",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/Screenshot_2026-12-01-09-39-25-695_com.android.systemui.jpg",
+      "bytes": 382620,
+      "sha256_saved": "751f5a27805a059a5987fd1da2af0dc87183df6839072c795a1641e02ab43b11",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/Screenshot_2026-12-01-09-39-41-989_ru.doublejoy.asylumhelper.jpg",
+      "bytes": 546556,
+      "sha256_saved": "f694faecaa373ac7dddd4a7be130cb96c1df0eabf8ef0044eb43fec8eee0abdb",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/Screenshot_2026-12-01-09-39-48-512_ru.doublejoy.asylumhelper.jpg",
+      "bytes": 265874,
+      "sha256_saved": "73f1d2180c448ccccd9e43ba0d846807b1e405c3a22f634eaae991080972e228",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/Screenshot_2026.11.30_20.40.34.137.png",
+      "bytes": 119055,
+      "sha256_saved": "790053d6a538a041024345d5568531f42b8627b20cf17bd5a2955d735286a4ca",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/Screenshot_2026.11.30_20.40.39.520.png",
+      "bytes": 649508,
+      "sha256_saved": "f0654928efb8dbbccdff7b6e4d1e447ab52a2ab30aeb7a46244669dd61673b36",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/Screenshot_2026.11.30_20.41.12.970.png",
+      "bytes": 102580,
+      "sha256_saved": "155519039c3ae0a902f80a9f5a2dfd709b8df1d9eab11af76a1b52c3168a16e3",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-1.png",
+      "bytes": 16626,
+      "sha256_saved": "cb5a79a16717f4f24db9dce0c05fdef912e55fe5caa9e593a06dda708014e88c",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-10.png",
+      "bytes": 6075,
+      "sha256_saved": "c9028573482f9b224c3b6683557ae3c3ebebef793f178e7e3c86210c60fe412a",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-11.png",
+      "bytes": 75701,
+      "sha256_saved": "b0fb4f3b9892be50a00388f1cca00706c500f9760ca74acc04b76aaec120374c",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-2.png",
+      "bytes": 150840,
+      "sha256_saved": "dd0b04d4ee10ef18188860af3d74eb60af6c14fa2167ed7cda470170944daa50",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-3.png",
+      "bytes": 6051,
+      "sha256_saved": "f78e48e3bbaa90f2afc81c20726e59cdc526af4aecf840ea15e6a2877a08a3b2",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-4.png",
+      "bytes": 101332,
+      "sha256_saved": "d05206f4009c91f8dc037f60db9d024ab2f83f1b74f0a871388cd3b0ef1c8639",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-5.png",
+      "bytes": 148426,
+      "sha256_saved": "ed15cc13b622602f00da7c2524ddef39762c742e21b06210ad7da932a67c48d7",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-6.png",
+      "bytes": 50976,
+      "sha256_saved": "be802515400fc6adc77bb3d536bd099381d0d29d7c4718aed53edaf5ab110112",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-7.png",
+      "bytes": 47859,
+      "sha256_saved": "dcceec23a262b1b548de5147c3202baee4508ba4e9d6cfe8449d736036f352bd",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-8.png",
+      "bytes": 647595,
+      "sha256_saved": "1ebbb2ec9b49bc9339b741b740dfc9849b25569e275998de4b955bd4cf39d94a",
+      "mode": "0o644"
+    },
+    {
+      "path": "uploads/image-9.png",
+      "bytes": 19869,
+      "sha256_saved": "448e95116701ca4a15d47002ec01077a5c277e29665d34aa006f91b09fbfaad8",
+      "mode": "0o644"
+    },
+    {
+      "path": "Макет_плавающего_окна.png",
+      "bytes": 1031528,
+      "sha256_saved": "0da5a341457dd1fbf0ba46e67912049fbee51995016172c020954361f493f728",
+      "mode": "0o644"
+    },
+    {
+      "path": "Отчёт_90_скриншотов_часть_1.docx",
+      "bytes": 8183131,
+      "sha256_saved": "272c53083b0bddc8f3a8180828d7f95794357bdd2084466087e72263714f4fe5",
+      "mode": "0o644"
+    },
+    {
+      "path": "Отчёт_96_скриншотов_героев_часть_2.docx",
+      "bytes": 10858685,
+      "sha256_saved": "c9fb1648e57b895c0f3f2a3b96d76796f03fdf4b30a40fc2ef4004cf93af7b53",
+      "mode": "0o644"
+    },
+    {
+      "path": "Помощник_Last_Asylum.apk",
+      "bytes": 127619,
+      "sha256_saved": "d05e640f92b8076f4182043b2c5f8ef4d1e158382ba2ac164a047cc8e7f3ab55",
+      "mode": "0o644"
+    },
+    {
+      "path": "Помощник_Чеклист_сканов.png",
+      "bytes": 1141218,
+      "sha256_saved": "bf630ff17b86966addb689f72b52738f105f6b8674efe8a25c47b0c063af48bf",
+      "mode": "0o644"
+    }
+  ],
+  "redacted": [
+    {
+      "path": "double_joy_android_apk/assets/solver.html",
+      "count": 1
+    }
+  ],
+  "omitted": [
+    {
+      "path": "Asylum_Helper_1.0.4.apk",
+      "reason": "архив содержит встроенный токен или ключ; подписанный APK не изменялся"
+    },
+    {
+      "path": "Asylum_Helper_1.0.5.apk",
+      "reason": "архив содержит встроенный токен или ключ; подписанный APK не изменялся"
+    },
+    {
+      "path": "asylum_helper_apk/.builtin_pat",
+      "reason": "ключ или секреты"
+    },
+    {
+      "path": "asylum_helper_apk/release-key.jks",
+      "reason": "ключ или секреты"
+    },
+    {
+      "path": "double_joy_android_apk/.builtin_pat",
+      "reason": "ключ или секреты"
+    },
+    {
+      "path": "double_joy_android_apk/release-key.jks",
+      "reason": "ключ или секреты"
+    },
+    {
+      "path": "uploads/apk_signing_v2/release-key.jks",
+      "reason": "ключ или секреты"
+    },
+    {
+      "path": "uploads/ИНСТРУКЦИЯ_ДЛЯ_ПОДКЛЮЧЕНИЯ_К_GITHUB.md",
+      "reason": "ключ или секреты"
+    },
+    {
+      "path": "uploads/СЕКРЕТЫ_APK_Двойная_радость.md",
+      "reason": "ключ или секреты"
+    },
+    {
+      "path": "Двойная_радость_Автозахват.apk",
+      "reason": "архив содержит встроенный токен или ключ; подписанный APK не изменялся"
+    }
+  ],
+  "other_excluded": [
+    ".git и другие внутренние Git-данные и конфигурации; секреты и SSH-ключи; .ssh и пользовательская конфигурация среды; специальные/системные файлы"
+  ],
+  "restore": "Скопировать содержимое этого каталога в /home/user (кроме README и MANIFEST); проект Last-Asylum восстановить из Git. Секреты и APK с токенами восстанавливать отдельно из безопасного хранилища."
+}

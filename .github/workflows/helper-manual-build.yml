@@ -1,0 +1,30 @@
+name: Подготовка APK Помощника (только вручную)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unsigned-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить приватность репозитория
+        if: ${{ !github.event.repository.private }}
+        run: echo 'Сборка с токеном разрешена только для приватного репозитория' >&2; exit 1
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v3
+      - name: Установить Android SDK 34
+        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Подготовить неподписанный APK с токеном
+        env:
+          HELPER_GITHUB_PAT: ${{ secrets.HELPER_GITHUB_PAT }}
+          HELPER_UNSIGNED_ONLY: '1'
+          HELPER_OUTPUT_APK: ${{ runner.temp }}/asylum-helper-unsigned.apk
+          ANDROID_BUILD_TOOLS: '34.0.0'
+        run: bash asylum_helper_apk/build_helper.sh
+      # Файл содержит извлекаемый токен: хранить только в приватном репозитории.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asylum-helper-unsigned-private
+          path: ${{ runner.temp }}/asylum-helper-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error

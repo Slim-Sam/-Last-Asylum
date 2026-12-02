@@ -1,0 +1,1334 @@
+[
+  {
+    "n": 1,
+    "archive": "helper_data/scans/screens_20261201_125239_973482eb.zip",
+    "file": "screens/heroes_1796092705434.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "a33f9890c68fab92edf3f6883a266ff7126286ef6e0b8608b29dfe0273fc3c72"
+  },
+  {
+    "n": 2,
+    "archive": "helper_data/scans/screens_20261201_125915_909dcdd8.zip",
+    "file": "screens/buildings_1796104388874.png",
+    "category": "buildings",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "7cd8b086f7378f6023d708ae3d2f4df24b0dbda6d715f711a5e5431a2f5b0063"
+  },
+  {
+    "n": 3,
+    "archive": "helper_data/scans/screens_20261201_125915_909dcdd8.zip",
+    "file": "screens/heroes_1796104397952.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "80ca8bac3edb50d14a4cd25e72500b9757327bdf8972c91cc9a7de0d3f1d98f6"
+  },
+  {
+    "n": 4,
+    "archive": "helper_data/scans/screens_20261201_125915_909dcdd8.zip",
+    "file": "screens/heroes_1796104409770.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "aadb09679af2d0aa71ac4c95c80ea24db98baacf5f24d80601dbf3c82bc7b395"
+  },
+  {
+    "n": 5,
+    "archive": "helper_data/scans/screens_20261201_125915_909dcdd8.zip",
+    "file": "screens/heroes_1796104415055.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "fec350c1e656fa1a8451b039cc097086586b7c6f5f8c12843066dacf47477cfc"
+  },
+  {
+    "n": 6,
+    "archive": "helper_data/scans/screens_20261201_125915_909dcdd8.zip",
+    "file": "screens/heroes_1796104427898.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "0d592dde252e7584b7ed77a5dd98228e379c83ca1b6b87583d793e0ab6d773bd"
+  },
+  {
+    "n": 7,
+    "archive": "helper_data/scans/screens_20261201_125915_909dcdd8.zip",
+    "file": "screens/heroes_1796104431198.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "19f1d6351ed77234da5224a3eb28626245a0c4dd03fffbd1a5cbb19a74d13785"
+  },
+  {
+    "n": 8,
+    "archive": "helper_data/scans/screens_20261201_125915_909dcdd8.zip",
+    "file": "screens/heroes_1796104440682.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "eaa2ff28bf6694fa2fb6e7c122a428e0b746e20d65f423818315d80731889687",
+    "hero_observation": {
+      "name_on_screen": "Марлена",
+      "level": 150,
+      "personal_power": 4442412,
+      "attack": 98533,
+      "health": 8435956,
+      "defense": 74504,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 9,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104445692.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "a2f98011474a09ada99c873a498f23c80b39d23f35cc482c50bec3e8fb115ad2"
+  },
+  {
+    "n": 10,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104455105.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "ac7934f95c43f84fc9bd758292d704466e2dc83389447ee2103ebac371ae407f"
+  },
+  {
+    "n": 11,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104459253.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "18f085bb2b76ce00240b6093f68c4d300b8152b3c1f0bdf4d9b684c436c2afc2"
+  },
+  {
+    "n": 12,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104461934.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "81cffcc2b1080e4ec39505f6ba7f49a0725e432d6de46eced2fdf8008f532831"
+  },
+  {
+    "n": 13,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104467738.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "01d46f98cf11d4b9cce0ee4fc1eda1ec32d251faf9f05619e2bc8999331ba21b"
+  },
+  {
+    "n": 14,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104471342.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "21dd4f306a54c16e564b9d4677b92352bf3b3af184d88e12102b9be978eef88e"
+  },
+  {
+    "n": 15,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104479839.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "99160da9341f4330f05c625f2c0301fba04be9c6939d8e70ad7208ac4b63f670",
+    "hero_observation": {
+      "name_on_screen": "Даскал",
+      "level": 150,
+      "personal_power": 4220370,
+      "attack": 62477,
+      "health": 12423123,
+      "defense": 78650,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 16,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104484369.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "7406027a3c9fbdefdafbed95687ded32969ba0a06653c12584680c45649e410f"
+  },
+  {
+    "n": 17,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104487617.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "1ada18df2d5499f23449b216a33d5850830f2e8bab551eed7661e1d8e18ac754"
+  },
+  {
+    "n": 18,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104492218.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "e29a7acf33ca4d674fe490204fd6e9224cbbe5bdc11c0ba65645282417a2b548",
+    "hero_observation": {
+      "name_on_screen": "Артур",
+      "level": 150,
+      "personal_power": 3718127,
+      "attack": 57403,
+      "health": 11212916,
+      "defense": 71403,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 19,
+    "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+    "file": "screens/heroes_1796104496135.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "ed12b8267ebd71e5abff366fd34d86b2dfaf9fdd969bf183f5a1d18eea731afc"
+  },
+  {
+    "n": 20,
+    "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+    "file": "screens/heroes_1796104499512.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "b98412ec7f96ae21d0894f40fd9ca7dc2c170d76e7f347aa7c90673a07d6009d"
+  },
+  {
+    "n": 21,
+    "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+    "file": "screens/heroes_1796104503119.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "cf0d50e8e6e49f1a557faaf7139b9a1303af05793184aacf4984182412bbc79a"
+  },
+  {
+    "n": 22,
+    "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+    "file": "screens/heroes_1796104509291.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "77475581e4577a9ce0d277d0dbc7ae1bc1b55184836e0434e54bf01b5237c1c6",
+    "hero_observation": {
+      "name_on_screen": "Клэр",
+      "level": 150,
+      "personal_power": 3665465,
+      "attack": 90347,
+      "health": 8072068,
+      "defense": 67785,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 23,
+    "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+    "file": "screens/heroes_1796104512165.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "1ec9d32db71e9bb662faa06e77387f722504d32aad9378fb89150a0f7deea4cf"
+  },
+  {
+    "n": 24,
+    "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+    "file": "screens/heroes_1796104515228.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "cb8f4cced8013920291fc66c6f7745592451bc6274f05b7ccfb1783fd9a5864e"
+  },
+  {
+    "n": 25,
+    "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+    "file": "screens/heroes_1796104519644.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "5f488a76bf0797eb4a1d2f34f6ef4e63262d37269267127b4453827d7856df36",
+    "hero_observation": {
+      "name_on_screen": "Харпер",
+      "level": 150,
+      "personal_power": 3235777,
+      "attack": 70169,
+      "health": 8053957,
+      "defense": 63407,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 26,
+    "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+    "file": "screens/heroes_1796104522501.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "867ee0fb1de8245d673b9be7125f4551ab3abc64f052293264c80087a6e958ec"
+  },
+  {
+    "n": 27,
+    "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+    "file": "screens/heroes_1796104525593.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "8f1cfb17a2a04bc0ce3e9d9251d9ee077a72a22e23b7b1ae6e6763e8bf44373d"
+  },
+  {
+    "n": 28,
+    "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+    "file": "screens/heroes_1796104532469.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "bf1dc74ab1aad2851f51e7a137ea1f5af5bc9db1c01787ac54e5480cd997e1bc",
+    "hero_observation": {
+      "name_on_screen": "Синтия",
+      "level": 150,
+      "personal_power": 2811665,
+      "attack": 67512,
+      "health": 7121204,
+      "defense": 57908,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 29,
+    "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+    "file": "screens/heroes_1796104535598.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "7c53fb8dea80cf204a7f4935a11ae9f7748b3c867179170dcc4703d3fd891218"
+  },
+  {
+    "n": 30,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104538300.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "0c19387f27cd9bd6442bb9c8a893fe17aadee8b1f02c735d93658ab2f4eb4b91"
+  },
+  {
+    "n": 31,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104541457.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "081346cf9cf2aafa958ab33992abe078205618227d7097691e6c9a3782059516"
+  },
+  {
+    "n": 32,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104547493.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "970e2a05cc3ec4abb92df94026cea007220653aea38ae0349609e91b48115789",
+    "hero_observation": {
+      "name_on_screen": "Анни",
+      "level": 150,
+      "personal_power": 2626551,
+      "attack": 66676,
+      "health": 6659381,
+      "defense": 54943,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 33,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104550281.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "617ce18dbd392f377da567bff8f2bd630603c64ae27c6dad61f9d3edcb4cb46d"
+  },
+  {
+    "n": 34,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104554874.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "4ce38920568782203aae6e192fe0c5ec8275f7c4f8fd1c68dd83cae9fdbdff1e"
+  },
+  {
+    "n": 35,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104557570.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "695930923fdae597b8c29182602b51ae78fedf513132c02f5dfbc17cc142e66f"
+  },
+  {
+    "n": 36,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104561065.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "549a5c979ece74cd1877b382f00dd89dc1d043c5918b6b4d4769d0355597d0d2",
+    "hero_observation": {
+      "name_on_screen": "Красная Леди",
+      "level": 150,
+      "personal_power": 2484582,
+      "attack": 66504,
+      "health": 6857469,
+      "defense": 56374,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 37,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104563617.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "51c3da4c7602b2f4fccdb4dfd62fdd82e69c554708a3386356ac380d6dc52e2b"
+  },
+  {
+    "n": 38,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104566538.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "2c1453060a092a90d04fe9fa51957c2744de52a566dbf774341e902b5675ebf0"
+  },
+  {
+    "n": 39,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104570283.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "28363ac33fbb0695605ee35c18636e273a1b40e47c39418daf68e3295a3cbe0e",
+    "hero_observation": {
+      "name_on_screen": "Шэдоу",
+      "level": 150,
+      "personal_power": 2372232,
+      "attack": 44952,
+      "health": 8348265,
+      "defense": 53285,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 40,
+    "archive": "helper_data/scans/screens_20261201_130038_9b020332.zip",
+    "file": "screens/heroes_1796104573103.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "f600922feeadb91b4966f669d4445f35628f88d892264584087d5804fb73907a"
+  },
+  {
+    "n": 41,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104576049.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "3060ad5caed2af0b6301599a81252f93132143dc07574afb9952d4d979497810"
+  },
+  {
+    "n": 42,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104580070.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "ad1d909117a40a71fb275cfee0a7a2149dae5723324538ce763aef023798bd86",
+    "hero_observation": {
+      "name_on_screen": "Джокер",
+      "level": 150,
+      "personal_power": 2155571,
+      "attack": 56494,
+      "health": 6236397,
+      "defense": 49692,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 43,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104582728.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "8d80d93f0243eba89ec4e2793d75f3911c7ee367ae798d6324b79a261b4fd974",
+    "hero_observation": {
+      "name_on_screen": "Белла",
+      "level": 150,
+      "personal_power": 2258837,
+      "attack": 41580,
+      "health": 7523069,
+      "defense": 49122,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 44,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104585705.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "1ef2a24b6b3b650b00c8a5f62c9b9c2bab39f0a18b7d03934286ea7a3ea95de9"
+  },
+  {
+    "n": 45,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104588501.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "db2650ebc901e6311dc7430b3ff9ad17aadd898535f5edac3bdb37161a852c2c"
+  },
+  {
+    "n": 46,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104591637.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "d3d96a921aebaddc00e6379de3cf8cd8483d088c09c049c488229b638ea4c073",
+    "visually_repeats_screen": 43
+  },
+  {
+    "n": 47,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104594374.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "00f6d99cf0c5cbd037fad4d5dd88b689bb139c686d6b501cb35ef3263e73f34e"
+  },
+  {
+    "n": 48,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104596974.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "7609e9a7e97a775bff20bd0fd3f7252794159956f720eae102b13a99bbcf5d14"
+  },
+  {
+    "n": 49,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104600746.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "9f2040c7a7a8a1677646959ca53f8f2392f7d6337ba2bda01b4608932653e381",
+    "hero_observation": {
+      "name_on_screen": "Люциус",
+      "level": 150,
+      "personal_power": 2189477,
+      "attack": 41195,
+      "health": 7375544,
+      "defense": 47966,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 50,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104605144.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "2791a099ddf5b4c909e5ac0249e2225f8a76ac68e3cc8ad5b73e2df8abc3a760"
+  },
+  {
+    "n": 51,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104608096.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "e89e2c6df606e1e323f1e861e8f6b3c5860a4c7b2042f0ffdb9c3ea18e1fa2f6"
+  },
+  {
+    "n": 52,
+    "archive": "helper_data/scans/screens_20261201_130229_83aae0ee.zip",
+    "file": "screens/heroes_1796104611932.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "5ef8fd209b44cdff1cc5c61622c6b56912be8288a0a4f9d84c5c9f8018ff4cd3",
+    "hero_observation": {
+      "name_on_screen": "Гриффит",
+      "level": 150,
+      "personal_power": 2172571,
+      "attack": 42689,
+      "health": 7292604,
+      "defense": 48796,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 53,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104614460.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "f51802ce6f6a0de980303db5f997d8f71fa4b8ca3b37b044327041ca66d04ff0"
+  },
+  {
+    "n": 54,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104616980.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "a90896cd246cef7887ea4a4996b8d97b0f34b9e14c232570ffc42b493ab55ac8"
+  },
+  {
+    "n": 55,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104620423.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "a60e40d29afda7b4126629b5ae82ce2f0cd79b0e8b98b385ca6737207fc6d3be",
+    "hero_observation": {
+      "name_on_screen": "Селия",
+      "level": 150,
+      "personal_power": 2148583,
+      "attack": 49160,
+      "health": 6198158,
+      "defense": 46874,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 56,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104622756.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "e48a4917420984b0992a4741439233999649c4e71100494aef4a83aba77f8295"
+  },
+  {
+    "n": 57,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104625356.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "634a833947d52592cc42b6ad4a77dd6ca182f0e6dbd096e04920b5772fa44eb5"
+  },
+  {
+    "n": 58,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104629319.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "ea7dd1a6ff4e569085c57418eb097002dcb926f2f6f00fc0cf8a955cc7a83327",
+    "hero_observation": {
+      "name_on_screen": "Хастар",
+      "level": 150,
+      "personal_power": 2104037,
+      "attack": 41630,
+      "health": 7089881,
+      "defense": 47987,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 59,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104632254.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "7824d2a88284a195f933e15cf856619b5f992430b780f6004db2e5a2c8c97ec0"
+  },
+  {
+    "n": 60,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104634902.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "52a62fc7f67caba5e4c9af32d464bea07fd27d02a4f0dbccfe471260884c10ea"
+  },
+  {
+    "n": 61,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104639148.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "db11d4e6a4ba9832d4cc53e8fd87d70cd3c20cebaf78e34e08f4d301f71266ea",
+    "hero_observation": {
+      "name_on_screen": "Эш",
+      "level": 150,
+      "personal_power": 2072906,
+      "attack": 50855,
+      "health": 6038708,
+      "defense": 47039,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 62,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104641656.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "b0643223428f84ce4906e1dd11d77c8c7d5f9574bd5cff6ff42e7fa79ad2adaf"
+  },
+  {
+    "n": 63,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104644220.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "2bc7b221ca214dd63c006c8f1f390f24159eb812fc556e9369bae6a2733d2c4d"
+  },
+  {
+    "n": 64,
+    "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+    "file": "screens/heroes_1796104648253.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "5c61d811b50e13fc0e168c3d4bb50fffaa64b152f51e3ce44bd3107c4e3caea2",
+    "hero_observation": {
+      "name_on_screen": "Стеллар",
+      "level": 150,
+      "personal_power": 1948524,
+      "attack": 45373,
+      "health": 6055709,
+      "defense": 45312,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 65,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104650914.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "39127a77646815b0af8562dc5b7f432d0b2bfd41408e89e9e963118964b00def"
+  },
+  {
+    "n": 66,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104653519.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "5c98d39f65bec71dc5f279be0bd584479dd5c6519eba2f4a6c1c16d7f6fc651d"
+  },
+  {
+    "n": 67,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104657256.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "c98c692c6471dfe90312139aed672165e491c2e2cccbf0a23fee627f7c694d0c",
+    "hero_observation": {
+      "name_on_screen": "Кессо",
+      "level": 150,
+      "personal_power": 1860398,
+      "attack": 46947,
+      "health": 5715132,
+      "defense": 43867,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 68,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104660040.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "793781cc800044db4f7adf995ef66c859ca83ba810936e429a3970ff45c2afba"
+  },
+  {
+    "n": 69,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104662780.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "f9fa964da96dd187b286723e2bb03706d844a79e760946846021de9047f3ebe3"
+  },
+  {
+    "n": 70,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104666574.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "f408fe3116d651aba07d37c35ff16190aa1d8fcc44429e8b3fd7e93a9e8f2d13",
+    "hero_observation": {
+      "name_on_screen": "Бестар",
+      "level": 150,
+      "personal_power": 1851089,
+      "attack": 47111,
+      "health": 5591267,
+      "defense": 43641,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 71,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104669350.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "bd458fd748ccf36f21e3530154e3f739afe22b57b345c0d5378063c559b08dd3"
+  },
+  {
+    "n": 72,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104672077.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "20f6a5ac23bc448b27dec14766eb5b3980e4d2664c22ac9f16d752ebc9e7701d"
+  },
+  {
+    "n": 73,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104675726.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "960ac18e2b762f4612f5c4c79abc00509d28970b0e9c6a1acedfb24444854136",
+    "hero_observation": {
+      "name_on_screen": "Гренвальд",
+      "level": 150,
+      "personal_power": 1835876,
+      "attack": 48473,
+      "health": 5440814,
+      "defense": 42707,
+      "leadership": 444,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 74,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104678390.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "33c52bece91902ac0b9572c30c9ee61aaed2f148c11ebb2fa60351ef0f584cf2"
+  },
+  {
+    "n": 75,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104680933.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "519399caae164972b1a8c44a6ec167bc490531b6f2538db9bf34c3ac4dcf2136"
+  },
+  {
+    "n": 76,
+    "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+    "file": "screens/heroes_1796104684889.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "56342a81f691c9e30bd7ba9cad52ec29ac33d00f94553eca5f5e814ae3824cd3",
+    "hero_observation": {
+      "name_on_screen": "Сивир",
+      "level": 150,
+      "personal_power": 1834297,
+      "attack": 46753,
+      "health": 5655163,
+      "defense": 43629,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 77,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104687526.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "e22f50641c701359ad06217cda73cc0cfacc0d67c888b66cd6b72fdccd3d71a2"
+  },
+  {
+    "n": 78,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104690134.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "297352c90d661dc1b8c94bbc0856c3404f70f17c1635832e6c00a40f8e37ddc6"
+  },
+  {
+    "n": 79,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104693851.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "f0373698d19b3216586d5b77a7061a803d6d964feef85251bd2e412774a622c2",
+    "hero_observation": {
+      "name_on_screen": "Дюран",
+      "level": 150,
+      "personal_power": 1930594,
+      "attack": 38653,
+      "health": 6720005,
+      "defense": 44466,
+      "leadership": 454,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 80,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104696745.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "136a6dad0adcfcc32c54136a4991642903dca1ba60db2f5626bc3eae5e79671f"
+  },
+  {
+    "n": 81,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104699129.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "1ddde94d88710e8de97a7d04b41406af2bc6675913c6756f0b59d6579a9ff1ba"
+  },
+  {
+    "n": 82,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104702912.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "3ef703fb1bd68376d635231d9c80ba3d64a4264f845f043db50cbea5f86fe585",
+    "hero_observation": {
+      "name_on_screen": "Кафа",
+      "level": 97,
+      "personal_power": 1636452,
+      "attack": 37565,
+      "health": 5074233,
+      "defense": 37713,
+      "leadership": 338,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 83,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104705384.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "2e4edfa49dda19c06e2cd1088b180b2ba2ec852061af356108db0e2cef59ba5f"
+  },
+  {
+    "n": 84,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104707960.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "48430a7932229e94d8ebd99def26ce6c2fae270aae3f6514ea1f08291ed11a71"
+  },
+  {
+    "n": 85,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104711364.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "e032d61030be5a55f13fedd81517d9187d3ef862c36f1d01efb26828307b84c7",
+    "hero_observation": {
+      "name_on_screen": "Уильям",
+      "level": 50,
+      "personal_power": 1466954,
+      "attack": 32503,
+      "health": 4825247,
+      "defense": 34794,
+      "leadership": 254,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 86,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104713923.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "7fa9a08894c691b8aaa8e6654e163016508ecd8830f357f474e74473a6c56a53"
+  },
+  {
+    "n": 87,
+    "archive": "helper_data/scans/screens_20261201_130342_10212bb2.zip",
+    "file": "screens/heroes_1796104716595.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "002460294bbcf222718b0f2462fa836b1e1d2eb19d70d1664100c3d18d76d7b4"
+  },
+  {
+    "n": 88,
+    "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+    "file": "screens/heroes_1796104720492.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "46a0c1ae6c25c212070e725172f356f14bc72c68091ec3da48e215fc177c6aee",
+    "hero_observation": {
+      "name_on_screen": "Робин",
+      "level": 52,
+      "personal_power": 1462884,
+      "attack": 32238,
+      "health": 4800715,
+      "defense": 34673,
+      "leadership": 248,
+      "method": "manual_screen_read",
+      "owned_screen": true
+    }
+  },
+  {
+    "n": 89,
+    "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+    "file": "screens/heroes_1796104723504.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "ca279290c5d3d53d6a4fa9a6e8bc4c18cd3cbfc479439a456f3134c83efdfefd"
+  },
+  {
+    "n": 90,
+    "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+    "file": "screens/heroes_1796104726154.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "0d11fe9e0d99b03f6a211a643bd565b998934a15ce1ccee725f37d5a7fc65614"
+  },
+  {
+    "n": 91,
+    "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+    "file": "screens/heroes_1796104733078.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "48f96ae2696f4103072c862cfa5ef0f42b596e78c54d0103e05494be8da40ae9"
+  },
+  {
+    "n": 92,
+    "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+    "file": "screens/heroes_1796104735618.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "2713aa859ad59c11a9c7b622ff894746a1b322f184b7ca2efc50e7fd669a6040"
+  },
+  {
+    "n": 93,
+    "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+    "file": "screens/heroes_1796104738235.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "779e05f964def8e7ac4bbf2cf2b8b17129242e22df7388ce41df18dd5dd2f583"
+  },
+  {
+    "n": 94,
+    "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+    "file": "screens/heroes_1796104740815.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "71aeb9fd11f9d2d56a30b489c4d7f50b53db5e17ce9059a04bc3007add1caa36"
+  },
+  {
+    "n": 95,
+    "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+    "file": "screens/heroes_1796104743333.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "78c0a7015cf40479b68861dec7328d8050130e13737989d77e534db9eaf27f0a"
+  },
+  {
+    "n": 96,
+    "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+    "file": "screens/heroes_1796104746268.png",
+    "category": "heroes",
+    "size": [
+      1080,
+      2340
+    ],
+    "sha": "e2163c316beef5a7f589e0a2ba4da85847d0f8054abd60b0a489dd842c7896c7"
+  }
+]

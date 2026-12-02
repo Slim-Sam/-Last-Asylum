@@ -1,0 +1,13 @@
+# Секреты — никогда не коммитить
+last_asylum_deploy_key
+last_asylum_deploy_key.pub
+double_joy_ssh_key
+*.jks
+.builtin_pat.backup
+.release-key.jks.backup
+*-key.backup
+*.pem
+
+# Прочее
+uploads/
+__pycache__/
