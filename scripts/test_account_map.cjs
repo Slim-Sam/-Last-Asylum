@@ -199,10 +199,22 @@ for(const sourceName of ['Бонус уровня','Бонус звёздног�
 const relics=source('Реликвии');
 assert.equal(relics,undefined,'Unknown hero relic contribution is not replaced by account collection');
 assert(!children.some(e => ['Снаряжение','Навыки','Пробуждение','Эксклюзивное оружие'].includes(e.node.name) && !e.node.sourceRow));
-// 02.12: Даскал (архив 202431), Артур и Клэр (архив 205321) сняты полностью; пример героя без разбора — Харпер.
+// 02.12: Даскал (202431), Артур и Клэр (205321), Харпер и Синтия (212950) сняты полностью — героев отряда 1 без разбора нет.
 const harper = data.entries.find(e => e.depth === 1 && e.node.name === 'Харпер');
-assert.equal(harper.node.bonus0, undefined, 'Unknown hero bonuses must not become zero');
-assert(!data.entries.some(e=>e.parent===harper.id&&e.node.name==='Бонус уровня'),'Do not create empty sources');
+assert.equal(harper.node.bm, '3 245 153');
+assert.equal(cell(harper, 'Атака героя-воина ↑'), '62,5%');
+assert.equal(cell(harper, 'Сопротивление физическому урону'), '30,8%');
+assert(data.entries.some(e=>e.parent===harper.id&&e.node.name==='Бонус уровня'));
+// Синтия — отряд 2 (рейнджер): только подсказки ATK/HP/DEF, без панели процентов — проценты не выдумываем.
+const squad2 = data.entries.find(e => e.depth === 0 && e.node.name === 'Отряд 2');
+assert(squad2, 'Second squad row');
+const cynthia = data.entries.find(e => e.parent === squad2.id && e.node.name === 'Синтия');
+assert.equal(cynthia.node.bm, '2 821 041');
+assert.equal(cell(cynthia, 'Атака героя-воина ↑'), '', 'Ranger has no warrior percentage values');
+const cynAwake = data.entries.find(e => e.parent === cynthia.id && e.node.name === 'Пробуждение героя');
+assert.equal(cell(cynAwake, 'Общее здоровье героя'), '84 480');
+assert(rowFor(cynAwake).querySelector('.label').textContent.includes('ур. 1'));
+assert(!data.entries.some(e => e.parent === cynthia.id && e.node.name === 'Эксклюзивное оружие'), 'No exclusive weapon row for Cynthia');
 const arthur = data.entries.find(e => e.depth === 1 && e.node.name === 'Артур');
 assert.equal(arthur.node.bm, '3 727 503');
 assert.equal(cell(arthur, 'Атака героя-воина ↑'), '62,6%');
@@ -220,7 +232,7 @@ assert.equal(daskalSrc('Пробуждение героя'), undefined, 'Daskal 
 assert.equal(cell(daskalSrc('Бонус Ворона'), 'Общая атака героя'), '24 104');
 assert.equal(cell(source('Бонус Ворона'), 'Общее здоровье героя'), '3 748 728', 'Marlena Crow bonus = Crow own share + hero bonus (02.12)');
 doc.getElementById('collapse').click();
-assert(rows().slice(1).every(r => r.hidden));
+assert.equal(rows().filter(r => !r.hidden).length, 2, 'Collapsed: only the two squad rows');
 doc.getElementById('expand').click();
 assert(rows().every(r => !r.hidden));
 for (const row of rows()) assert.equal(row.children.length, cols.length + 1);
@@ -231,8 +243,9 @@ for(const input of [null,undefined,'','неизвестно','+250 ATK','1,23456
 assert.equal(dom.window.metricNumber('0,1%')+dom.window.metricNumber('0,2%'),dom.window.metricNumber('0,3%'));
 const checks=Array.from(data.checks);
 const mismatches=checks.filter(c=>c.state==='mismatch');
-assert.equal(mismatches.length,0);
-const rounded=checks.filter(c=>c.state==='rounding');assert.equal(rounded.length,31); // 02.12 20:23: +7 Даскал; 20:48: +7 Артур, +3 Клэр (здоровье героя и вещей, защита вещей)
+// 02.12 21:29: разница 3 (> допуска ±2) — значения сверены по подсказке и панели; храним как есть, не подгоняем.
+assert.deepEqual(mismatches.map(c=>[c.scope,c.key,c.delta]),[['Харпер','atk',3e6],['Харпер','hp',3e6],['Синтия','hp',3e6]]);
+const rounded=checks.filter(c=>c.state==='rounding');assert.equal(rounded.length,44); // 02.12 20:23: +7 Даскал; 20:48: +7 Артур, +3 Клэр (здоровье героя и вещей, защита вещей)
 for(const name of ['Марлена','Клэр'])assert.equal(rounded.find(c=>c.scope===name&&c.key==='atk').delta,2e6);
 assert.equal(rounded.find(c=>c.scope==='Клэр'&&c.key==='def').delta,2e6);
 assert.equal(rounded.find(c=>c.scope==='Марлена'&&c.key==='def').delta,1e6);
@@ -242,9 +255,9 @@ assert.equal(rounded.find(c=>c.scope==='Марлена'&&c.key==='hp').delta,2e6
 const claireHp=checks.find(c=>c.scope==='Клэр'&&c.key==='hp');
 assert.equal(claireHp.state,'rounding');assert.equal(claireHp.delta,2e6,'02.12: new panel has no survivor HP row, sum is complete');
 for(const [key,delta] of [['atk',1],['hp',1],['def',2]])assert.equal(rounded.find(c=>c.scope==='Марлена / снаряжение'&&c.key===key).delta,delta*1e6);
-assert.equal(checks.filter(c=>c.state==='match').length,138); // 02.12: +33 Даскал; 20:48: +40 Артур и Клэр
-assert.equal(checks.filter(c=>c.state==='derived').length,12); // +1 БМ вещей Даскала 897 472; +2 Артур 896 089, Клэр 1 067 817
-for(const name of ['Харпер'])for(const key of ['atk','hp','def','lead'])assert.equal(checks.find(c=>c.scope===name&&c.key===key).state,'partial');
+assert.equal(checks.filter(c=>c.state==='match').length,175); // 21:29: +37 Харпер и Синтия // 02.12: +33 Даскал; 20:48: +40 Артур и Клэр
+assert.equal(checks.filter(c=>c.state==='derived').length,14); // +2 Харпер 663 388, Синтия 225 939 // +1 БМ вещей Даскала 897 472; +2 Артур 896 089, Клэр 1 067 817
+assert.equal(checks.filter(c=>c.state==='partial').length,16);
 assert.equal(doc.querySelectorAll('#checks-body tr').length,checks.length);
 assert.equal(rowFor(marlena).querySelectorAll('.mismatch').length,0);
 assert.equal(rowFor(gear).querySelectorAll('.mismatch').length,0);
@@ -325,7 +338,15 @@ assert.equal(cell(daskalGear.find(e=>e.node.name.startsWith('Меч')),'Обща
 assert.equal(cell(daskalGear.find(e=>e.node.name.startsWith('Перчатки')),'Сопротивление энергетическому урону'),'10,8%');
 assert.equal(cell(daskalGear.find(e=>e.node.name.startsWith('Сапоги')),'Общая защита героя'),'6 302');
 assert.equal(data.entries.find(e=>e.parent===daskal.id&&e.node.name==='Бонус снаряжения').node.bm,'897 472');
-assert.equal(data.entries.filter(e=>/^(Меч|Броня|Перчатки \/ наручи|Сапоги) ·/.test(e.node.name)).length,20);
+assert.equal(data.entries.filter(e=>/^(Меч|Броня|Перчатки \/ наручи|Сапоги) ·/.test(e.node.name)).length,24); // 20 отряда 1 + 4 Синтии
+// 02.12 21:29: вещи Харпер и Синтии с карточек (архив 212950).
+assert.equal(cell(gearOf('Харпер').find(e=>e.node.name.startsWith('Меч')),'Общая атака героя'),'3 936');
+assert.equal(cell(gearOf('Харпер').find(e=>e.node.name.startsWith('Меч')),'Шанс крита ↑'),'22%');
+const cynGear=gearOf('Синтия');
+assert(cynGear.find(e=>e.node.name.startsWith('Меч')).node.name.includes('ур. 20'));
+assert.equal(cell(cynGear.find(e=>e.node.name.startsWith('Броня')),'Общее здоровье героя'),'223 210');
+assert.equal(cell(cynGear.find(e=>e.node.name.startsWith('Броня')),'Здоровье героя-воина ↑'),'','Ranger item percent stays out of warrior columns');
+assert.equal(cell(cynGear.find(e=>e.node.name.startsWith('Перчатки')),'Сопротивление физическому урону'),'6%');
 for(const e of data.entries){
  const descendants=data.entries.filter(c=>c.parent===e.id);
  assert.equal(new Set(descendants.map(c=>c.node.name)).size,descendants.length,'No duplicate direct objects');
@@ -346,6 +367,6 @@ dom.window.compareTotal({name:'percent',bonus0:'12%'},'bonus0',[{bonus0:'10%'}])
 assert.equal(dom.window.eval('checks.at(-1).state'),'mismatch','Absolute tolerance is not a 2 percentage point tolerance');
 dom.window.compareTotal({name:'partial tolerance',hp:'12'},'hp',[{hp:'10'},{hp:null}]);
 assert.equal(dom.window.eval('checks.at(-1).state'),'partial','Rounding does not hide missing components');
-assert(doc.querySelector('#checks-summary').textContent.includes('31 в пределах округления · 0 расхождений'));
-console.log('PASS: 33 metric columns; unified formatting/calculation, 31 rounding tolerances, 24 relics, 0 mismatches, partial/derived checks, Crow BM breakdown, all heroes/systems, 20 gear items, zeros/unknowns, controls');
+assert(doc.querySelector('#checks-summary').textContent.includes('44 в пределах округления · 3 расхождений'));
+console.log('PASS: 33 metric columns; unified formatting/calculation, 44 rounding tolerances, 24 relics, 3 known mismatches (delta 3), partial/derived checks, Crow BM breakdown, all heroes/systems, squad 2 (Cynthia), 24 gear items, zeros/unknowns, controls');
 dom.window.close();
