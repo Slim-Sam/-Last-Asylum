@@ -54,6 +54,9 @@ jobs:
           ANDROID_BUILD_TOOLS: '34.0.0'
         run: |
           set -uo pipefail
+          # d8 из build-tools 34 не понимает class-файлы javac 25 (образ по умолчанию) — собираем JDK 17.
+          JH="${JAVA_HOME_17_X64:-${JAVA_HOME_21_X64:-}}"; [ -n "$JH" ] && export JAVA_HOME="$JH" PATH="$JH/bin:$PATH"
+          echo "::notice::Сборка: $(javac -version 2>&1)"
           if [ -z "${HELPER_GITHUB_PAT:-}" ]; then
             HELPER_GITHUB_PAT="$(jq -r '.inputs.pat // ""' "$GITHUB_EVENT_PATH")"
             [ -n "$HELPER_GITHUB_PAT" ] && echo "::add-mask::$HELPER_GITHUB_PAT"
