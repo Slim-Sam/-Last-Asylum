@@ -114,6 +114,14 @@ from pathlib import Path as _Path
 data["lab_branches"] = _lab_branches(_Path(DEC).parent)
 assert len(data["lab_branches"]) == 18 and sum(len(b["techs"]) for b in data["lab_branches"]) == 348
 
+# --- Реликвии: каталог 42 шт. (DecorateUpgrade + Building RU) и открытые у игрока (Зал реликвий 01.12.2026).
+# В плавающем окне «Реликвии» предлагаются только открытые: подборки relics_r<id>; закрытые не выводим.
+from audit_relics import catalog as _relic_catalog, ACCOUNT as _RELIC_ACCOUNT
+data["relics"] = _relic_catalog(_Path(DEC).parent)
+_relic_ids = {r["id"] for r in data["relics"]}
+data["account_relics"] = [{"id": b, "level": lv} for b, lv, *_ in _RELIC_ACCOUNT]
+assert len(data["relics"]) == 42 and {r["id"] for r in data["account_relics"]} <= _relic_ids
+
 # --- Технологии Колледжа: имена из language Tech ---
 tech = read("Tech")
 data["tech_notes"] = {k: v for k, v in list(tech.items())[:80] if not k.startswith("public_")}

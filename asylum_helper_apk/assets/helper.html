@@ -343,12 +343,11 @@ const CL_GROUPS = [
   {id:'lab', name:'🔬 Лаборатория', hint:'Ветка целиком, с прокруткой: на каждой технологии должен читаться уровень «N/макс».',
    items:[{k:'research_overview',n:'Обзор веток (% «Исследовано»)'}].concat((D.lab_branches||[]).map(b=>
     ({k:'research_'+b.key, n:b.name+' · '+b.techs.length+' техн.'})))},
-  {id:'relic', name:'💎 Реликвии', hint:'3 вкладки + прокрутка: в пункте 📸 можно жать несколько раз — скрины суммируются', items:[
-    {k:'relic_main',n:'Экран реликвий (общий)'},
-    {k:'relic_tab1',n:'Вкладка 1'},
-    {k:'relic_tab2',n:'Вкладка 2'},
-    {k:'relic_tab3',n:'Вкладка 3'},
-    {k:'relic_scroll',n:'Прокрутка списка (несколько скринов)'}]},
+  /* Реликвии: ключи как в плавающем окне relics_<overview|ur|ssr|sr|r<id>|new>. Карточки — только открытые реликвии. */
+  {id:'relic', name:'💎 Реликвии', hint:'Карточки — только открытые у тебя реликвии. Окно реликвии: уровень, бонусы и фрагменты N/M. Вкладки галереи — с прокруткой, можно несколько снимков.',
+   items:[{k:'relics_overview',n:'Обзор (мощь и детали бонусов)'},{k:'relics_ur',n:'Галерея UR'},{k:'relics_ssr',n:'Галерея SSR'},{k:'relics_sr',n:'Галерея SR'}]
+    .concat((D.account_relics||[]).map(o=>{const r=(D.relics||[]).find(x=>x.id===o.id);return r&&{k:'relics_r'+r.id,n:r.quality+' · '+r.name+' · ур. '+o.level}}).filter(Boolean))
+    .concat([{k:'relics_new',n:'Новая реликвия (только что открытая)'}])},
   {id:'troop', name:'⚔️ Войска', items:[
     {k:'troop_levels',n:'Казарма: уровни T-серий'},
     {k:'troop_army',n:'Состав армии (кол-ва)'},
