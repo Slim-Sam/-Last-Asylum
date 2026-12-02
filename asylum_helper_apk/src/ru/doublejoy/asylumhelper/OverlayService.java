@@ -55,7 +55,7 @@ public class OverlayService extends Service {
     private final List<String> labKeys=new ArrayList<>(),labNames=new ArrayList<>(),labHints=new ArrayList<>();
     private static final String[] CROW_KEYS={"stats","gear","growth","epigraph","drone"};
     private static final String[] CROW_LABELS={"Характеристики","Снаряжение ворона","Развитие Ворона","Чертеж эпиграфа","Дрон"};
-    /** relics → «Обзор», три вкладки галереи и карточки ТОЛЬКО открытых реликвий (helper_data.json → account_relics + relics). */
+    /** relics → «Обзор» и три вкладки галереи; в подсказке — открытые реликвии с полоской фрагментов (helper_data.json → account_relics + relics). */
     private final List<String> relicKeys=new ArrayList<>(),relicNames=new ArrayList<>(),relicHints=new ArrayList<>();
     private String labSub="overview",crowSub="stats",relicSub="overview";
     private interface Pick{void at(int index);}
@@ -147,18 +147,21 @@ public class OverlayService extends Service {
         hero=heroNames.isEmpty()?null:heroNames.get(0);
     }
     private void addRelic(String key,String name,String hint){relicKeys.add(key);relicNames.add(name);relicHints.add(hint);}
+    /** Общего разбора хватает: «Обзор» + три вкладки галереи (уровни Lv). Отдельные пункты карточек не нужны —
+     *  в подсказке вкладки перечислены открытые реликвии с полоской фрагментов: их карточку открыть и снять там же
+     *  (на карточке точные N/M и значение). Остальные значения однозначно следуют из уровня. */
     private void loadRelics(JSONObject d){
-        addRelic("overview","Обзор"," (общая мощь и «Детали бонусов реликвий»)");
-        addRelic("ur","Галерея UR"," (вся вкладка с прокруткой: у каждой карточки видны Lv и полоска)");
-        addRelic("ssr","Галерея SSR"," (вся вкладка с прокруткой)");
-        addRelic("sr","Галерея SR"," (вся вкладка)");
         JSONArray all=d.optJSONArray("relics"),owned=d.optJSONArray("account_relics");
         java.util.HashMap<Integer,JSONObject> byId=new java.util.HashMap<>();
         if(all!=null)for(int i=0;i<all.length();i++){JSONObject r=all.optJSONObject(i);if(r!=null)byId.put(r.optInt("id"),r);}
+        java.util.HashMap<String,StringBuilder> frag=new java.util.HashMap<>();
         if(owned!=null)for(int i=0;i<owned.length();i++){JSONObject o=owned.optJSONObject(i);if(o==null)continue;JSONObject r=byId.get(o.optInt("id"));if(r==null)continue;
-            addRelic("r"+r.optInt("id"),r.optString("quality","")+" · "+r.optString("name",""),
-                " · ур. "+o.optInt("level")+" (окно реликвии: уровень, бонусы, фрагменты N/M)");}
-        addRelic("new","Новая реликвия"," (только что открытая — окно реликвии, название должно читаться)");
+            JSONArray st=r.optJSONArray("star_levels");boolean bar=false;if(st!=null)for(int j=0;j<st.length();j++)if(st.optInt(j)==o.optInt("level"))bar=true;
+            if(!bar)continue;String q=r.optString("quality","");StringBuilder sb=frag.get(q);if(sb==null){sb=new StringBuilder();frag.put(q,sb);}
+            if(sb.length()>0)sb.append(", ");sb.append(r.optString("name",""));}
+        addRelic("overview","Обзор"," (общая мощь и «Детали бонусов реликвий»)");
+        for(String[] g:new String[][]{{"ur","UR"},{"ssr","SSR"},{"sr","SR"}}){StringBuilder sb=frag.get(g[1]);
+            addRelic(g[0],"Галерея "+g[1]," (вся вкладка с прокруткой"+(sb==null?")":"; плюс открыть карточку: "+sb+")"));}
     }
     /** Пробуждение и доп. оружие предлагаются только героям, у которых эта система есть. */
     private List<String> heroCats(){List<String> r=new ArrayList<>();for(String k:HERO_CAT_KEYS){if(k.equals("awaken")&&!awaken.contains(hero))continue;if(k.equals("weapon")&&!weapon.contains(hero))continue;r.add(k);}return r;}
@@ -168,7 +171,7 @@ public class OverlayService extends Service {
         if("relics".equals(selected)){int i=relicKeys.indexOf(relicSub);return i<0?relicSub:relicNames.get(i);}for(int i=0;i<CROW_KEYS.length;i++)if(CROW_KEYS[i].equals(crowSub))return CROW_LABELS[i];return crowSub;}
     private String subHint(){if("relics".equals(selected)){int i=relicKeys.indexOf(relicSub);return i<0?"":relicHints.get(i);}
         if(!"research".equals(selected))return "";int i=labKeys.indexOf(labSub);return i<0?"":labHints.get(i);}
-    /** Ключ подборки = имя файла: heroes_<герой>_<вкладка>, research_<ветка>, crow_drone_<вкладка>, relics_<overview|ur|ssr|sr|r<id>|new>; по нему понятно, что на снимке. */
+    /** Ключ подборки = имя файла: heroes_<герой>_<вкладка>, research_<ветка>, crow_drone_<вкладка>, relics_<overview|ur|ssr|sr>; по нему понятно, что на снимке. */
     private String captureKey(){
         if("heroes".equals(selected)&&hero!=null)return "heroes_"+translit(hero)+"_"+heroCat;
         if("research".equals(selected)&&hasSub())return "research_"+labSub;
