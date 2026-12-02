@@ -68,7 +68,9 @@ public class ScanActivity extends Activity {
                 finishAndRestore();
             } else if ("gallery".equals(action)) {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                i.setType("image/*");
+                i.setType("*/*");
+                // Видео экрана (mp4) тоже принимается; ролик больше 16 МБ отправка пропустит как слишком большой.
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/mp4"});
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 phase = "picker";
@@ -204,6 +206,7 @@ public class ScanActivity extends Activity {
             if ("image/png".equals(type)) ext = ".png";
             else if ("image/jpeg".equals(type)) ext = ".jpg";
             else if ("image/webp".equals(type)) ext = ".webp";
+            else if ("video/mp4".equals(type)) ext = ".mp4";
             File out = new File(dir, category + "_" + System.currentTimeMillis() + "_" + java.util.UUID.randomUUID().toString().substring(0, 8) + ext);
             File tmp = new File(dir, out.getName() + ".tmp");
             try {

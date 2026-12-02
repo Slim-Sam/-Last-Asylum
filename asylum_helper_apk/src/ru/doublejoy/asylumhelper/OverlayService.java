@@ -79,8 +79,22 @@ public class OverlayService extends Service {
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         try{wm.addView(root,lp);render();}catch(Exception e){running=false;instance=null;stopSelf();}
     }
+    /** Обновление таймера записи раз в секунду, пока идёт видео. */
+    private final Runnable tick=new Runnable(){public void run(){if(root==null)return;if(CaptureService.isRecording()){render();root.postDelayed(this,1000);}}};
     private void render(){
         if(root==null)return;root.removeAllViews();
+        if(CaptureService.isRecording()){
+            // Во время записи — только маленькая красная плашка: она попадает в видео, поэтому её можно увести в угол.
+            root.setPadding(0,0,0,0);root.setBackground(null);
+            long sec=Math.max(0,(System.currentTimeMillis()-CaptureService.recordingStartedMs())/1000);
+            TextView pill=text(String.format(Locale.ROOT,"■ Стоп  %d:%02d",sec/60,sec%60),12,0xffffffff);pill.setTypeface(null,Typeface.BOLD);pill.setGravity(Gravity.CENTER);
+            pill.setPadding(dp(10),0,dp(10),0);pill.setBackground(bg(0xf2b91c1c,0xfffca5a5,18));
+            root.addView(pill,new LinearLayout.LayoutParams(-2,dp(36)));
+            attachDrag(pill,false,()->{if(!CaptureService.stopVideo())Toast.makeText(this,"Захват экрана уже остановлен",Toast.LENGTH_LONG).show();});
+            root.removeCallbacks(tick);root.postDelayed(tick,1000);
+            try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
+            return;
+        }
         if(collapsed){
             root.setPadding(0,0,0,0);root.setBackground(null);
             ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.ic_launcher);icon.setPadding(dp(4),dp(4),dp(4),dp(4));icon.setBackground(bg(0xf20b1324,0xffd97706,24));
@@ -96,9 +110,10 @@ public class OverlayService extends Service {
             main.setOnClickListener(v->openMain());min.setOnClickListener(v->{collapsed=true;menu=0;render();});close.setOnClickListener(v->stopSelf());
             LinearLayout actions=new LinearLayout(this);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(36));ap.topMargin=dp(4);card.addView(actions,ap);
             Button cats=button(label(selected)+(menu==1?" ▲":" ▼"),0xff171f30,0xff64748b);
-            Button capture=button("Снимок",0xff0284c7,0xff7dd3fc),gallery=button("Галерея",0xff1e3a8a,0xff60a5fa),send=button("Отправить",0xff059669,0xff6ee7b7);
-            actions.addView(cats,new LinearLayout.LayoutParams(0,-1,1.25f));addWeighted(actions,capture,1.0f);addWeighted(actions,gallery,.9f);addWeighted(actions,send,1.05f);
-            cats.setOnClickListener(v->{menu=menu==1?0:1;render();});capture.setOnClickListener(v->{if(!CaptureService.takeScreenshot(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});gallery.setOnClickListener(v->launch("gallery"));send.setOnClickListener(v->launch("upload"));
+            Button capture=button("Снимок",0xff0284c7,0xff7dd3fc),video=button("● Видео",0xff9f1239,0xfffda4af),gallery=button("Галерея",0xff1e3a8a,0xff60a5fa),send=button("Отправить",0xff059669,0xff6ee7b7);
+            actions.addView(cats,new LinearLayout.LayoutParams(0,-1,1.15f));addWeighted(actions,capture,.95f);addWeighted(actions,video,.95f);addWeighted(actions,gallery,.9f);addWeighted(actions,send,1.05f);
+            cats.setOnClickListener(v->{menu=menu==1?0:1;render();});capture.setOnClickListener(v->{if(!CaptureService.takeScreenshot(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});
+            video.setOnClickListener(v->{menu=0;if(!CaptureService.startVideo(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});gallery.setOnClickListener(v->launch("gallery"));send.setOnClickListener(v->launch("upload"));
             boolean heroPath="heroes".equals(selected)&&hero!=null,subPath=hasSub();
             if(heroPath){
                 LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
@@ -166,19 +181,20 @@ public class OverlayService extends Service {
         String r=b.length()>20?b.substring(0,20):b.toString();return r.isEmpty()?"x":r;
     }
     private void addWeighted(LinearLayout row,View v,float weight){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,weight);p.leftMargin=dp(3);row.addView(v,p);}
-    private void attachDrag(View v,boolean expandOnTap){v.setOnTouchListener(new View.OnTouchListener(){int sx,sy;float tx,ty;boolean moved;
+    private void attachDrag(View v,boolean expandOnTap){attachDrag(v,expandOnTap,null);}
+    private void attachDrag(View v,boolean expandOnTap,Runnable onTap){v.setOnTouchListener(new View.OnTouchListener(){int sx,sy;float tx,ty;boolean moved;
         public boolean onTouch(View view,MotionEvent event){switch(event.getActionMasked()){
             case MotionEvent.ACTION_DOWN:sx=lp.x;sy=lp.y;tx=event.getRawX();ty=event.getRawY();moved=false;return true;
             case MotionEvent.ACTION_MOVE:int dx=Math.round(event.getRawX()-tx),dy=Math.round(event.getRawY()-ty);if(Math.abs(dx)>dp(4)||Math.abs(dy)>dp(4))moved=true;
                 if(moved){int w=getResources().getDisplayMetrics().widthPixels,h=getResources().getDisplayMetrics().heightPixels;lp.x=Math.max(0,Math.min(w-dp(48),sx+dx));lp.y=Math.max(0,Math.min(h-dp(44),sy+dy));try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}}return true;
-            case MotionEvent.ACTION_UP:if(!moved&&expandOnTap){collapsed=false;render();}return true;}return false;}});}
+            case MotionEvent.ACTION_UP:if(!moved&&onTap!=null){onTap.run();return true;}if(!moved&&expandOnTap){collapsed=false;render();}return true;}return false;}});}
     private String label(String key){for(int i=0;i<keys.length;i++)if(keys[i].equals(key))return labels[i];return "Другое";}
     private int countScans(){return ProfileUploader.pendingCount(this,captureKey());}
     private void openMain(){Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);}
     private void launch(String action){try{root.setVisibility(View.INVISIBLE);Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",captureKey());i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){root.setVisibility(View.VISIBLE);Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
     public static void hideForCapture(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.setVisibility(View.INVISIBLE);}
     public static void restore(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.post(()->{if(instance==s){s.root.setVisibility(View.VISIBLE);s.render();}});}
-    @Override public void onDestroy(){running=false;instance=null;stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
+    @Override public void onDestroy(){running=false;instance=null;if(root!=null)root.removeCallbacks(tick);stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
     @Override public int onStartCommand(Intent i,int f,int id){return START_NOT_STICKY;}
     @Override public IBinder onBind(Intent i){return null;}
 }

@@ -114,6 +114,30 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         for rule in ("Content-Security-Policy", "frame-src 'none'", "object-src 'none'", "connect-src 'none'"):
             self.assertIn(rule, html)
 
+    def test_video_recording(self):
+        """Видео пишется в тот же VirtualDisplay (повторный createVirtualDisplay на Android 14 запрещён)."""
+        capture = (SRC / "CaptureService.java").read_text()
+        overlay = (SRC / "OverlayService.java").read_text()
+        uploader = (SRC / "ProfileUploader.java").read_text()
+        scan = (SRC / "ScanActivity.java").read_text()
+        self.assertEqual(capture.count("createVirtualDisplay("), 1)
+        for required in ("display.setSurface(r.getSurface())", "display.setSurface(reader.getSurface())",
+                         "MediaRecorder.VideoSource.SURFACE", "MediaRecorder.VideoEncoder.H264",
+                         "r.setMaxFileSize(VIDEO_MAX_BYTES)", "MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED",
+                         "s.worker.post(() -> s.beginVideo(key))", "s.worker.post(() -> s.endVideo(false))",
+                         "if (recording) endVideo(false);", "tmp.renameTo(file)", '".mp4"',
+                         "Идёт запись видео"):
+            self.assertIn(required, capture)
+        # Предел видео должен уместиться в одну порцию отправки.
+        self.assertIn("VIDEO_MAX_BYTES = 15L * 1024 * 1024", capture)
+        self.assertIn("MAX_TOTAL=16L*1024*1024", uploader)
+        self.assertIn('n.endsWith(".mp4")', uploader)
+        self.assertIn("CaptureService.startVideo(captureKey())", overlay)
+        self.assertIn("CaptureService.stopVideo()", overlay)
+        self.assertIn("CaptureService.isRecording()", overlay)
+        self.assertIn('"video/mp4"', scan)
+        self.assertIn('ext = ".mp4"', scan)
+
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
     def test_java_syntax(self):
         import javalang
