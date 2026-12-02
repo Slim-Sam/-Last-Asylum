@@ -13,7 +13,7 @@ function tableView(nodes){
   return nodes.map(node=>{
     const copy={...node};
     if(node.children)copy.children=tableView(node.children);
-    if(node.name==='Марлена'){
+    if(node.name==='Марлена'&&node.children){
       const stats=node.children.find(child=>child.name==='Характеристики');
       if(stats){
         const sources=new Map();
