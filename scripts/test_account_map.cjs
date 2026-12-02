@@ -14,8 +14,11 @@ const marlena = data.entries.find(e => e.depth === 1 && e.node.name === 'Мар�
 const children = data.entries.filter(e => e.parent === marlena.id);
 const source = name => children.find(e => e.node.sourceRow && e.node.name === name);
 const cell = (entry, title) => rowFor(entry).children[col(title)].textContent;
-assert.equal(cols.length, 33); // BM + four hero stats + 21 percentage groups + damage + three Crow stats + three generic system percentages
-assert.equal(doc.querySelectorAll('#head th').length, 34);
+assert.equal(cols.length, 38); // BM + four hero stats + 21 warrior percentage groups + 5 ranger class columns (Синтия, видео 02.12) + damage + three Crow stats + three generic system percentages
+assert.equal(doc.querySelectorAll('#head th').length, 39);
+// Колонка рейнджера стоит сразу после такой же колонки воина.
+for (const stat of ['Атака героя-', 'Урон героя-', 'Здоровье героя-', 'Защита героя-']) assert.equal(col(stat + 'рейнджера ↑'), col(stat + 'воина ↑') + 1);
+assert.equal(col('Урон героя-рейнджера ↓'), col('Урон героя-воина ↓') + 1);
 assert.equal(dom.window.getComputedStyle(doc.querySelector('table')).tableLayout, 'auto');
 for (const th of doc.querySelectorAll('#head th')) assert.equal(dom.window.getComputedStyle(th).width, 'auto');
 for (const selector of ['#head th', '#body td', '#body td.empty']) {
@@ -205,12 +208,20 @@ assert.equal(harper.node.bm, '3 245 153');
 assert.equal(cell(harper, 'Атака героя-воина ↑'), '62,5%');
 assert.equal(cell(harper, 'Сопротивление физическому урону'), '30,8%');
 assert(data.entries.some(e=>e.parent===harper.id&&e.node.name==='Бонус уровня'));
-// Синтия — отряд 2 (рейнджер): только подсказки ATK/HP/DEF, без панели процентов — проценты не выдумываем.
+// Синтия — отряд 2 (рейнджер): подсказки ATK/HP/DEF (212950) + панель процентов из видео 232441/232536.
 const squad2 = data.entries.find(e => e.depth === 0 && e.node.name === 'Отряд 2');
 assert(squad2, 'Second squad row');
 const cynthia = data.entries.find(e => e.parent === squad2.id && e.node.name === 'Синтия');
 assert.equal(cynthia.node.bm, '2 821 041');
 assert.equal(cell(cynthia, 'Атака героя-воина ↑'), '', 'Ranger has no warrior percentage values');
+assert.equal(cell(cynthia, 'Атака героя-рейнджера ↑'), '52%');
+assert.equal(cell(cynthia, 'Защита героя-рейнджера ↑'), '45%');
+assert.equal(cell(cynthia, 'Сопротивление физическому урону'), '7%');
+assert.equal(cell(harper, 'Атака героя-рейнджера ↑'), '', 'Warrior has no ranger percentage values');
+const cynSource = name => data.entries.find(e => e.parent === cynthia.id && e.node.name === name);
+assert.equal(cell(cynSource('Бонус снаряжения'), 'Атака героя-рейнджера ↑'), '10%');
+assert.equal(cell(cynSource('Пробуждение героя'), 'Сопротивление энергетическому урону'), '1%');
+assert.equal(cell(cynSource('Бонус технологий'), 'Защита героя-рейнджера ↑'), '7%');
 const cynAwake = data.entries.find(e => e.parent === cynthia.id && e.node.name === 'Пробуждение героя');
 assert.equal(cell(cynAwake, 'Общее здоровье героя'), '84 480');
 assert(rowFor(cynAwake).querySelector('.label').textContent.includes('ур. 1'));
@@ -255,9 +266,9 @@ assert.equal(rounded.find(c=>c.scope==='Марлена'&&c.key==='hp').delta,2e6
 const claireHp=checks.find(c=>c.scope==='Клэр'&&c.key==='hp');
 assert.equal(claireHp.state,'rounding');assert.equal(claireHp.delta,2e6,'02.12: new panel has no survivor HP row, sum is complete');
 for(const [key,delta] of [['atk',1],['hp',1],['def',2]])assert.equal(rounded.find(c=>c.scope==='Марлена / снаряжение'&&c.key===key).delta,delta*1e6);
-assert.equal(checks.filter(c=>c.state==='match').length,175); // 21:29: +37 Харпер и Синтия // 02.12: +33 Даскал; 20:48: +40 Артур и Клэр
+assert.equal(checks.filter(c=>c.state==='match').length,200); // видео 23:24: +21 проценты Синтии, +4 вещи Синтии (ATK/HP/DEF рейнджера, крит) // 21:29: +37 Харпер и Синтия // 02.12: +33 Даскал; 20:48: +40 Артур и Клэр
 assert.equal(checks.filter(c=>c.state==='derived').length,14); // +2 Харпер 663 388, Синтия 225 939 // +1 БМ вещей Даскала 897 472; +2 Артур 896 089, Клэр 1 067 817
-assert.equal(checks.filter(c=>c.state==='partial').length,16);
+assert.equal(checks.filter(c=>c.state==='partial').length,12); // −4: проценты вещей Синтии теперь сверяются с панелью
 assert.equal(doc.querySelectorAll('#checks-body tr').length,checks.length);
 assert.equal(rowFor(marlena).querySelectorAll('.mismatch').length,0);
 assert.equal(rowFor(gear).querySelectorAll('.mismatch').length,0);
@@ -346,6 +357,9 @@ const cynGear=gearOf('Синтия');
 assert(cynGear.find(e=>e.node.name.startsWith('Меч')).node.name.includes('ур. 20'));
 assert.equal(cell(cynGear.find(e=>e.node.name.startsWith('Броня')),'Общее здоровье героя'),'223 210');
 assert.equal(cell(cynGear.find(e=>e.node.name.startsWith('Броня')),'Здоровье героя-воина ↑'),'','Ranger item percent stays out of warrior columns');
+assert.equal(cell(cynGear.find(e=>e.node.name.startsWith('Броня')),'Здоровье героя-рейнджера ↑'),'3,75%','Ranger item percent goes to ranger column');
+assert.equal(cell(cynGear.find(e=>e.node.name.startsWith('Меч')),'Атака героя-рейнджера ↑'),'5%');
+assert.equal(checks.find(c=>c.scope==='Синтия / снаряжение'&&c.key===cols[col('Атака героя-рейнджера ↑')-1][0]).state,'match','Sword 5% + bracers 5% = panel 10%');
 assert.equal(cell(cynGear.find(e=>e.node.name.startsWith('Перчатки')),'Сопротивление физическому урону'),'6%');
 for(const e of data.entries){
  const descendants=data.entries.filter(c=>c.parent===e.id);
@@ -368,5 +382,5 @@ assert.equal(dom.window.eval('checks.at(-1).state'),'mismatch','Absolute toleran
 dom.window.compareTotal({name:'partial tolerance',hp:'12'},'hp',[{hp:'10'},{hp:null}]);
 assert.equal(dom.window.eval('checks.at(-1).state'),'partial','Rounding does not hide missing components');
 assert(doc.querySelector('#checks-summary').textContent.includes('44 в пределах округления · 3 расхождений'));
-console.log('PASS: 33 metric columns; unified formatting/calculation, 44 rounding tolerances, 24 relics, 3 known mismatches (delta 3), partial/derived checks, Crow BM breakdown, all heroes/systems, squad 2 (Cynthia), 24 gear items, zeros/unknowns, controls');
+console.log('PASS: 38 metric columns (5 ranger); unified formatting/calculation, 44 rounding tolerances, 24 relics, 3 known mismatches (delta 3), partial/derived checks, Crow BM breakdown, all heroes/systems, squad 2 (Cynthia), 24 gear items, zeros/unknowns, controls');
 dom.window.close();
