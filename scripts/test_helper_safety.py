@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Проверки исправлений Помощника без сборки APK и без сетевых запросов.
+
+Запуск: python3 -B scripts/test_helper_safety.py
+Нужен node. При наличии javalang дополнительно разбираются изменённые Java-файлы.
+Проверки исходников не заменяют компиляцию и тестирование жизненного цикла Android.
+"""
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "asylum_helper_apk/src/ru/doublejoy/asylumhelper"
+HTML = ROOT / "asylum_helper_apk/assets/helper.html"
+
+
+class HelperSafetyTests(unittest.TestCase):
+    def test_profile_javascript(self):
+        html = HTML.read_text()
+        functions = html[html.index("function readProfile("):html.index("function restoreProfile(")]
+        test = r'''
+const vm = require('node:vm'), assert = require('node:assert/strict');
+const functions = FUNCTIONS;
+function setup({local, file='', localFails=false, fileOK=true, fileThrows=false}={}) {
+  const statuses=[]; let saved=null, value=local;
+  const storage={};
+  Object.defineProperty(storage,'profile', {
+    get(){return value;}, set(v){if(localFails)throw Error('disk full');value=v;}
+  });
+  const context={localStorage:storage, AH:{loadProfile(){return file;},saveProfile(p){
+    saved=p;if(fileThrows)throw Error('I/O');return fileOK;
+  }},rowsOf:()=>[],document:{getElementById:()=>({value:''})},
+  setStatus:(text,ok)=>statuses.push({text,ok})};
+  vm.createContext(context);vm.runInContext(functions,context);
+  return {run:code=>vm.runInContext(code,context),statuses,saved:()=>saved};
+}
+let c=setup();c.run('saveProfile(false)');assert.equal(c.statuses.at(-1).ok,true);
+c=setup({fileOK:false});c.run('saveProfile(false)');assert.equal(c.statuses.at(-1).ok,false);
+assert.ok(c.statuses.at(-1).text.includes('только копия'));
+c=setup({fileThrows:true});c.run('saveProfile(true)');assert.equal(c.statuses.at(-1).ok,false);
+c=setup({localFails:true});c.run('saveProfile(false)');assert.equal(c.statuses.at(-1).ok,false);
+assert.ok(c.statuses.at(-1).text.includes('Файл профиля сохранён'));
+c=setup({localFails:true,fileOK:false});c.run('saveProfile(false)');
+assert.ok(c.statuses.at(-1).text.includes('не сохранён'));
+c=setup({local:'broken',file:'{"uid":"recovered"}'});
+assert.equal(c.run('loadP().uid'),'recovered');
+c=setup({local:'[]',file:'{"uid":"recovered"}'});assert.equal(c.run('loadP().uid'),'recovered');
+c=setup({local:'{"uid":"old","updated":"2026-12-01"}',file:'{"uid":"new","updated":"2026-12-02"}'});
+assert.equal(c.run('loadP().uid'),'new');c.run('saveProfile(false)');assert.equal(JSON.parse(c.saved()).uid,'new');
+c=setup({local:'{"uid":"local","updated":"2026-12-02"}',file:'{"uid":"old","updated":"2026-12-01"}'});
+assert.equal(c.run('loadP().uid'),'local');
+c=setup({local:'{"uid":"local"}',file:'broken'});assert.equal(c.run('loadP().uid'),'local');
+console.log('PASS: save failures, partial copies, silent error, malformed JSON recovery, newest copy and UID preservation');
+'''.replace("FUNCTIONS", json.dumps(functions, ensure_ascii=False))
+        subprocess.run(["node", "-e", test], check=True)
+        script = re.search(r"<script>(.*?)</script>", html, re.S)[1]
+        subprocess.run(["node", "--check"], input=script, text=True, check=True)
+
+    def test_profile_atomic_storage(self):
+        main = (SRC / "MainActivity.java").read_text()
+        save = main[main.index("public boolean saveProfile"):main.index("public String getScans")]
+        for required in ("synchronized (PROFILE_LOCK)", "new AtomicFile", "file.startWrite()",
+                         "file.finishWrite(out)", "file.failWrite(out)", "file.openRead()", "new JSONObject(json)"):
+            self.assertIn(required, save)
+        self.assertNotIn('openFileOutput("profile.json"', main)
+
+    def test_capture_worker_ownership(self):
+        capture = (SRC / "CaptureService.java").read_text()
+        self.assertIn('new HandlerThread("helper-capture")', capture)
+        self.assertIn("worker.post(() -> initialize(intent, dm))", capture)
+        self.assertIn("projection.registerCallback(callback, worker)", capture)
+        self.assertIn("s.worker.post(() -> s.requestFrame(key))", capture)
+        self.assertIn("worker.postDelayed(this::grab", capture)
+        self.assertNotIn("main.postDelayed(this::grab", capture)
+        self.assertIn("captureThread.quitSafely()", capture)
+        self.assertNotIn("removeCallbacksAndMessages", capture)  # не терять очередь закрытия потока
+        self.assertIn("catch (OutOfMemoryError", capture)
+        self.assertIn("if (bitmap != null) bitmap.recycle()", capture)
+
+    def test_gallery_and_lifecycle(self):
+        main = (SRC / "MainActivity.java").read_text()
+        scan = (SRC / "ScanActivity.java").read_text()
+        self.assertNotIn("pendingScanKey", main)
+        self.assertNotIn("requestCode == 78", main)
+        self.assertIn('i.setAction("gallery")', main)
+        self.assertIn("getLastNonConfigurationInstance()", scan)
+        self.assertIn("onRetainNonConfigurationInstance()", scan)
+        self.assertIn("new TransferJob(getApplicationContext(), category)", scan)
+        self.assertIn("WeakReference<ScanActivity>", scan)
+        self.assertIn('"helper-file-transfer"', scan)
+        self.assertIn('out.putString("phase", phase)', scan)
+        self.assertIn('"working".equals(phase)', scan)
+        self.assertIn("повтори действие вручную", scan)
+        self.assertIn('"picker".equals(phase)', scan)
+        self.assertIn("if (!resumed || isFinishing() || isDestroyed()", scan)
+        self.assertIn("if (owner.get() == a) owner.clear()", scan)
+        self.assertIn('openOutputStream(uri, "wt")', scan)
+
+    def test_webview_restrictions(self):
+        main = (SRC / "MainActivity.java").read_text()
+        html = HTML.read_text()
+        self.assertIn('HELPER_PAGE = "file:///android_asset/helper.html"', main)
+        for setting in ("setAllowFileAccess(false)", "setAllowContentAccess(false)",
+                        "setAllowFileAccessFromFileURLs(false)", "setAllowUniversalAccessFromFileURLs(false)",
+                        "setBlockNetworkLoads(true)"):
+            self.assertIn(setting, main)
+        self.assertEqual(main.count("shouldOverrideUrlLoading("), 2)
+        self.assertEqual(main.count("shouldInterceptRequest("), 2)
+        self.assertIn("return !isHelperPage(", main)
+        self.assertIn('view.removeJavascriptInterface("AndroidHost")', main)
+        for rule in ("Content-Security-Policy", "frame-src 'none'", "object-src 'none'", "connect-src 'none'"):
+            self.assertIn(rule, html)
+
+    @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
+    def test_java_syntax(self):
+        import javalang
+        for name in ("MainActivity", "CaptureService", "ScanActivity", "OverlayService"):
+            with self.subTest(source=name):
+                javalang.parse.parse((SRC / (name + ".java")).read_text())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

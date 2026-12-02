@@ -26,7 +26,7 @@ import java.io.File;
 /** Компактная карточка и свёрнутый значок по образцу плавающего окна решалки. */
 public class OverlayService extends Service {
     public static volatile boolean running;
-    private static OverlayService instance;
+    private static volatile OverlayService instance;
     private WindowManager wm;
     private WindowManager.LayoutParams lp;
     private LinearLayout root;
@@ -92,8 +92,8 @@ public class OverlayService extends Service {
     private int countScans(){return ProfileUploader.pendingCount(this,selected);}
     private void openMain(){Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);}
     private void launch(String action){try{root.setVisibility(View.INVISIBLE);Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",selected);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){root.setVisibility(View.VISIBLE);Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
-    public static void hideForCapture(){if(instance!=null&&instance.root!=null)instance.root.setVisibility(View.INVISIBLE);}
-    public static void restore(){if(instance!=null&&instance.root!=null)instance.root.post(()->{if(instance!=null){instance.root.setVisibility(View.VISIBLE);instance.render();}});}
+    public static void hideForCapture(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.setVisibility(View.INVISIBLE);}
+    public static void restore(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.post(()->{if(instance==s){s.root.setVisibility(View.VISIBLE);s.render();}});}
     @Override public void onDestroy(){running=false;instance=null;stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
     @Override public int onStartCommand(Intent i,int f,int id){return START_NOT_STICKY;}
     @Override public IBinder onBind(Intent i){return null;}
