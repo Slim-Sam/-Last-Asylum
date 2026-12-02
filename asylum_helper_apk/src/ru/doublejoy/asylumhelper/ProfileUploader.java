@@ -102,7 +102,7 @@ public final class ProfileUploader {
             try(ZipOutputStream zip=new ZipOutputStream(raw)){
                 for(File f:batch){
                     String name=f.getName();long beforeSize=f.length(),beforeTime=f.lastModified();MessageDigest digest=MessageDigest.getInstance("SHA-256");
-                    JSONObject item=new JSONObject();item.put("file","screens/"+name);item.put("category_key",categoryFor(name));item.put("file_modified_ms",beforeTime);entries.put(item);
+                    JSONObject item=new JSONObject();item.put("file","screens/"+name);item.put("category_key",categoryFor(name));item.put("category_path",pathFor(name));item.put("file_modified_ms",beforeTime);entries.put(item);
                     zip.putNextEntry(new ZipEntry("screens/"+name));try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){zip.write(b,0,n);digest.update(b,0,n);}}zip.closeEntry();
                     if(!f.isFile()||f.length()!=beforeSize||f.lastModified()!=beforeTime)throw new Exception("снимок изменился при создании архива: "+name);
                     JSONObject saved=new JSONObject();saved.put("name",name);saved.put("sha256",hex(digest.digest()));files.put(saved);
@@ -161,6 +161,8 @@ public final class ProfileUploader {
     }
     private static String hashFile(File f)throws Exception{MessageDigest d=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)d.update(b,0,n);}return hex(d.digest());}
     private static String hex(byte[] bytes){StringBuilder s=new StringBuilder(bytes.length*2);for(byte b:bytes)s.append(String.format(Locale.US,"%02x",b&255));return s.toString();}
+    /** Полный путь подборки из имени файла: heroes_marlena_awaken_<время>_<id>.png → heroes_marlena_awaken. */
+    static String pathFor(String name){String base=name.replaceFirst("\\.[A-Za-z0-9]+$","");int u=base.lastIndexOf('_');int t=u>0?base.lastIndexOf('_',u-1):-1;return t>0?base.substring(0,t):"other";}
     private static String categoryFor(String name){String[] keys={"heroes","buildings","troops","research","resources","gear","relics","crow_drone","era_lord","events","vip_alliance","shop"};for(String key:keys)if(name.startsWith(key+"_"))return key;return "other";}
     private static class Response{int code;String body;Response(int c,String b){code=c;body=b;}}
     private static Response call(String method,String url,String token,byte[] body)throws Exception{

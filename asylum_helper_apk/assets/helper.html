@@ -157,7 +157,19 @@ const CLS = D.classes||{}, ROLES=D.army_roles||{};
 document.getElementById('classes').innerHTML =
   Object.entries(CLS).map(([k,v])=>`<span class="pill b">ID ${k}xxx — ${esc(v)}</span>`).join('')+
   Object.entries(ROLES).map(([k,v])=>`<span class="pill">${k}: ${esc(v)}</span>`).join('');
-document.getElementById('heroes').innerHTML = (D.heroes||[]).map(h=>{
+/* Открытые у игрока герои: неоткрытых не выводим, пока игрок не попросит. */
+const OWNED = D.account_heroes||[];
+function isOwned(n){ return OWNED.includes(n) || (CL_ADDED()).includes(n); }
+function CL_ADDED(){ try{ return JSON.parse(localStorage.clState||'{}')._added||[]; }catch(e){ return []; } }
+/* Пункты героя: Пробуждение / Доп. оружие только если у героя есть эта система (hero_systems). */
+function heroCats(n){
+  const sys = (D.hero_systems||{})[n]||{};
+  const cats = [{k:'stats',n:'Характеристики'},{k:'gear',n:'Снаряжение'},{k:'skills',n:'Навыки'}];
+  if (sys.awaken) cats.push({k:'awaken',n:'Пробуждение'});
+  if (sys.weapon) cats.push({k:'weapon',n:'Доп. оружие'});
+  return cats;
+}
+document.getElementById('heroes').innerHTML = (D.heroes||[]).filter(h=>isOwned(h.n)).map(h=>{
   const cls = CLS[h.c]||'?';
   const tags = h.s2?`<span class="tag">${esc(h.s2)}</span>`:'';
   return `<div class="hero"><b>${esc(h.n)}</b> <span class="tag">${esc(h.q)}</span> <span class="tag">${esc(cls)}</span>${tags}</div>`;
@@ -236,7 +248,7 @@ function optRun(){
   }
   document.getElementById('optout').innerHTML =
     `<div class="list-item">Босс: <b>${esc(dk)}</b> → брать героев классов <b>${good.join(' и ')}</b> (контр-класс)</div>`+
-    `<div class="list-item">Сезонные дамагеры по монстрам: <b>${S2PRI.join(', ')}</b></div>`+
+    `<div class="list-item">Сезонные дамагеры по монстрам: <b>${S2PRI.filter(isOwned).join(', ')||'нет среди открытых'}</b></div>`+
     mine+
     `<div class="list-item muted">Шмот: перед боем перекинь урон-предметы (брошь/перо/амулет) на главных дамагеров.</div>`;
 }
@@ -300,7 +312,7 @@ function restoreProfile(){
   document.getElementById('pres').value = p.resources||'';
   document.getElementById('pvip').value = p.vip||'';
   if (!(p.buildings||[]).length) addRow('pb','Святилище','');
-  if (!(p.heroes||[]).length) ['Артур','Шэдоу','Зоя'].forEach(n=>addRow('ph',n,''));
+  if (!(p.heroes||[]).length) ['Артур','Шэдоу','Джокер'].filter(isOwned).forEach(n=>addRow('ph',n,''));
   if (!(p.troops||[]).length) addRow('pt','T5','');
 }
 function setStatus(t, ok){
@@ -315,7 +327,7 @@ window.onUploadDone = (ok,msg)=> setStatus(ok? '✅ '+msg : '❌ '+msg, ok);
 
 /* ---------- ЧЕК-ЛИСТ СКАНОВ ---------- */
 const CL_GROUPS = [
-  {id:'hero', name:'🦸 Герои', hint:'Выбери героев для съёмки, либо используй плавающее окно. Список для снимков не подтверждает, какие герои у тебя есть.'},
+  {id:'hero', name:'🦸 Герои', hint:'Показаны только открытые у тебя герои. Отметь, кого снимать. Пробуждение и доп. оружие есть только у героев с этой системой. Новый герой — добавь вручную ниже.'},
   {id:'bld', name:'🏗 Стройка', items:[
     {k:'bld_city',n:'Общий скрин города (все здания)'},
     {k:'bld_main',n:'Святилище (главное)'},
@@ -351,14 +363,20 @@ const CL_GROUPS = [
     {k:'uav',n:'Дрон (UAV)'},{k:'hotel',n:'Отель/клиника'},
     {k:'alliance',n:'Альянс: техи/должность'}]},
 ];
-const HERO_TABS = 'вкладки: Характеристики / Звёзды / Навык / Пробуждение';
 function clLoad(){ try{return JSON.parse(localStorage.clState||'{}')}catch(e){return {}} }
 let CL_STATE = clLoad();
 function saveCL(){ localStorage.clState = JSON.stringify(CL_STATE); }
 let PENDING_SCANS = null;
 function clShots(k){ const shots=(CL_STATE[k]&&CL_STATE[k].shots)||[]; return PENDING_SCANS ? shots.filter(name=>PENDING_SCANS.has(name)) : shots; }
 function clKeyLabel(k){
-  if (k.startsWith('h_')) { const m=(CL_STATE._myHeroes||[]).find(x=>x.k===k); return m? m.n : k; }
+  if (k.startsWith('h_')) {
+    for (const m of (CL_STATE._myHeroes||[])) {
+      if (m.k===k) return m.n;
+      const c = heroCats(m.n).find(c=>m.k+'_'+c.k===k);
+      if (c) return m.n+' · '+c.n;
+    }
+    return k;
+  }
   for (const g of CL_GROUPS){ const it=(g.items||[]).find(x=>x.k===k); if (it) return g.name+' · '+it.n; }
   return k;
 }
@@ -379,17 +397,18 @@ function setHero(k,n,on){
 function renderCl(){
   const host = document.getElementById('cl');
   ensureRoster();
-  const roster = (D.hero_roster||D.heroes||[]).map(h=>h.n||h);
   const mine = myHeroes();
+  const roster = OWNED.concat((CL_STATE._added||[]).filter(n=>!OWNED.includes(n)));
   let html = '';
   // Герои: список для съёмки
-  html += `<details open><summary><b>🦸 Герои</b> <span class="cnt">${mine.length} из ${roster.length} в списке</span></summary>`;
+  html += `<details open><summary><b>🦸 Герои</b> <span class="cnt">${mine.length} из ${roster.length} открытых</span></summary>`;
   html += `<div class="muted" style="margin:6px 0">${CL_GROUPS[0].hint}</div>`;
   html += `<div>${roster.map(n=>{const on=mine.find(x=>x.n===n);return `<span class="pill ${on?'g':''}" style="cursor:pointer" onclick="toggleRoster('${esc(n)}')">${on?'✔ ':'✕ '}${esc(n)}</span>`}).join('')}</div>`;
   html += `<div class="row" style="margin-top:6px"><input id="custhero" placeholder="свой герой (если нет в списке)…"><button class="act gray" onclick="addCustHero()">➕</button></div>`;
   html += mine.map(m=>{
-    const s = clShots(m.k).length;
-    return clItemRow(m.k, m.n+' ('+HERO_TABS+')', s);
+    // Старые снимки героя без категории остаются видны, пока не отправлены.
+    const legacy = clShots(m.k).length ? clItemRow(m.k, m.n+' · без категории', clShots(m.k).length) : '';
+    return legacy + heroCats(m.n).map(c=>clItemRow(m.k+'_'+c.k, m.n+' · '+c.n, clShots(m.k+'_'+c.k).length)).join('');
   }).join('');
   html += `</details>`;
   // Фиксированные группы
@@ -414,7 +433,9 @@ function clItemRow(k, label, shots){
 function toggleRoster(n){ const m=myHeroes().find(x=>x.n===n); setHero('h_'+translit(n), n, !m); }
 function addCustHero(){
   const el=document.getElementById('custhero'); const n=el.value.trim();
-  if(!n) return; setHero('h_'+translit(n), n, true); el.value='';
+  if(!n) return;
+  CL_STATE._added = (CL_STATE._added||[]).filter(x=>x!==n).concat(OWNED.includes(n)?[]:[n]);
+  setHero('h_'+translit(n), n, true); el.value='';
 }
 function resetKey(k){ delete CL_STATE[k]; saveCL(); renderCl(); }
 function translit(s){

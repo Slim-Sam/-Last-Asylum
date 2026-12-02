@@ -22,6 +22,15 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /** Компактная карточка и свёрнутый значок по образцу плавающего окна решалки. */
 public class OverlayService extends Service {
@@ -30,10 +39,19 @@ public class OverlayService extends Service {
     private WindowManager wm;
     private WindowManager.LayoutParams lp;
     private LinearLayout root;
-    private boolean collapsed, categoriesOpen;
+    private boolean collapsed;
+    /** Открытый список: 0 нет, 1 разделы, 2 герои, 3 категории героя. */
+    private int menu;
     private String selected="heroes";
     private final String[] keys={"heroes","buildings","troops","research","resources","gear","relics","crow_drone","era_lord","events","vip_alliance","shop"};
     private final String[] labels={"Герои","Здания","Войска","Исследования","Сумка и ресурсы","Снаряжение","Реликвии","Ворон и дрон","Эра и лорд","События","VIP и альянс","Магазин и наборы"};
+    /** Только открытые у игрока герои (helper_data.json → account_heroes); неоткрытые не показываем. */
+    private final List<String> heroNames=new ArrayList<>();
+    private final HashSet<String> awaken=new HashSet<>(),weapon=new HashSet<>();
+    private String hero,heroCat="stats";
+    private static final String[] HERO_CAT_KEYS={"stats","gear","skills","awaken","weapon"};
+    private static final String[] HERO_CAT_LABELS={"Характеристики","Снаряжение","Навыки","Пробуждение","Доп. оружие"};
+    private interface Pick{void at(int index);}
     private int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));g.setStroke(dp(1),stroke);return g;}
     private TextView text(String value,int size,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);return t;}
@@ -50,6 +68,7 @@ public class OverlayService extends Service {
         lp=new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
         lp.gravity=Gravity.TOP|Gravity.START;lp.x=dp(12);lp.y=dp(85);
         if(Build.VERSION.SDK_INT>=28)lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        loadHeroes();
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         try{wm.addView(root,lp);render();}catch(Exception e){running=false;instance=null;stopSelf();}
     }
@@ -67,19 +86,54 @@ public class OverlayService extends Service {
             TextView title=text("☰  ПОМОЩНИК",12,0xfff8fafc);title.setTypeface(null,Typeface.BOLD);header.addView(title,new LinearLayout.LayoutParams(0,dp(32),1));attachDrag(title,false);
             Button main=button("↗",0xff1e3a8a,0xff60a5fa),min=button("−",0xff334155,0xff94a3b8),close=button("×",0xff7f1d1d,0xfff87171);
             add(header,main,dp(36),32);add(header,min,dp(36),32);add(header,close,dp(36),32);card.addView(header);
-            main.setOnClickListener(v->openMain());min.setOnClickListener(v->{collapsed=true;categoriesOpen=false;render();});close.setOnClickListener(v->stopSelf());
+            main.setOnClickListener(v->openMain());min.setOnClickListener(v->{collapsed=true;menu=0;render();});close.setOnClickListener(v->stopSelf());
             LinearLayout actions=new LinearLayout(this);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(36));ap.topMargin=dp(4);card.addView(actions,ap);
-            Button cats=button(label(selected)+(categoriesOpen?" ▲":" ▼"),0xff171f30,0xff64748b);
+            Button cats=button(label(selected)+(menu==1?" ▲":" ▼"),0xff171f30,0xff64748b);
             Button capture=button("Снимок",0xff0284c7,0xff7dd3fc),gallery=button("Галерея",0xff1e3a8a,0xff60a5fa),send=button("Отправить",0xff059669,0xff6ee7b7);
             actions.addView(cats,new LinearLayout.LayoutParams(0,-1,1.25f));addWeighted(actions,capture,1.0f);addWeighted(actions,gallery,.9f);addWeighted(actions,send,1.05f);
-            cats.setOnClickListener(v->{categoriesOpen=!categoriesOpen;render();});capture.setOnClickListener(v->{if(!CaptureService.takeScreenshot(selected))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});gallery.setOnClickListener(v->launch("gallery"));send.setOnClickListener(v->launch("upload"));
-            TextView status=text("Категория: "+label(selected)+" · к отправке: "+countScans(),10,0xffcbd5e1);status.setPadding(dp(3),dp(4),0,0);card.addView(status);
-            if(categoriesOpen){ScrollView scroll=new ScrollView(this);GridLayout grid=new GridLayout(this);grid.setColumnCount(2);
-                for(int i=0;i<keys.length;i++){final String key=keys[i];Button cat=button(labels[i]+(key.equals(selected)?" ✓":""),key.equals(selected)?0xff065f46:0xff171f30,0xff64748b);
-                    GridLayout.LayoutParams p=new GridLayout.LayoutParams();p.width=0;p.height=dp(34);p.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);p.setMargins(dp(2),dp(2),dp(2),dp(2));grid.addView(cat,p);cat.setOnClickListener(v->{selected=key;categoriesOpen=false;render();});}
-                scroll.addView(grid);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(160));sp.topMargin=dp(4);card.addView(scroll,sp);}
+            cats.setOnClickListener(v->{menu=menu==1?0:1;render();});capture.setOnClickListener(v->{if(!CaptureService.takeScreenshot(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});gallery.setOnClickListener(v->launch("gallery"));send.setOnClickListener(v->launch("upload"));
+            boolean heroPath="heroes".equals(selected)&&hero!=null;
+            if(heroPath){
+                LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
+                Button heroBtn=button("Герой: "+hero+(menu==2?" ▲":" ▼"),0xff171f30,0xff64748b),catBtn=button(catLabel(heroCat)+(menu==3?" ▲":" ▼"),0xff171f30,0xff64748b);
+                pick.addView(heroBtn,new LinearLayout.LayoutParams(0,-1,1f));addWeighted(pick,catBtn,1f);
+                heroBtn.setOnClickListener(v->{menu=menu==2?0:2;render();});catBtn.setOnClickListener(v->{menu=menu==3?0:3;render();});
+            }
+            String path=heroPath?"Герои › "+hero+" › "+catLabel(heroCat):label(selected);
+            TextView status=text("Путь: "+path+" · к отправке: "+countScans(),10,0xffcbd5e1);status.setPadding(dp(3),dp(4),0,0);card.addView(status);
+            if(menu==1){String[] names=new String[keys.length];for(int i=0;i<keys.length;i++)names[i]=labels[i];
+                options(card,names,label(selected),i->{selected=keys[i];menu=0;render();});}
+            else if(menu==2&&heroPath){final String[] names=heroNames.toArray(new String[0]);
+                options(card,names,hero,i->{hero=names[i];if(!heroCats().contains(heroCat))heroCat="stats";menu=0;render();});}
+            else if(menu==3&&heroPath){final List<String> cats=heroCats();String[] names=new String[cats.size()];for(int i=0;i<names.length;i++)names[i]=catLabel(cats.get(i));
+                options(card,names,catLabel(heroCat),i->{heroCat=cats.get(i);menu=0;render();});}
         }
         try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
+    }
+    private void options(LinearLayout card,String[] names,String current,Pick pick){
+        ScrollView scroll=new ScrollView(this);GridLayout grid=new GridLayout(this);grid.setColumnCount(2);
+        for(int i=0;i<names.length;i++){final int index=i;boolean on=names[i].equals(current);Button b=button(names[i]+(on?" ✓":""),on?0xff065f46:0xff171f30,0xff64748b);
+            GridLayout.LayoutParams p=new GridLayout.LayoutParams();p.width=0;p.height=dp(34);p.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);p.setMargins(dp(2),dp(2),dp(2),dp(2));grid.addView(b,p);b.setOnClickListener(v->pick.at(index));}
+        scroll.addView(grid);int rows=(names.length+1)/2;LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(Math.min(160,rows*38+4)));sp.topMargin=dp(4);card.addView(scroll,sp);
+    }
+    private void loadHeroes(){
+        try(InputStream in=getAssets().open("helper_data.json")){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);
+            JSONObject d=new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));
+            JSONArray owned=d.optJSONArray("account_heroes");JSONObject systems=d.optJSONObject("hero_systems");
+            if(owned!=null)for(int i=0;i<owned.length();i++){String name=owned.optString(i,"");if(name.isEmpty()||heroNames.contains(name))continue;heroNames.add(name);
+                JSONObject sys=systems==null?null:systems.optJSONObject(name);if(sys!=null){if(sys.has("awaken"))awaken.add(name);if(sys.has("weapon"))weapon.add(name);}}
+        }catch(Exception ignored){}
+        hero=heroNames.isEmpty()?null:heroNames.get(0);
+    }
+    /** Пробуждение и доп. оружие предлагаются только героям, у которых эта система есть. */
+    private List<String> heroCats(){List<String> r=new ArrayList<>();for(String k:HERO_CAT_KEYS){if(k.equals("awaken")&&!awaken.contains(hero))continue;if(k.equals("weapon")&&!weapon.contains(hero))continue;r.add(k);}return r;}
+    private static String catLabel(String key){for(int i=0;i<HERO_CAT_KEYS.length;i++)if(HERO_CAT_KEYS[i].equals(key))return HERO_CAT_LABELS[i];return key;}
+    private String captureKey(){return "heroes".equals(selected)&&hero!=null?"heroes_"+translit(hero)+"_"+heroCat:selected;}
+    private static String translit(String s){
+        String from="абвгдеёжзийклмнопрстуфхцчшщъыьэюя";String[] to={"a","b","v","g","d","e","e","zh","z","i","y","k","l","m","n","o","p","r","s","t","u","f","h","c","ch","sh","sch","","y","","e","yu","ya"};
+        StringBuilder b=new StringBuilder();for(char c:s.toLowerCase(Locale.ROOT).toCharArray()){int i=from.indexOf(c);if(i>=0)b.append(to[i]);else if((c>='a'&&c<='z')||(c>='0'&&c<='9'))b.append(c);}
+        String r=b.length()>20?b.substring(0,20):b.toString();return r.isEmpty()?"x":r;
     }
     private void addWeighted(LinearLayout row,View v,float weight){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,weight);p.leftMargin=dp(3);row.addView(v,p);}
     private void attachDrag(View v,boolean expandOnTap){v.setOnTouchListener(new View.OnTouchListener(){int sx,sy;float tx,ty;boolean moved;
@@ -89,9 +143,9 @@ public class OverlayService extends Service {
                 if(moved){int w=getResources().getDisplayMetrics().widthPixels,h=getResources().getDisplayMetrics().heightPixels;lp.x=Math.max(0,Math.min(w-dp(48),sx+dx));lp.y=Math.max(0,Math.min(h-dp(44),sy+dy));try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}}return true;
             case MotionEvent.ACTION_UP:if(!moved&&expandOnTap){collapsed=false;render();}return true;}return false;}});}
     private String label(String key){for(int i=0;i<keys.length;i++)if(keys[i].equals(key))return labels[i];return "Другое";}
-    private int countScans(){return ProfileUploader.pendingCount(this,selected);}
+    private int countScans(){return ProfileUploader.pendingCount(this,captureKey());}
     private void openMain(){Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);}
-    private void launch(String action){try{root.setVisibility(View.INVISIBLE);Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",selected);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){root.setVisibility(View.VISIBLE);Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
+    private void launch(String action){try{root.setVisibility(View.INVISIBLE);Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",captureKey());i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){root.setVisibility(View.VISIBLE);Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
     public static void hideForCapture(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.setVisibility(View.INVISIBLE);}
     public static void restore(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.post(()->{if(instance==s){s.root.setVisibility(View.VISIBLE);s.render();}});}
     @Override public void onDestroy(){running=false;instance=null;stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}

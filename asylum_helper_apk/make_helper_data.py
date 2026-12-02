@@ -4,7 +4,8 @@
 """
 import json, re, os, sys
 
-RAW = "/tmp/la/raw"
+RAW = "/tmp/la/raw" if os.path.isdir("/tmp/la/raw") else "/tmp/la/cache/raw"
+DEC = os.path.join(os.path.dirname(RAW), "dec")
 OUT = os.path.join(os.path.dirname(__file__), "assets", "helper_data.json")
 
 def read(name, lang="ru"):
@@ -73,6 +74,39 @@ data["heroes"] = [
     {"n": "Луи",     "c": 2, "q": "SSR", "s2": "таверна"},
     {"n": "Ульфрид", "c": 1, "q": "SSR", "s2": "таверна"},
 ]
+
+# --- Пробуждение и доп. (эксклюзивное) оружие по HeroInfo.luac ---
+# Включаем только системы с назначенным открытием (IsSeasonDay сезон/день); 9999 = не назначено.
+# Нет записи = у героя этой системы нет — Помощник такой пункт не предлагает.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+from audit_hero_power import reconstruct
+_tables, _ = reconstruct(os.path.join(DEC, "HeroInfo.luac"))
+_info = max(_tables, key=len)
+def _opening(cond):
+    c = (cond or {}).get(1) or {}
+    if c.get("id") != 100012 or c.get("param2") in (None, "9999"):
+        return None
+    return f"сезон {c['param1']}, день {c['param2']}"
+hero_systems = {}
+for h in data["hero_roster"]:
+    r = _info.get(str(h["id"])) or {}
+    entry = {}
+    if "unlockFragmentId" in r and _opening(r.get("seasonOpenCondition")):
+        entry["awaken"] = _opening(r.get("seasonOpenCondition"))
+    if "ueMedalId" in r and _opening(r.get("ueOpenCondition")):
+        entry["weapon"] = _opening(r.get("ueOpenCondition"))
+    if entry:
+        hero_systems[h["n"]] = entry
+data["hero_systems"] = hero_systems
+
+# --- Открытые у игрока герои (личные экраны снимков 01.12.2026, ЗНАНИЯ/34). ---
+# Неоткрытые (на снимках с кнопкой «Получить»: Зоя, Луи, Белл, Билли, Ульфрид, Николь) не выводим,
+# пока игрок не попросит; новый герой добавляется сюда или вручную в чек-листе.
+data["account_heroes"] = ["Марлена", "Даскал", "Артур", "Клэр", "Харпер", "Синтия", "Анни",
+    "Красная Леди", "Шэдоу", "Джокер", "Белла", "Люциус", "Гриффит", "Селия", "Хастар", "Эш",
+    "Стеллар", "Кессо", "Бестар", "Гренвальд", "Сивир", "Дюран", "Кафа", "Уильям", "Робин"]
+_roster_names = {h["n"] for h in data["hero_roster"]}
+assert set(data["account_heroes"]) <= _roster_names, set(data["account_heroes"]) - _roster_names
 
 # --- Технологии Колледжа: имена из language Tech ---
 tech = read("Tech")

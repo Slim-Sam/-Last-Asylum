@@ -111,6 +111,14 @@ function compactLevelSource(hero,row,stars=false){
   const match=(hero.note||'').match(stars?/(\d+)\s*зв[её]зд/i:/ур\.\s*(\d+)/i);
   row.displayName=row.name+(match?(stars?' · ':' · ур. ')+match[1]+(stars?'★':''):'');
 }
+// Пробуждение и доп. (эксклюзивное) оружие есть не у всех: HeroInfo v1.0.124, ЗНАНИЯ/20. Строку системы,
+// которой у героя нет, не показываем; нулевые значения остаются в raw. Ненулевое значение не скрываем.
+const HERO_SYSTEMS={awaken:['Марлена','Синтия','Анни','Артур','Шэдоу','Джокер'],weapon:['Даскал','Луи','Ульфрид','Красная Леди','Билли','Зоя']};
+function absentSystem(hero,row){
+  const list=row.name==='Пробуждение героя'?HERO_SYSTEMS.awaken:row.name==='Эксклюзивное оружие'?HERO_SYSTEMS.weapon:null;
+  if(!list||list.includes(hero.name))return false;
+  return columns.every(([key])=>{const n=metricNumber(row[key]);return n===null||n===0});
+}
 function buildHero(hero){
   const result=terminal(hero),sources=new Map();
   const stats=hero.children.find(c=>c.name==='Характеристики');
@@ -135,7 +143,7 @@ function buildHero(hero){
     if(row.name==='VIP')row.displayName='VIP · ур. 11';
     if(row.children&&!row.children.length)delete row.children;
   }
-  result.children=[...sources.values()].filter(row=>hasMetrics(row)||row.children?.length);
+  result.children=[...sources.values()].filter(row=>(hasMetrics(row)||row.children?.length)&&!absentSystem(hero,row));
   // Только явные источники из панели героя; БМ вещей не является разложением БМ героя.
   for(const [key] of baseColumns.slice(1)){
     const stat=stats.children?.find(stat=>metricNumber(stat[key])!==null);
