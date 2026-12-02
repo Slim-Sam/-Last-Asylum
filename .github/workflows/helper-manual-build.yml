@@ -63,7 +63,9 @@ jobs:
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
           [ -n "$KS_B64" ] || { echo '::error::Нет secret HELPER_KEYSTORE_B64 (base64 файла release-key.jks)'; exit 1; }
           KS="$RUNNER_TEMP/release-key.jks"
-          printf '%s' "$KS_B64" | base64 -d > "$KS"
+          # Принимает и чистый base64 (PowerShell), и формат certutil -encode с BEGIN/END.
+          printf '%s' "$KS_B64" | grep -v -- '-----' | tr -d ' \r\n\t' | base64 -d > "$KS"
+          keytool -list -keystore "$KS" -storepass doublejoy2026 -alias doublejoy > /dev/null || { echo '::error::HELPER_KEYSTORE_B64 не открывается как release-key.jks с alias doublejoy'; exit 1; }
           "$BT/apksigner" sign --ks "$KS" --ks-key-alias doublejoy --ks-pass pass:doublejoy2026 --key-pass pass:doublejoy2026 \
             --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
             --out "$RUNNER_TEMP/signed.apk" "$RUNNER_TEMP/unsigned.apk"
