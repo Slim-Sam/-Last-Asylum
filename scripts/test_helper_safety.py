@@ -130,6 +130,11 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
             self.assertIn(required, capture)
         # Предел видео должен уместиться в одну порцию отправки.
         self.assertIn("VIDEO_MAX_BYTES = 15L * 1024 * 1024", capture)
+        # Запись не обрывается на 15 МБ: Android 8+ продолжает в следующую часть.
+        for required in ("recorder.setNextOutputFile(tmp)", "MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING",
+                         "MEDIA_RECORDER_INFO_NEXT_OUTPUT_FILE_STARTED", "worker.post(this::finishPart)",
+                         "videoPart >= VIDEO_MAX_PARTS", "saveVideoPart(nextTmp, nextFile)"):
+            self.assertIn(required, capture)
         self.assertIn("MAX_TOTAL=16L*1024*1024", uploader)
         self.assertIn('n.endsWith(".mp4")', uploader)
         self.assertIn("CaptureService.startVideo(captureKey())", overlay)

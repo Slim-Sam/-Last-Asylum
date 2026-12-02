@@ -31,17 +31,23 @@ import java.nio.ByteBuffer;
  * Быстрый путь как в решалке: виртуальный экран сразу уменьшен до CAP_MAX_W по ширине,
  * пиксели копируются одним copyPixelsFromBuffer, снимок пишется JPEG (≈130 КБ вместо ≈1,2 МБ PNG).
  * Видео (02.12.2026): тот же виртуальный экран временно переключается на поверхность MediaRecorder
- * (H.264, ширина 720, 15 кадр/с, ≈1,5 Мбит/с). Файл не больше VIDEO_MAX_BYTES, чтобы ушёл одной порцией
- * отправки (ProfileUploader.MAX_TOTAL 16 МБ). Кадры для разбора ассистент вырезает сам по паузам.
+ * (H.264, ширина 720). Каждая часть не больше VIDEO_MAX_BYTES, чтобы ушла одной порцией отправки
+ * (ProfileUploader.MAX_TOTAL 16 МБ); на Android 8+ запись не обрывается, а продолжается в следующую часть
+ * (setNextOutputFile), до VIDEO_MAX_PARTS частей. Кадры для разбора ассистент вырезает сам по паузам.
+ * Ловушка 1.0.8: кодер с поверхности получает ≈50 кадр/с независимо от setVideoFrameRate и тратит
+ * битрейт/заявленные кадры на каждый реальный кадр: 1,5 Мбит при 15 кадр/с дали 5,3 Мбит/с и 15 МБ за 23 с.
  */
 public class CaptureService extends Service {
     /** 720 px по ширине: уровни x/5, цифры статов и подписи читаются; кадр в 9 раз легче PNG 1080. */
     static final int CAP_MAX_W = 720;
     private static final int JPEG_QUALITY = 85;
     private static final int FIRST_GRAB_MS = 150, RETRY_MS = 80, MAX_TRIES = 12;
-    static final int VIDEO_FPS = 15, VIDEO_BITRATE = 1_500_000;
-    /** ≈1,5–2 мин статичных экранов игры; запас до 16 МБ на manifest и ZIP-заголовки. */
+    /** Заявленные значения; реально ≈50 кадр/с и ≈3,4 Мбит/с — часть 15 МБ примерно за 35–40 с. */
+    static final int VIDEO_FPS = 30, VIDEO_BITRATE = 2_000_000;
+    /** Запас до 16 МБ на manifest и ZIP-заголовки. */
     static final long VIDEO_MAX_BYTES = 15L * 1024 * 1024;
+    /** До 6 частей ≈ 3,5 мин и ≈90 МБ отправки за одну запись. */
+    static final int VIDEO_MAX_PARTS = 6;
     private static volatile CaptureService instance;
     private final Handler main = new Handler(Looper.getMainLooper());
     private HandlerThread captureThread;
@@ -54,7 +60,8 @@ public class CaptureService extends Service {
     private volatile boolean ready;
     private boolean closing, capturing;
     private MediaRecorder recorder;
-    private File videoFile, videoTmp;
+    private File videoFile, videoTmp, nextFile, nextTmp;
+    private int videoPart;
     private String videoCategory = "scan";
     private int videoW, videoH;
     private static volatile boolean recording;
@@ -277,6 +284,8 @@ public class CaptureService extends Service {
             r.setMaxFileSize(VIDEO_MAX_BYTES);
             r.setOnInfoListener((mr, what, extra) -> {
                 if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) worker.post(() -> endVideo(true));
+                else if (Build.VERSION.SDK_INT >= 26 && what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING) worker.post(this::prepareNextPart);
+                else if (Build.VERSION.SDK_INT >= 26 && what == MediaRecorder.MEDIA_RECORDER_INFO_NEXT_OUTPUT_FILE_STARTED) worker.post(this::finishPart);
             });
             r.setOnErrorListener((mr, what, extra) -> worker.post(() -> { toast("Ошибка записи видео (" + what + ")"); endVideo(false); }));
             r.prepare();
@@ -287,6 +296,8 @@ public class CaptureService extends Service {
             recorder = r;
             videoFile = file;
             videoTmp = tmp;
+            nextFile = nextTmp = null;
+            videoPart = 1;
             videoStartedMs = System.currentTimeMillis();
             recording = true;
             toast("Запись видео: " + videoCategory + ". Листай медленно, на каждом экране задержись на секунду.");
@@ -308,30 +319,63 @@ public class CaptureService extends Service {
             display.setSurface(reader.getSurface());
         } catch (Exception e) { toast("Не удалось вернуть режим снимков: " + e.getMessage()); }
     }
+    private File newVideoFile(File dir) {
+        return new File(dir, videoCategory + "_" + System.currentTimeMillis() + "_" + java.util.UUID.randomUUID().toString().substring(0, 8) + ".mp4");
+    }
+    /** Android 8+: часть почти заполнена — назначаем следующий файл, запись продолжится без паузы. */
+    private void prepareNextPart() {
+        if (!recording || recorder == null || nextTmp != null || videoPart >= VIDEO_MAX_PARTS || Build.VERSION.SDK_INT < 26) return;
+        File dir = getExternalFilesDir("scan");
+        if (dir == null) return;
+        File file = newVideoFile(dir), tmp = new File(dir, file.getName() + ".tmp");
+        try {
+            recorder.setNextOutputFile(tmp);
+            nextFile = file;
+            nextTmp = tmp;
+        } catch (Exception e) { tmp.delete(); } // не вышло — на пределе запись просто остановится
+    }
+    /** Рекордер перешёл в следующий файл: предыдущая часть закрыта и готова к отправке. */
+    private void finishPart() {
+        if (!recording || nextTmp == null) return;
+        boolean saved = saveVideoPart(videoTmp, videoFile);
+        videoFile = nextFile;
+        videoTmp = nextTmp;
+        nextFile = nextTmp = null;
+        videoPart++;
+        toast(saved ? "Часть " + (videoPart - 1) + " видео сохранена, запись продолжается" : "Часть " + (videoPart - 1) + " не сохранилась, запись продолжается");
+        if (videoPart >= VIDEO_MAX_PARTS) toast("Это последняя часть: на пределе запись остановится");
+    }
+    private boolean saveVideoPart(File tmp, File file) {
+        if (tmp == null || file == null) return false;
+        if (tmp.length() <= 0 || !tmp.renameTo(file)) { tmp.delete(); return false; }
+        final String cat = videoCategory, name = file.getName();
+        main.post(() -> {
+            MainActivity a = MainActivity.get();
+            if (a != null) a.notifyScanDone(cat, name);
+        });
+        return true;
+    }
     private void endVideo(boolean limitReached) {
         if (!recording || recorder == null) return;
         recording = false;
         MediaRecorder r = recorder;
         recorder = null;
-        File file = videoFile, tmp = videoTmp;
         long seconds = Math.max(0, (System.currentTimeMillis() - videoStartedMs) / 1000);
-        boolean ok = true;
+        boolean stopped = true;
         try { r.stop(); }
-        catch (RuntimeException e) { ok = limitReached && tmp != null && tmp.length() > 0; } // слишком короткая запись — файла нет
+        catch (RuntimeException e) { stopped = false; } // слишком короткая запись — последний файл пустой или битый
         try { r.reset(); } catch (Exception ignored) {}
         r.release();
         if (!closing) restoreReaderSurface();
-        if (ok && tmp != null && tmp.length() > 0 && tmp.renameTo(file)) {
-            final String cat = videoCategory, name = file.getName();
-            toast("Видео сохранено: " + cat + ", " + seconds + " с" + (limitReached ? ". Достигнут предел 15 МБ — начни следующее видео." : ""));
-            main.post(() -> {
-                MainActivity a = MainActivity.get();
-                if (a != null) a.notifyScanDone(cat, name);
-            });
-        } else {
-            if (tmp != null) tmp.delete();
-            toast("Видео не сохранено: запись слишком короткая или ошибка кодека");
-        }
+        int parts = videoPart;
+        boolean saved = (stopped || limitReached) && saveVideoPart(videoTmp, videoFile);
+        if (!saved && videoTmp != null) videoTmp.delete();
+        // Переход в следующую часть мог случиться прямо перед остановкой: хвост тоже сохраняем.
+        if (nextTmp != null) { if (stopped && saveVideoPart(nextTmp, nextFile)) { parts++; saved = true; } else nextTmp.delete(); }
+        nextFile = nextTmp = null;
+        if (saved || parts > 1) toast("Видео сохранено: " + videoCategory + ", " + seconds + " с" + (parts > 1 ? ", частей: " + parts : "")
+                + (limitReached ? ". Достигнут предел — для продолжения начни новое видео." : ""));
+        else toast("Видео не сохранено: запись слишком короткая или ошибка кодека");
         OverlayService.restore();
     }
     private void cleanup() {
