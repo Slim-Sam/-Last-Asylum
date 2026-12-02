@@ -38,6 +38,8 @@ for (const hero of data.tree[0].children) {
   const stats = hero.children?.find(b => b.name === 'Характеристики');
   if (!stats) continue;
   const e = data.entries.find(e => e.depth === 1 && e.node.name === hero.name);
+  assert.equal(rowFor(e).querySelector('.note'), null, 'No explanatory paragraphs under hero names');
+  assert.equal(e.node.note, '');
   const sources = data.entries.filter(c => c.parent === e.id && c.node.sourceRow);
   for (const stat of stats.children || []) {
     const key = ['atk','hp','def','lead'].find(k => stat[k] != null);
