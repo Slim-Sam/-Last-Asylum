@@ -98,29 +98,17 @@ assert.equal(cell(sword, 'Общая атака героя ↑'), '', 'Do not co
 assert.equal(cell(armor, 'Здоровье героя-воина ↑'), '8,5%');
 assert.equal(cell(armor, 'Защита героя-воина ↑'), '8,5%');
 assert.equal(cell(armor, 'Сопротивление физическому урону'), '20%');
-const armorLevels = data.entries.find(e => e.parent === armor.id && e.node.name === 'Бонусы уровней усиления');
-const armorLevel10 = data.entries.find(e => e.parent === armorLevels.id && e.node.name === 'Уровень 10');
-assert.equal(cell(armorLevel10, 'Общее здоровье героя'), '68 000');
-assert.equal(rowFor(armorLevel10).querySelector('.note'), null);
 assert.equal(cell(gloves, 'Атака героя-воина ↑'), '15%');
 assert.equal(cell(gloves, 'Получаемый от контратаки урон ↓'), '5%');
 assert.equal(cell(gloves, 'Сопротивление физическому урону'), '20%');
 assert.equal(cell(gloves, 'Сопротивление энергетическому урону'), '20%');
-const swordChildren = data.entries.filter(e => e.parent === sword.id);
-assert.deepEqual(Array.from(swordChildren, e => e.node.name), ['Базовые характеристики','Бонусы уровней усиления','Бонусы звёзд']);
-assert.equal(cell(swordChildren[0], 'Общая атака героя'), '11 404');
-assert.equal(cell(swordChildren[0], 'Шанс крита ↑'), '30,00%');
-const thresholds = data.entries.filter(e => e.parent === swordChildren[1].id);
-assert.equal(thresholds.length, 4);
-assert.equal(thresholds[0].node.name, 'Уровень 10');
-assert.equal(cell(thresholds[0], 'Общая атака героя'), '250');
-assert.equal(cell(thresholds[1], 'Шанс крита ↑'), '2,50%');
-const stars = data.entries.filter(e => e.parent === swordChildren[2].id);
-assert.equal(stars.length, 5);
-assert.equal(cell(stars[0], 'Общая атака героя'), '500');
-assert.equal(cell(stars[4], 'Урон контратаки ↑'), '10,00%');
-for(const e of [sword,...swordChildren,...thresholds,...stars]) assert.equal(rowFor(e).querySelector('.note'), null);
-
+for(const item of gearItems.slice(0,4)) {
+  assert.equal(item.node.children, undefined, 'Equipment items are single total rows');
+  assert.equal(data.entries.some(e => e.parent === item.id), false);
+  assert.equal(rowFor(item).querySelector('button'), null);
+  assert.equal(rowFor(item).querySelector('.note'), null);
+}
+assert(rawMarlena.children.find(b => b.name === 'Снаряжение').children[0].children.some(c => c.name === 'Базовые характеристики'), 'Keep original evidence in raw data');
 assert(gearItems.every(e => rowFor(e).hidden));
 rowFor(gear).querySelector('button').click();
 assert(gearItems.every(e => !rowFor(e).hidden));
