@@ -111,6 +111,8 @@ function equipmentDetail(item){
   const metadata=[rarity,level?'ур. '+level:null,stars!==undefined?stars+'★':'звёзды не установлены'].filter(Boolean);
   // Для исторических комплектов сохраняем их собственные подписи.
   if(rarity||level){copy.name=item.name+' · '+metadata.join(' · ');copy.note='';}
+  // Вещь показываем одной итоговой строкой, без базы/усиления/звёзд под ней.
+  if(['Меч','Броня','Перчатки / наручи','Сапоги'].includes(item.name))delete copy.children;
   return copy;
 }
 // БМ складываем только для полного набора четырёх показанных вещей.
