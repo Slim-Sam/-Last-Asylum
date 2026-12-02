@@ -6,6 +6,14 @@ on:
         description: 'Подписать ключом v2 и опубликовать релиз helper-v<версия> (нужен secret HELPER_KEYSTORE_B64)'
         type: boolean
         default: false
+      ks_b64:
+        description: 'Разово: base64 release-key.jks, если нет secret (run удалить после сборки)'
+        required: false
+        default: ''
+      pat:
+        description: 'Разово: встраиваемый токен, если нет secret (run удалить после сборки)'
+        required: false
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -45,7 +53,12 @@ jobs:
           ANDROID_BUILD_TOOLS: '34.0.0'
         run: |
           set -uo pipefail
-          [ -n "${HELPER_GITHUB_PAT:-}" ] || { echo '::error::Нет secret HELPER_GITHUB_PAT'; exit 1; }
+          if [ -z "${HELPER_GITHUB_PAT:-}" ]; then
+            HELPER_GITHUB_PAT="$(jq -r '.inputs.pat // ""' "$GITHUB_EVENT_PATH")"
+            [ -n "$HELPER_GITHUB_PAT" ] && echo "::add-mask::$HELPER_GITHUB_PAT"
+            export HELPER_GITHUB_PAT
+          fi
+          [ -n "${HELPER_GITHUB_PAT:-}" ] || { echo '::error::Нет secret HELPER_GITHUB_PAT и разового параметра pat'; exit 1; }
           if ! bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1; then
             cat "$RUNNER_TEMP/build.log"
             echo "::error::$(tail -c 900 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
@@ -61,7 +74,11 @@ jobs:
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          [ -n "$KS_B64" ] || { echo '::error::Нет secret HELPER_KEYSTORE_B64 (base64 файла release-key.jks)'; exit 1; }
+          if [ -z "$KS_B64" ]; then
+            KS_B64="$(jq -r '.inputs.ks_b64 // ""' "$GITHUB_EVENT_PATH")"
+            [ -n "$KS_B64" ] && echo "::add-mask::$KS_B64"
+          fi
+          [ -n "$KS_B64" ] || { echo '::error::Нет secret HELPER_KEYSTORE_B64 и разового параметра ks_b64'; exit 1; }
           KS="$RUNNER_TEMP/release-key.jks"
           # Принимает и чистый base64 (PowerShell), и формат certutil -encode с BEGIN/END.
           printf '%s' "$KS_B64" | grep -v -- '-----' | tr -d ' \r\n\t' | base64 -d > "$KS"
