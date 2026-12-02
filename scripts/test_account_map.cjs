@@ -148,6 +148,20 @@ assert(gearItems.every(e => rowFor(e).hidden));
 assert(source('Бонус технологий').node.children[0].name.includes('не установлен'));
 assert(source('Бонус звёздного уровня').node.children.some(c => c.name === 'Звёзды героя · 10'));
 assert(source('Бонус уровня').node.children.some(c => c.name === 'Уровень героя · 150'));
+for (const sourceName of ['Бонус уровня','Бонус звёздного уровня']) {
+ const parent=source(sourceName);
+ const child=data.entries.find(e=>e.parent===parent.id);
+ assert(child);
+ assert(['atk','hp','def','lead'].some(k=>child.node[k]!=null));
+ for(const [key,title] of cols.filter(([key])=>['atk','hp','def','lead'].includes(key))) {
+  assert.equal(child.node[key],parent.node[key]);
+  assert.equal(cell(child,title),cell(parent,title));
+ }
+}
+for(const e of data.entries.filter(e=>/^(Уровень героя ·|Звёзды героя ·)/.test(e.node.name))) {
+ assert(['atk','hp','def','lead'].some(k=>e.node[k]!=null), 'No empty level/star detail rows');
+}
+
 const relics = source('Реликвии');
 assert.equal(relics.node.atk, undefined, 'Do not assign the collection bonus to the hero');
 assert(relics.node.children[0].children.some(c => c.name === 'Тяжёлый рыцарь'));

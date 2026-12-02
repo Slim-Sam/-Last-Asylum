@@ -135,6 +135,18 @@ function equipmentPower(hero){
   const total=values.reduce((sum,value)=>sum+value,0);
   return Number.isSafeInteger(total)?String(total).replace(/\B(?=(\d{3})+(?!\d))/g,' '):null;
 }
+function sourceStatValues(hero,source){
+  const values={};
+  const stats=hero.children?.find(c=>c.name==='Характеристики');
+  for(const stat of stats?.children||[]){
+    const part=stat.children?.find(c=>sourceName(c.name)===source);
+    if(!part)continue;
+    for(const [key] of baseColumns.slice(1)){
+      if(part[key]!=null&&part[key]!=='')values[key]=part[key];
+    }
+  }
+  return values;
+}
 function sourceComposition(hero,name){
   const own=title=>hero.children?.find(c=>c.name===title);
   const system=title=>accountSystems.children?.find(c=>c.name===title);
@@ -146,11 +158,13 @@ function sourceComposition(hero,name){
   switch(name){
     case 'Бонус уровня': {
       const level=(hero.note||'').match(/ур\.\s*(\d+)/i)?.[1];
-      return level?[{name:'Уровень героя · '+level}]:unknown('Уровень героя');
+      const values=sourceStatValues(hero,name);
+      return level&&Object.keys(values).length?[{name:'Уровень героя · '+level,...values}]:[];
     }
     case 'Бонус звёздного уровня': {
       const stars=(hero.note||'').match(/(\d+)\s*зв[её]зд/i)?.[1];
-      return stars?[{name:'Звёзды героя · '+stars}]:unknown('Звёзды героя');
+      const values=sourceStatValues(hero,name);
+      return stars&&Object.keys(values).length?[{name:'Звёзды героя · '+stars,...values}]:[];
     }
     case 'Бонус снаряжения':return own('Снаряжение')?.children?.filter(item=>equipmentSlots.includes(item.name)).map(equipmentDetail)||unknown('Предметы снаряжения');
     case 'Бонус Ворона':return contextBranch(system('Ворон'),'Ворон · развитие и снаряжение');
@@ -210,7 +224,10 @@ function tableView(nodes,depth=0){
       if(node.children.some(c=>c.name===branch))ensureSource(name);
     }
     ensureSource('Реликвии');
-    for(const row of sources.values())row.children=sourceComposition(node,row.name);
+    for(const row of sources.values()){
+      const parts=sourceComposition(node,row.name);
+      if(parts.length)row.children=parts;
+    }
     const gearPower=equipmentPower(node),gearSource=sources.get('Бонус снаряжения');
     if(gearSource&&gearPower!==null){
       gearSource.bm=gearPower;
