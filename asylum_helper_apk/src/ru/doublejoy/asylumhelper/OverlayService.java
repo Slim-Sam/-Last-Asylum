@@ -40,17 +40,22 @@ public class OverlayService extends Service {
     private WindowManager.LayoutParams lp;
     private LinearLayout root;
     private boolean collapsed;
-    /** Открытый список: 0 нет, 1 разделы, 2 герои, 3 категории героя. */
+    /** Открытый список: 0 нет, 1 разделы, 2 герои, 3 категории героя, 4 подраздел (ветка лаборатории / вкладка Ворона). */
     private int menu;
     private String selected="heroes";
     private final String[] keys={"heroes","buildings","troops","research","resources","gear","relics","crow_drone","era_lord","events","vip_alliance","shop"};
-    private final String[] labels={"Герои","Здания","Войска","Исследования","Сумка и ресурсы","Снаряжение","Реликвии","Ворон и дрон","Эра и лорд","События","VIP и альянс","Магазин и наборы"};
+    private final String[] labels={"Герои","Здания","Войска","Лаборатория","Сумка и ресурсы","Снаряжение","Реликвии","Ворон и дрон","Эра и лорд","События","VIP и альянс","Магазин и наборы"};
     /** Только открытые у игрока герои (helper_data.json → account_heroes); неоткрытые не показываем. */
     private final List<String> heroNames=new ArrayList<>();
     private final HashSet<String> awaken=new HashSet<>(),weapon=new HashSet<>();
     private String hero,heroCat="stats";
     private static final String[] HERO_CAT_KEYS={"stats","gear","skills","awaken","weapon"};
     private static final String[] HERO_CAT_LABELS={"Характеристики","Снаряжение","Навыки","Пробуждение","Доп. оружие"};
+    /** Подразделы разделов: research → «Обзор веток» + 18 веток (helper_data.json → lab_branches), crow_drone → вкладки Ворона и дрон. */
+    private final List<String> labKeys=new ArrayList<>(),labNames=new ArrayList<>(),labHints=new ArrayList<>();
+    private static final String[] CROW_KEYS={"stats","gear","growth","epigraph","drone"};
+    private static final String[] CROW_LABELS={"Характеристики","Снаряжение ворона","Развитие Ворона","Чертеж эпиграфа","Дрон"};
+    private String labSub="overview",crowSub="stats";
     private interface Pick{void at(int index);}
     private int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));g.setStroke(dp(1),stroke);return g;}
@@ -92,14 +97,19 @@ public class OverlayService extends Service {
             Button capture=button("Снимок",0xff0284c7,0xff7dd3fc),gallery=button("Галерея",0xff1e3a8a,0xff60a5fa),send=button("Отправить",0xff059669,0xff6ee7b7);
             actions.addView(cats,new LinearLayout.LayoutParams(0,-1,1.25f));addWeighted(actions,capture,1.0f);addWeighted(actions,gallery,.9f);addWeighted(actions,send,1.05f);
             cats.setOnClickListener(v->{menu=menu==1?0:1;render();});capture.setOnClickListener(v->{if(!CaptureService.takeScreenshot(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});gallery.setOnClickListener(v->launch("gallery"));send.setOnClickListener(v->launch("upload"));
-            boolean heroPath="heroes".equals(selected)&&hero!=null;
+            boolean heroPath="heroes".equals(selected)&&hero!=null,subPath=hasSub();
             if(heroPath){
                 LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
                 Button heroBtn=button("Герой: "+hero+(menu==2?" ▲":" ▼"),0xff171f30,0xff64748b),catBtn=button(catLabel(heroCat)+(menu==3?" ▲":" ▼"),0xff171f30,0xff64748b);
                 pick.addView(heroBtn,new LinearLayout.LayoutParams(0,-1,1f));addWeighted(pick,catBtn,1f);
                 heroBtn.setOnClickListener(v->{menu=menu==2?0:2;render();});catBtn.setOnClickListener(v->{menu=menu==3?0:3;render();});
             }
-            String path=heroPath?"Герои › "+hero+" › "+catLabel(heroCat):label(selected);
+            if(subPath){
+                LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
+                Button subBtn=button(("research".equals(selected)?"Ветка: ":"Вкладка: ")+subLabel()+(menu==4?" ▲":" ▼"),0xff171f30,0xff64748b);
+                pick.addView(subBtn,new LinearLayout.LayoutParams(0,-1,1f));subBtn.setOnClickListener(v->{menu=menu==4?0:4;render();});
+            }
+            String path=heroPath?"Герои › "+hero+" › "+catLabel(heroCat):subPath?label(selected)+" › "+subLabel()+subHint():label(selected);
             TextView status=text("Путь: "+path+" · к отправке: "+countScans(),10,0xffcbd5e1);status.setPadding(dp(3),dp(4),0,0);card.addView(status);
             if(menu==1){String[] names=new String[keys.length];for(int i=0;i<keys.length;i++)names[i]=labels[i];
                 options(card,names,label(selected),i->{selected=keys[i];menu=0;render();});}
@@ -107,6 +117,8 @@ public class OverlayService extends Service {
                 options(card,names,hero,i->{hero=names[i];if(!heroCats().contains(heroCat))heroCat="stats";menu=0;render();});}
             else if(menu==3&&heroPath){final List<String> cats=heroCats();String[] names=new String[cats.size()];for(int i=0;i<names.length;i++)names[i]=catLabel(cats.get(i));
                 options(card,names,catLabel(heroCat),i->{heroCat=cats.get(i);menu=0;render();});}
+            else if(menu==4&&subPath){final boolean lab="research".equals(selected);final String[] names=lab?labNames.toArray(new String[0]):CROW_LABELS;
+                options(card,names,subLabel(),i->{if(lab)labSub=labKeys.get(i);else crowSub=CROW_KEYS[i];menu=0;render();});}
         }
         try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
     }
@@ -123,13 +135,25 @@ public class OverlayService extends Service {
             JSONArray owned=d.optJSONArray("account_heroes");JSONObject systems=d.optJSONObject("hero_systems");
             if(owned!=null)for(int i=0;i<owned.length();i++){String name=owned.optString(i,"");if(name.isEmpty()||heroNames.contains(name))continue;heroNames.add(name);
                 JSONObject sys=systems==null?null:systems.optJSONObject(name);if(sys!=null){if(sys.has("awaken"))awaken.add(name);if(sys.has("weapon"))weapon.add(name);}}
+            labKeys.add("overview");labNames.add("Обзор веток");labHints.add(" (список веток и % «Исследовано»)");
+            JSONArray lab=d.optJSONArray("lab_branches");
+            if(lab!=null)for(int i=0;i<lab.length();i++){JSONObject b=lab.optJSONObject(i);if(b==null)continue;String key=b.optString("key","");if(!key.matches("[a-z0-9_]{1,30}"))continue;
+                JSONArray t=b.optJSONArray("techs");labKeys.add(key);labNames.add(b.optString("name",key));labHints.add(" · "+(t==null?0:t.length())+" техн., до "+b.optInt("levels")+" ур.");}
         }catch(Exception ignored){}
         hero=heroNames.isEmpty()?null:heroNames.get(0);
     }
     /** Пробуждение и доп. оружие предлагаются только героям, у которых эта система есть. */
     private List<String> heroCats(){List<String> r=new ArrayList<>();for(String k:HERO_CAT_KEYS){if(k.equals("awaken")&&!awaken.contains(hero))continue;if(k.equals("weapon")&&!weapon.contains(hero))continue;r.add(k);}return r;}
     private static String catLabel(String key){for(int i=0;i<HERO_CAT_KEYS.length;i++)if(HERO_CAT_KEYS[i].equals(key))return HERO_CAT_LABELS[i];return key;}
-    private String captureKey(){return "heroes".equals(selected)&&hero!=null?"heroes_"+translit(hero)+"_"+heroCat:selected;}
+    private boolean hasSub(){return "crow_drone".equals(selected)||("research".equals(selected)&&!labKeys.isEmpty());}
+    private String subLabel(){if("research".equals(selected)){int i=labKeys.indexOf(labSub);return i<0?labSub:labNames.get(i);}for(int i=0;i<CROW_KEYS.length;i++)if(CROW_KEYS[i].equals(crowSub))return CROW_LABELS[i];return crowSub;}
+    private String subHint(){if(!"research".equals(selected))return "";int i=labKeys.indexOf(labSub);return i<0?"":labHints.get(i);}
+    /** Ключ подборки = имя файла: heroes_<герой>_<вкладка>, research_<ветка>, crow_drone_<вкладка>; по нему понятно, что на снимке. */
+    private String captureKey(){
+        if("heroes".equals(selected)&&hero!=null)return "heroes_"+translit(hero)+"_"+heroCat;
+        if("research".equals(selected)&&hasSub())return "research_"+labSub;
+        if("crow_drone".equals(selected))return "crow_drone_"+crowSub;
+        return selected;}
     private static String translit(String s){
         String from="абвгдеёжзийклмнопрстуфхцчшщъыьэюя";String[] to={"a","b","v","g","d","e","e","zh","z","i","y","k","l","m","n","o","p","r","s","t","u","f","h","c","ch","sh","sch","","y","","e","yu","ya"};
         StringBuilder b=new StringBuilder();for(char c:s.toLowerCase(Locale.ROOT).toCharArray()){int i=from.indexOf(c);if(i>=0)b.append(to[i]);else if((c>='a'&&c<='z')||(c>='0'&&c<='9'))b.append(c);}

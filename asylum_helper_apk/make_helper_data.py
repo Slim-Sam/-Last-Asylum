@@ -108,6 +108,12 @@ data["account_heroes"] = ["Марлена", "Даскал", "Артур", "Кл�
 _roster_names = {h["n"] for h in data["hero_roster"]}
 assert set(data["account_heroes"]) <= _roster_names, set(data["account_heroes"]) - _roster_names
 
+# --- Лаборатория: 18 веток → технологии (id, имя, макс. уровень) для подборок снимков research_<key> ---
+from audit_college_tech import branches as _lab_branches
+from pathlib import Path as _Path
+data["lab_branches"] = _lab_branches(_Path(DEC).parent)
+assert len(data["lab_branches"]) == 18 and sum(len(b["techs"]) for b in data["lab_branches"]) == 348
+
 # --- Технологии Колледжа: имена из language Tech ---
 tech = read("Tech")
 data["tech_notes"] = {k: v for k, v in list(tech.items())[:80] if not k.startswith("public_")}

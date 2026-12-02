@@ -335,13 +335,14 @@ const CL_GROUPS = [
     {k:'bld_college',n:'Колледж'},{k:'bld_tavern',n:'Таверна'},
     {k:'bld_storage',n:'Склады'},{k:'bld_wall',n:'Стены/башни'},
     {k:'bld_furnace',n:'🔥 Пылающая печь (эпоха)'}]},
-  {id:'crow', name:'🐦 Ворон', items:[
-    {k:'crow_main',n:'Ворон (уровень/навыки)'},
-    {k:'crow_workshop',n:'Мастерская'},{k:'crow_nest',n:'Гнездо'}]},
-  {id:'lab', name:'🔬 Лаба (Колледж)', items:[
-    {k:'lab_overall',n:'Общая панель исследований'},
-    {k:'lab_battle',n:'Ветка боевые'},{k:'lab_econ',n:'Экономика'},
-    {k:'lab_science',n:'Наука'},{k:'lab_skill',n:'Навыки'},{k:'lab_talent',n:'Таланты'}]},
+  /* Ключи совпадают с плавающим окном: crow_drone_<вкладка>, research_<ветка> — по имени файла видно, что снято. */
+  {id:'crow', name:'🐦 Ворон и дрон', items:[
+    {k:'crow_drone_stats',n:'Характеристики'},{k:'crow_drone_gear',n:'Снаряжение ворона'},
+    {k:'crow_drone_growth',n:'Развитие Ворона'},{k:'crow_drone_epigraph',n:'Чертеж эпиграфа'},
+    {k:'crow_drone_drone',n:'Дрон'}]},
+  {id:'lab', name:'🔬 Лаборатория', hint:'Ветка целиком, с прокруткой: на каждой технологии должен читаться уровень «N/макс».',
+   items:[{k:'research_overview',n:'Обзор веток (% «Исследовано»)'}].concat((D.lab_branches||[]).map(b=>
+    ({k:'research_'+b.key, n:b.name+' · '+b.techs.length+' техн.'})))},
   {id:'relic', name:'💎 Реликвии', hint:'3 вкладки + прокрутка: в пункте 📸 можно жать несколько раз — скрины суммируются', items:[
     {k:'relic_main',n:'Экран реликвий (общий)'},
     {k:'relic_tab1',n:'Вкладка 1'},
@@ -415,6 +416,7 @@ function renderCl(){
   for (const g of CL_GROUPS.slice(1)){
     const total = g.items.reduce((a,i)=>a+(clShots(i.k).length?1:0),0);
     html += `<details><summary><b>${g.name}</b> <span class="cnt">${total}/${g.items.length}</span></summary>`;
+    if (g.hint) html += `<div class="muted" style="margin:6px 0">${esc(g.hint)}</div>`;
     html += g.items.map(i=>clItemRow(i.k, i.n, clShots(i.k).length)).join('');
     html += `</details>`;
   }
