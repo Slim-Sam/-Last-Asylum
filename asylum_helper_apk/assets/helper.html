@@ -336,10 +336,9 @@ const CL_GROUPS = [
     {k:'bld_storage',n:'Склады'},{k:'bld_wall',n:'Стены/башни'},
     {k:'bld_furnace',n:'🔥 Пылающая печь (эпоха)'}]},
   /* Ключи совпадают с плавающим окном: crow_drone_<вкладка>, research_<ветка> — по имени файла видно, что снято. */
-  {id:'crow', name:'🐦 Ворон и дрон', items:[
+  {id:'crow', name:'🐦 Ворон', items:[ /* дрона и «Особого снаряжения» у игрока нет (платные) — не предлагаем */
     {k:'crow_drone_stats',n:'Характеристики'},{k:'crow_drone_gear',n:'Снаряжение ворона'},
-    {k:'crow_drone_growth',n:'Развитие Ворона'},{k:'crow_drone_epigraph',n:'Чертеж эпиграфа'},
-    {k:'crow_drone_drone',n:'Дрон'}]},
+    {k:'crow_drone_growth',n:'Развитие Ворона'},{k:'crow_drone_epigraph',n:'Чертеж эпиграфа'}]},
   {id:'lab', name:'🔬 Лаборатория', hint:'Ветка целиком, с прокруткой: на каждой технологии должен читаться уровень «N/макс». Ветки с MAX, 0% и закрытые не нужны — их видно на «Обзоре веток».',
    items:[{k:'research_overview',n:'Обзор веток (% «Исследовано»)'}].concat((D.lab_branches||[]).filter(b=>!(D.lab_skip||{})[b.key]).map(b=>
     ({k:'research_'+b.key, n:b.name+' · '+b.techs.length+' техн.'})))},
@@ -358,7 +357,7 @@ const CL_GROUPS = [
     {k:'lord',n:'Лорд + специализация/навыки эпохи'},
     {k:'vip',n:'VIP-панель'},{k:'res',n:'Ресурсы (панель)'},
     {k:'bag',n:'Рюкзак: ускорения/ключи/материалы'},
-    {k:'uav',n:'Дрон (UAV)'},{k:'hotel',n:'Отель/клиника'},
+    {k:'hotel',n:'Отель/клиника'},
     {k:'alliance',n:'Альянс: техи/должность'}]},
 ];
 function clLoad(){ try{return JSON.parse(localStorage.clState||'{}')}catch(e){return {}} }

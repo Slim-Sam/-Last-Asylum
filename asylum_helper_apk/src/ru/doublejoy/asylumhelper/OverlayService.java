@@ -44,17 +44,17 @@ public class OverlayService extends Service {
     private int menu;
     private String selected="heroes";
     private final String[] keys={"heroes","buildings","troops","research","resources","gear","relics","crow_drone","era_lord","events","vip_alliance","shop"};
-    private final String[] labels={"Герои","Здания","Войска","Лаборатория","Сумка и ресурсы","Снаряжение","Реликвии","Ворон и дрон","Эра и лорд","События","VIP и альянс","Магазин и наборы"};
+    private final String[] labels={"Герои","Здания","Войска","Лаборатория","Сумка и ресурсы","Снаряжение","Реликвии","Ворон","Эра и лорд","События","VIP и альянс","Магазин и наборы"};
     /** Только открытые у игрока герои (helper_data.json → account_heroes); неоткрытые не показываем. */
     private final List<String> heroNames=new ArrayList<>();
     private final HashSet<String> awaken=new HashSet<>(),weapon=new HashSet<>();
     private String hero,heroCat="stats";
     private static final String[] HERO_CAT_KEYS={"stats","gear","skills","awaken","weapon"};
     private static final String[] HERO_CAT_LABELS={"Характеристики","Снаряжение","Навыки","Пробуждение","Доп. оружие"};
-    /** Подразделы разделов: research → «Обзор веток» + ветки в работе (helper_data.json → lab_branches без lab_skip), crow_drone → вкладки Ворона и дрон. */
+    /** Подразделы разделов: research → «Обзор веток» + ветки в работе (helper_data.json → lab_branches без lab_skip), crow_drone → вкладки Ворона (дрона и «Особого снаряжения» у игрока нет — платные, не куплены; 02.12.2026). */
     private final List<String> labKeys=new ArrayList<>(),labNames=new ArrayList<>(),labHints=new ArrayList<>();
-    private static final String[] CROW_KEYS={"stats","gear","growth","epigraph","drone"};
-    private static final String[] CROW_LABELS={"Характеристики","Снаряжение ворона","Развитие Ворона","Чертеж эпиграфа","Дрон"};
+    private static final String[] CROW_KEYS={"stats","gear","growth","epigraph"};
+    private static final String[] CROW_LABELS={"Характеристики","Снаряжение ворона","Развитие Ворона","Чертеж эпиграфа"};
     /** relics → только «Обзор» Зала реликвий (relics_overview): уровни и фрагменты ассистент восстанавливает сам. */
     private static final String RELIC_HINT=" › Обзор (общая мощь и «Детали бонусов реликвий»)";
     private String labSub="overview",crowSub="stats";
