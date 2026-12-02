@@ -117,8 +117,8 @@ public class OverlayService extends Service {
                 options(card,names,label(selected),i->{selected=keys[i];menu=0;render();});}
             else if(menu==2&&heroPath){final String[] names=heroNames.toArray(new String[0]);
                 options(card,names,hero,i->{hero=names[i];if(!heroCats().contains(heroCat))heroCat="stats";menu=0;render();});}
-            else if(menu==3&&heroPath){final List<String> cats=heroCats();String[] names=new String[cats.size()];for(int i=0;i<names.length;i++)names[i]=catLabel(cats.get(i));
-                options(card,names,catLabel(heroCat),i->{heroCat=cats.get(i);menu=0;render();});}
+            else if(menu==3&&heroPath){final List<String> hcats=heroCats();String[] names=new String[hcats.size()];for(int i=0;i<names.length;i++)names[i]=catLabel(hcats.get(i));
+                options(card,names,catLabel(heroCat),i->{heroCat=hcats.get(i);menu=0;render();});}
             else if(menu==4&&subPath){final boolean lab="research".equals(selected),rel="relics".equals(selected);
                 final String[] names=lab?labNames.toArray(new String[0]):rel?relicNames.toArray(new String[0]):CROW_LABELS;
                 options(card,names,subLabel(),i->{if(lab)labSub=labKeys.get(i);else if(rel)relicSub=relicKeys.get(i);else crowSub=CROW_KEYS[i];menu=0;render();});}
@@ -141,8 +141,8 @@ public class OverlayService extends Service {
             loadRelics(d);
             labKeys.add("overview");labNames.add("Обзор веток");labHints.add(" (список веток и % «Исследовано»)");
             JSONArray lab=d.optJSONArray("lab_branches");
-            if(lab!=null)for(int i=0;i<lab.length();i++){JSONObject b=lab.optJSONObject(i);if(b==null)continue;String key=b.optString("key","");if(!key.matches("[a-z0-9_]{1,30}"))continue;
-                JSONArray t=b.optJSONArray("techs");labKeys.add(key);labNames.add(b.optString("name",key));labHints.add(" · "+(t==null?0:t.length())+" техн., до "+b.optInt("levels")+" ур.");}
+            if(lab!=null)for(int i=0;i<lab.length();i++){JSONObject br=lab.optJSONObject(i);if(br==null)continue;String key=br.optString("key","");if(!key.matches("[a-z0-9_]{1,30}"))continue;
+                JSONArray t=br.optJSONArray("techs");labKeys.add(key);labNames.add(br.optString("name",key));labHints.add(" · "+(t==null?0:t.length())+" техн., до "+br.optInt("levels")+" ур.");}
         }catch(Exception ignored){}
         hero=heroNames.isEmpty()?null:heroNames.get(0);
     }

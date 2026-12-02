@@ -58,6 +58,9 @@ jobs:
             [ -n "$HELPER_GITHUB_PAT" ] && echo "::add-mask::$HELPER_GITHUB_PAT"
             export HELPER_GITHUB_PAT
           fi
+          if [ -z "${HELPER_GITHUB_PAT:-}" ] && [ "${{ inputs.publish }}" != 'true' ]; then
+            export HELPER_GITHUB_PAT='compile_check_only_no_token'; echo '::notice::Проверочная компиляция без токена'
+          fi
           [ -n "${HELPER_GITHUB_PAT:-}" ] || { echo '::error::Нет secret HELPER_GITHUB_PAT и разового параметра pat'; exit 1; }
           if ! bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1; then
             cat "$RUNNER_TEMP/build.log"
