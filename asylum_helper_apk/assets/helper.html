@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Помощник Last Asylum</title>
 <style>
@@ -104,7 +105,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
     <h3>🏆 VIP / прочее</h3>
     <textarea id="pvip" rows="2" placeholder="VIP ур., эпоха, альянс, должность…"></textarea>
     <div style="margin-top:10px">
-      <button class="act" onclick="saveProfile(true)">💾 Сохранить</button>
+      <button class="act" onclick="saveProfile(false)">💾 Сохранить</button>
     </div>
     <div id="status"></div>
   </div>
@@ -251,13 +252,20 @@ function addRow(id, k, v){
                  <button class="del" onclick="this.parentNode.remove()">✕</button>`;
   host.appendChild(r);
 }
+function readProfile(raw){
+  try {
+    const p = JSON.parse(raw);
+    return p && typeof p === 'object' && !Array.isArray(p) ? p : null;
+  } catch(e){ return null; }
+}
 function loadP(){
-  try{
-    const s = localStorage.profile;
-    if (s) return JSON.parse(s);
-    const f = AH.loadProfile();
-    return f? JSON.parse(f) : {};
-  }catch(e){ return {}; }
+  let local = null, file = null;
+  try { local = readProfile(localStorage.profile); } catch(e) {}
+  try { file = readProfile(AH.loadProfile()); } catch(e) {}
+  if (!local) return file || {};
+  if (!file) return local;
+  const time = p => { const n = Date.parse(p.updated); return Number.isFinite(n) ? n : 0; };
+  return time(file) > time(local) ? file : local;
 }
 function saveProfile(silent){
   const p = {
@@ -269,9 +277,19 @@ function saveProfile(silent){
     updated:   new Date().toISOString(),
     uid: (loadP().uid || "")
   };
-  localStorage.profile = JSON.stringify(p, null, 1);
-  AH.saveProfile(JSON.stringify(p, null, 1));
-  if (!silent) setStatus('✅ Профиль сохранён', true);
+  const text = JSON.stringify(p, null, 1);
+  let localOK = false, fileOK = false;
+  try { localStorage.profile = text; localOK = true; } catch(e) {}
+  try { fileOK = AH.saveProfile(text) === true; } catch(e) {}
+  if (localOK && fileOK) {
+    if (!silent) setStatus('✅ Профиль сохранён', true);
+  } else if (localOK) {
+    setStatus('⚠️ Сохранена только копия в браузере. Файл профиля записать не удалось — повтори сохранение.', false);
+  } else if (fileOK) {
+    setStatus('⚠️ Файл профиля сохранён, но копия в браузере недоступна.', false);
+  } else {
+    setStatus('❌ Профиль не сохранён. Не закрывай экран и повтори попытку.', false);
+  }
   return p;
 }
 function restoreProfile(){

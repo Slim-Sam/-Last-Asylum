@@ -10,12 +10,16 @@ import android.os.Looper;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.util.AtomicFile;
+import java.io.ByteArrayInputStream;
+import org.json.JSONObject;
 import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 
 /**
  * «Помощник Last Asylum» — главный экран (WebView SPA: Справочник/Таймеры/Оптимайзер/Профиль/Скан).
@@ -25,8 +29,19 @@ public class MainActivity extends Activity {
     private static MainActivity instance;
     private WebView web;
     private final Handler main = new Handler(Looper.getMainLooper());
-    /** Ключ пункта чек-листа, для которого сейчас делается скрин. */
-    public static volatile String pendingScanKey = "scan";
+    private static final Object PROFILE_LOCK = new Object();
+    private static final String HELPER_PAGE = "file:///android_asset/helper.html";
+
+    // Оставляем прежний origin, чтобы не потерять localStorage установленного приложения.
+    static boolean isHelperPage(String url) {
+        return url != null && HELPER_PAGE.equals(url.split("#", 2)[0]);
+    }
+
+    private static WebResourceResponse blockedResource() {
+        return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden",
+                java.util.Collections.singletonMap("Cache-Control", "no-store"),
+                new ByteArrayInputStream(new byte[0]));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,13 +50,36 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
-        web.getSettings().setAllowFileAccess(true);
-        web.getSettings().setAllowFileAccessFromFileURLs(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setBlockNetworkLoads(true);
+        web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
+        web.getSettings().setGeolocationEnabled(false);
+        web.getSettings().setAllowFileAccessFromFileURLs(false);
         web.getSettings().setAllowUniversalAccessFromFileURLs(false);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return !isHelperPage(url);
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return !isHelperPage(request.getUrl().toString());
+            }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+                return isHelperPage(url) ? null : blockedResource();
+            }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return isHelperPage(request.getUrl().toString()) ? null : blockedResource();
+            }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+                if (!isHelperPage(url)) {
+                    view.stopLoading();
+                    view.removeJavascriptInterface("AndroidHost");
+                }
+            }
+        });
         web.addJavascriptInterface(new Host(), "AndroidHost");
         setContentView(web);
-        web.loadUrl("file:///android_asset/helper.html");
+        web.loadUrl(HELPER_PAGE);
 
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 41);
@@ -73,25 +111,34 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean saveProfile(String json) {
-            try {
-                FileOutputStream fo = openFileOutput("profile.json", MODE_PRIVATE);
-                fo.write(json.getBytes("UTF-8"));
-                fo.close();
-                return true;
-            } catch (Exception e) { return false; }
+            synchronized (PROFILE_LOCK) {
+                AtomicFile file = new AtomicFile(new File(getFilesDir(), "profile.json"));
+                FileOutputStream out = null;
+                try {
+                    new JSONObject(json); // Не заменять рабочую копию невалидным JSON.
+                    out = file.startWrite();
+                    out.write(json.getBytes("UTF-8"));
+                    file.finishWrite(out);
+                    return true;
+                } catch (Exception e) {
+                    file.failWrite(out);
+                    return false;
+                }
+            }
         }
 
         @JavascriptInterface
         public String loadProfile() {
-            try {
-                java.io.FileInputStream fi = openFileInput("profile.json");
-                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = fi.read(buf)) > 0) bo.write(buf, 0, n);
-                fi.close();
-                return bo.toString("UTF-8");
-            } catch (Exception e) { return ""; }
+            synchronized (PROFILE_LOCK) {
+                AtomicFile file = new AtomicFile(new File(getFilesDir(), "profile.json"));
+                try (InputStream in = file.openRead();
+                     java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                    return out.toString("UTF-8");
+                } catch (Exception e) { return ""; }
+            }
         }
 
         @JavascriptInterface
@@ -119,13 +166,14 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean pickFor(String key) {
-            try {
-                pendingScanKey = (key == null || key.length() == 0) ? "scan" : key;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                i.setType("image/*");
-                startActivityForResult(Intent.createChooser(i, "Выбери скриншот игры"), 78);
-                return true;
-            } catch (Exception e) { return false; }
+            final String category = key != null && key.matches("[a-z0-9_]{1,60}") ? key : "scan";
+            runOnUiThread(() -> {
+                Intent i = new Intent(MainActivity.this, ScanActivity.class);
+                i.setAction("gallery");
+                i.putExtra("category", category);
+                startActivity(i);
+            });
+            return true;
         }
 
         @JavascriptInterface
@@ -204,7 +252,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        final String key = pendingScanKey;
         if (requestCode == 77) {
             if(resultCode != RESULT_OK || data == null){toast("Захват экрана отменён");return;}
             try{
@@ -213,25 +260,16 @@ public class MainActivity extends Activity {
                 if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(overlay);else startService(overlay);
                 launchGame();
             }catch(Exception e){stopService(new Intent(this,CaptureService.class));toast("Не удалось запустить окно: "+e.getMessage());}
-        } else if (requestCode == 78 && resultCode == RESULT_OK && data != null) {
-            Uri uri = data.getData();
-            try {
-                File dir = getExternalFilesDir("scan");
-                if(dir==null||uri==null)throw new java.io.IOException("Хранилище недоступно");
-                String safe=key.matches("[a-z0-9_]{1,60}")?key:"scan";
-                String name=safe+"_"+System.currentTimeMillis()+"_"+java.util.UUID.randomUUID().toString().substring(0,8)+".img";
-                File tmp=new File(dir,name+".tmp"),outFile=new File(dir,name);
-                try{try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(tmp)){
-                    if(in==null)throw new java.io.IOException("Нет доступа к изображению");
-                    byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
-                }
-                if(!tmp.renameTo(outFile))throw new java.io.IOException("Не удалось завершить запись");}
-                finally{tmp.delete();}
-                toast("Скриншот сохранён: " + key);
-                notifyScanDone(key, name);
-            } catch (Exception e) {
-                toast("Не удалось сохранить: " + e.getMessage());
-            }
         }
+    }
+
+    @Override protected void onDestroy() {
+        if (instance == this) instance = null;
+        if (web != null) {
+            web.removeJavascriptInterface("AndroidHost");
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
     }
 }
