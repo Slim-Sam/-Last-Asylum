@@ -47,8 +47,62 @@ function detailView(node){
   if(key&&value!==null)copy[key]=value;
   return copy;
 }
+// В контексте вещей эти подписи соответствуют процентным колонкам диаграммы.
+// Процент атаки не попадает в абсолютную ATK и не смешивается со «Звёздная система +5%».
+function equipmentKeys(label,percentage){
+  if(!percentage)return ({'Атака':['atk'],'Здоровье':['hp'],'Защита':['def'],'Лидерство':['lead']})[label]||[];
+  const aliases={
+    'Атака героя ↑':['Атака героя-воина ↑'],
+    'Здоровье героя ↑':['Здоровье героя-воина ↑'],
+    'Защита героя ↑':['Защита героя-воина ↑'],
+    'Базовый шанс крита ↑':['Шанс крита ↑'],
+    'Шанс крита':['Шанс крита ↑'],
+    'Урон контратаки':['Урон контратаки ↑'],
+    'Сопротивление урону':['Сопротивление физическому урону','Сопротивление энергетическому урону'],
+    'Получаемый урон от контратаки ↓':['Получаемый от контратаки урон ↓']
+  };
+  return (aliases[label]||[label]).flatMap(title=>{
+    const key=bonusColumns.find(([,name])=>name===title)?.[0];return key?[key]:[];
+  });
+}
+function equipmentValues(node){
+  const values={};
+  for(const [key] of columns){if(node[key]!=null&&node[key]!=='')values[key]=node[key]}
+  const percentage=percentValue(node.note);
+  if(percentage!==null){
+    for(const key of equipmentKeys(node.name,true))values[key]=percentage;
+  }else{
+    // Подписанные активные пороги: «Атака +250», «Шанс крита +2,50%».
+    // Не разбираем длинные описания, будущие улучшения и произвольные числа.
+    const match=String(node.note||'').match(/^(.+?)\s+[+]?([\d]+(?:[ \u00a0]\d{3})*(?:[.,]\d+)?)(%)?$/);
+    if(match){
+      const value=match[2]+(match[3]||'');
+      for(const key of equipmentKeys(match[1],Boolean(match[3])))values[key]=value;
+    }
+  }
+  return values;
+}
+function equipmentNodeView(node){
+  const values=equipmentValues(node),copy={...node,...values};
+  const children=[];
+  const same=(a,b)=>String(a).replace(/\s/g,'').replace(',','.')===String(b).replace(/\s/g,'').replace(',','.');
+  for(const child of node.children||[]){
+    const childValues=equipmentValues(child),keys=Object.keys(childValues);
+    // Переносим готовую строку параметра в строку владельца, не суммируя её повторно.
+    // Пороги «Уровень 10»/«Звезда 1» остаются самостоятельными строками состава.
+    const attribute=child.name!=='БМ предмета'&&!/^(Уровень|Звезда)\s/.test(child.name)
+      &&!child.children?.length&&keys.length>0;
+    if(attribute&&keys.every(key=>copy[key]==null||copy[key]===''||same(copy[key],childValues[key]))){
+      Object.assign(copy,childValues);
+    }else children.push(equipmentNodeView(child));
+  }
+  if(children.length)copy.children=children;else delete copy.children;
+  if(Object.keys(values).length&&!(node.children?.length))copy.note='';
+  if(['Базовые характеристики','Бонусы уровней усиления','Бонусы звёзд'].includes(node.name))copy.note='';
+  return copy;
+}
 function equipmentDetail(item){
-  const copy=detailView(item),note=item.note||'';
+  const copy=equipmentNodeView(item),note=item.note||'';
   const rarity=note.match(/\b(MR|UR|SSR|SR|R)\b/)?.[1];
   const level=note.match(/(?:ур\.|уровень)\s*(\d+)/i)?.[1];
   let stars=note.match(/(\d+)★/)?.[1];
