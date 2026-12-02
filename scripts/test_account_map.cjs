@@ -16,6 +16,8 @@ const source = name => children.find(e => e.node.sourceRow && e.node.name === na
 const cell = (entry, title) => rowFor(entry).children[col(title)].textContent;
 assert.equal(cols.length, 26); // BM + four absolute stats + 21 percentage groups
 assert.equal(doc.querySelectorAll('#head th').length, 27);
+assert.equal(dom.window.getComputedStyle(doc.querySelector('table')).tableLayout, 'auto');
+for (const th of doc.querySelectorAll('#head th')) assert.equal(dom.window.getComputedStyle(th).width, 'auto');
 for (const selector of ['#head th', '#body td', '#body td.empty']) {
   const style = dom.window.getComputedStyle(doc.querySelector(selector));
   assert.equal(style.borderRightStyle, 'solid');

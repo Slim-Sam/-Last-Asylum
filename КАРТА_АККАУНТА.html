@@ -4,14 +4,15 @@
 th,td{border-right:1px solid #486168}th:last-child,td:last-child{border-right:0}
 
 .wrap{max-width:none}.viewport{max-height:78vh;isolation:isolate}
-table{width:max-content;min-width:100%;table-layout:fixed}
-th:first-child,td:first-child{width:300px;min-width:300px;max-width:300px}
-th:not(:first-child),td:not(:first-child){width:155px;min-width:155px;max-width:155px}
+table{width:max-content;min-width:0;table-layout:auto}
+th,td,th:first-child,td:first-child,th:not(:first-child),td:not(:first-child){width:auto;min-width:0;max-width:none}
+thead th,td.num{white-space:nowrap}
+.label{max-width:30ch}.note{max-width:34ch}
 thead th{text-transform:none;letter-spacing:0;font-size:12px;vertical-align:bottom}
 td.num{text-align:right;white-space:nowrap;overflow-wrap:normal}
 .source-row td{background:#16292e}.source-row td:first-child{color:#c8ddd6}
 .note{font-size:12px;line-height:1.4;padding-left:33px}
-@media(max-width:800px){.wrap{padding:12px 6px 30px}.notice{font-size:12px}.tip{width:100%}th:first-child,td:first-child{width:185px;min-width:185px;max-width:185px}th,td{padding:8px 7px}.name{padding-left:calc(min(var(--depth),2)*5px)}.note{padding-left:5px;font-size:11px}}
+@media(max-width:800px){.wrap{padding:12px 6px 30px}.notice{font-size:12px}.tip{width:100%}.label{max-width:23ch}.note{max-width:27ch}th,td{padding:8px 7px}.name{padding-left:calc(min(var(--depth),2)*5px)}.note{padding-left:5px;font-size:11px}}
 </style></head><body><main class="wrap"><div class="eyebrow">Last Asylum · UID 1249841435</div><h1>Первый отряд</h1><p>Группы диаграммы — колонки. Нажми «+» у героя: источники прибавок появятся строками прямо под ним. Снаряжение и навыки сохранены в отдельных ветках.</p><div class="notice"><strong>Важное о данных:</strong> БМ первого отряда видна на одном снимке обороны. Итоговые ATK, HP, DEF и лидерство всего отряда там не показаны — поэтому эти ячейки первой строки пустые. Карточки героев сделаны в разные моменты. Марлена здесь — с MR-вещами на отдельном снимке; это не доказывает тот же комплект на снимке отряда.</div><div class="toolbar"><div><button type="button" class="control" id="expand">Раскрыть всё</button> <button type="button" class="control" id="collapse">Свернуть всё</button></div><span class="tip">Прокручивай таблицу вправо: там все боевые характеристики. Названия строк и шапка закреплены.</span></div><div class="viewport"><table aria-label="Раскрывающаяся таблица первого отряда"><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div><p class="foot">Пустая ячейка означает, что значение не установлено или не относится к строке. Проценты и источники из панели характеристик уже входят в показанные итоги: повторно их не суммировать. Раскрытие строк работает без интернета.</p><noscript><p>Для раскрытия строк нужно включить JavaScript.</p></noscript></main>
 <script>
 // Данные сохранены в самом файле. Показатели относятся к подписанным источникам, а не к одному общему срезу.
