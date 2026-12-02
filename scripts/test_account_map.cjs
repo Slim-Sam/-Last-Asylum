@@ -16,6 +16,11 @@ const source = name => children.find(e => e.node.sourceRow && e.node.name === na
 const cell = (entry, title) => rowFor(entry).children[col(title)].textContent;
 assert.equal(cols.length, 26); // BM + four absolute stats + 21 percentage groups
 assert.equal(doc.querySelectorAll('#head th').length, 27);
+for (const selector of ['#head th', '#body td', '#body td.empty']) {
+  const style = dom.window.getComputedStyle(doc.querySelector(selector));
+  assert.equal(style.borderRightStyle, 'solid');
+  assert.equal(style.borderRightWidth, '1px');
+}
 assert.equal(new Set(cols.map(([, title]) => title)).size, cols.length);
 assert(!rowFor(source('Бонус уровня')).hidden, 'Marlena sources are visible on opening');
 assert.equal(cell(marlena, 'Общая защита героя'), '74 504');
