@@ -55,9 +55,9 @@ public class OverlayService extends Service {
     private final List<String> labKeys=new ArrayList<>(),labNames=new ArrayList<>(),labHints=new ArrayList<>();
     private static final String[] CROW_KEYS={"stats","gear","growth","epigraph","drone"};
     private static final String[] CROW_LABELS={"Характеристики","Снаряжение ворона","Развитие Ворона","Чертеж эпиграфа","Дрон"};
-    /** relics → «Обзор» и три вкладки галереи; в подсказке — открытые реликвии с полоской фрагментов (helper_data.json → account_relics + relics). */
-    private final List<String> relicKeys=new ArrayList<>(),relicNames=new ArrayList<>(),relicHints=new ArrayList<>();
-    private String labSub="overview",crowSub="stats",relicSub="overview";
+    /** relics → только «Обзор» Зала реликвий (relics_overview): уровни и фрагменты ассистент восстанавливает сам. */
+    private static final String RELIC_HINT=" › Обзор (общая мощь и «Детали бонусов реликвий»)";
+    private String labSub="overview",crowSub="stats";
     private interface Pick{void at(int index);}
     private int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));g.setStroke(dp(1),stroke);return g;}
@@ -108,10 +108,10 @@ public class OverlayService extends Service {
             }
             if(subPath){
                 LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
-                Button subBtn=button(("research".equals(selected)?"Ветка: ":"relics".equals(selected)?"Что: ":"Вкладка: ")+subLabel()+(menu==4?" ▲":" ▼"),0xff171f30,0xff64748b);
+                Button subBtn=button(("research".equals(selected)?"Ветка: ":"Вкладка: ")+subLabel()+(menu==4?" ▲":" ▼"),0xff171f30,0xff64748b);
                 pick.addView(subBtn,new LinearLayout.LayoutParams(0,-1,1f));subBtn.setOnClickListener(v->{menu=menu==4?0:4;render();});
             }
-            String path=heroPath?"Герои › "+hero+" › "+catLabel(heroCat):subPath?label(selected)+" › "+subLabel()+subHint():label(selected);
+            String path=heroPath?"Герои › "+hero+" › "+catLabel(heroCat):subPath?label(selected)+" › "+subLabel()+subHint():"relics".equals(selected)?label(selected)+RELIC_HINT:label(selected);
             TextView status=text("Путь: "+path+" · к отправке: "+countScans(),10,0xffcbd5e1);status.setPadding(dp(3),dp(4),0,0);card.addView(status);
             if(menu==1){String[] names=new String[keys.length];for(int i=0;i<keys.length;i++)names[i]=labels[i];
                 options(card,names,label(selected),i->{selected=keys[i];menu=0;render();});}
@@ -119,9 +119,9 @@ public class OverlayService extends Service {
                 options(card,names,hero,i->{hero=names[i];if(!heroCats().contains(heroCat))heroCat="stats";menu=0;render();});}
             else if(menu==3&&heroPath){final List<String> hcats=heroCats();String[] names=new String[hcats.size()];for(int i=0;i<names.length;i++)names[i]=catLabel(hcats.get(i));
                 options(card,names,catLabel(heroCat),i->{heroCat=hcats.get(i);menu=0;render();});}
-            else if(menu==4&&subPath){final boolean lab="research".equals(selected),rel="relics".equals(selected);
-                final String[] names=lab?labNames.toArray(new String[0]):rel?relicNames.toArray(new String[0]):CROW_LABELS;
-                options(card,names,subLabel(),i->{if(lab)labSub=labKeys.get(i);else if(rel)relicSub=relicKeys.get(i);else crowSub=CROW_KEYS[i];menu=0;render();});}
+            else if(menu==4&&subPath){final boolean lab="research".equals(selected);
+                final String[] names=lab?labNames.toArray(new String[0]):CROW_LABELS;
+                options(card,names,subLabel(),i->{if(lab)labSub=labKeys.get(i);else crowSub=CROW_KEYS[i];menu=0;render();});}
         }
         try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
     }
@@ -138,7 +138,6 @@ public class OverlayService extends Service {
             JSONArray owned=d.optJSONArray("account_heroes");JSONObject systems=d.optJSONObject("hero_systems");
             if(owned!=null)for(int i=0;i<owned.length();i++){String name=owned.optString(i,"");if(name.isEmpty()||heroNames.contains(name))continue;heroNames.add(name);
                 JSONObject sys=systems==null?null:systems.optJSONObject(name);if(sys!=null){if(sys.has("awaken"))awaken.add(name);if(sys.has("weapon"))weapon.add(name);}}
-            loadRelics(d);
             labKeys.add("overview");labNames.add("Обзор веток");labHints.add(" (список веток и % «Исследовано»)");
             JSONArray lab=d.optJSONArray("lab_branches");
             if(lab!=null)for(int i=0;i<lab.length();i++){JSONObject br=lab.optJSONObject(i);if(br==null)continue;String key=br.optString("key","");if(!key.matches("[a-z0-9_]{1,30}"))continue;
@@ -146,37 +145,20 @@ public class OverlayService extends Service {
         }catch(Exception ignored){}
         hero=heroNames.isEmpty()?null:heroNames.get(0);
     }
-    private void addRelic(String key,String name,String hint){relicKeys.add(key);relicNames.add(name);relicHints.add(hint);}
-    /** Общего разбора хватает: «Обзор» + три вкладки галереи (уровни Lv). Отдельные пункты карточек не нужны —
-     *  в подсказке вкладки перечислены открытые реликвии с полоской фрагментов: их карточку открыть и снять там же
-     *  (на карточке точные N/M и значение). Остальные значения однозначно следуют из уровня. */
-    private void loadRelics(JSONObject d){
-        JSONArray all=d.optJSONArray("relics"),owned=d.optJSONArray("account_relics");
-        java.util.HashMap<Integer,JSONObject> byId=new java.util.HashMap<>();
-        if(all!=null)for(int i=0;i<all.length();i++){JSONObject r=all.optJSONObject(i);if(r!=null)byId.put(r.optInt("id"),r);}
-        java.util.HashMap<String,StringBuilder> frag=new java.util.HashMap<>();
-        if(owned!=null)for(int i=0;i<owned.length();i++){JSONObject o=owned.optJSONObject(i);if(o==null)continue;JSONObject r=byId.get(o.optInt("id"));if(r==null)continue;
-            JSONArray st=r.optJSONArray("star_levels");boolean bar=false;if(st!=null)for(int j=0;j<st.length();j++)if(st.optInt(j)==o.optInt("level"))bar=true;
-            if(!bar)continue;String q=r.optString("quality","");StringBuilder sb=frag.get(q);if(sb==null){sb=new StringBuilder();frag.put(q,sb);}
-            if(sb.length()>0)sb.append(", ");sb.append(r.optString("name",""));}
-        addRelic("overview","Обзор"," (общая мощь и «Детали бонусов реликвий»)");
-        for(String[] g:new String[][]{{"ur","UR"},{"ssr","SSR"},{"sr","SR"}}){StringBuilder sb=frag.get(g[1]);
-            addRelic(g[0],"Галерея "+g[1]," (вся вкладка с прокруткой"+(sb==null?")":"; плюс открыть карточку: "+sb+")"));}
-    }
     /** Пробуждение и доп. оружие предлагаются только героям, у которых эта система есть. */
     private List<String> heroCats(){List<String> r=new ArrayList<>();for(String k:HERO_CAT_KEYS){if(k.equals("awaken")&&!awaken.contains(hero))continue;if(k.equals("weapon")&&!weapon.contains(hero))continue;r.add(k);}return r;}
     private static String catLabel(String key){for(int i=0;i<HERO_CAT_KEYS.length;i++)if(HERO_CAT_KEYS[i].equals(key))return HERO_CAT_LABELS[i];return key;}
-    private boolean hasSub(){return "crow_drone".equals(selected)||("research".equals(selected)&&!labKeys.isEmpty())||("relics".equals(selected)&&!relicKeys.isEmpty());}
+    private boolean hasSub(){return "crow_drone".equals(selected)||("research".equals(selected)&&!labKeys.isEmpty());}
     private String subLabel(){if("research".equals(selected)){int i=labKeys.indexOf(labSub);return i<0?labSub:labNames.get(i);}
-        if("relics".equals(selected)){int i=relicKeys.indexOf(relicSub);return i<0?relicSub:relicNames.get(i);}for(int i=0;i<CROW_KEYS.length;i++)if(CROW_KEYS[i].equals(crowSub))return CROW_LABELS[i];return crowSub;}
-    private String subHint(){if("relics".equals(selected)){int i=relicKeys.indexOf(relicSub);return i<0?"":relicHints.get(i);}
+        for(int i=0;i<CROW_KEYS.length;i++)if(CROW_KEYS[i].equals(crowSub))return CROW_LABELS[i];return crowSub;}
+    private String subHint(){
         if(!"research".equals(selected))return "";int i=labKeys.indexOf(labSub);return i<0?"":labHints.get(i);}
-    /** Ключ подборки = имя файла: heroes_<герой>_<вкладка>, research_<ветка>, crow_drone_<вкладка>, relics_<overview|ur|ssr|sr>; по нему понятно, что на снимке. */
+    /** Ключ подборки = имя файла: heroes_<герой>_<вкладка>, research_<ветка>, crow_drone_<вкладка>, relics_overview; по нему понятно, что на снимке. */
     private String captureKey(){
         if("heroes".equals(selected)&&hero!=null)return "heroes_"+translit(hero)+"_"+heroCat;
         if("research".equals(selected)&&hasSub())return "research_"+labSub;
         if("crow_drone".equals(selected))return "crow_drone_"+crowSub;
-        if("relics".equals(selected)&&hasSub())return "relics_"+relicSub;
+        if("relics".equals(selected))return "relics_overview";
         return selected;}
     private static String translit(String s){
         String from="абвгдеёжзийклмнопрстуфхцчшщъыьэюя";String[] to={"a","b","v","g","d","e","e","zh","z","i","y","k","l","m","n","o","p","r","s","t","u","f","h","c","ch","sh","sch","","y","","e","yu","ya"};
