@@ -5,7 +5,7 @@ const {JSDOM} = require('jsdom');
 const html = fs.readFileSync('КАРТА_АККАУНТА.html', 'utf8');
 const dom = new JSDOM(html, {runScripts: 'dangerously'});
 const {document: doc} = dom.window;
-const data = dom.window.eval('({tree, columns, entries})');
+const data = dom.window.eval('({tree, columns, entries, checks})');
 const cols = Array.from(data.columns, ([key, title]) => [key, title]);
 const col = title => cols.findIndex(([, name]) => name === title) + 1;
 const rows = () => Array.from(doc.querySelectorAll('#body > tr'));
@@ -14,8 +14,8 @@ const marlena = data.entries.find(e => e.depth === 1 && e.node.name === 'Мар�
 const children = data.entries.filter(e => e.parent === marlena.id);
 const source = name => children.find(e => e.node.sourceRow && e.node.name === name);
 const cell = (entry, title) => rowFor(entry).children[col(title)].textContent;
-assert.equal(cols.length, 26); // BM + four absolute stats + 21 percentage groups
-assert.equal(doc.querySelectorAll('#head th').length, 27);
+assert.equal(cols.length, 33); // BM + four hero stats + 21 percentage groups + damage + three Crow stats + three generic system percentages
+assert.equal(doc.querySelectorAll('#head th').length, 34);
 assert.equal(dom.window.getComputedStyle(doc.querySelector('table')).tableLayout, 'auto');
 for (const th of doc.querySelectorAll('#head th')) assert.equal(dom.window.getComputedStyle(th).width, 'auto');
 for (const selector of ['#head th', '#body td', '#body td.empty']) {
@@ -31,13 +31,13 @@ assert.equal(cell(marlena, 'Атака героя-воина ↑'), '75,5%');
 assert.equal(cell(source('Бонус уровня'), 'Общая защита героя'), '18 427');
 assert.equal(cell(source('Бонус уровня'), 'Лидерство'), '350');
 assert.equal(cell(source('Бонус снаряжения'), 'Общая защита героя'), '12 094');
-assert.equal(cell(source('Бонус снаряжения'), 'Атака героя-воина ↑'), '30,0%');
+assert.equal(cell(source('Бонус снаряжения'), 'Атака героя-воина ↑'), '30%');
 assert.equal(cell(source('Бонус технологий'), 'Атака героя-воина ↑'), '12,5%');
-assert.equal(cell(source('Бонус Ворона'), 'Шанс крита ↑'), '1,0%');
+assert.equal(cell(source('Бонус Ворона'), 'Шанс крита ↑'), '1%');
 assert.equal(cell(source('Эксклюзивное оружие'), 'Общая защита героя'), '0');
 assert.equal(cell(source('Бонус уровня'), 'Шанс крита ↑'), '');
-assert.equal(cell(source('Звёздная система'), 'Общее здоровье героя ↑'), '5,0%');
-assert.equal(cell(source('Бонус технологий'), 'Получаемый героем физический урон ↓'), '30,0%');
+assert.equal(cell(source('Звёздная система'), 'Общее здоровье героя ↑'), '5%');
+assert.equal(cell(source('Бонус технологий'), 'Получаемый героем физический урон ↓'), '30%');
 assert(!children.some(e => ['Характеристики','Другие характеристики'].includes(e.node.name)));
 assert.equal(children.filter(e => e.node.sourceRow).length, new Set(children.filter(e => e.node.sourceRow).map(e => e.node.name)).size);
 // Verify every transposed input value, not just the examples above.
@@ -66,8 +66,8 @@ for (const hero of data.tree[0].children) {
     }
   }
 }
-// Each source now opens its actual composition in the same table.
-for (const s of children.filter(e => e.node.sourceRow && e.node.name !== 'Пробуждение героя')) assert(s.node.children?.length);
+// Only actual multi-object compositions have children; no placeholder branches.
+assert.equal(doc.querySelectorAll('#body .note').length,0);
 
 
 const honor=source('Бонус Зала чести');
@@ -94,8 +94,8 @@ assert.equal(rowFor(awakening).querySelector('.label').textContent, 'Пробу�
 assert.equal(cell(awakening, 'Общая атака героя'), '4 753');
 assert.equal(cell(awakening, 'Общее здоровье героя'), '476 586');
 assert.equal(cell(awakening, 'Общая защита героя'), '6 506');
-assert.equal(cell(awakening, 'Сопротивление физическому урону'), '3,0%');
-assert.equal(cell(awakening, 'Сопротивление энергетическому урону'), '3,0%');
+assert.equal(cell(awakening, 'Сопротивление физическому урону'), '3%');
+assert.equal(cell(awakening, 'Сопротивление энергетическому урону'), '3%');
 for(const e of data.entries.filter(e=>e.node.sourceRow && e.node.name==='Пробуждение героя')) {
  assert.equal(e.node.children, undefined, 'No split awakening property rows for any hero');
  assert.equal(rowFor(e).querySelector('.note'), null);
@@ -177,35 +177,72 @@ rowFor(gear).querySelector('button').click();
 assert(gearItems.every(e => !rowFor(e).hidden));
 rowFor(gear).querySelector('button').click();
 assert(gearItems.every(e => rowFor(e).hidden));
-assert(source('Бонус технологий').node.children[0].name.includes('не установлен'));
-assert(source('Бонус звёздного уровня').node.children.some(c => c.name === 'Звёзды героя · 10'));
-assert(source('Бонус уровня').node.children.some(c => c.name === 'Уровень героя · 150'));
-for (const sourceName of ['Бонус уровня','Бонус звёздного уровня']) {
+for(const sourceName of ['Бонус уровня','Бонус звёздного уровня']) {
  const parent=source(sourceName);
- const child=data.entries.find(e=>e.parent===parent.id);
- assert(child);
- assert(['atk','hp','def','lead'].some(k=>child.node[k]!=null));
- for(const [key,title] of cols.filter(([key])=>['atk','hp','def','lead'].includes(key))) {
-  assert.equal(child.node[key],parent.node[key]);
-  assert.equal(cell(child,title),cell(parent,title));
- }
+ assert.equal(parent.node.children,undefined,'Single object stays in one row');
+ assert(rowFor(parent).querySelector('.label').textContent.includes(sourceName==='Бонус уровня'?'ур. 150':'10★'));
 }
-for(const e of data.entries.filter(e=>/^(Уровень героя ·|Звёзды героя ·)/.test(e.node.name))) {
- assert(['atk','hp','def','lead'].some(k=>e.node[k]!=null), 'No empty level/star detail rows');
-}
-
-const relics = source('Реликвии');
-assert.equal(relics.node.atk, undefined, 'Do not assign the collection bonus to the hero');
-assert(relics.node.children[0].children.some(c => c.name === 'Тяжёлый рыцарь'));
+const relics=source('Реликвии');
+assert.equal(relics,undefined,'Unknown hero relic contribution is not replaced by account collection');
 assert(!children.some(e => ['Снаряжение','Навыки','Пробуждение','Эксклюзивное оружие'].includes(e.node.name) && !e.node.sourceRow));
 const daskal = data.entries.find(e => e.depth === 1 && e.node.name === 'Даскал');
 assert.equal(daskal.node.bonus0, undefined, 'Unknown hero bonuses must not become zero');
-assert.equal(cell(data.entries.find(e => e.parent === daskal.id && e.node.name === 'Бонус уровня'), 'Общая защита героя'), '');
+assert(!data.entries.some(e=>e.parent===daskal.id&&e.node.name==='Бонус уровня'),'Do not create empty sources');
 doc.getElementById('collapse').click();
 assert(rows().slice(1).every(r => r.hidden));
 doc.getElementById('expand').click();
 assert(rows().every(r => !r.hidden));
 for (const row of rows()) assert.equal(row.children.length, cols.length + 1);
 for (const cell of doc.querySelectorAll('td.empty')) assert.equal(cell.textContent, '');
-console.log('PASS: 26 stat columns; all source values, zeros/unknowns, source composition, gear metadata, default expansion and expand/collapse');
+// Same parser/formatter and exact fixed-point arithmetic everywhere.
+for(const [input,output] of [['1 234,50','1 234,5'],['+5.175%','5,175%'],['0','0'],['0,0%','0%'],['−2','-2']])assert.equal(dom.window.formatMetric(input),output);
+for(const input of [null,undefined,'','неизвестно','+250 ATK','1,2345678'])assert.equal(dom.window.metricNumber(input),null);
+assert.equal(dom.window.metricNumber('0,1%')+dom.window.metricNumber('0,2%'),dom.window.metricNumber('0,3%'));
+const checks=Array.from(data.checks);
+const mismatches=checks.filter(c=>c.state==='mismatch');
+assert.equal(mismatches.length,8);
+for(const name of ['Марлена','Клэр'])for(const key of ['atk','def'])assert.equal(mismatches.find(c=>c.scope===name&&c.key===key).delta,2e6);
+assert.equal(mismatches.find(c=>c.scope==='Марлена'&&c.key==='hp').delta,2e6);
+const claireHp=checks.find(c=>c.scope==='Клэр'&&c.key==='hp');
+assert.equal(claireHp.state,'partial');assert.equal(claireHp.delta,2e6,'Unknown survivor HP prevents complete comparison');
+for(const [key,delta] of [['atk',1],['hp',1],['def',2]])assert.equal(mismatches.find(c=>c.scope==='Марлена / снаряжение'&&c.key===key).delta,delta*1e6);
+assert.equal(checks.filter(c=>c.state==='match').length,55);
+assert.equal(checks.filter(c=>c.state==='derived').length,9);
+for(const name of ['Даскал','Артур','Харпер'])for(const key of ['atk','hp','def','lead'])assert.equal(checks.find(c=>c.scope===name&&c.key===key).state,'partial');
+assert.equal(doc.querySelectorAll('#checks-body tr').length,checks.length);
+assert.equal(rowFor(marlena).querySelectorAll('.mismatch').length,3);
+assert.equal(rowFor(gear).querySelectorAll('.mismatch').length,3);
+const systems=data.entries.find(e=>e.node.name==='Общие системы · отдельные снимки');
+const sysChildren=data.entries.filter(e=>e.parent===systems.id);
+const vip=sysChildren.find(e=>e.node.name==='VIP · ур. 11');
+assert.equal(cell(vip,'Атака героя ↑ · панель системы'),'2,5%');
+assert.equal(cell(vip,'Атака героя-воина ↑'),'','Do not infer generic system bonus classification');
+assert.equal(cell(vip,'Общая атака героя ↑'),'','Do not confuse generic bonus labels with the star-system multiplier');
+const crow=data.entries.find(e=>e.node.name.startsWith('Развитие Ворона'));
+assert.equal(cell(crow,'Атака Ворона'),'8 153');assert.equal(cell(crow,'Общая атака героя'),'');
+const crowGear=data.entries.find(e=>e.node.name.startsWith('Снаряжение Ворона'));
+assert.equal(cell(crowGear,'Наносимый героем урон ↑'),'5,175%');
+assert.equal(cell(crowGear,'Здоровье героя ↑ · панель системы'),'8%');
+assert.equal(cell(crowGear,'Атака героя ↑ · панель системы'),'5%');
+const knight=data.entries.find(e=>e.node.name.startsWith('Тяжёлый рыцарь'));
+assert.equal(cell(knight,'Общее здоровье героя'),'51 000');assert.equal(cell(knight,'Урон крита ↑'),'0%');
+assert(!data.entries.some(e=>Object.values(e.node).includes('102 000')),'Do not use upgrade previews');
+const gearOf=name=>{const hero=data.entries.find(e=>e.depth===1&&e.node.name===name);const g=data.entries.find(e=>e.parent===hero.id&&e.node.name==='Бонус снаряжения');return data.entries.filter(e=>e.parent===g.id)};
+const claireSword=gearOf('Клэр').find(e=>e.node.name.startsWith('Меч'));
+assert.equal(cell(claireSword,'Общая атака героя'),'12 195');assert.equal(cell(claireSword,'Шанс крита ↑'),'39%');
+const daskalArmor=gearOf('Даскал').find(e=>e.node.name.startsWith('Броня'));
+assert.equal(cell(daskalArmor,'Общее здоровье героя'),'1 009 747');assert.equal(cell(daskalArmor,'Сопротивление физическому урону'),'30%');
+assert.equal(data.entries.filter(e=>/^(Меч|Броня|Перчатки \/ наручи|Сапоги) ·/.test(e.node.name)).length,20);
+for(const e of data.entries){
+ const descendants=data.entries.filter(c=>c.parent===e.id);
+ assert.equal(new Set(descendants.map(c=>c.node.name)).size,descendants.length,'No duplicate direct objects');
+ if(!descendants.length&&!dom.window.hasMetrics(e.node))assert(/^(Меч|Броня|Перчатки \/ наручи|Сапоги) ·/.test(e.node.name),'No blank placeholders beyond known equipment objects');
+}
+// Rebuilding must not change raw evidence or recursively count descendants.
+const rawBefore=JSON.stringify(data.tree);dom.window.tableView(data.tree);assert.equal(JSON.stringify(data.tree),rawBefore);assert.equal(dom.window.eval('checks.length'),checks.length,'Rebuild is idempotent');
+dom.window.compareTotal({name:'partial',hp:'10'},'hp',[{hp:'10'},{hp:null}]);
+assert.equal(dom.window.eval('checks.at(-1).state'),'partial','Matching known parts must not hide an unknown');
+dom.window.compareTotal({name:'zero',hp:'0'},'hp',[{hp:'0'}]);
+assert.equal(dom.window.eval('checks.at(-1).state'),'match','Explicit zeros are valid values');
+console.log('PASS: 33 metric columns; unified formatting/calculation, 8 mismatches, partial/derived checks, all heroes/systems, 20 gear items, zeros/unknowns, controls');
 dom.window.close();
