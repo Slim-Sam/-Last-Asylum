@@ -113,6 +113,21 @@ function equipmentDetail(item){
   if(rarity||level){copy.name=item.name+' · '+metadata.join(' · ');copy.note='';}
   return copy;
 }
+// БМ складываем только для полного набора четырёх показанных вещей.
+// Снимки прошлых комплектов и вложенные параметры в сумму не входят.
+function equipmentPower(hero){
+  const gear=hero.children?.find(c=>c.name==='Снаряжение');
+  const slots=['Меч','Броня','Перчатки / наручи','Сапоги'];
+  const values=slots.map(name=>{
+    const matches=(gear?.children||[]).filter(item=>item.name===name);
+    if(matches.length!==1)return null;
+    const text=String(matches[0].bm??'').replace(/[ \u00a0\u202f]/g,'');
+    return /^\d+$/.test(text)?Number(text):null;
+  });
+  if(values.some(value=>value===null||!Number.isSafeInteger(value)))return null;
+  const total=values.reduce((sum,value)=>sum+value,0);
+  return Number.isSafeInteger(total)?String(total).replace(/\B(?=(\d{3})+(?!\d))/g,' '):null;
+}
 function sourceComposition(hero,name){
   const own=title=>hero.children?.find(c=>c.name===title);
   const system=title=>accountSystems.children?.find(c=>c.name===title);
@@ -189,6 +204,11 @@ function tableView(nodes,depth=0){
     }
     ensureSource('Реликвии');
     for(const row of sources.values())row.children=sourceComposition(node,row.name);
+    const gearPower=equipmentPower(node),gearSource=sources.get('Бонус снаряжения');
+    if(gearSource&&gearPower!==null){
+      gearSource.bm=gearPower;
+      gearSource.cellTitles={bm:'Сумма БМ четырёх показанных предметов; не БМ героя'};
+    }
     // В строке героя — только имя и значения, без служебных пояснений.
     // Исходные заметки остаются в tree для проверки происхождения данных.
     copy.note='';
@@ -229,7 +249,7 @@ function render(){
     tr.append(first);
     for(const [key,title] of columns){
       const td=document.createElement('td'),hasValue=d[key]!==null&&d[key]!==undefined&&d[key]!=='';
-      td.className=hasValue?'num':'empty';td.dataset.label=title;td.textContent=hasValue?String(d[key]):'';tr.append(td);
+      td.className=hasValue?'num':'empty';td.dataset.label=title;td.textContent=hasValue?String(d[key]):'';if(d.cellTitles?.[key])td.title=d.cellTitles[key];tr.append(td);
     }
     tbody.append(tr);
   }

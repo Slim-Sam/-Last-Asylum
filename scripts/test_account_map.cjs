@@ -70,6 +70,18 @@ for (const hero of data.tree[0].children) {
 for (const s of children.filter(e => e.node.sourceRow)) assert(s.node.children?.length);
 const gear = source('Бонус снаряжения');
 const gearItems = data.entries.filter(e => e.parent === gear.id);
+assert.equal(cell(gear, 'БМ'), '1 131 456');
+assert.equal(gear.node.bm, '1 131 456');
+assert.equal(marlena.node.bm, '4 442 461', 'Gear total must not replace hero power');
+const rawMarlena = data.tree[0].children.find(h => h.name === 'Марлена');
+assert.equal(dom.window.equipmentPower(rawMarlena), '1 131 456');
+const incompleteGear = JSON.parse(JSON.stringify(rawMarlena));
+incompleteGear.children.find(b => b.name === 'Снаряжение').children.find(i => i.name === 'Меч').bm = null;
+assert.equal(dom.window.equipmentPower(incompleteGear), null, 'Missing BM must not produce a partial total');
+const historicalGear = JSON.parse(JSON.stringify(rawMarlena));
+historicalGear.children.find(b => b.name === 'Снаряжение').children.push({name:'Исторический комплект',bm:'999999999'});
+assert.equal(dom.window.equipmentPower(historicalGear), '1 131 456');
+
 assert(gearItems.some(e => e.node.name === 'Меч · MR · ур. 60 · 5★'));
 assert(gearItems.some(e => e.node.name === 'Перчатки / наручи · MR · ур. 60 · 5★'));
 assert(gearItems.some(e => e.node.name === 'Броня · UR · ур. 44 · 0★'));
