@@ -69,6 +69,23 @@ for (const hero of data.tree[0].children) {
 // Each source now opens its actual composition in the same table.
 for (const s of children.filter(e => e.node.sourceRow && e.node.name !== 'Пробуждение героя')) assert(s.node.children?.length);
 
+
+const honor=source('Бонус Зала чести');
+const honorMembers=data.entries.filter(e=>e.parent===honor.id);
+assert.equal(honorMembers.length,15);
+assert.equal(cell(honor,'Общее здоровье героя'),'153 440');
+assert.equal(honorMembers.reduce((sum,e)=>sum+Number(e.node.hp.replace(/ /g,'')),0),153440);
+assert.equal(honorMembers.find(e=>e.node.name.startsWith('Марлена ·')).node.hp,'11 520');
+assert.equal(honorMembers.find(e=>e.node.name.startsWith('Клэр ·')).node.hp,'69 120');
+for(const e of honorMembers){
+ assert.equal(e.node.children,undefined);
+ assert.equal(rowFor(e).querySelector('.note'),null);
+ assert.equal(Number(e.node.hp.replace(/ /g,'')),e.node.honorLevel*e.node.healthPerHonorLevel);
+}
+assert(honorMembers.every(e=>rowFor(e).hidden));
+rowFor(honor).querySelector('button').click();
+assert(honorMembers.every(e=>!rowFor(e).hidden));
+rowFor(honor).querySelector('button').click();
 const awakening=source('Пробуждение героя');
 assert.equal(awakening.node.children, undefined);
 assert.equal(rowFor(awakening).querySelector('button'), null);
