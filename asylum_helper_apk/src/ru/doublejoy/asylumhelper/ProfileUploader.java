@@ -41,7 +41,7 @@ public final class ProfileUploader {
     public static void clearToken(Context c){c.getSharedPreferences(SETTINGS,0).edit().remove("pat").apply();}
     public static boolean hasToken(Context c){return !BuiltinToken.value().isEmpty();}
     public static boolean isRunning(){return RUNNING.get();}
-    private static boolean isScan(File f){String n=f.getName().toLowerCase(Locale.US);return f.isFile()&&(n.endsWith(".png")||n.endsWith(".jpg")||n.endsWith(".jpeg")||n.endsWith(".webp")||n.endsWith(".img"));}
+    private static boolean isScan(File f){String n=f.getName().toLowerCase(Locale.US);return f.isFile()&&(n.endsWith(".png")||n.endsWith(".jpg")||n.endsWith(".jpeg")||n.endsWith(".webp")||n.endsWith(".img")||n.endsWith(".mp4"));}
     private static JSONObject verified(SharedPreferences p){try{return new JSONObject(p.getString("verified","{}"));}catch(Exception e){return new JSONObject();}}
     private static Set<String> legacy(SharedPreferences p){return new HashSet<>(p.getStringSet("files",Collections.emptySet()));}
     /** Счётчик именно ожидающих отправки файлов; ранее отправленные копии не входят. */
