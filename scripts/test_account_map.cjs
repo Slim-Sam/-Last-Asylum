@@ -28,7 +28,7 @@ assert.equal(cell(source('Бонус снаряжения'), 'Атака гер�
 assert.equal(cell(source('Бонус технологий'), 'Атака героя-воина ↑'), '12,5%');
 assert.equal(cell(source('Бонус Ворона'), 'Шанс крита ↑'), '1,0%');
 assert.equal(cell(source('Эксклюзивное оружие'), 'Общая защита героя'), '0');
-assert.equal(cell(source('Бонус уровня'), 'Шанс крита ↑'), '—');
+assert.equal(cell(source('Бонус уровня'), 'Шанс крита ↑'), '');
 assert.equal(cell(source('Звёздная система'), 'Общее здоровье героя ↑'), '5,0%');
 assert.equal(cell(source('Бонус технологий'), 'Получаемый героем физический урон ↓'), '30,0%');
 assert(!children.some(e => ['Характеристики','Другие характеристики'].includes(e.node.name)));
@@ -61,11 +61,12 @@ for (const hero of data.tree[0].children) {
 }
 const daskal = data.entries.find(e => e.depth === 1 && e.node.name === 'Даскал');
 assert.equal(daskal.node.bonus0, undefined, 'Unknown hero bonuses must not become zero');
-assert.equal(cell(data.entries.find(e => e.parent === daskal.id && e.node.name === 'Бонус уровня'), 'Общая защита героя'), '—');
+assert.equal(cell(data.entries.find(e => e.parent === daskal.id && e.node.name === 'Бонус уровня'), 'Общая защита героя'), '');
 doc.getElementById('collapse').click();
 assert(rows().slice(1).every(r => r.hidden));
 doc.getElementById('expand').click();
 assert(rows().every(r => !r.hidden));
 for (const row of rows()) assert.equal(row.children.length, cols.length + 1);
+for (const cell of doc.querySelectorAll('td.empty')) assert.equal(cell.textContent, '');
 console.log('PASS: 26 stat columns; all source values, zeros/unknowns, default expansion and expand/collapse');
 dom.window.close();
