@@ -266,7 +266,10 @@ assert.equal(rounded.find(c=>c.scope==='Марлена'&&c.key==='hp').delta,2e6
 const claireHp=checks.find(c=>c.scope==='Клэр'&&c.key==='hp');
 assert.equal(claireHp.state,'rounding');assert.equal(claireHp.delta,2e6,'02.12: new panel has no survivor HP row, sum is complete');
 for(const [key,delta] of [['atk',1],['hp',1],['def',2]])assert.equal(rounded.find(c=>c.scope==='Марлена / снаряжение'&&c.key===key).delta,delta*1e6);
-assert.equal(checks.filter(c=>c.state==='match').length,200); // видео 23:24: +21 проценты Синтии, +4 вещи Синтии (ATK/HP/DEF рейнджера, крит) // 21:29: +37 Харпер и Синтия // 02.12: +33 Даскал; 20:48: +40 Артур и Клэр
+assert.equal(checks.filter(c=>c.state==='match').length,246); // 03.12: +46 технологии лаборатории (5 воинов × 8 колонок + Синтия × 6) // видео 23:24: +21 проценты Синтии, +4 вещи Синтии (ATK/HP/DEF рейнджера, крит) // 21:29: +37 Харпер и Синтия // 02.12: +33 Даскал; 20:48: +40 Артур и Клэр
+// 03.12: «Бонус технологий» раскрывается до узлов лаборатории (уровни — снимки 02.12, значения — CollegeTechLevel).
+const labChecks=checks.filter(c=>c.scope.endsWith(' / технологии'));
+assert.equal(labChecks.length,46);assert(labChecks.every(c=>c.state==='match'),'tech rows sum exactly to the hero window');
 assert.equal(checks.filter(c=>c.state==='derived').length,14); // +2 Харпер 663 388, Синтия 225 939 // +1 БМ вещей Даскала 897 472; +2 Артур 896 089, Клэр 1 067 817
 assert.equal(checks.filter(c=>c.state==='partial').length,12); // −4: проценты вещей Синтии теперь сверяются с панелью
 assert.equal(doc.querySelectorAll('#checks-body tr').length,checks.length);
