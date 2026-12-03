@@ -14,11 +14,11 @@ const marlena = data.entries.find(e => e.depth === 1 && e.node.name === 'Мар�
 const children = data.entries.filter(e => e.parent === marlena.id);
 const source = name => children.find(e => e.node.sourceRow && e.node.name === name);
 const cell = (entry, title) => rowFor(entry).children[col(title)].textContent;
-assert.equal(cols.length, 38); // BM + four hero stats + 21 warrior percentage groups + 5 ranger class columns (Синтия, видео 02.12) + damage + three Crow stats + three generic system percentages
-assert.equal(doc.querySelectorAll('#head th').length, 39);
+assert.equal(cols.length, 43); // BM + four hero stats + 21 warrior percentage groups + 5 ranger + 5 sorcerer class columns (отряды 2–3, видео 02–03.12) + damage + three Crow stats + three generic system percentages
+assert.equal(doc.querySelectorAll('#head th').length, 44);
 // Колонка рейнджера стоит сразу после такой же колонки воина.
-for (const stat of ['Атака героя-', 'Урон героя-', 'Здоровье героя-', 'Защита героя-']) assert.equal(col(stat + 'рейнджера ↑'), col(stat + 'воина ↑') + 1);
-assert.equal(col('Урон героя-рейнджера ↓'), col('Урон героя-воина ↓') + 1);
+for (const stat of ['Атака героя-', 'Урон героя-', 'Здоровье героя-', 'Защита героя-']) {assert.equal(col(stat + 'колдуна ↑'), col(stat + 'воина ↑') + 1);assert.equal(col(stat + 'рейнджера ↑'), col(stat + 'воина ↑') + 2);}
+assert.equal(col('Урон героя-рейнджера ↓'), col('Урон героя-воина ↓') + 2);
 assert.equal(dom.window.getComputedStyle(doc.querySelector('table')).tableLayout, 'auto');
 for (const th of doc.querySelectorAll('#head th')) assert.equal(dom.window.getComputedStyle(th).width, 'auto');
 for (const selector of ['#head th', '#body td', '#body td.empty']) {
@@ -54,7 +54,7 @@ assert.equal(children.filter(e => e.node.sourceRow).length, new Set(children.fil
 // Exception: a zero-valued row of a system the hero does not have (awakening / exclusive weapon) is intentionally hidden.
 const hiddenZero = (heroName, name, value) => /^0(,0+)?%?$/.test(String(value).trim()) &&
   dom.window.eval(`absentSystem({name:${JSON.stringify(heroName)}},{name:sourceName(${JSON.stringify(name)})})`);
-for (const hero of data.tree[0].children) {
+for (const hero of data.tree.flatMap(squad => squad.children || [])) {
   const stats = hero.children?.find(b => b.name === 'Характеристики');
   if (!stats) continue;
   const e = data.entries.find(e => e.depth === 1 && e.node.name === hero.name);
@@ -242,8 +242,15 @@ assert.equal(cell(daskalSrc('Эксклюзивное оружие'), 'Полу�
 assert.equal(daskalSrc('Пробуждение героя'), undefined, 'Daskal has no awakening system: zero row hidden');
 assert.equal(cell(daskalSrc('Бонус Ворона'), 'Общая атака героя'), '24 104');
 assert.equal(cell(source('Бонус Ворона'), 'Общее здоровье героя'), '3 748 728', 'Marlena Crow bonus = Crow own share + hero bonus (02.12)');
+// 03.12: отряды 2 и 3 полностью (экран «Отряды» ~01:17; герои — ЗНАНИЯ/34).
+const squadHeroes=name=>{const sq=data.entries.find(e=>e.depth===0&&e.node.name===name);return [...data.entries.filter(e=>e.parent===sq.id&&!e.node.referenceOnly).map(e=>e.node.name)]};
+assert.deepEqual(squadHeroes('Отряд 2'),['Синтия','Красная Леди','Шэдоу','Гриффит','Эш']);
+assert.deepEqual(squadHeroes('Отряд 3'),['Анни','Джокер','Хастар','Белла','Селия']);
+const annie=data.entries.find(e=>e.depth===1&&e.node.name==='Анни');
+assert.equal(cell(annie,'Атака героя-колдуна ↑'),'43%');assert.equal(cell(annie,'Атака героя-воина ↑'),'');
+assert.equal(cell(data.entries.find(e=>e.parent===annie.id&&e.node.name==='Пробуждение героя'),'Общая атака героя'),'760');
 doc.getElementById('collapse').click();
-assert.equal(rows().filter(r => !r.hidden).length, 2, 'Collapsed: only the two squad rows');
+assert.equal(rows().filter(r => !r.hidden).length, 4, 'Collapsed: three squad rows + account systems row');
 doc.getElementById('expand').click();
 assert(rows().every(r => !r.hidden));
 for (const row of rows()) assert.equal(row.children.length, cols.length + 1);
@@ -255,8 +262,9 @@ assert.equal(dom.window.metricNumber('0,1%')+dom.window.metricNumber('0,2%'),dom
 const checks=Array.from(data.checks);
 const mismatches=checks.filter(c=>c.state==='mismatch');
 // 02.12 21:29: разница 3 (> допуска ±2) — значения сверены по подсказке и панели; храним как есть, не подгоняем.
-assert.deepEqual(mismatches.map(c=>[c.scope,c.key,c.delta]),[['Харпер','atk',3e6],['Харпер','hp',3e6],['Синтия','hp',3e6]]);
-const rounded=checks.filter(c=>c.state==='rounding');assert.equal(rounded.length,44); // 02.12 20:23: +7 Даскал; 20:48: +7 Артур, +3 Клэр (здоровье героя и вещей, защита вещей)
+assert.deepEqual(mismatches.map(c=>[c.scope,c.key,c.delta]),[['Харпер','atk',3e6],['Харпер','hp',3e6],['Синтия','hp',3e6],['Селия','hp',3e6]]);
+const rounded=checks.filter(c=>c.state==='rounding');assert.equal(rounded.length,107); // 03.12: +63 герои отрядов 2–3 (ЗНАНИЯ/34)
+ // 02.12 20:23: +7 Даскал; 20:48: +7 Артур, +3 Клэр (здоровье героя и вещей, защита вещей)
 for(const name of ['Марлена','Клэр'])assert.equal(rounded.find(c=>c.scope===name&&c.key==='atk').delta,2e6);
 assert.equal(rounded.find(c=>c.scope==='Клэр'&&c.key==='def').delta,2e6);
 assert.equal(rounded.find(c=>c.scope==='Марлена'&&c.key==='def').delta,1e6);
@@ -266,16 +274,17 @@ assert.equal(rounded.find(c=>c.scope==='Марлена'&&c.key==='hp').delta,2e6
 const claireHp=checks.find(c=>c.scope==='Клэр'&&c.key==='hp');
 assert.equal(claireHp.state,'rounding');assert.equal(claireHp.delta,2e6,'02.12: new panel has no survivor HP row, sum is complete');
 for(const [key,delta] of [['atk',1],['hp',1],['def',2]])assert.equal(rounded.find(c=>c.scope==='Марлена / снаряжение'&&c.key===key).delta,delta*1e6);
-assert.equal(checks.filter(c=>c.state==='match').length,246); // 03.12: +46 технологии лаборатории (5 воинов × 8 колонок + Синтия × 6) // видео 23:24: +21 проценты Синтии, +4 вещи Синтии (ATK/HP/DEF рейнджера, крит) // 21:29: +37 Харпер и Синтия // 02.12: +33 Даскал; 20:48: +40 Артур и Клэр
+assert.equal(checks.filter(c=>c.state==='match').length,519); // 03.12: +273 герои отрядов 2–3 // 03.12: +46 технологии лаборатории (5 воинов × 8 колонок + Синтия × 6) // видео 23:24: +21 проценты Синтии, +4 вещи Синтии (ATK/HP/DEF рейнджера, крит) // 21:29: +37 Харпер и Синтия // 02.12: +33 Даскал; 20:48: +40 Артур и Клэр
 // 03.12: «Бонус технологий» раскрывается до узлов лаборатории (уровни — снимки 02.12, значения — CollegeTechLevel).
 const labChecks=checks.filter(c=>c.scope.endsWith(' / технологии'));
-assert.equal(labChecks.length,46);assert(labChecks.every(c=>c.state==='match'),'tech rows sum exactly to the hero window');
-assert.equal(checks.filter(c=>c.state==='derived').length,14); // +2 Харпер 663 388, Синтия 225 939 // +1 БМ вещей Даскала 897 472; +2 Артур 896 089, Клэр 1 067 817
-assert.equal(checks.filter(c=>c.state==='partial').length,12); // −4: проценты вещей Синтии теперь сверяются с панелью
+assert.equal(labChecks.filter(c=>['Марлена','Даскал','Артур','Клэр','Харпер','Синтия'].includes(c.scope.split(' / ')[0])).length,46);assert(labChecks.every(c=>c.state==='match'),'tech rows sum exactly to the hero window');
+assert.equal(checks.filter(c=>c.state==='derived').length,31); // 03.12: +8 суммы личных экранов отрядов 2–3, +9 БМ вещей новых героев // +2 Харпер 663 388, Синтия 225 939 // +1 БМ вещей Даскала 897 472; +2 Артур 896 089, Клэр 1 067 817
+assert.equal(checks.filter(c=>c.state==='partial').length,55); // 03.12: +43 — проценты, которых нет на вещах (SSR, урон по монстрам) или не сняты (Селия: лидерство) // −4: проценты вещей Синтии теперь сверяются с панелью
 assert.equal(doc.querySelectorAll('#checks-body tr').length,checks.length);
 assert.equal(rowFor(marlena).querySelectorAll('.mismatch').length,0);
 assert.equal(rowFor(gear).querySelectorAll('.mismatch').length,0);
-const systems=data.entries.find(e=>e.node.name==='Общие системы · отдельные снимки');
+const systems=data.entries.find(e=>e.node.name==='Аккаунт · общие системы (справочно, не отряд)');
+assert.equal(systems.depth,0,'Account systems are not inside a squad');
 const sysChildren=data.entries.filter(e=>e.parent===systems.id);
 const crowPower=sysChildren.find(e=>e.node.name==='Ворон · БМ · ур. 135');
 assert(crowPower);
@@ -357,7 +366,7 @@ assert.equal(cell(daskalGear.find(e=>e.node.name.startsWith('Меч')),'Обща
 assert.equal(cell(daskalGear.find(e=>e.node.name.startsWith('Перчатки')),'Сопротивление энергетическому урону'),'10,8%');
 assert.equal(cell(daskalGear.find(e=>e.node.name.startsWith('Сапоги')),'Общая защита героя'),'6 302');
 assert.equal(data.entries.find(e=>e.parent===daskal.id&&e.node.name==='Бонус снаряжения').node.bm,'897 472');
-assert.equal(data.entries.filter(e=>/^(Меч|Броня|Перчатки \/ наручи|Сапоги) ·/.test(e.node.name)).length,24); // 20 отряда 1 + 4 Синтии
+assert.equal(data.entries.filter(e=>/^(Меч|Броня|Перчатки \/ наручи|Сапоги) ·/.test(e.node.name)).length,60); // 20 отряда 1 + 4 Синтии + 36 героев отрядов 2–3 (03.12)
 // 02.12 21:29: вещи Харпер и Синтии с карточек (архив 212950).
 assert.equal(cell(gearOf('Харпер').find(e=>e.node.name.startsWith('Меч')),'Общая атака героя'),'3 936');
 assert.equal(cell(gearOf('Харпер').find(e=>e.node.name.startsWith('Меч')),'Шанс крита ↑'),'22%');
@@ -389,6 +398,6 @@ dom.window.compareTotal({name:'percent',bonus0:'12%'},'bonus0',[{bonus0:'10%'}])
 assert.equal(dom.window.eval('checks.at(-1).state'),'mismatch','Absolute tolerance is not a 2 percentage point tolerance');
 dom.window.compareTotal({name:'partial tolerance',hp:'12'},'hp',[{hp:'10'},{hp:null}]);
 assert.equal(dom.window.eval('checks.at(-1).state'),'partial','Rounding does not hide missing components');
-assert(doc.querySelector('#checks-summary').textContent.includes('44 в пределах округления · 3 расхождений'));
-console.log('PASS: 38 metric columns (5 ranger); unified formatting/calculation, 44 rounding tolerances, 24 relics, 3 known mismatches (delta 3), partial/derived checks, Crow BM breakdown, all heroes/systems, squad 2 (Cynthia), 24 gear items, zeros/unknowns, controls');
+assert(doc.querySelector('#checks-summary').textContent.includes('107 в пределах округления · 4 расхождений'));
+console.log('PASS: 43 metric columns (5 ranger, 5 sorcerer); squads 1–3 (15 heroes), account systems outside squads; unified formatting/calculation, 107 rounding tolerances, 24 relics, 4 known mismatches (delta 3), partial/derived checks, Crow BM breakdown, all heroes/systems, 60 gear items, zeros/unknowns, controls');
 dom.window.close();
