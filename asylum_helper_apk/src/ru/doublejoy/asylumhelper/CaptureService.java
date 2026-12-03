@@ -48,11 +48,12 @@ public class CaptureService extends Service {
     static final int VIDEO_FPS = 30, VIDEO_BITRATE = 2_000_000;
     /** Запас до 16 МБ на manifest и ZIP-заголовки. */
     static final long VIDEO_MAX_BYTES = 15L * 1024 * 1024;
-    /** До 12 частей: на телефоне ≈12 мин, на BlueStacks (битрейт ×2,7 выше заявленного) ≈5 мин.
-     *  Части после заполнения продолжаются автоматически, игроку можно не трогать кнопку. */
-    static final int VIDEO_MAX_PARTS = 12;
-    /** Уроки (lesson_*) длиннее обычной подборки: до 40 частей ≈ 20–50 мин записи. */
-    static final int LESSON_MAX_PARTS = 40;
+    /** До 24 частей: на телефоне ≈10–12 мин (реальный битрейт в ~2,5 раза выше заявленного —
+     *  телефон, как и BlueStacks, не соблюдает setVideoEncodingBitRate). Части после заполнения
+     *  продолжаются автоматически, игроку можно не трогать кнопку. */
+    static final int VIDEO_MAX_PARTS = 24;
+    /** Уроки (lesson_*) длиннее: до 60 частей ≈ 20–30 мин записи (05.12: 20 мин = 40–48 частей). */
+    static final int LESSON_MAX_PARTS = 60;
     private int maxParts() { return videoCategory.startsWith("lesson_") ? LESSON_MAX_PARTS : VIDEO_MAX_PARTS; }
     private static volatile CaptureService instance;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -72,6 +73,25 @@ public class CaptureService extends Service {
     private volatile boolean videoMode;
     /** Сохранённые части текущей записи — для сверки длительности с таймером после «■ Стоп». */
     private final java.util.List<File> savedParts = new java.util.ArrayList<>();
+    /** Сторож записи: если текущая часть не растёт 10 с — рекордер умер тихо; конец серии и автопродолжение. */
+    private long lastWatchSize = -1;
+    private int staleTicks;
+    private final Runnable watch = new Runnable() {
+        @Override public void run() {
+            if (!recording || videoTmp == null) return;
+            long sz = videoTmp.length();
+            if (sz == lastWatchSize) {
+                if (++staleTicks >= 2) {
+                    staleTicks = 0;
+                    toast("Запись остановилась сама — сохраняю часть и продолжаю автоматически");
+                    endVideo(true);   // limitReached → salvage части + continueNextPart
+                    return;
+                }
+            } else staleTicks = 0;
+            lastWatchSize = sz;
+            worker.postDelayed(watch, 5000);
+        }
+    };
     private String videoCategory = "scan";
     private int videoW, videoH;
     private static volatile boolean recording;
@@ -241,6 +261,8 @@ public class CaptureService extends Service {
     /** true, пока идёт серия частей (включая короткую паузу автопродолжения) — плашка таймера не мигает. */
     public static boolean isVideoMode() { CaptureService s = instance; return s != null && s.videoMode; }
     public static long recordingStartedMs() { return videoStartedMs; }
+    /** Номер текущей части записи (1, 2, …) — для плашки таймера. */
+    public static int videoPartNumber() { CaptureService s = instance; return s == null ? 0 : s.videoPart; }
     /** Начать запись видео подборки key (тот же ключ, что у снимков: heroes_<герой>_<вкладка> и т. д.). */
     public static boolean startVideo(String key) {
         CaptureService s = instance;
@@ -432,6 +454,8 @@ public class CaptureService extends Service {
             savedParts.clear();
             videoStartedMs = System.currentTimeMillis();
             recording = true;
+            lastWatchSize = -1; staleTicks = 0;
+            worker.postDelayed(watch, 5000);
             toast("Запись видео: " + videoCategory + ". Листай медленно, на каждом экране задержись на секунду.");
         } catch (Exception e) {
             try { r.reset(); } catch (Exception ignored) {}
@@ -498,20 +522,27 @@ public class CaptureService extends Service {
         long seconds = Math.max(0, (System.currentTimeMillis() - videoStartedMs) / 1000);
         boolean stopped = true;
         try { r.stop(); }
-        catch (RuntimeException e) { stopped = false; } // слишком короткая запись — последний файл пустой или битый
+        catch (RuntimeException e) { stopped = false; } // рекордер мог тихо умереть ещё на пределе части — данные в tmp
         try { r.reset(); } catch (Exception ignored) {}
         r.release();
         if (!closing) restoreReaderSurface();
         int parts = videoPart;
-        boolean saved = (stopped || limitReached) && saveVideoPart(videoTmp, videoFile);
-        if (!saved && videoTmp != null) videoTmp.delete();
+        // 05.12 (телефон игрока): рекордер иногда останавливается сам на 15 МБ без события, приложение
+        // продолжает «запись», а при «■ Стоп» stop() бросает исключение — и раньше здесь tmp СТИРАЛСЯ,
+        // теряя всё снятое. Теперь снятое не удаляем никогда: сохраняем даже при сбойном stop().
+        boolean saved = videoTmp != null && videoTmp.length() > 0 && saveVideoPart(videoTmp, videoFile);
+        if (!saved && videoTmp != null && videoTmp.exists()) {
+            toast("Последняя часть не сохранилась (" + videoTmp.length() + " байт) — снятое ранее не тронуто");
+        }
         // Переход в следующую часть мог случиться прямо перед остановкой: хвост тоже сохраняем.
-        if (nextTmp != null) { if (stopped && saveVideoPart(nextTmp, nextFile)) { parts++; saved = true; } else nextTmp.delete(); }
+        if (nextTmp != null) { if (nextTmp.length() > 0 && saveVideoPart(nextTmp, nextFile)) { parts++; saved = true; } else nextTmp.delete(); }
         nextFile = nextTmp = null;
-        if (saved || parts > 1) toast("Видео сохранено: " + videoCategory + ", " + seconds + " с" + (parts > 1 ? ", частей: " + parts : "")
-                + (limitReached ? ". Достигнут предел — для продолжения начни новое видео." : ""));
-        else toast("Видео не сохранено: запись слишком короткая или ошибка кодека");
+        if (saved) toast("Видео сохранено: " + videoCategory + ", " + seconds + " с" + (parts > 1 ? ", частей: " + parts : "")
+                + (!stopped ? " (рекордер остановился сам — часть восстановлена)" : "")
+                + (limitReached && videoPart >= maxParts() ? ". Предел частей — отправь снятое и начни новое видео." : ""));
+        else if (parts <= 1) toast("Видео не сохранено: запись даже не началась писать");
         if (saved) checkRecordedLength(seconds);
+        worker.removeCallbacks(watch);
         // 05.12 (BlueStacks): предел 15 МБ при реальном битрейте 5+ Мбит/с — это всего ~25 с записи.
         // Раньше на этом запись заканчивалась, и игрок, не заметив, продолжал «показывать урок» в пустоту.
         // Теперь сама продолжаем следующей частью, пока части не кончатся; игроку можно не трогать кнопку.
@@ -553,7 +584,8 @@ public class CaptureService extends Service {
             videoTmp = tmp;
             nextFile = nextTmp = null;
             recording = true;
-            toast("Часть " + videoPart + " — запись продолжается автоматически");
+            lastWatchSize = -1; staleTicks = 0;
+            worker.postDelayed(watch, 5000);
         } catch (Exception e) {
             try { r.reset(); } catch (Exception ignored) {}
             r.release();
