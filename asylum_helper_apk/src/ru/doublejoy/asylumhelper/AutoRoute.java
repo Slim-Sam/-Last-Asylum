@@ -367,12 +367,13 @@ final class AutoRoute {
     // ---------- обход героев со сверкой по базе ----------
     /**
      * Помощник сам листает карточки героев и сверяет их с базой профиля (03.12.2026, по просьбе игрока).
-     * Запуск — с открытой карточки первого героя (список героев прокручен к началу). Цикл:
+     * Запуск — с главного экрана города: сам нажмёт «Герои» и откроет первую карточку. Цикл:
      * распознать БМ и статы (DigitOcr), сверить с базой: БМ не изменился — герой пропускается,
      * изменился (или герой новый) — полный проход: вещь в слоте сверяется по отпечатку иконки,
      * звёздам и редкости рамки; незнакомая вещь — снимок всплывашки в очередь отправки и запись в базу,
      * вкладки «Звезды» и «Навык» — снимки. Дальше «›» к следующему герою.
-     * Остановки: превью закрытого героя (строка статов 15971/2236301/15971/350), круг замкнулся (первый герой снова), предел героев/времени.
+     * Остановки: превью закрытого героя (строка статов 15971/2236301/15971/350) — карусель НЕ зацикливается,
+     * после последнего героя «›» дальше не листает (проверено игроком 05.12); плюс пределы героев/времени.
      * Кнопки «Повысить», «Улучшить», «Получить» не нажимаются никогда.
      */
     static final class HeroSweep {
@@ -388,6 +389,12 @@ final class AutoRoute {
         private static final String[] SLOT_NAMES = {"tl", "bl", "tr", "br", "ex"};
         private static final int MAX_HEROES = 40;
         private static final long TIMEOUT_MS = 25 * 60 * 1000, SETTLE_MS = 400, TAP_WAIT = 1600;
+        /** Посадка (05.12, по правке игрока): обход сам заходит в героев с главного экрана.
+         *  Оба города (Святилище и Мастерские) — одинаковая нижняя панель, кнопка «Герои» с золотой иконкой карточек
+         *  слева (центр иконки 0,083; 0,915 от экрана). Маркер города — золотые пиксели этой иконки в нижнем левом углу
+         *  (≥800; на остальных экранах ≤496). Дальше — список героев, первая карточка — тап (0,174; 0,26). */
+        private static final float HEROES_BTN_X = 0.083f, HEROES_BTN_Y = 0.915f;
+        private static final float FIRST_CARD_X = 0.174f, FIRST_CARD_Y = 0.26f;
 
         private final Context c;
         private final Listener listener;
@@ -399,13 +406,16 @@ final class AutoRoute {
         private android.graphics.Bitmap frame;
         private float[] rejectBuf = new float[1];
         private String power, atk, hp, def, lead;
-        private int[] avFp, firstAvFp;
+        private int[] avFp;
         private int nameCols;
         private JSONObject hero;
         private boolean heroDirty;           // герой новый или БМ изменился — нужен полный проход
         private int slotIndex = -1;          // состояние вкладок: SLOTS.length — «Звезды», +1 — «Навык»
         private int tries, settleTries;
         private String settleKey;
+        /** Посадка: 0 — ищем золотую кнопку «Герои» (город), 1 — ждём список героев, 2 — ждём первую карточку. */
+        private int landingState;
+        private int navTries;
 
         HeroSweep(Context c, Listener l) {
             this.c = c;
@@ -419,6 +429,7 @@ final class AutoRoute {
         boolean start() {
             if (CaptureService.isRecording()) return false;
             startedAt = System.currentTimeMillis();
+            landingState = 0;
             main.postDelayed(this::grab, 1000);
             return true;
         }
@@ -448,9 +459,68 @@ final class AutoRoute {
                 if (stopped || t != token) { if (bm != null) bm.recycle(); return; }
                 if (bm == null) { if (++tries > 4) stop("Кадр не получен — проверь «В игру» в Помощнике"); else main.postDelayed(this::grab, 900); return; }
                 frame = bm;
+                if (landingState < 2) { land(); return; }   // посадка: город → список → первая карточка
                 settle();
             });
             if (!asked) stop("Захват экрана выключен — остановлено");
+        }
+
+        // ---------- посадка: сам заходим в героев ----------
+        /** Золотая иконка кнопки «Герои» в нижнем левом углу — маркер главного экрана (оба города одинаковы). */
+        private static int goldBtn(android.graphics.Bitmap bm) {
+            int X1 = Math.round(0.25f * bm.getWidth()), Y0 = Math.round(0.85f * bm.getHeight());
+            int w = X1, h = bm.getHeight() - Y0;
+            if (w <= 0 || h <= 0) return 0;
+            int[] buf = new int[w * h];
+            bm.getPixels(buf, 0, w, 0, Y0, w, h);
+            int n = 0;
+            for (int c : buf) {
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                if (r > 180 && g > 130 && b < 120 && r >= g) n++;
+            }
+            return n;
+        }
+
+        private void land() {
+            if (stopped) return;
+            if (landingState == 0) { // город: жмём «Герои»
+                if (goldBtn(frame) < 800) {
+                    if (++navTries > 4) { stop("Нет кнопки «Герои» — открой главный экран города и запусти снова"); return; }
+                    main.postDelayed(this::grab, 1200);
+                    return;
+                }
+                navTries = 0;
+                landingState = 1;
+                tap(HEROES_BTN_X, HEROES_BTN_Y, () -> main.postDelayed(this::grab, TAP_WAIT));
+                return;
+            }
+            // landingState == 1: список открыт? Ищем синюю кнопку «Получить героя» — она есть только в списке
+            if (!listScreen(frame)) {
+                if (++navTries > 6) { stop("Список героев не открылся — остановлено"); return; }
+                main.postDelayed(this::grab, 1000);
+                return;
+            }
+            navTries = 0;
+            landingState = 2;
+            settleKey = null; settleTries = 0; tries = 0;
+            tap(FIRST_CARD_X, FIRST_CARD_Y, () -> main.postDelayed(this::grab, TAP_WAIT));
+        }
+
+        /** Синяя кнопка «Получить героя» внизу по центру — маркер списка героев (на карточке и городе её нет). */
+        private static boolean listScreen(android.graphics.Bitmap bm) {
+            int W = bm.getWidth(), H = bm.getHeight();
+            int X0 = Math.round(0.30f * W), X1 = Math.round(0.70f * W);
+            int Y0 = Math.round(0.88f * H), Y1 = Math.round(0.97f * H);
+            int w = X1 - X0, h = Y1 - Y0;
+            if (w <= 0 || h <= 0) return false;
+            int[] buf = new int[w * h];
+            bm.getPixels(buf, 0, w, X0, Y0, w, h);
+            int n = 0;
+            for (int c : buf) {
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                if (b > 170 && b - r > 50 && g > 120 && g < 200) n++;
+            }
+            return n >= w * h / 20;
         }
 
         /** Ждём конца анимаций: два чтения БМ подряд с интервалом совпали и кадры близки. */
@@ -517,6 +587,8 @@ final class AutoRoute {
             if (stopped) return;
             power = DigitOcr.read(frame, 0.30f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
             if (power.isEmpty() || rejectBuf[0] > DigitOcr.GOLD_REJECT || power.length() < 5) {
+                if (goldBtn(frame) >= 800) { landingState = 0; navTries = 0; land(); return; }        // нас выкинуло в город — зайти заново
+                if (listScreen(frame)) { landingState = 1; navTries = 0; land(); return; }            // список без карточки — тапнуть первую
                 if (++tries > 3) { stop("БМ не распознан на карточке — это карточка героя? — остановлено"); return; }
                 settleKey = null; settleTries = 0;
                 main.postDelayed(this::grab, SETTLE_MS);
@@ -534,9 +606,6 @@ final class AutoRoute {
             avFp = avFp(frame);
             nameCols = nameCols(frame);
             tries = 0; settleTries = 0;
-            // круг замкнулся: снова первый герой
-            if (firstAvFp != null && scanned >= 2 && sameFp(avFp, firstAvFp) <= 480) { stop("Круг замкнулся — обойдены все герои"); return; }
-            if (firstAvFp == null) firstAvFp = avFp;
             hero = db.heroByFp(avFp, nameCols);
             heroDirty = hero == null;
             if (hero == null) {
