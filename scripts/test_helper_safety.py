@@ -192,6 +192,7 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
     def test_hero_sweep_safety(self):
         """Обход героев: касания только по слотам, вкладкам, «✕» и «›»; кнопки трат не нажимаются никогда."""
         route = (SRC / "AutoRoute.java").read_text()
+        db_src = (SRC / "ProfileDb.java").read_text()
         sweep = route[route.index("static final class HeroSweep"):]
         for x, y in re.findall(r"tap\(([\d.]+)f, ([\d.]+)f", sweep):
             fx, fy = float(x), float(y)
@@ -199,11 +200,17 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
                              f"обход героев не должен попадать в кнопку «Получить» ({fx}, {fy})")
             self.assertFalse(0.75 < fy < 0.99 and fx < 0.35 and abs(fx - 0.16) > 0.02,
                              f"обход героев не должен попадать в нижние кнопки карточки ({fx}, {fy})")
-        self.assertIn('tap(0.913f, 0.059f', sweep)          # «✕» закрыть всплывашку вещи
+        self.assertIn('float[] xm = bm != null ? xmark(bm)', sweep)   # «✕» ищется на свежем кадре всплывашки
+        self.assertIn('0.921f, 0.196f', sweep)              # запасное «✕» для телефона
         self.assertIn('stop("Закрытый герой', sweep)        # стоп на превью закрытого героя
         self.assertIn('nextHero(); return;', sweep)         # БМ не изменился — герой пропускается
         popup = sweep[sweep.index("private void scanNext()"):]
-        self.assertLess(popup.index("shot("), popup.index("tap(0.913f, 0.059f"))  # снимок всплывашки → закрыть, не «Повысить»
+        self.assertLess(popup.index("shot("), popup.index("xmark(bm)"))  # снимок всплывашки → закрыть, не «Повысить»
+        # 06.12: адаптивная геометрия (телефон 720×1552) и уровень вещи с бейджа «Lv.N»
+        for marker in ('findBmBox()', 'findStats()', 'slotRects(', 'locateSlots()', 'slotLevel(int i)'):
+            self.assertIn(marker, sweep)
+        self.assertIn('"lvl"', db_src)
+        self.assertIn('setHeroSlot(hero, SLOT_NAMES[i], ProfileDb.fpToJson(gfp), rarity, stars, lvl)', sweep)
 
     def test_profile_seed(self):
         """Начальная база профиля — валидный JSON с таблицей героев; числа — строки цифр."""
