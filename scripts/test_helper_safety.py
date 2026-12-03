@@ -187,6 +187,17 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn("lp.flags|=WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE", overlay)
         self.assertIn("if(root==null||typing)return;", overlay)
         self.assertIn('item.put("lesson_title",t)', up)
+        # каталог уроков ассистента + «Своё…» с полем ввода; ключи постоянные и проходят проверку имени файла
+        import re as _re0
+        keys = _re0.findall(r'"(lesson_[a-z0-9_]+)"', _re0.search(r'LESSON_KEYS=\{(.*?)\};', overlay, _re0.S).group(1))
+        titles = _re0.findall(r'"([^"]+)"', _re0.search(r'LESSON_TITLES=\{(.*?)\};', overlay, _re0.S).group(1))
+        hints = _re0.findall(r'"([^"]+)"', _re0.search(r'LESSON_HINTS=\{(.*?)\};', overlay, _re0.S).group(1))
+        self.assertGreaterEqual(len(keys), 15)
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual((len(keys), len(keys)), (len(titles), len(hints)))
+        for k in keys: self.assertRegex(k, r"^[a-z0-9_]{1,60}$")
+        self.assertIn('"✎ Своё…"', overlay)
+        self.assertIn("customLesson=true", overlay)
         # ключ урока проходит проверку имени файла CaptureService
         import re as _re
         def key(title):

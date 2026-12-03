@@ -71,7 +71,35 @@ public class OverlayService extends Service {
     private Duty duty;
     /** Уроки: название вводит игрок; ключ файлов lesson_<латиница>_<хеш>. typing — открыта клавиатура, окно временно фокусируемое. */
     private String lesson,lessonKey;
-    private boolean typing;
+    private boolean typing,customLesson;
+    /** Каталог уроков ассистента (03.12.2026): каждый урок — путь к экрану с данными; из урока делается маршрут, по которому Помощник сам снимает и шлёт эти данные.
+     *  Ключ постоянный (lesson_<код>), чтобы повторные записи одного урока складывались вместе. Последний пункт — «Своё…» с полем ввода. */
+    static final String[] LESSON_KEYS={"lesson_heroes","lesson_squads","lesson_troops","lesson_buildings","lesson_research","lesson_crow","lesson_relics","lesson_bag","lesson_power",
+        "lesson_lord","lesson_era","lesson_events","lesson_duel","lesson_alliance","lesson_survivors","lesson_tavern","lesson_expedition","lesson_workshops","lesson_vip","lesson_mail","lesson_daily"};
+    static final String[] LESSON_TITLES={"Обход героев","Отряды и оборона","Войска и лазарет","Уровни зданий","Лаборатория","Ворон","Реликвии","Сумка","Мощь и усиление",
+        "Лорд и специализация","Эпоха: день и печь","События и таймеры","Дуэль альянсов","Альянс","Выжившие и Клиника","Таверна и найм","Экспедиция и обмен","Мастерские","VIP и бесплатное","Отчёты боёв","Ежедневные дела"};
+    static final String[] LESSON_HINTS={
+        "список героев до конца → герой → Характеристики (+окна источников), Снаряжение, Навыки, Пробуждение, Доп. оружие → следующий герой",
+        "все 3 отряда: состав, мощь, войска, чертёж эпиграфов; оборона города",
+        "казарма (T9/T10 в городе и вне), обучение и таймер, лазарет и раненые",
+        "Выжившие → «Отправить» до конца (уровни всех зданий), стены, печь",
+        "«Обзор» веток, ветки в работе, текущее исследование и таймер",
+        "4 вкладки Ворона: характеристики, снаряжение, развитие, эпиграфы и чертежи",
+        "«Обзор» реликвий, карточки с фрагментами",
+        "все вкладки сумки: ресурсы, ускорения, герой, снаряжение, прочее",
+        "«Подробности мощи» и окно «Усиление» все вкладки",
+        "специализация, дерево навыков, активные навыки и их таймеры",
+        "«Прогресс эпохи»: день Эры, задания, печь и температура",
+        "список активных событий: день, очки, таймеры, награды",
+        "Дуэль альянсов: день недели, задания дня, очки",
+        "технологии альянса, должность, помощь и подарки",
+        "обзор выживших, Клиника: звёзды и бонусы",
+        "этап таверны, фрагменты, бесплатный найм и таймер",
+        "Экспедиция, значки, магазины обмена",
+        "мастерские эпиграфов и снаряжения: сумка, запасные вещи, материалы",
+        "уровень VIP, ежедневные бесплатные награды",
+        "почта → отчёты боёв целиком (урон, потери)",
+        "что делаешь каждый день: сбор, помощь альянсу, бесплатные награды, задания"};
     private int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));g.setStroke(dp(1),stroke);return g;}
     private TextView text(String value,int size,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);return t;}
@@ -158,18 +186,23 @@ public class OverlayService extends Service {
                 pick.addView(subBtn,new LinearLayout.LayoutParams(0,-1,1f));subBtn.setOnClickListener(v->{menu=menu==4?0:4;render();});
             }
             boolean lessonPath="lessons".equals(selected);
-            if(lessonPath){
+            if(lessonPath&&!customLesson){
+                LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
+                Button lb=button("Урок: "+(lesson==null?"выбери из списка":lesson)+(menu==6?" ▲":" ▼"),0xff171f30,0xff64748b);
+                pick.addView(lb,new LinearLayout.LayoutParams(0,-1,1f));lb.setOnClickListener(v->{menu=menu==6?0:6;render();});
+            }
+            if(lessonPath&&customLesson){
                 LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(36));pp.topMargin=dp(4);card.addView(pick,pp);
                 final EditText edit=new EditText(this);edit.setText(lesson==null?"":lesson);edit.setHint("Название урока");edit.setTextSize(12);edit.setTextColor(0xfff8fafc);edit.setHintTextColor(0xff94a3b8);
                 edit.setSingleLine(true);edit.setImeOptions(EditorInfo.IME_ACTION_DONE);edit.setBackground(bg(0xff0f172a,0xff64748b,7));edit.setPadding(dp(8),0,dp(8),0);
                 Button ok=button("OK",0xff059669,0xff6ee7b7);pick.addView(edit,new LinearLayout.LayoutParams(0,-1,1f));add(pick,ok,dp(46),36);
-                if(ProfileUploader.lessons(this).length()>0){Button prev=button(menu==6?"Уроки ▲":"Уроки ▼",0xff171f30,0xff64748b);add(pick,prev,dp(76),36);prev.setOnClickListener(v->{menu=menu==6?0:6;render();});}
+                Button back=button("Список",0xff171f30,0xff64748b);add(pick,back,dp(64),36);back.setOnClickListener(v->{customLesson=false;menu=6;render();});
                 edit.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_UP&&!typing)startTyping(edit);return false;});
                 edit.setOnEditorActionListener((v,id,ev)->{finishTyping(edit.getText().toString(),true);return true;});
                 edit.setOnKeyListener((v,code,ev)->{if(code==KeyEvent.KEYCODE_BACK){if(ev.getAction()==KeyEvent.ACTION_UP)finishTyping(null,false);return true;}return false;});
                 ok.setOnClickListener(v->finishTyping(edit.getText().toString(),true));
             }
-            String path=lessonPath?"Обучение › "+(lesson==null?"введи название урока":"урок «"+lesson+"» — жми «● Видео» и показывай"):heroPath?"Герои › "+hero+" › "+catLabel(heroCat):subPath?label(selected)+" › "+subLabel()+subHint():"relics".equals(selected)?label(selected)+RELIC_HINT:label(selected);
+            String path=lessonPath?"Обучение › "+(customLesson?"введи своё название и нажми OK":lesson==null?"выбери урок":"«"+lesson+"»"+lessonHint()+" — жми «● Видео» и показывай"):heroPath?"Герои › "+hero+" › "+catLabel(heroCat):subPath?label(selected)+" › "+subLabel()+subHint():"relics".equals(selected)?label(selected)+RELIC_HINT:label(selected);
             TextView status=text("Путь: "+path+" · к отправке: "+countScans(),10,0xffcbd5e1);status.setPadding(dp(3),dp(4),0,0);card.addView(status);
             if(menu==1){String[] names=new String[keys.length];for(int i=0;i<keys.length;i++)names[i]=labels[i];
                 options(card,names,label(selected),i->{selected=keys[i];menu=0;render();});}
@@ -178,9 +211,14 @@ public class OverlayService extends Service {
             else if(menu==3&&heroPath){final List<String> hcats=heroCats();String[] names=new String[hcats.size()];for(int i=0;i<names.length;i++)names[i]=catLabel(hcats.get(i));
                 options(card,names,catLabel(heroCat),i->{heroCat=hcats.get(i);menu=0;render();});}
             else if(menu==5)autoMenu(card,path);
-            else if(menu==6&&lessonPath){JSONArray ls=ProfileUploader.lessons(this);final String[] titles=new String[ls.length()],lkeys=new String[ls.length()];
-                for(int i=0;i<titles.length;i++){JSONObject o=ls.optJSONObject(i);titles[i]=o==null?"?":o.optString("title");lkeys[i]=o==null?"":o.optString("key");}
-                options(card,titles,lesson==null?"":lesson,i->{lesson=titles[i];lessonKey=lkeys[i];ProfileUploader.saveLesson(this,lessonKey,lesson);menu=0;render();});}
+            else if(menu==6&&lessonPath){final List<String> titles=new ArrayList<>(),lkeys=new ArrayList<>();
+                for(int i=0;i<LESSON_KEYS.length;i++){titles.add(LESSON_TITLES[i]);lkeys.add(LESSON_KEYS[i]);}
+                JSONArray ls=ProfileUploader.lessons(this); // свои уроки игрока, записанные раньше
+                for(int i=0;i<ls.length();i++){JSONObject o=ls.optJSONObject(i);if(o==null)continue;String k=o.optString("key",""),t=o.optString("title","");if(k.isEmpty()||t.isEmpty()||lkeys.contains(k))continue;titles.add(t);lkeys.add(k);}
+                titles.add("✎ Своё…");lkeys.add("");
+                options(card,titles.toArray(new String[0]),lesson==null?"":lesson,i->{
+                    if(lkeys.get(i).isEmpty()){customLesson=true;menu=0;render();return;}
+                    lesson=titles.get(i);lessonKey=lkeys.get(i);customLesson=false;ProfileUploader.saveLesson(this,lessonKey,lesson);menu=0;render();});}
             else if(menu==4&&subPath){final boolean lab="research".equals(selected);
                 final String[] names=lab?labNames.toArray(new String[0]):CROW_LABELS;
                 options(card,names,subLabel(),i->{if(lab)labSub=labKeys.get(i);else crowSub=CROW_KEYS[i];menu=0;render();});}
@@ -288,10 +326,12 @@ public class OverlayService extends Service {
         if(root!=null)root.setOnTouchListener(null);if(!typing&&!save)return;typing=false;
         if(save&&text!=null){String t=text.trim().replaceAll("\\s+"," ");if(t.length()>80)t=t.substring(0,80);
             if(t.isEmpty())Toast.makeText(this,"Название урока пустое",Toast.LENGTH_SHORT).show();
-            else{lesson=t;lessonKey=lessonKeyFor(t);ProfileUploader.saveLesson(this,lessonKey,t);Toast.makeText(this,"Урок «"+t+"». Жми «● Видео» и показывай; в конце «■ Стоп» и «Отправить».",Toast.LENGTH_LONG).show();}}
+            else{lesson=t;lessonKey=lessonKeyFor(t);customLesson=false;ProfileUploader.saveLesson(this,lessonKey,t);Toast.makeText(this,"Урок «"+t+"». Жми «● Видео» и показывай; в конце «■ Стоп» и «Отправить».",Toast.LENGTH_LONG).show();}}
         render();
     }
-    private boolean needLesson(){if("lessons".equals(selected)&&lessonKey==null){Toast.makeText(this,"Сначала введи название урока и нажми OK",Toast.LENGTH_LONG).show();return true;}return false;}
+    private boolean needLesson(){if("lessons".equals(selected)&&lessonKey==null){Toast.makeText(this,"Сначала выбери урок из списка (или «✎ Своё…» и OK)",Toast.LENGTH_LONG).show();return true;}return false;}
+    /** Подсказка, что показать в уроке из каталога; для своего урока — пусто. */
+    private String lessonHint(){for(int i=0;i<LESSON_KEYS.length;i++)if(LESSON_KEYS[i].equals(lessonKey))return ": "+LESSON_HINTS[i];return "";}
     /** lesson_<до 36 знаков латиницей>_<4 hex хеша названия>: одинаковое начало у разных уроков не смешивается. */
     static String lessonKeyFor(String title){
         String from="абвгдеёжзийклмнопрстуфхцчшщъыьэюя";String[] to={"a","b","v","g","d","e","e","zh","z","i","y","k","l","m","n","o","p","r","s","t","u","f","h","c","ch","sh","sch","","y","","e","yu","ya"};
