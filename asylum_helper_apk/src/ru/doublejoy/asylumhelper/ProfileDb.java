@@ -270,6 +270,16 @@ final class ProfileDb {
         } catch (Exception ignored) {}
     }
 
+    /** Отряд героя (цифра в правом верхнем углу карточки); null = вне отрядов. */
+    public synchronized void setSquad(JSONObject hero, String squad) {
+        if (hero == null) return;
+        try {
+            if (squad == null || squad.isEmpty()) hero.put("squad", ""); else hero.put("squad", squad);
+            hero.put("updated", now());
+            save();
+        } catch (Exception ignored) {}
+    }
+
     public synchronized int gearCount() { return arr(db, "gear").length(); }
 
     /** Краткая сводка для плашки и отчётов. */

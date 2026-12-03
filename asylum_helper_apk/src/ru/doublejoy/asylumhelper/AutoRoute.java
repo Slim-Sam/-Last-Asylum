@@ -822,6 +822,33 @@ final class AutoRoute {
             return v;
         }
 
+        // ---------- отряд героя: цифра в тёмной плашке правого верхнего угла карточки ----------
+        /** Плашка отряда: тёмный rounded-rect в правом верхе; белая цифра внутри читается DigitOcr.
+         *  Проверено на 5 карточках двух форматов: Даскал 1 / Синтия 2 / Анни 3 / Артур 1 / Эш 2.
+         *  Нет плашки с цифрой → герой не в отряде. */
+        private static String squadNumber(android.graphics.Bitmap frame) {
+            int W = frame.getWidth(), H = frame.getHeight();
+            java.util.ArrayList<int[]> bands = rowBands(frame, Math.round(0.10f * H), Math.round(0.16f * H),
+                    c -> {
+                        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                        return r >= 195 && g >= 195 && b >= 195;
+                    }, 3);
+            if (bands.isEmpty()) return null;
+            int[] b = bands.get(0);
+            java.util.ArrayList<int[]> cs = colClusters(frame, 0, W, b[0], b[1],
+                    c -> {
+                        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                        return r >= 195 && g >= 195 && b >= 195;
+                    });
+            if (cs.isEmpty()) return null;
+            int[] g0 = cs.get(0);   // самый левый кластер — цифра; правее гистограмма статистики
+            float[] rej = new float[1];
+            String v = DigitOcr.read(frame, (g0[0] - 5) / (float) W, (b[0] - 5) / (float) H,
+                    (g0[1] + 5) / (float) W, (b[1] + 5) / (float) H, 1, rej);
+            if (v.isEmpty() || v.length() > 1 || rej[0] > 22) return null;
+            return v;
+        }
+
         /** «✕» всплывашки: компактный белый крест в правой верхней части; {fx,fy} или null. */
         private static float[] xmark(android.graphics.Bitmap frame) {
             int W = frame.getWidth(), H = frame.getHeight();
@@ -927,9 +954,11 @@ final class AutoRoute {
             tries = 0; settleTries = 0;
             hero = db.heroByFp(avFp, nameCols);
             heroDirty = hero == null;
+            String squad = squadNumber(frame);
             if (hero == null) {
                 hero = db.newHero(avFp, nameCols, power, atk, hp, def, lead);
-                db.addChange("Новый герой: БМ " + power + " / " + atk + " / " + hp + " / " + def + " / " + lead);
+                db.addChange("Новый герой: БМ " + power + " / " + atk + " / " + hp + " / " + def + " / " + lead
+                        + (squad != null ? ", отряд " + squad : ", вне отрядов"));
             } else {
                 String old = hero.optString("power", "");
                 heroDirty = old.isEmpty() || !old.equals(power);
@@ -938,6 +967,12 @@ final class AutoRoute {
                         + ", защита " + hero.optString("def", "?") + " → " + def + ")");
                 db.updateStats(hero, power, atk, hp, def, lead);
             }
+            String oldSquad = hero.optString("squad", "");
+            if (!oldSquad.equals(squad == null ? "" : squad))
+                db.addChange("Отряд «" + hero.optString("name", "?") + "»: "
+                        + (oldSquad.isEmpty() ? "вне отрядов" : "отряд " + oldSquad) + " → "
+                        + (squad == null ? "вне отрядов" : "отряд " + squad));
+            db.setSquad(hero, squad);
             scanned++;
             updated += heroDirty ? 1 : 0;
             listener.changed();
