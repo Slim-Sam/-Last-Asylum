@@ -176,7 +176,7 @@ document.getElementById('heroes').innerHTML = (D.heroes||[]).filter(h=>isOwned(h
 }).join('');
 document.getElementById('gear').innerHTML = (D.gear_slots||[]).map(s=>`<span class="pill">${esc(s.name)}</span>`).join('');
 document.getElementById('dks').innerHTML = (D.demon_kings||[]).map(d=>
-  `<div class="list-item"><b>${esc(d.type)}</b> (${d.id}) → ${esc(d.tip)}</div>`).join('');
+  `<div class="list-item"><b>${esc(d.type)}</b>${d.days?' · '+esc(d.days):''} (${d.id}) → ${esc(d.tip)}</div>`).join('');
 function nameRows(obj, hint){
   const ks = Object.entries(obj||{});
   return ks.map(([k,v])=>`<div class="kv" data-q="${esc((k+' '+v).toLowerCase())}"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
