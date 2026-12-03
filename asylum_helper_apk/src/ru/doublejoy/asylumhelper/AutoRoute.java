@@ -363,4 +363,363 @@ final class AutoRoute {
             } else stop("Неизвестный шаг маршрута — остановлено");
         }
     }
+
+    // ---------- обход героев со сверкой по базе ----------
+    /**
+     * Помощник сам листает карточки героев и сверяет их с базой профиля (03.12.2026, по просьбе игрока).
+     * Запуск — с открытой карточки первого героя (список героев прокручен к началу). Цикл:
+     * распознать БМ и статы (DigitOcr), сверить с базой: БМ не изменился — герой пропускается,
+     * изменился (или герой новый) — полный проход: вещь в слоте сверяется по отпечатку иконки,
+     * звёздам и редкости рамки; незнакомая вещь — снимок всплывашки в очередь отправки и запись в базу,
+     * вкладки «Звезды» и «Навык» — снимки. Дальше «›» к следующему герою.
+     * Остановки: превью закрытого героя (строка статов 15971/2236301/15971/350), круг замкнулся (первый герой снова), предел героев/времени.
+     * Кнопки «Повысить», «Улучшить», «Получить» не нажимаются никогда.
+     */
+    static final class HeroSweep {
+        interface Listener { void changed(); void ended(String message); }
+        /** Слоты карточки: доли экрана (720×1280), снято с записей 03.12. */
+        private static final float[][] SLOTS = { // {x0,y0,size, tapX, tapY, fpStep}
+            {0.050f, 0.2047f, 0.1500f, 0.1250f, 0.2470f, 4f},   // TL оружие
+            {0.050f, 0.3680f, 0.1500f, 0.1250f, 0.4100f, 4f},   // BL перчатки
+            {0.8083f, 0.2047f, 0.1500f, 0.8830f, 0.2470f, 4f},  // TR броня
+            {0.8083f, 0.3680f, 0.1500f, 0.8830f, 0.4100f, 4f},  // BR сапоги
+            {0.4125f, 0.3406f, 0.1833f, 0.5040f, 0.3920f, 5f},  // C эксклюзив
+        };
+        private static final String[] SLOT_NAMES = {"tl", "bl", "tr", "br", "ex"};
+        private static final int MAX_HEROES = 40;
+        private static final long TIMEOUT_MS = 25 * 60 * 1000, SETTLE_MS = 400, TAP_WAIT = 1600;
+
+        private final Context c;
+        private final Listener listener;
+        private final ProfileDb db;
+        private int token;
+        private boolean stopped;
+        private int scanned, updated, gearAdded;
+        private long startedAt;
+        private android.graphics.Bitmap frame;
+        private float[] rejectBuf = new float[1];
+        private String power, atk, hp, def, lead;
+        private int[] avFp, firstAvFp;
+        private int nameCols;
+        private JSONObject hero;
+        private boolean heroDirty;           // герой новый или БМ изменился — нужен полный проход
+        private int slotIndex = -1;          // состояние вкладок: SLOTS.length — «Звезды», +1 — «Навык»
+        private int tries, settleTries;
+        private String settleKey;
+
+        HeroSweep(Context c, Listener l) {
+            this.c = c;
+            this.listener = l;
+            db = ProfileDb.get(c);
+        }
+
+        String status() { return "обойдено " + scanned + " · правок " + updated + " · вещей +" + gearAdded; }
+        boolean running() { return !stopped; }
+
+        boolean start() {
+            if (CaptureService.isRecording()) return false;
+            startedAt = System.currentTimeMillis();
+            main.postDelayed(this::grab, 1000);
+            return true;
+        }
+
+        void stop(String why) {
+            if (stopped) return;
+            stopped = true;
+            token++;
+            recycleFrame();
+            db.addChange("Обход героев остановлен: " + why + " (" + status() + ")");
+            listener.ended(why);
+        }
+
+        private boolean expired() { return System.currentTimeMillis() - startedAt > TIMEOUT_MS; }
+
+        private void recycleFrame() { if (frame != null) { frame.recycle(); frame = null; } }
+
+        private void grab() {
+            if (stopped) return;
+            if (!AutoTapService.enabled()) { stop("Служба автопрохода выключена — остановлено"); return; }
+            String fg = AutoTapService.foreground();
+            if (!GAME.equals(fg)) { stop("Игра не на экране — остановлено, ничего не нажато"); return; }
+            if (expired()) { stop("Предел времени — остановлено"); return; }
+            recycleFrame();
+            final int t = token;
+            boolean asked = CaptureService.grabFrame(bm -> {
+                if (stopped || t != token) { if (bm != null) bm.recycle(); return; }
+                if (bm == null) { if (++tries > 4) stop("Кадр не получен — проверь «В игру» в Помощнике"); else main.postDelayed(this::grab, 900); return; }
+                frame = bm;
+                settle();
+            });
+            if (!asked) stop("Захват экрана выключен — остановлено");
+        }
+
+        /** Ждём конца анимаций: два чтения БМ подряд с интервалом совпали и кадры близки. */
+        private void settle() {
+            if (stopped) return;
+            String bm = DigitOcr.read(frame, 0.30f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
+            boolean ok = !bm.isEmpty() && rejectBuf[0] <= DigitOcr.GOLD_REJECT && bm.equals(settleKey);
+            int[] fp = avFp(frame);
+            if (ok && settleKey != null && sameFp(fp, lastAvFp) <= 150) { identify(); return; }
+            settleKey = bm;
+            lastAvFp = fp;
+            if (++settleTries > 5) { stop("Карточка не замирает (анимация?) — остановлено"); return; }
+            main.postDelayed(this::grab, SETTLE_MS);
+        }
+        private int[] lastAvFp;
+
+        // ---------- распознавание карточки ----------
+        private static int[] avFp(android.graphics.Bitmap bm) {
+            int X0 = Math.round(0.20f * bm.getWidth()), X1 = Math.round(0.80f * bm.getWidth());
+            int Y0 = Math.round(0.055f * bm.getHeight()), Y1 = Math.round(0.315f * bm.getHeight());
+            int step = 24;
+            int[] fp = new int[((X1 - X0) / step + 1) * ((Y1 - Y0) / step + 1) * 3];
+            int[] line = new int[X1 - X0];
+            int k = 0;
+            for (int y = Y0; y < Y1; y += step) {
+                bm.getPixels(line, 0, X1 - X0, X0, y, X1 - X0, 1);
+                for (int x = 0; x < X1 - X0; x += step) {
+                    int c = line[x];
+                    fp[k++] = ((c >> 16) & 255) / 28;
+                    fp[k++] = ((c >> 8) & 255) / 28;
+                    fp[k++] = (c & 255) / 28;
+                }
+            }
+            return java.util.Arrays.copyOf(fp, k);
+        }
+
+        private static int sameFp(int[] a, int[] b) {
+            if (a == null || b == null || a.length != b.length) return Integer.MAX_VALUE;
+            int s = 0;
+            for (int i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
+            return s;
+        }
+
+        /** Ширина имени в столбцах цветных пикселей: помогает различить героев с похожими портретами. */
+        private static int nameCols(android.graphics.Bitmap bm) {
+            int X0 = Math.round(0.20f * bm.getWidth()), X1 = Math.round(0.80f * bm.getWidth());
+            int Y0 = Math.round(0.008f * bm.getHeight()), Y1 = Math.round(0.048f * bm.getHeight());
+            int[] buf = new int[(X1 - X0) * (Y1 - Y0)];
+            bm.getPixels(buf, 0, X1 - X0, X0, Y0, X1 - X0, Y1 - Y0);
+            int cols = 0;
+            for (int x = 0; x < X1 - X0; x++) {
+                int n = 0;
+                for (int y = 0; y < Y1 - Y0 && n < 2; y++) {
+                    int c = buf[y * (X1 - X0) + x];
+                    int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                    int mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b));
+                    if ((mx - mn > 60 || mx > 200) && ++n == 2) cols++;
+                }
+            }
+            return cols;
+        }
+
+        private void identify() {
+            if (stopped) return;
+            power = DigitOcr.read(frame, 0.30f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
+            if (power.isEmpty() || rejectBuf[0] > DigitOcr.GOLD_REJECT || power.length() < 5) {
+                if (++tries > 3) { stop("БМ не распознан на карточке — это карточка героя? — остановлено"); return; }
+                settleKey = null; settleTries = 0;
+                main.postDelayed(this::grab, SETTLE_MS);
+                return;
+            }
+            atk = DigitOcr.read(frame, 0.03f, 0.733f, 0.27f, 0.760f, 1, null);
+            hp = DigitOcr.read(frame, 0.27f, 0.733f, 0.50f, 0.760f, 1, null);
+            def = DigitOcr.read(frame, 0.50f, 0.733f, 0.73f, 0.760f, 1, null);
+            lead = DigitOcr.read(frame, 0.73f, 0.733f, 0.97f, 0.760f, 1, null);
+            // превью закрытого героя: статы у всех одинаковые (15971 / 2236301 / 15971 / 350) — конец списка
+            if ("15971".equals(atk) && "2236301".equals(hp) && "15971".equals(def) && "350".equals(lead)) {
+                stop("Закрытый герой (превью «Получить») — обойдены все открытые");
+                return;
+            }
+            avFp = avFp(frame);
+            nameCols = nameCols(frame);
+            tries = 0; settleTries = 0;
+            // круг замкнулся: снова первый герой
+            if (firstAvFp != null && scanned >= 2 && sameFp(avFp, firstAvFp) <= 480) { stop("Круг замкнулся — обойдены все герои"); return; }
+            if (firstAvFp == null) firstAvFp = avFp;
+            hero = db.heroByFp(avFp, nameCols);
+            heroDirty = hero == null;
+            if (hero == null) {
+                hero = db.newHero(avFp, nameCols, power, atk, hp, def, lead);
+                db.addChange("Новый герой: БМ " + power + " / " + atk + " / " + hp + " / " + def + " / " + lead);
+            } else {
+                String old = hero.optString("power", "");
+                heroDirty = old.isEmpty() || !old.equals(power);
+                if (heroDirty) db.addChange("Герой «" + hero.optString("name", "?") + "»: БМ " + old + " → " + power + delta(old, power)
+                        + " (атака " + hero.optString("atk", "?") + " → " + atk + ", здоровье " + hero.optString("hp", "?") + " → " + hp
+                        + ", защита " + hero.optString("def", "?") + " → " + def + ")");
+                db.updateStats(hero, power, atk, hp, def, lead);
+            }
+            scanned++;
+            updated += heroDirty ? 1 : 0;
+            listener.changed();
+            if (heroDirty) analyzeSlots(); else nextHero();
+        }
+
+        private static String delta(String old, String cur) {
+            try {
+                long a = Long.parseLong(old.replaceAll("[^0-9]", "")), b = Long.parseLong(cur.replaceAll("[^0-9]", ""));
+                return (b >= a ? " (+" : " (−") + Math.abs(b - a) + ")";
+            } catch (Exception e) { return ""; }
+        }
+
+        // ---------- вещи и вкладки ----------
+        private org.json.JSONArray pending;
+
+        /** Сверка вещей на исходном кадре карточки; незнакомые — очередь всплывашек (кадр портится первой всплывашкой, поэтому всё читается заранее). */
+        private void analyzeSlots() {
+            pending = new org.json.JSONArray();
+            for (int i = 0; i < SLOTS.length; i++) {
+                float[] s = SLOTS[i];
+                String rarity = rarityOf(s);
+                if (rarity.isEmpty()) continue;
+                int stars = starsOf(s);
+                int[] gfp = gearFp(s);
+                JSONObject gear = db.gearByFp(gfp, hero.optString("name", "?"));
+                boolean known = gear != null;
+                db.setHeroSlot(hero, SLOT_NAMES[i], ProfileDb.fpToJson(gfp), rarity, stars);
+                if (!known) {
+                    db.addGear(gfp, rarity, stars, hero.optString("name", "?"), SLOT_NAMES[i]);
+                    gearAdded++;
+                    pending.put(SLOT_NAMES[i]);
+                }
+            }
+            scanNext();
+        }
+
+        private void scanNext() {
+            if (stopped) return;
+            if (pending.length() > 0) {
+                final String slot = pending.optString(0);
+                pending.remove(0);
+                float[] s = SLOTS[slotIndex(slot)];
+                tap(s[3], s[4], () -> main.postDelayed(() -> {
+                    if (stopped) return;
+                    String who = hero.optString("name", "?").replaceAll("[^А-Яа-яA-Za-z0-9]", "");
+                    shot("heroes_sweep_" + slot + "_" + who, () ->
+                        tap(0.913f, 0.059f, () -> main.postDelayed(this::scanNext, 900)));   // ✕ закрыть всплывашку (не «Повысить»!)
+                }, 1400));
+                return;
+            }
+            tabs();
+        }
+
+        private int slotIndex(String slot) {
+            for (int i = 0; i < SLOT_NAMES.length; i++) if (SLOT_NAMES[i].equals(slot)) return i;
+            return 0;
+        }
+
+        private void tabs() {
+            if (stopped) return;
+            if (!heroDirty) { nextHero(); return; }
+            slotIndex = SLOTS.length;   // маркирует «Звезды»
+            tap(0.50f, 0.955f, () -> main.postDelayed(() -> shot("heroes_sweep_stars_" + hero.optString("name", "?").replaceAll("[^А-Яа-яA-Za-z0-9]", ""), this::tabSkill), 1200));
+        }
+
+        private void tabSkill() {
+            if (stopped) return;
+            tap(0.84f, 0.955f, () -> main.postDelayed(() -> shot("heroes_sweep_skill_" + hero.optString("name", "?").replaceAll("[^А-Яа-яA-Za-z0-9]", ""), this::tabBack), 1200));
+        }
+
+        private void tabBack() {
+            if (stopped) return;
+            tap(0.16f, 0.955f, () -> main.postDelayed(this::nextHero, 1000)); // вернуть «Характеристики»
+        }
+
+        private void nextHero() {
+            if (stopped) return;
+            if (scanned >= MAX_HEROES) { stop("Предел " + MAX_HEROES + " героев — остановлено"); return; }
+            if (expired()) { stop("Предел времени — остановлено"); return; }
+            tap(0.9375f, 0.4625f, () -> main.postDelayed(() -> {    // «›» следующий герой
+                settleKey = null; settleTries = 0; tries = 0;
+                grab();
+            }, TAP_WAIT));
+        }
+
+        // ---------- касания и снимки (как в Player: только с игры) ----------
+        private void tap(float fx, float fy, Runnable then) {
+            if (stopped) return;
+            android.util.DisplayMetrics dm = real((WindowManager) c.getSystemService(Context.WINDOW_SERVICE));
+            OverlayService.passTouches(true);
+            main.postDelayed(() -> {
+                if (stopped) { OverlayService.passTouches(false); return; }
+                boolean sent = AutoTapService.gesture(fx * dm.widthPixels, fy * dm.heightPixels, fx * dm.widthPixels, fy * dm.heightPixels, 60, ok -> {
+                    OverlayService.passTouches(false);
+                    if (stopped) return;
+                    if (ok) then.run(); else stop("Касание отклонено системой — остановлено");
+                });
+                if (!sent) { OverlayService.passTouches(false); stop("Служба автопрохода выключена — остановлено"); }
+            }, 60);
+        }
+
+        private void shot(String key, Runnable then) {
+            if (stopped) return;
+            boolean started = CaptureService.takeScreenshot(key, saved -> { if (!stopped && !saved) stop("Снимок не получен — остановлено"); else then.run(); });
+            if (!started) stop("Захват экрана выключен — остановлено");
+        }
+
+        // ---------- разбор слота на кадре ----------
+        private int[] slotPx(float[] s) {
+            return new int[]{Math.round(s[0] * frame.getWidth()), Math.round(s[1] * frame.getHeight()), Math.round(s[2] * frame.getWidth())};
+        }
+
+        /** Редкость рамки: UR оранж/красн, SSR фиолет, эксклюзив — золото; пусто — не вещь. */
+        private String rarityOf(float[] s) {
+            int[] p = slotPx(s);
+            int size = p[2];
+            if (p[0] + size > frame.getWidth() || p[1] + size > frame.getHeight()) return "";
+            int[] buf = new int[size * size];
+            frame.getPixels(buf, 0, size, p[0], p[1], size, size);
+            long r = 0, g = 0, b = 0; int n = 0;
+            for (int y = 1; y < 4; y++) for (int x = 16; x < size - 16; x++) { int c = buf[y * size + x]; r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255; n++; }
+            for (int y = size - 4; y < size - 1; y++) for (int x = 16; x < size - 16; x++) { int c = buf[y * size + x]; r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255; n++; }
+            if (n == 0) return "";
+            r /= n; g /= n; b /= n;
+            if (r > 195 && g > 135 && b < 120 && size > 0.165f * frame.getWidth()) return "EX";
+            if (r > 170 && g > 95 && g < 175 && b < 110) return "UR";
+            if (r > 170 && g < 90 && b < 90) return "UR";      // UR на пределе: красная рамка
+            if (r > 110 && r < 205 && b > 145 && g < 125) return "SSR";
+            return "";
+        }
+
+        /** Звёзды слота: золотые клетки полосы гнёзд (5) или красные у эксклюзива (7). */
+        private int starsOf(float[] s) {
+            int[] p = slotPx(s);
+            int size = p[2];
+            int Y0 = p[1] + Math.round(0.74f * size), Y1 = p[1] + Math.round(0.96f * size);
+            int[] buf = new int[size * (Y1 - Y0)];
+            frame.getPixels(buf, 0, size, p[0], Y0, size, Y1 - Y0);
+            boolean ex = "EX".equals(rarityOf(s));
+            int cells = ex ? 7 : 5, x0 = ex ? Math.round(0.15f * size) : Math.round(0.04f * size), x1 = ex ? Math.round(0.88f * size) : Math.round(0.92f * size);
+            int cw = (x1 - x0) / cells, filled = 0;
+            for (int i = 0; i < cells; i++) {
+                int cnt = 0;
+                for (int y = 0; y < Y1 - Y0; y++) for (int x = x0 + i * cw; x < x0 + (i + 1) * cw && x < size; x++) {
+                    int c = buf[y * size + x];
+                    int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                    if (ex ? (r > 165 && g < 95 && b < 95) : (r > 205 && g > 160 && b < 135)) cnt++;
+                }
+                if (cnt >= (ex ? 10 : 12)) filled++;
+            }
+            return filled;
+        }
+
+        /** Отпечаток иконки вещи: сетка средних цветов внутри слота. */
+        private int[] gearFp(float[] s) {
+            int[] p = slotPx(s);
+            int size = p[2];
+            int m = Math.round(0.11f * size), M = size - m, step = (int) s[5];
+            int[] fp = new int[((M - m) / step + 1) * ((M - m) / step + 1) * 3];
+            int[] buf = new int[size * size];
+            frame.getPixels(buf, 0, size, p[0], p[1], size, size);
+            int k = 0;
+            for (int y = m; y < M; y += step) for (int x = m; x < M; x += step) {
+                int c = buf[y * size + x];
+                fp[k++] = ((c >> 16) & 255) / 32;
+                fp[k++] = ((c >> 8) & 255) / 32;
+                fp[k++] = (c & 255) / 32;
+            }
+            return java.util.Arrays.copyOf(fp, k);
+        }
+    }
 }
