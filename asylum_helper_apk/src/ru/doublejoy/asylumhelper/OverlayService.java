@@ -63,6 +63,8 @@ public class OverlayService extends Service {
     private AutoRoute.Teacher teacher;
     private AutoRoute.Player player;
     private int armDelete=-1;
+    /** Дежурство: задания ассистента из GitHub → запуск записанных маршрутов → отчёты (Duty). */
+    private Duty duty;
     private int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));g.setStroke(dp(1),stroke);return g;}
     private TextView text(String value,int size,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);return t;}
@@ -80,6 +82,10 @@ public class OverlayService extends Service {
         lp.gravity=Gravity.TOP|Gravity.START;lp.x=dp(12);lp.y=dp(85);
         if(Build.VERSION.SDK_INT>=28)lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         loadHeroes();
+        duty=new Duty(this,new Duty.Host(){
+            public boolean runRoute(JSONObject route,Duty.Done done){org.json.JSONArray one=new org.json.JSONArray();one.put(route);return play(one,done,false);}
+            public void changed(){render();}
+        });
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         try{wm.addView(root,lp);render();}catch(Exception e){running=false;instance=null;stopSelf();}
     }
@@ -87,6 +93,7 @@ public class OverlayService extends Service {
     private final Runnable tick=new Runnable(){public void run(){if(root==null)return;if(CaptureService.isRecording()){render();root.postDelayed(this,1000);}}};
     private void render(){
         if(root==null)return;root.removeAllViews();
+        if(duty!=null&&duty.isOn())lp.flags|=WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;else lp.flags&=~WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; // дежурство: экран не гаснет
         if(teacher!=null){root.setVisibility(View.GONE);return;} // во время обучения на экране только слой обучения
         if(player!=null&&player.running()){
             root.setPadding(0,0,0,0);root.setBackground(null);
@@ -173,6 +180,13 @@ public class OverlayService extends Service {
             teacher=new AutoRoute.Teacher(this,name,captureKey(),()->{teacher=null;root.setVisibility(View.VISIBLE);render();});
             render();if(!teacher.start()){teacher=null;root.setVisibility(View.VISIBLE);render();}
         });
+        if(duty!=null){
+            LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp1=new LinearLayout.LayoutParams(-1,dp(34));dp1.topMargin=dp(4);box.addView(drow,dp1);
+            boolean don=duty.isOn();Button dbtn=button(don?"Дежурство: ВКЛ":"Дежурство: выкл",don?0xff7c3aed:0xff334155,don?0xffc4b5fd:0xff94a3b8),rbtn=button("Отчёт сейчас",0xff1e3a8a,0xff60a5fa);
+            drow.addView(dbtn,new LinearLayout.LayoutParams(0,-1,1.2f));addWeighted(drow,rbtn,1f);
+            dbtn.setOnClickListener(v->{duty.setOn(!duty.isOn());render();});rbtn.setOnClickListener(v->{duty.sendReport("по кнопке игрока");Toast.makeText(this,"Отчёт отправляется ассистенту",Toast.LENGTH_SHORT).show();});
+            TextView ds=text(duty.status(),10,0xffddd6fe);ds.setPadding(dp(3),dp(3),0,0);box.addView(ds);
+        }
         final org.json.JSONArray routes=AutoRoute.load(this);
         if(routes.length()==0){TextView t=text("Маршрутов нет. Открой в игре стартовый экран (например, город), выбери путь в Помощнике и нажми «Научить»: пройди путь сам, в нужных местах жми «📷 Снимок», в конце вернись на стартовый экран «◀ Назад» и «✔ Сохранить».",10,0xffcbd5e1);t.setPadding(dp(3),dp(4),0,0);box.addView(t);return;}
         ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
@@ -181,7 +195,7 @@ public class OverlayService extends Service {
             Button play=button("▶ "+r.optString("name")+" · "+AutoRoute.count(r,null)+" ш., "+AutoRoute.count(r,"shot")+" сн. · "+r.optString("created"),0xff171f30,0xff64748b);play.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
             Button del=button(armDelete==i?"Точно?":"✖",0xff7f1d1d,0xfff87171);
             line.addView(play,new LinearLayout.LayoutParams(0,-1,1f));add(line,del,dp(armDelete==i?64:36),34);
-            play.setOnClickListener(v->{org.json.JSONArray one=new org.json.JSONArray();one.put(r);play(one);});
+            play.setOnClickListener(v->{org.json.JSONArray one=new org.json.JSONArray();one.put(r);play(one,null,true);});
             del.setOnClickListener(v->{if(armDelete==index){AutoRoute.delete(this,index);armDelete=-1;}else armDelete=index;render();});
         }
         box.addView(scroll,new LinearLayout.LayoutParams(-1,dp(Math.min(150,routes.length()*37+4))));
@@ -189,19 +203,22 @@ public class OverlayService extends Service {
         Button all=button("▶ Пройти все ("+routes.length()+")",0xffb45309,0xfffcd34d);boolean send=AutoRoute.autoSend(this);
         Button sendBtn=button(send?"Отправлять сразу: да":"Отправлять сразу: нет",send?0xff059669:0xff334155,send?0xff6ee7b7:0xff94a3b8);
         bottom.addView(all,new LinearLayout.LayoutParams(0,-1,1f));addWeighted(bottom,sendBtn,1f);
-        all.setOnClickListener(v->play(routes));sendBtn.setOnClickListener(v->{AutoRoute.setAutoSend(this,!AutoRoute.autoSend(this));render();});
+        all.setOnClickListener(v->play(routes,null,true));sendBtn.setOnClickListener(v->{AutoRoute.setAutoSend(this,!AutoRoute.autoSend(this));render();});
         TextView hint=text("Запускай с того же экрана, с которого учил. Каждый маршрут должен кончаться на стартовом экране. Экран не совпал или игра закрылась — стоп без нажатий.",9,0xff94a3b8);hint.setPadding(dp(3),dp(3),0,0);box.addView(hint);
     }
-    private void play(org.json.JSONArray routes){
-        if(!AutoTapService.enabled()){Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return;}
-        if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
-        if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
-        menu=0;armDelete=-1;
+    /** hook — кому сообщить итог (дежурство); loud — показывать подсказки о причинах отказа. */
+    private boolean play(org.json.JSONArray routes,Duty.Done hook,boolean loud){
+        if(player!=null||teacher!=null)return false;
+        if(!AutoTapService.enabled()){if(loud)Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return false;}
+        if(!CaptureService.isReady()){if(loud)Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return false;}
+        if(CaptureService.isRecording()){if(loud)Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return false;}
+        if(loud){menu=0;armDelete=-1;}
         player=new AutoRoute.Player(this,routes,new AutoRoute.Player.Listener(){
             public void changed(){render();}
             public void ended(String message,int shots){
                 player=null;render();
                 Toast.makeText(OverlayService.this,message+". Снимков: "+shots,Toast.LENGTH_LONG).show();
+                if(hook!=null)hook.done(message,shots);
                 if(shots>0&&AutoRoute.autoSend(OverlayService.this)&&ProfileUploader.hasToken(OverlayService.this)){
                     boolean started=ProfileUploader.start(OverlayService.this,new ProfileUploader.Callback(){
                         public void progress(int sent,int total,String status){}
@@ -211,7 +228,7 @@ public class OverlayService extends Service {
                 }
             }
         });
-        render();player.start();
+        render();player.start();return true;
     }
     private void options(LinearLayout card,String[] names,String current,Pick pick){
         ScrollView scroll=new ScrollView(this);GridLayout grid=new GridLayout(this);grid.setColumnCount(2);
@@ -270,7 +287,7 @@ public class OverlayService extends Service {
         if(pass)s.lp.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;else s.lp.flags&=~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;try{s.wm.updateViewLayout(s.root,s.lp);}catch(Exception ignored){}}
     public static void hideForCapture(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.setVisibility(View.INVISIBLE);}
     public static void restore(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.post(()->{if(instance==s){s.root.setVisibility(View.VISIBLE);s.render();}});}
-    @Override public void onDestroy(){if(player!=null)player.stop("Плавающее окно закрыто");if(teacher!=null)teacher.finish(false);running=false;instance=null;if(root!=null)root.removeCallbacks(tick);stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
+    @Override public void onDestroy(){if(duty!=null)duty.destroy();if(player!=null)player.stop("Плавающее окно закрыто");if(teacher!=null)teacher.finish(false);running=false;instance=null;if(root!=null)root.removeCallbacks(tick);stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
     @Override public int onStartCommand(Intent i,int f,int id){return START_NOT_STICKY;}
     @Override public IBinder onBind(Intent i){return null;}
 }
