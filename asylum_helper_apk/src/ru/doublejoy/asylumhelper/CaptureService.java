@@ -12,6 +12,7 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.Image;
 import android.media.ImageReader;
+import android.media.MediaMetadataRetriever;
 import android.media.MediaRecorder;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
@@ -65,6 +66,8 @@ public class CaptureService extends Service {
     private MediaRecorder recorder;
     private File videoFile, videoTmp, nextFile, nextTmp;
     private int videoPart;
+    /** Сохранённые части текущей записи — для сверки длительности с таймером после «■ Стоп». */
+    private final java.util.List<File> savedParts = new java.util.ArrayList<>();
     private String videoCategory = "scan";
     private int videoW, videoH;
     private static volatile boolean recording;
@@ -388,6 +391,7 @@ public class CaptureService extends Service {
             videoTmp = tmp;
             nextFile = nextTmp = null;
             videoPart = 1;
+            savedParts.clear();
             videoStartedMs = System.currentTimeMillis();
             recording = true;
             toast("Запись видео: " + videoCategory + ". Листай медленно, на каждом экране задержись на секунду.");
@@ -438,6 +442,7 @@ public class CaptureService extends Service {
     private boolean saveVideoPart(File tmp, File file) {
         if (tmp == null || file == null) return false;
         if (tmp.length() <= 0 || !tmp.renameTo(file)) { tmp.delete(); return false; }
+        savedParts.add(file);
         final String cat = videoCategory, name = file.getName();
         main.post(() -> {
             MainActivity a = MainActivity.get();
@@ -466,7 +471,28 @@ public class CaptureService extends Service {
         if (saved || parts > 1) toast("Видео сохранено: " + videoCategory + ", " + seconds + " с" + (parts > 1 ? ", частей: " + parts : "")
                 + (limitReached ? ". Достигнут предел — для продолжения начни новое видео." : ""));
         else toast("Видео не сохранено: запись слишком короткая или ошибка кодека");
+        if (saved) checkRecordedLength(seconds);
         OverlayService.restore();
+    }
+    /** 03.12 (BlueStacks): в файлах урока было по 30 с при записи 1:07 и 2:51 — остальное пропало.
+     *  Сверяем длительность сохранённых частей с таймером и честно предупреждаем игрока. */
+    private void checkRecordedLength(long seconds) {
+        if (seconds < 20) return;
+        long ms = 0;
+        for (File f : savedParts) {
+            MediaMetadataRetriever m = new MediaMetadataRetriever();
+            try {
+                m.setDataSource(f.getAbsolutePath());
+                String d = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                if (d != null) ms += Long.parseLong(d);
+            } catch (Exception ignored) {
+            } finally {
+                try { m.release(); } catch (Exception ignored) {}
+            }
+        }
+        long got = ms / 1000;
+        if (got * 10 < seconds * 8)
+            toast("Внимание: в видео записалось только " + got + " с из " + seconds + " с. Остальное устройство потеряло — лучше повторить запись короткими кусками по 25–30 с.");
     }
     private void cleanup() {
         if (closing) return;
