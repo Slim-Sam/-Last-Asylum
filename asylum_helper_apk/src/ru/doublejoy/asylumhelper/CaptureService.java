@@ -121,6 +121,84 @@ public class CaptureService extends Service {
         CaptureService s = instance;
         return s != null && s.ready && s.worker.post(() -> s.requestFrame(key));
     }
+    /** Автопроход: сообщение о результате снимка (сохранён / нет) после возврата окна. */
+    public interface ShotDone { void done(boolean saved); }
+    private static volatile ShotDone shotListener;
+    public static boolean takeScreenshot(String key, ShotDone listener) {
+        shotListener = listener;
+        boolean ok = takeScreenshot(key);
+        if (!ok) shotListener = null;
+        return ok;
+    }
+    /** Автопроход: эскиз экрана THUMB_W×THUMB_H (яркость 0–255) для сверки «тот же ли это экран». */
+    public interface ThumbDone { void done(byte[] thumb); }
+    static final int THUMB_W = 18, THUMB_H = 36;
+    private byte[] lastThumb;
+    public static boolean grabThumb(ThumbDone cb) {
+        CaptureService s = instance;
+        return s != null && s.ready && s.worker.post(() -> s.thumb(cb));
+    }
+    /** Новых кадров нет, пока экран не меняется, — тогда годится эскиз последнего полученного кадра. */
+    private void thumb(ThumbDone cb) {
+        byte[] result = lastThumb;
+        if (!closing && reader != null && !recording && !capturing) {
+            Image img = null;
+            Bitmap bitmap = null;
+            try {
+                img = reader.acquireLatestImage();
+                if (img != null) {
+                    bitmap = toBitmap(img);
+                    img.close();
+                    img = null;
+                    result = lastThumb = thumbOf(bitmap);
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                if (bitmap != null) bitmap.recycle();
+                if (img != null) img.close();
+            }
+        }
+        final byte[] out = result;
+        main.post(() -> cb.done(out));
+    }
+    private static Bitmap toBitmap(Image img) {
+        int w = img.getWidth(), h = img.getHeight();
+        Image.Plane p = img.getPlanes()[0];
+        int pixel = p.getPixelStride(), row = p.getRowStride();
+        if (pixel != 4) throw new IllegalStateException("Неподдерживаемый формат кадра");
+        Bitmap padded = Bitmap.createBitmap(row / pixel, h, Bitmap.Config.ARGB_8888);
+        ByteBuffer src = p.getBuffer();
+        if (src.remaining() < row * h) {
+            ByteBuffer full = ByteBuffer.allocate(row * h);
+            full.put(src);
+            full.rewind();
+            src = full;
+        }
+        padded.copyPixelsFromBuffer(src);
+        if (padded.getWidth() == w) return padded;
+        Bitmap b = Bitmap.createBitmap(padded, 0, 0, w, h);
+        padded.recycle();
+        return b;
+    }
+    /** Средняя яркость по клеткам сетки THUMB_W×THUMB_H (каждый второй пиксель — быстро и достаточно). */
+    static byte[] thumbOf(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] line = new int[w];
+        long[] sum = new long[THUMB_W * THUMB_H];
+        int[] cnt = new int[THUMB_W * THUMB_H];
+        for (int y = 0; y < h; y += 2) {
+            b.getPixels(line, 0, w, 0, y, w, 1);
+            int cy = Math.min(THUMB_H - 1, y * THUMB_H / h);
+            for (int x = 0; x < w; x += 2) {
+                int c = line[x], cell = cy * THUMB_W + Math.min(THUMB_W - 1, x * THUMB_W / w);
+                sum[cell] += (((c >> 16) & 255) * 3 + ((c >> 8) & 255) * 6 + (c & 255)) / 10;
+                cnt[cell]++;
+            }
+        }
+        byte[] r = new byte[THUMB_W * THUMB_H];
+        for (int i = 0; i < r.length; i++) r[i] = (byte) (cnt[i] == 0 ? 0 : sum[i] / cnt[i]);
+        return r;
+    }
     public static boolean isRecording() { return recording; }
     public static long recordingStartedMs() { return videoStartedMs; }
     /** Начать запись видео подборки key (тот же ключ, что у снимков: heroes_<герой>_<вкладка> и т. д.). */
@@ -207,7 +285,7 @@ public class CaptureService extends Service {
         if (closing || reader == null) { capturing = false; OverlayService.restore(); return; }
         Image img = null;
         Bitmap bitmap = null;
-        boolean retry = false;
+        boolean retry = false, saved = false;
         try {
             img = reader.acquireLatestImage();
             if (img == null) {
@@ -242,7 +320,9 @@ public class CaptureService extends Service {
                     if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw new IllegalStateException("Ошибка записи JPEG");
                 }
                 if (!tmp.renameTo(file)) throw new IllegalStateException("Не удалось завершить запись снимка");
+                saved = true;
             } finally { tmp.delete(); }
+            try { lastThumb = thumbOf(bitmap); } catch (Throwable ignored) {}
             toast("Снимок сохранён: " + category);
             final String savedCategory = category;
             main.post(() -> {
@@ -256,7 +336,14 @@ public class CaptureService extends Service {
         } finally {
             if (bitmap != null) bitmap.recycle();
             if (img != null) img.close();
-            if (!retry) { capturing = false; OverlayService.restore(); }
+            if (!retry) {
+                capturing = false;
+                OverlayService.restore();
+                ShotDone l = shotListener;
+                shotListener = null;
+                final boolean ok = saved;
+                if (l != null) main.post(() -> l.done(ok));
+            }
         }
     }
     private void beginVideo(String key) {
