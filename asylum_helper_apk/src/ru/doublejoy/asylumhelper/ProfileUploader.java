@@ -31,7 +31,8 @@ import java.util.zip.ZipOutputStream;
 
 /** Пакетная отправка снимков, подтверждение GitHub и безопасная очистка копий приложения. */
 public final class ProfileUploader {
-    private static final String REPO="Slim-Sam/-Last-Asylum", BRANCH="master", DIR="helper_data/scans";
+    static final String REPO="Slim-Sam/-Last-Asylum", BRANCH="master";
+    private static final String DIR="helper_data/scans";
     private static final String SETTINGS="helper_upload_settings", SENT="helper_uploaded_files";
     private static final long MAX_TOTAL=16L*1024*1024;
     private static final AtomicBoolean RUNNING=new AtomicBoolean(false);
@@ -165,8 +166,8 @@ public final class ProfileUploader {
     /** Полный путь подборки из имени файла: heroes_marlena_awaken_<время>_<id>.jpg → heroes_marlena_awaken. */
     static String pathFor(String name){String base=name.replaceFirst("\\.[A-Za-z0-9]+$","");int u=base.lastIndexOf('_');int t=u>0?base.lastIndexOf('_',u-1):-1;return t>0?base.substring(0,t):"other";}
     private static String categoryFor(String name){String[] keys={"heroes","buildings","troops","research","resources","gear","relics","crow_drone","era_lord","events","vip_alliance","shop"};for(String key:keys)if(name.startsWith(key+"_"))return key;return "other";}
-    private static class Response{int code;String body;Response(int c,String b){code=c;body=b;}}
-    private static Response call(String method,String url,String token,byte[] body)throws Exception{
+    static final class Response{int code;String body;Response(int c,String b){code=c;body=b;}}
+    static Response call(String method,String url,String token,byte[] body)throws Exception{
         HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
         try{conn.setConnectTimeout(30000);conn.setReadTimeout(120000);conn.setRequestMethod(method);conn.setRequestProperty("Authorization","Bearer "+token);conn.setRequestProperty("Accept","application/vnd.github+json");conn.setRequestProperty("X-GitHub-Api-Version","2022-11-28");conn.setRequestProperty("User-Agent","last-asylum-helper");
             if(body!=null){conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json; charset=utf-8");conn.setFixedLengthStreamingMode(body.length);try(OutputStream out=conn.getOutputStream()){out.write(body);}}

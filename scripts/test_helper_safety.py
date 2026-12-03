@@ -164,11 +164,22 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn("player.stop(", overlay)
         self.assertIn("ProfileUploader.start(OverlayService.this", overlay)
         self.assertIn("OverlayService.passTouches(false)", route)
+        # дежурство: задание из сети запускает только записанные игроком маршруты, координат не принимает
+        duty = (SRC / "Duty.java").read_text()
+        self.assertNotIn("AutoTapService.gesture", duty)
+        self.assertNotIn("AutoTapService.back", duty)
+        self.assertNotIn('"x0"', duty)
+        self.assertIn("findRoute(name)", duty)
+        self.assertIn("AutoRoute.GAME.equals(AutoTapService.foreground())", duty)
+        self.assertIn("MAX_FAILS", duty)
+        task = json.loads((ROOT / "helper_data/tasks/current.json").read_text())
+        for key in ("id", "created", "active", "jobs"):
+            self.assertIn(key, task)
 
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
     def test_java_syntax(self):
         import javalang
-        for name in ("MainActivity", "CaptureService", "ScanActivity", "OverlayService", "AutoRoute", "AutoTapService"):
+        for name in ("MainActivity", "CaptureService", "ScanActivity", "OverlayService", "AutoRoute", "AutoTapService", "Duty", "ProfileUploader"):
             with self.subTest(source=name):
                 javalang.parse.parse((SRC / (name + ".java")).read_text())
 
