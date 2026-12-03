@@ -329,11 +329,16 @@ for(const scope of ['Марлена / реликвии','Даскал / рели
 }
 const claire=data.entries.find(e=>e.depth===1&&e.node.name==='Клэр');
 const building=data.entries.find(e=>e.parent===claire.id&&e.node.name==='Бонус зданий');
-const [hall,rest]=data.entries.filter(e=>e.parent===building.id);
+const [hall,sanct,statue,rest]=data.entries.filter(e=>e.parent===building.id);
 assert.equal(hall.node.name,'Зал реликвий · открытые реликвии');
 assert.equal(data.entries.filter(e=>e.parent===hall.id).length,23,'Economy-only relic is not a hero stat row');
-assert.equal(rest.node.name,'Не от реликвий · источник не установлен');
-for(const [title,value] of [['Общая атака героя','1 446'],['Общее здоровье героя','202 000'],['Общая защита героя','1 461'],['Лидерство','100'],['Урон по монстрам ↑','']] /* Клэр 02.12 20:48: здания 4 581/695 551/5 904 − Зал реликвий 3 135/493 551/4 443 */)assert.equal(cell(rest,title),value);
+assert.equal(sanct.node.name,'Святилище · ур. 30');
+for(const [title,value] of [['Общая атака героя','723'],['Общее здоровье героя','50 500'],['Общая защита героя','723'],['Лидерство','']])assert.equal(cell(sanct,title),value);
+assert.equal(statue.node.name,'Статуя воина · ур. 30');
+for(const [title,value] of [['Общая атака героя','723'],['Общее здоровье героя','151 500'],['Общая защита героя','723'],['Лидерство','100']])assert.equal(cell(statue,title),value);
+// Клэр 02.12 20:48: здания 4 581/695 551/5 904/102 − реликвии 3 135/493 551/4 443/2 − Святилище − статуя: остаётся только защита 15.
+assert.equal(rest.node.name,'Остаток · источник не установлен');
+for(const [title,value] of [['Общая атака героя',''],['Общее здоровье героя',''],['Общая защита героя','15'],['Лидерство','']])assert.equal(cell(rest,title),value);
 const gearOf=name=>{const hero=data.entries.find(e=>e.depth===1&&e.node.name===name);const g=data.entries.find(e=>e.parent===hero.id&&e.node.name==='Бонус снаряжения');return data.entries.filter(e=>e.parent===g.id)};
 const claireSword=gearOf('Клэр').find(e=>e.node.name.startsWith('Меч'));
 assert.equal(cell(claireSword,'Общая атака героя'),'12 195');assert.equal(cell(claireSword,'Шанс крита ↑'),'39%');

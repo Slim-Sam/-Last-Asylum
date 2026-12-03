@@ -186,14 +186,30 @@ function buildHeroOfClass(hero){
     const sub={name:'Зал реликвий · открытые реликвии',note:'',children:relics};
     for(const key of relicKeys())if(metricNumber(hall[key])!==null)sub[key]=hall[key];
     compareRelics(sub,relics,hero.name+' / реликвии');
-    // Остаток — арифметика, не новый источник: дата снимка героя — hero.statsDate (иначе 30.11), Зала реликвий 02.12.
-    const rest={name:'Не от реликвий · источник не установлен',note:'',cellTitles:{}};
-    for(const key of ['atk','hp','def','lead']){
-      const shown=metricNumber(row[key]),relic=metricNumber(sub[key]);if(shown===null||relic===null)continue;
-      rest[key]=numberText(shown-relic);
-      rest.cellTitles[key]='«Бонус зданий» '+numberText(shown)+' − Зал реликвий '+numberText(relic)+'. Кандидаты — облики (Source 101) и др.; не подтверждено. Снимок героя '+(hero.statsDate||'30.11.2026')+', Зала реликвий 02.12 (18:40).';
+    // 03.12: остаток «Бонуса зданий» = Святилище 30 (CastleBase) + статуя класса героя (TankCenterBase/MissileCenterBase/AircraftCenterBase = Статуя воина/колдуна/рейнджера, Building 5044–5046).
+    const heroText=JSON.stringify(hero.children.find(c=>c.name==='Другие характеристики')||{});
+    const cls=heroText.includes('героя-воина')?'воина':heroText.includes('героя-колдуна')?'колдуна':heroText.includes('героя-рейнджера')?'рейнджера':null;
+    const statueLevel={'воина':30,'колдуна':28,'рейнджера':28}[cls];
+    const statueValues={30:{atk:723,hp:151500,def:723,lead:100},28:{atk:674,hp:134600,def:674,lead:92}}[statueLevel];
+    const sanctuary={name:'Святилище · ур. 30',note:'',atk:'723',hp:'50 500',def:'723',cellTitles:{}};
+    for(const key of ['atk','hp','def'])sanctuary.cellTitles[key]='Таблица Святилища в игре (снимок 03.12) = CastleBase ур. 30: атака 723, здоровье 50 500, защита 723.';
+    const parts=[sub,sanctuary];
+    if(statueValues){
+      const statue={name:'Статуя '+cls+' · ур. '+statueLevel,note:'',cellTitles:{}};
+      for(const key of ['atk','hp','def','lead']){statue[key]=String(statueValues[key]).replace(/\B(?=(\d{3})+(?!\d))/g,' ');statue.cellTitles[key]='Building '+({'воина':5044,'колдуна':5045,'рейнджера':5046}[cls])+', ур. '+statueLevel+' — уровень выведен из «Бонуса зданий» героев этого класса (02–03.12), отдельного снимка статуи нет.'}
+      parts.push(statue);
     }
-    row.children=[sub,rest];
+    // Что не объясняют реликвии + Святилище + статуя — отдельной строкой, только если не ноль.
+    const rest={name:'Остаток · источник не установлен',note:'',cellTitles:{}};let restAny=false;
+    for(const key of ['atk','hp','def','lead']){
+      const shown=metricNumber(row[key]);if(shown===null)continue;
+      let known=0,ok=true;for(const part of parts){const v=metricNumber(part[key]);if(v!==null)known+=v;else if(part===sub)ok=false}
+      if(!ok)continue;const diff=shown-known;if(Math.abs(diff)<=2)continue;
+      rest[key]=numberText(diff);restAny=true;
+      rest.cellTitles[key]='«Бонус зданий» '+numberText(shown)+' − реликвии, Святилище и статуя '+numberText(known)+'. Вероятно, фрагменты реликвий после снимка «Обзора» 02.12 (18:40); не подтверждено. Снимок героя '+(hero.statsDate||'30.11.2026')+'.';
+    }
+    if(restAny)parts.push(rest);
+    row.children=parts;
   }
   for(const row of sources.values()){
     if(row.name==='Бонус уровня')compactLevelSource(hero,row);
