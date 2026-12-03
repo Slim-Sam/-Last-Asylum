@@ -271,7 +271,7 @@ public class OverlayService extends Service {
                 if(!heroSweep.start()){heroSweep=null;Toast.makeText(this,"Обход не запущен: включи службу автопрохода и «В игру»",Toast.LENGTH_LONG).show();}
                 render();
             });
-            TextView bs=text("Обход сам листает героев от открытой карточки: БМ не изменился — герой пропускается, изменился — полная сверка вещей и вкладок, незнакомая вещь — снимок и запись в базу. Кнопки «Повысить/Улучшить/Получить» не нажимаются. Останавливается на закрытом герое или когда круг замкнётся.",9,0xff94a3b8);bs.setPadding(dp(3),dp(3),0,0);box.addView(bs);
+            TextView bs=text("Обход сам заходит в героев с главного экрана и листает карточки: БМ не изменился — герой пропускается, изменился — полная сверка вещей и вкладок, незнакомая вещь — снимок и запись в базу. Кнопки «Повысить/Улучшить/Получить» не нажимаются. Останавливается на превью закрытого героя — карусель не зацикливается, после последнего героя листать некуда. Запускать с города.",9,0xff94a3b8);bs.setPadding(dp(3),dp(3),0,0);box.addView(bs);
         }
         if(duty!=null){
             LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp1=new LinearLayout.LayoutParams(-1,dp(34));dp1.topMargin=dp(4);box.addView(drow,dp1);
