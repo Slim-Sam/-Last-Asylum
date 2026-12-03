@@ -48,6 +48,9 @@ public class CaptureService extends Service {
     static final long VIDEO_MAX_BYTES = 15L * 1024 * 1024;
     /** До 6 частей ≈ 3,5 мин и ≈90 МБ отправки за одну запись. */
     static final int VIDEO_MAX_PARTS = 6;
+    /** Уроки (lesson_*) длиннее обычной подборки: до 10 частей ≈ 6 мин. */
+    static final int LESSON_MAX_PARTS = 10;
+    private int maxParts() { return videoCategory.startsWith("lesson_") ? LESSON_MAX_PARTS : VIDEO_MAX_PARTS; }
     private static volatile CaptureService instance;
     private final Handler main = new Handler(Looper.getMainLooper());
     private HandlerThread captureThread;
@@ -411,7 +414,7 @@ public class CaptureService extends Service {
     }
     /** Android 8+: часть почти заполнена — назначаем следующий файл, запись продолжится без паузы. */
     private void prepareNextPart() {
-        if (!recording || recorder == null || nextTmp != null || videoPart >= VIDEO_MAX_PARTS || Build.VERSION.SDK_INT < 26) return;
+        if (!recording || recorder == null || nextTmp != null || videoPart >= maxParts() || Build.VERSION.SDK_INT < 26) return;
         File dir = getExternalFilesDir("scan");
         if (dir == null) return;
         File file = newVideoFile(dir), tmp = new File(dir, file.getName() + ".tmp");
@@ -430,7 +433,7 @@ public class CaptureService extends Service {
         nextFile = nextTmp = null;
         videoPart++;
         toast(saved ? "Часть " + (videoPart - 1) + " видео сохранена, запись продолжается" : "Часть " + (videoPart - 1) + " не сохранилась, запись продолжается");
-        if (videoPart >= VIDEO_MAX_PARTS) toast("Это последняя часть: на пределе запись остановится");
+        if (videoPart >= maxParts()) toast("Это последняя часть: на пределе запись остановится");
     }
     private boolean saveVideoPart(File tmp, File file) {
         if (tmp == null || file == null) return false;

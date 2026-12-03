@@ -104,7 +104,7 @@ public final class ProfileUploader {
 
                 for(File f:batch){
                     String name=f.getName();long beforeSize=f.length(),beforeTime=f.lastModified();MessageDigest digest=MessageDigest.getInstance("SHA-256");
-                    JSONObject item=new JSONObject();item.put("file","screens/"+name);item.put("category_key",categoryFor(name));item.put("category_path",pathFor(name));item.put("file_modified_ms",beforeTime);entries.put(item);
+                    JSONObject item=new JSONObject();item.put("file","screens/"+name);item.put("category_key",categoryFor(name));item.put("category_path",pathFor(name));item.put("file_modified_ms",beforeTime);if(name.startsWith("lesson_")){String t=lessonTitle(c,pathFor(name));if(!t.isEmpty())item.put("lesson_title",t);}entries.put(item);
                     zip.putNextEntry(new ZipEntry("screens/"+name));try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){zip.write(b,0,n);digest.update(b,0,n);}}zip.closeEntry();
                     if(!f.isFile()||f.length()!=beforeSize||f.lastModified()!=beforeTime)throw new Exception("снимок изменился при создании архива: "+name);
                     JSONObject saved=new JSONObject();saved.put("name",name);saved.put("sha256",hex(digest.digest()));files.put(saved);
@@ -165,7 +165,17 @@ public final class ProfileUploader {
     private static String hex(byte[] bytes){StringBuilder s=new StringBuilder(bytes.length*2);for(byte b:bytes)s.append(String.format(Locale.US,"%02x",b&255));return s.toString();}
     /** Полный путь подборки из имени файла: heroes_marlena_awaken_<время>_<id>.jpg → heroes_marlena_awaken. */
     static String pathFor(String name){String base=name.replaceFirst("\\.[A-Za-z0-9]+$","");int u=base.lastIndexOf('_');int t=u>0?base.lastIndexOf('_',u-1):-1;return t>0?base.substring(0,t):"other";}
-    private static String categoryFor(String name){String[] keys={"heroes","buildings","troops","research","resources","gear","relics","crow_drone","era_lord","events","vip_alliance","shop"};for(String key:keys)if(name.startsWith(key+"_"))return key;return "other";}
+    private static String categoryFor(String name){String[] keys={"lesson","heroes","buildings","troops","research","resources","gear","relics","crow_drone","era_lord","events","vip_alliance","shop"};for(String key:keys)if(name.startsWith(key+"_"))return key;return "other";}
+    /** Уроки (03.12.2026): ключ lesson_<латиница>_<хеш> ↔ русское название, которое ввёл игрок; новые — первыми, до 40. */
+    private static final String LESSONS="helper_lessons";
+    static JSONArray lessons(Context c){try{return new JSONArray(c.getSharedPreferences(LESSONS,0).getString("list","[]"));}catch(Exception e){return new JSONArray();}}
+    static void saveLesson(Context c,String key,String title){
+        JSONArray old=lessons(c),list=new JSONArray();
+        try{JSONObject o=new JSONObject();o.put("key",key);o.put("title",title);o.put("t",System.currentTimeMillis());list.put(o);}catch(Exception ignored){}
+        for(int i=0;i<old.length()&&list.length()<40;i++){JSONObject o=old.optJSONObject(i);if(o!=null&&!key.equals(o.optString("key")))list.put(o);}
+        c.getSharedPreferences(LESSONS,0).edit().putString("list",list.toString()).apply();
+    }
+    static String lessonTitle(Context c,String key){JSONArray a=lessons(c);for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&key.equals(o.optString("key")))return o.optString("title");}return "";}
     static final class Response{int code;String body;Response(int c,String b){code=c;body=b;}}
     static Response call(String method,String url,String token,byte[] body)throws Exception{
         HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
