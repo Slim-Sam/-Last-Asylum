@@ -127,7 +127,7 @@ public class OverlayService extends Service {
         try{wm.addView(root,lp);render();}catch(Exception e){running=false;instance=null;stopSelf();}
     }
     /** Обновление таймера записи раз в секунду, пока идёт видео. */
-    private final Runnable tick=new Runnable(){public void run(){if(root==null)return;if(CaptureService.isRecording()){render();root.postDelayed(this,1000);}}};
+    private final Runnable tick=new Runnable(){public void run(){if(root==null)return;if(CaptureService.isVideoMode()){render();root.postDelayed(this,1000);}}};
     private void render(){
         if(root==null||typing)return; // пока вводится название урока, окно не перестраиваем
         root.removeAllViews();
@@ -151,8 +151,8 @@ public class OverlayService extends Service {
             try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
             return;
         }
-        if(CaptureService.isRecording()){
-            // Во время записи — только маленькая красная плашка: она попадает в видео, поэтому её можно увести в угол.
+        if(CaptureService.isVideoMode()){
+            // Во время записи (и паузы автопродолжения между частями) — только маленькая красная плашка.
             root.setPadding(0,0,0,0);root.setBackground(null);
             long sec=Math.max(0,(System.currentTimeMillis()-CaptureService.recordingStartedMs())/1000);
             TextView pill=text(String.format(Locale.ROOT,"■ Стоп  %d:%02d",sec/60,sec%60),12,0xffffffff);pill.setTypeface(null,Typeface.BOLD);pill.setGravity(Gravity.CENTER);
