@@ -125,8 +125,15 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn("continueNextPart", capture)
         self.assertIn("if (limitReached && saved && videoPart < maxParts())", capture)
         self.assertIn("isVideoMode()", capture)          # плашка таймера не мигает меню между частями
-        self.assertIn("VIDEO_MAX_PARTS = 12", capture)
-        self.assertIn("LESSON_MAX_PARTS = 40", capture)  # 20-минутный урок должен поместиться
+        self.assertIn("VIDEO_MAX_PARTS = 24", capture)
+        self.assertIn("LESSON_MAX_PARTS = 60", capture)   # 20-минутный урок должен поместиться
+        # 05.12 (телефон): рекордер умер тихо → stop() бросает — снятое не стирается, а сохраняется
+        self.assertIn("videoTmp.length() > 0 && saveVideoPart", capture)
+        self.assertNotIn("if (!saved && videoTmp != null) videoTmp.delete()", capture)
+        self.assertIn("postDelayed(watch, 5000)", capture)  # сторож: не растёт часть 10 с → перезапуск
+        self.assertIn("рекордер остановился сам", capture)
+        # плашка записи показывает часть и очередь — игрок видит, что запись жива
+        self.assertIn("часть %d · к отправке %d", overlay)
         for required in ("display.setSurface(r.getSurface())", "display.setSurface(reader.getSurface())",
                          "MediaRecorder.VideoSource.SURFACE", "MediaRecorder.VideoEncoder.H264",
                          "r.setMaxFileSize(VIDEO_MAX_BYTES)", "MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED",
