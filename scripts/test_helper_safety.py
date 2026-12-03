@@ -143,10 +143,32 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('"video/mp4"', scan)
         self.assertIn('ext = ".mp4"', scan)
 
+    def test_autopilot_safety(self):
+        route = (SRC / "AutoRoute.java").read_text()
+        tap = (SRC / "AutoTapService.java").read_text()
+        overlay = (SRC / "OverlayService.java").read_text()
+        manifest = (ROOT / "asylum_helper_apk/AndroidManifest.xml").read_text()
+        xml = (ROOT / "asylum_helper_apk/res/xml/autotap_service.xml").read_text()
+        # служба привязана только системой и умеет жесты; маршруты — только записанные игроком
+        self.assertIn('android.permission.BIND_ACCESSIBILITY_SERVICE', manifest)
+        self.assertIn('android:canPerformGestures="true"', xml)
+        self.assertIn('static final String GAME = "com.phs.global"', route)
+        # перед каждым шагом: служба, игра на переднем плане, сверка эскиза экрана
+        verify = route[route.index("private void verify("):route.index("private void advance(")]
+        for need in ("AutoTapService.enabled()", "GAME.equals(fg)", "same(want, got)", "VERIFY_TRIES"):
+            self.assertIn(need, verify)
+        self.assertLess(verify.index("GAME.equals(fg)"), verify.index("act(st)"))
+        # жесты только из AutoRoute (координаты из маршрута), других вызовов dispatchGesture нет
+        self.assertEqual(tap.count("dispatchGesture("), 1)
+        self.assertNotIn("AutoTapService.gesture(", overlay)
+        self.assertIn("player.stop(", overlay)
+        self.assertIn("ProfileUploader.start(OverlayService.this", overlay)
+        self.assertIn("OverlayService.passTouches(false)", route)
+
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
     def test_java_syntax(self):
         import javalang
-        for name in ("MainActivity", "CaptureService", "ScanActivity", "OverlayService"):
+        for name in ("MainActivity", "CaptureService", "ScanActivity", "OverlayService", "AutoRoute", "AutoTapService"):
             with self.subTest(source=name):
                 javalang.parse.parse((SRC / (name + ".java")).read_text())
 
