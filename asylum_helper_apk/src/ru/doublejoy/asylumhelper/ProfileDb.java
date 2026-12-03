@@ -193,8 +193,8 @@ final class ProfileDb {
         try { if (name != null && !name.isEmpty()) { hero.put("name", name); save(); } } catch (Exception ignored) {}
     }
 
-    /** Обновить слот героя (отпечаток вещи в слоте). */
-    public synchronized void setHeroSlot(JSONObject hero, String slot, String gearFp, String rarity, int stars) {
+    /** Обновить слот героя (отпечаток вещи в слоте). lvl — уровень вещи с бейджа, −1 = не распознан. */
+    public synchronized void setHeroSlot(JSONObject hero, String slot, String gearFp, String rarity, int stars, int lvl) {
         try {
             JSONObject slots = hero.optJSONObject("slots");
             if (slots == null) { slots = new JSONObject(); hero.put("slots", slots); }
@@ -202,6 +202,7 @@ final class ProfileDb {
             s.put("gear", gearFp == null ? "" : gearFp);
             s.put("rarity", rarity == null ? "" : rarity);
             s.put("stars", stars);
+            if (lvl >= 0) s.put("lvl", lvl);
             slots.put(slot, s);
             hero.put("updated", now());
             save();
@@ -225,21 +226,29 @@ final class ProfileDb {
         return best;
     }
 
-    /** Внести вещь. owner может быть "" — вещь без известного владельца. */
-    public synchronized JSONObject addGear(int[] fp, String rarity, int stars, String owner, String slot) {
+    /** Внести вещь. owner может быть "" — вещь без известного владельца; lvl — уровень с бейджа, −1 = неизвестен. */
+    public synchronized JSONObject addGear(int[] fp, String rarity, int stars, int lvl, String owner, String slot) {
         JSONObject g = new JSONObject();
         try {
             g.put("fp", new JSONArray(fpToJson(fp)));
             g.put("rarity", rarity == null ? "" : rarity);
             g.put("stars", stars);
+            if (lvl >= 0) g.put("lvl", lvl);
             if (owner != null) g.put("owner", owner);
             if (slot != null && !slot.isEmpty()) g.put("slot", slot);
             g.put("added", now());
             arr(db, "gear").put(g);
-            addChange("Новая вещь: " + (rarity == null ? "" : rarity) + " " + stars + "★ у " + (owner == null ? "?" : owner) + ", слот " + slot);
+            addChange("Новая вещь: " + (rarity == null ? "" : rarity) + " " + stars + "★"
+                    + (lvl >= 0 ? " ур." + lvl : "") + " у " + (owner == null ? "?" : owner) + ", слот " + slot);
         } catch (Exception ignored) {}
         save();
         return g;
+    }
+
+    /** Записать уровень вещи (с бейджа слота или со снимка всплывашки). */
+    public synchronized void setGearLvl(JSONObject g, int lvl) {
+        if (g == null || lvl < 0) return;
+        try { g.put("lvl", lvl); save(); } catch (Exception ignored) {}
     }
 
     public synchronized int gearCount() { return arr(db, "gear").length(); }

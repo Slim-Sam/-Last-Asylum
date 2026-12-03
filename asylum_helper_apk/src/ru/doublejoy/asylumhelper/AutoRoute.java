@@ -526,7 +526,7 @@ final class AutoRoute {
         /** Ждём конца анимаций: два чтения БМ подряд с интервалом совпали и кадры близки. */
         private void settle() {
             if (stopped) return;
-            String bm = DigitOcr.read(frame, 0.30f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
+            String bm = findBm();
             boolean ok = !bm.isEmpty() && rejectBuf[0] <= DigitOcr.GOLD_REJECT && bm.equals(settleKey);
             int[] fp = avFp(frame);
             if (ok && settleKey != null && sameFp(fp, lastAvFp) <= 150) { identify(); return; }
@@ -536,6 +536,251 @@ final class AutoRoute {
             main.postDelayed(this::grab, SETTLE_MS);
         }
         private int[] lastAvFp;
+
+        // ---------- адаптивная геометрия (06.12: телефон 720×1552 и эмулятор 720×1280) ----------
+        /** Доли экрана не годятся: у телефона карточка ниже (БМ 0,63 против 0,55, статы 0,79 против 0,74).
+         *  Поэтому БМ, строка статов и слоты ищутся по содержимому: цвета чернил, полосы и кластеры. */
+        private interface Ink { boolean at(int c); }
+        private static final Ink GOLD = c -> { int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return r >= 200 && g >= 145 && b <= g - 55 && r >= g; };
+        private static final Ink WHITE = c -> { int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return r >= 185 && g >= 185 && b >= 185 && Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) <= 45; };
+        private static final Ink XMARK = c -> { int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return r >= 210 && g >= 220 && b >= 225; };
+
+        /** Полосы строк: пары {y0,y1}, где в строке ≥ minInk чернильных пикселей (шаг x = 2). */
+        private static java.util.ArrayList<int[]> rowBands(android.graphics.Bitmap bm, int y0, int y1, Ink ink, int minInk) {
+            java.util.ArrayList<int[]> out = new java.util.ArrayList<>();
+            int W = bm.getWidth();
+            if (y1 <= y0 || W <= 0) return out;
+            int[] row = new int[W];
+            int s = -1;
+            for (int y = Math.max(0, y0); y < Math.min(bm.getHeight(), y1); y++) {
+                bm.getPixels(row, 0, W, 0, y, W, 1);
+                int n = 0;
+                for (int x = 0; x < W; x += 2) if (ink.at(row[x])) n++;
+                boolean on = n >= minInk;
+                if (on && s < 0) s = y;
+                if (!on && s >= 0) { if (y - s >= 4) out.add(new int[]{s, y}); s = -1; }
+            }
+            if (s >= 0) out.add(new int[]{s, Math.min(bm.getHeight(), y1)});
+            return out;
+        }
+
+        /** Кластеры-столбцы чернил в полосе [y0,y1): пары {x0,x1}, столбец жив, если в нём ≥ 2 чернил. */
+        private static java.util.ArrayList<int[]> colClusters(android.graphics.Bitmap bm, int x0, int x1, int y0, int y1, Ink ink) {
+            java.util.ArrayList<int[]> out = new java.util.ArrayList<>();
+            int W = bm.getWidth(), H = bm.getHeight();
+            int a = Math.max(0, x0), b = Math.min(W, x1), t = Math.max(0, y0), bt = Math.min(H, y1);
+            if (b <= a || bt <= t) return out;
+            int[] col = new int[bt - t];
+            int s = -1;
+            for (int x = a; x < b; x++) {
+                bm.getPixels(col, 0, 1, x, t, 1, bt - t);
+                int n = 0;
+                for (int y = 0; y < col.length; y++) if (ink.at(col[y])) n++;
+                boolean on = n >= 2;
+                if (on && s < 0) s = x;
+                if (!on && s >= 0) { if (x - s > 3) out.add(new int[]{s, x}); s = -1; }
+            }
+            if (s >= 0 && b - s > 3) out.add(new int[]{s, b});
+            return out;
+        }
+
+        /** Окно числа БМ: первая широкая золотая полоса в 0,50–0,72 высоты; цифры = кластеры ≤ 2 медианы ширины
+         *  (медаль перед числом шире — отбрасывается). {x0,y0,x1,y1} или null. */
+        private int[] findBmBox() {
+            int W = frame.getWidth(), H = frame.getHeight();
+            for (int[] b : rowBands(frame, Math.round(0.50f * H), Math.round(0.72f * H), GOLD, 10)) {
+                if (b[1] - b[0] < 8) continue;
+                java.util.ArrayList<int[]> cs = colClusters(frame, 0, W, b[0] - 4, b[1] + 4, GOLD);
+                if (cs.isEmpty()) continue;
+                int[] ws = new int[cs.size()];
+                for (int i = 0; i < ws.length; i++) ws[i] = cs.get(i)[1] - cs.get(i)[0];
+                java.util.Arrays.sort(ws);
+                int med = ws[ws.length / 2];
+                int x0 = -1, x1 = -1;
+                for (int[] c : cs) if (c[1] - c[0] <= med * 2) { if (x0 < 0) x0 = c[0]; x1 = c[1]; }
+                if (x0 < 0) continue;
+                return new int[]{Math.max(0, x0 - 6), Math.max(0, b[0] - 6), Math.min(W, x1 + 6), Math.min(H, b[1] + 6)};
+            }
+            return null;
+        }
+
+        /** Число БМ на текущем кадре (адаптивно; при неудаче — прежнее окно 1280). */
+        private String findBm() {
+            int[] b = findBmBox();
+            if (b == null) return DigitOcr.read(frame, 0.30f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
+            float W = frame.getWidth(), H = frame.getHeight();
+            return DigitOcr.read(frame, b[0] / W, b[1] / H, b[2] / W, b[3] / H, 0, rejectBuf);
+        }
+
+        /** Строка статов: последняя белая полоса ≥1,5% высоты с 4 группами чисел после БМ (ниже 0,86 высоты —
+         *  «Уровень максимален» и вкладки отсекаются). {y0,y1} + 4 пары {x0,x1} или null. */
+        private int[][] findStats() {
+            int W = frame.getWidth(), H = frame.getHeight();
+            int[] bm = findBmBox();
+            int from = (bm != null ? bm[3] : Math.round(0.63f * H)) + Math.round(0.02f * H);
+            int to = Math.min(H, from + Math.round(0.30f * H));
+            java.util.ArrayList<int[]> bands = rowBands(frame, from, to, WHITE, 8);
+            for (int i = bands.size() - 1; i >= 0; i--) {
+                int[] b = bands.get(i);
+                if (b[1] - b[0] < Math.round(0.015f * H) || b[1] > Math.round(0.86f * H)) continue;
+                java.util.ArrayList<int[]> cs = colClusters(frame, 0, W, b[0], b[1], WHITE);
+                java.util.ArrayList<int[]> groups = new java.util.ArrayList<>();
+                int gs = -1, ge = -1;
+                for (int[] c : cs) {
+                    if (gs < 0) { gs = c[0]; ge = c[1]; continue; }
+                    if (c[0] - ge > Math.round(0.035f * W)) { groups.add(new int[]{gs, ge}); gs = c[0]; }
+                    ge = c[1];
+                }
+                if (gs >= 0) groups.add(new int[]{gs, ge});
+                if (groups.size() != 4) continue;
+                int[][] out = new int[5][];
+                out[0] = b;
+                for (int k = 0; k < 4; k++) out[k + 1] = groups.get(k);
+                return out;
+            }
+            return null;
+        }
+
+        /** Полосы рамок слотов в колонке: строки, где прогон цвета рамки ≥10% ширины. Список {y, x, run}. */
+        private static java.util.ArrayList<int[]> slotRows(android.graphics.Bitmap bm, float cx0, float cx1) {
+            int W = bm.getWidth(), H = bm.getHeight();
+            int a = Math.round(cx0 * W), b = Math.round(cx1 * W);
+            java.util.ArrayList<int[]> rows = new java.util.ArrayList<>();
+            if (b <= a) return rows;
+            int[] line = new int[b - a];
+            for (int y = Math.round(0.15f * H); y < Math.round(0.80f * H); y++) {
+                bm.getPixels(line, 0, b - a, a, y, b - a, 1);
+                int run = 0, best = 0, bx = 0;
+                for (int x = 0; x < b - a; x++) {
+                    int c = line[x], r = (c >> 16) & 255, g = (c >> 8) & 255, bl = c & 255;
+                    boolean fr = (r > 170 && g > 95 && g < 175 && bl < 110)          // UR
+                            || (r > 110 && r < 205 && bl > 145 && g < 125)           // SSR
+                            || (r > 195 && g > 135 && bl < 120);                     // EX
+                    if (fr) { run++; if (run > best) { best = run; bx = x - run + 1; } } else run = 0;
+                }
+                if (best > Math.round(0.10f * W)) rows.add(new int[]{y, bx + a, best});
+            }
+            return rows;
+        }
+
+        /** Проверить «подпись бейджа» слота: под верхней рамкой тёмная плашка «Lv.N» с белыми цифрами
+         *  (у ложной пары «низ верхнего + верх нижнего» там фон — белых цифр нет). */
+        private static boolean hasBadge(android.graphics.Bitmap bm, int x, int top, int size) {
+            int W = bm.getWidth(), H = bm.getHeight();
+            int x0 = Math.max(0, x + Math.round(0.15f * size)), x1 = Math.min(W, x + Math.round(0.75f * size));
+            int y0 = Math.max(0, top + Math.round(0.06f * size)), y1 = Math.min(H, top + Math.round(0.30f * size));
+            if (x1 <= x0 || y1 <= y0) return false;
+            int[] buf = new int[(x1 - x0) * (y1 - y0)];
+            bm.getPixels(buf, 0, x1 - x0, x0, y0, x1 - x0, y1 - y0);
+            int white = 0;
+            for (int c : buf) {
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                if (r >= 210 && g >= 220 && b >= 225) white++;
+            }
+            return white * 33 >= buf.length;   // ≥3% белых цифр
+        }
+
+        /** Слоты колонки: пары рамок с шагом 11–15,5% ширины, выровненные по x, с бейджем; по одной на слот. */
+        private static java.util.ArrayList<int[]> slotRects(android.graphics.Bitmap bm, float cx0, float cx1) {
+            java.util.ArrayList<int[]> rows = slotRows(bm, cx0, cx1);
+            java.util.ArrayList<int[]> out = new java.util.ArrayList<>();
+            int W = bm.getWidth();
+            int minD = Math.round(0.11f * W), maxD = Math.round(0.155f * W);
+            for (int i = 0; i < rows.size(); i++) {
+                int[] p = rows.get(i);
+                for (int j = i + 1; j < rows.size(); j++) {
+                    int[] q = rows.get(j);
+                    int d = q[0] - p[0];
+                    if (d > maxD) break;
+                    if (d < minD || Math.abs(q[1] - p[1]) >= Math.round(0.06f * W)) continue;
+                    if (hasBadge(bm, p[1], p[0], d)) { out.add(new int[]{p[1], p[0], d}); break; }
+                }
+            }
+            return out;
+        }
+
+        /** Фактические слоты карточки (формат SLOTS: {x0,y0,size,tapX,tapY,fpStep}); пересчитываются на каждом герое. */
+        private float[][] curSlots = SLOTS;
+
+        private static void sortRects(java.util.ArrayList<int[]> v) {
+            java.util.Collections.sort(v, (p, q) -> p[1] - q[1]);
+        }
+
+        private static float[][] slotToRect(int[] p, int W, int H, float fpStep) {
+            float size = p[2] / (float) W;
+            return new float[][]{{p[0] / (float) W, p[1] / (float) H, size,
+                    (p[0] + p[2] / 2f) / W, (p[1] + p[2] / 2f) / H, fpStep}};
+        }
+
+        /** Верхний слот колонки: первая пара-рамка с бейджем. */
+        private static int[] firstRect(java.util.ArrayList<int[]> pairs) {
+            if (pairs.isEmpty()) return null;
+            sortRects(pairs);
+            return pairs.get(0);
+        }
+
+        /** Нижний слот колонки: первая пара ниже верхнего слота (дубли и «мост» между слотами отсечены
+         *  на этапе slotRects — они без бейджа). */
+        private static int[] secondRect(java.util.ArrayList<int[]> pairs, int[] first) {
+            if (first == null) return null;
+            sortRects(pairs);
+            for (int[] p : pairs) if (p[1] >= first[1] + first[2]) return p;
+            return null;
+        }
+
+        /** Пересчитать слоты по рамкам; если колонки не нашлись — прежние константы (геометрия 1280). */
+        private void locateSlots() {
+            int[] tl = firstRect(slotRects(frame, 0.02f, 0.26f));
+            int[] tr = firstRect(slotRects(frame, 0.75f, 0.99f));
+            int[] bl = secondRect(slotRects(frame, 0.02f, 0.26f), tl);
+            int[] br = secondRect(slotRects(frame, 0.75f, 0.99f), tr);
+            if (tl == null || tr == null || bl == null || br == null) return;
+            int W = frame.getWidth(), H = frame.getHeight();
+            java.util.ArrayList<float[]> all = new java.util.ArrayList<>();
+            all.addAll(java.util.Arrays.asList(slotToRect(tl, W, H, 4f)));         // TL оружие
+            all.addAll(java.util.Arrays.asList(slotToRect(bl, W, H, 4f)));         // BL перчатки
+            all.addAll(java.util.Arrays.asList(slotToRect(tr, W, H, 4f)));         // TR броня
+            all.addAll(java.util.Arrays.asList(slotToRect(br, W, H, 4f)));         // BR сапоги
+            java.util.ArrayList<int[]> C = slotRects(frame, 0.36f, 0.66f);         // эксклюзив, если есть
+            if (!C.isEmpty()) all.add(slotToRect(firstRect(C), W, H, 5f)[0]);
+            curSlots = all.toArray(new float[0][]);
+        }
+
+        /** Уровень вещи с бейджа «Lv.N» (белые цифры в верхней части слота); null — не распознан. */
+        private String slotLevel(int i) {
+            if (i >= curSlots.length) return null;
+            float[] s = curSlots[i];
+            int W = frame.getWidth(), H = frame.getHeight();
+            int size = Math.round(s[2] * W);
+            float x0 = (Math.round(s[0] * W) + Math.round(0.50f * size)) / (float) W;
+            float x1 = (Math.round(s[0] * W) + Math.round(0.80f * size)) / (float) W;
+            float y0 = (Math.round(s[1] * H) + Math.round(0.05f * size)) / (float) H;
+            float y1 = (Math.round(s[1] * H) + Math.round(0.25f * size)) / (float) H;
+            String v = DigitOcr.read(frame, x0, y0, x1, y1, 1, rejectBuf);
+            if (v.isEmpty() || v.length() > 2 || rejectBuf[0] > 30) return null;
+            return v;
+        }
+
+        /** «✕» всплывашки: компактный белый крест в правой верхней части; {fx,fy} или null. */
+        private static float[] xmark(android.graphics.Bitmap frame) {
+            int W = frame.getWidth(), H = frame.getHeight();
+            int x0 = Math.round(0.70f * W), y0 = Math.round(0.05f * H), y1 = Math.round(0.32f * H);
+            int minX = W, maxX = 0, minY = H, maxY = 0, n = 0;
+            int[] buf = new int[W - x0];
+            for (int y = y0; y < y1; y++) {
+                frame.getPixels(buf, 0, W - x0, x0, y, W - x0, 1);
+                for (int x = 0; x < W - x0; x++) if (XMARK.at(buf[x])) {
+                    n++;
+                    int ax = x0 + x;
+                    if (ax < minX) minX = ax;
+                    if (ax > maxX) maxX = ax;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+            if (n < 120 || maxX - minX > Math.round(0.10f * W) || maxY - minY > Math.round(0.06f * H)) return null;
+            return new float[]{(minX + maxX) / (2f * W), (minY + maxY) / (2f * H)};
+        }
 
         // ---------- распознавание карточки ----------
         private static int[] avFp(android.graphics.Bitmap bm) {
@@ -585,7 +830,11 @@ final class AutoRoute {
 
         private void identify() {
             if (stopped) return;
-            power = DigitOcr.read(frame, 0.30f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
+            power = findBm();
+            if (power.isEmpty() || rejectBuf[0] > DigitOcr.GOLD_REJECT || power.length() < 5) {
+                // запасной вариант — прежние окна (720×1280); на телефоне (720×1552) они читают подписи
+                power = DigitOcr.read(frame, 0.30f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
+            }
             if (power.isEmpty() || rejectBuf[0] > DigitOcr.GOLD_REJECT || power.length() < 5) {
                 if (goldBtn(frame) >= 800) { landingState = 0; navTries = 0; land(); return; }        // нас выкинуло в город — зайти заново
                 if (listScreen(frame)) { landingState = 1; navTries = 0; land(); return; }            // список без карточки — тапнуть первую
@@ -594,10 +843,19 @@ final class AutoRoute {
                 main.postDelayed(this::grab, SETTLE_MS);
                 return;
             }
-            atk = DigitOcr.read(frame, 0.03f, 0.733f, 0.27f, 0.760f, 1, null);
-            hp = DigitOcr.read(frame, 0.27f, 0.733f, 0.50f, 0.760f, 1, null);
-            def = DigitOcr.read(frame, 0.50f, 0.733f, 0.73f, 0.760f, 1, null);
-            lead = DigitOcr.read(frame, 0.73f, 0.733f, 0.97f, 0.760f, 1, null);
+            int[][] st = findStats();
+            if (st != null) {
+                float W = frame.getWidth(), H = frame.getHeight();
+                atk = DigitOcr.read(frame, st[1][0] / W, (st[0][0] - 4) / H, st[1][1] / W, (st[0][1] + 4) / H, 1, null);
+                hp = DigitOcr.read(frame, st[2][0] / W, (st[0][0] - 4) / H, st[2][1] / W, (st[0][1] + 4) / H, 1, null);
+                def = DigitOcr.read(frame, st[3][0] / W, (st[0][0] - 4) / H, st[3][1] / W, (st[0][1] + 4) / H, 1, null);
+                lead = DigitOcr.read(frame, st[4][0] / W, (st[0][0] - 4) / H, st[4][1] / W, (st[0][1] + 4) / H, 1, null);
+            } else {
+                atk = DigitOcr.read(frame, 0.03f, 0.733f, 0.27f, 0.760f, 1, null);
+                hp = DigitOcr.read(frame, 0.27f, 0.733f, 0.50f, 0.760f, 1, null);
+                def = DigitOcr.read(frame, 0.50f, 0.733f, 0.73f, 0.760f, 1, null);
+                lead = DigitOcr.read(frame, 0.73f, 0.733f, 0.97f, 0.760f, 1, null);
+            }
             // превью закрытого героя: статы у всех одинаковые (15971 / 2236301 / 15971 / 350) — конец списка
             if ("15971".equals(atk) && "2236301".equals(hp) && "15971".equals(def) && "350".equals(lead)) {
                 stop("Закрытый герой (превью «Получить») — обойдены все открытые");
@@ -635,21 +893,32 @@ final class AutoRoute {
         // ---------- вещи и вкладки ----------
         private org.json.JSONArray pending;
 
-        /** Сверка вещей на исходном кадре карточки; незнакомые — очередь всплывашек (кадр портится первой всплывашкой, поэтому всё читается заранее). */
+        /** Сверка вещей на исходном кадре карточки; незнакомые и изменившиеся — очередь всплывашек
+         *  (кадр портится первой всплывашкой, поэтому всё читается заранее). Уровень вещи — с бейджа «Lv.N». */
         private void analyzeSlots() {
+            locateSlots();
             pending = new org.json.JSONArray();
-            for (int i = 0; i < SLOTS.length; i++) {
-                float[] s = SLOTS[i];
+            for (int i = 0; i < curSlots.length; i++) {
+                float[] s = curSlots[i];
                 String rarity = rarityOf(s);
                 if (rarity.isEmpty()) continue;
                 int stars = starsOf(s);
                 int[] gfp = gearFp(s);
+                String lvlStr = slotLevel(i);
+                int lvl = -1;
+                if (lvlStr != null) try { lvl = Integer.parseInt(lvlStr); } catch (Exception ignored) {}
                 JSONObject gear = db.gearByFp(gfp, hero.optString("name", "?"));
                 boolean known = gear != null;
-                db.setHeroSlot(hero, SLOT_NAMES[i], ProfileDb.fpToJson(gfp), rarity, stars);
+                db.setHeroSlot(hero, SLOT_NAMES[i], ProfileDb.fpToJson(gfp), rarity, stars, lvl);
                 if (!known) {
-                    db.addGear(gfp, rarity, stars, hero.optString("name", "?"), SLOT_NAMES[i]);
+                    db.addGear(gfp, rarity, stars, lvl, hero.optString("name", "?"), SLOT_NAMES[i]);
                     gearAdded++;
+                    pending.put(SLOT_NAMES[i]);
+                } else if (lvl >= 0 && gear.optInt("lvl", -1) != lvl) {
+                    // вещь знакомая, но подросла уровень: журнал + свежий снимок всплывашки (числа переснимем)
+                    db.setGearLvl(gear, lvl);
+                    db.addChange("Вещь (" + hero.optString("name", "?") + ", слот " + SLOT_NAMES[i] + "): уровень "
+                            + (gear.optInt("lvl", -1) < 0 ? "?" : String.valueOf(gear.optInt("lvl", -1))) + " → " + lvl + " — снимок в очереди");
                     pending.put(SLOT_NAMES[i]);
                 }
             }
@@ -661,12 +930,24 @@ final class AutoRoute {
             if (pending.length() > 0) {
                 final String slot = pending.optString(0);
                 pending.remove(0);
-                float[] s = SLOTS[slotIndex(slot)];
+                final int si = slotIndex(slot);
+                final float[] s = si < curSlots.length ? curSlots[si] : SLOTS[0];
                 tap(s[3], s[4], () -> main.postDelayed(() -> {
                     if (stopped) return;
                     String who = hero.optString("name", "?").replaceAll("[^А-Яа-яA-Za-z0-9]", "");
-                    shot("heroes_sweep_" + slot + "_" + who, () ->
-                        tap(0.913f, 0.059f, () -> main.postDelayed(this::scanNext, 900)));   // ✕ закрыть всплывашку (не «Повысить»!)
+                    shot("heroes_sweep_" + slot + "_" + who, () -> {
+                        // ✕ ищем на СВЕЖЕМ кадре всплывашки; не вышло — запасная точка по формату экрана
+                        boolean asked = CaptureService.grabFrame(bm -> {
+                            if (stopped) { if (bm != null) bm.recycle(); return; }
+                            float[] xm = bm != null ? xmark(bm) : null;
+                            if (xm == null) xm = bm != null && bm.getHeight() >= 2 * bm.getWidth()
+                                    ? new float[]{0.921f, 0.196f}   // телефон: всплывашка по центру
+                                    : new float[]{0.913f, 0.059f};  // эмулятор 1280: всплывашка у верха
+                            if (bm != null) bm.recycle();
+                            tap(xm[0], xm[1], () -> main.postDelayed(this::scanNext, 900));   // закрыть всплывашку (не «Повысить»!)
+                        });
+                        if (!asked) stop("Захват экрана выключен — остановлено");
+                    });
                 }, 1400));
                 return;
             }
