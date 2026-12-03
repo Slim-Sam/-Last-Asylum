@@ -66,6 +66,7 @@ public class OverlayService extends Service {
     /** Автопроход (03.12.2026): обучение маршруту и его повтор — AutoRoute; menu==5 — меню «Авто». */
     private AutoRoute.Teacher teacher;
     private AutoRoute.Player player;
+    private AutoRoute.HeroSweep heroSweep;
     private int armDelete=-1;
     /** Дежурство: задания ассистента из GitHub → запуск записанных маршрутов → отчёты (Duty). */
     private Duty duty;
@@ -79,7 +80,7 @@ public class OverlayService extends Service {
     static final String[] LESSON_TITLES={"Обход героев","Отряды и оборона","Войска и лазарет","Уровни зданий","Лаборатория","Ворон","Реликвии","Сумка","Мощь и усиление",
         "Лорд и специализация","Эпоха: день и печь","События и таймеры","Дуэль альянсов","Альянс","Выжившие и Клиника","Таверна и найм","Экспедиция и обмен","Мастерские","VIP и бесплатное","Отчёты боёв","Ежедневные дела"};
     static final String[] LESSON_HINTS={
-        "список героев до конца → герой → Характеристики (+окна источников), Снаряжение, Навыки, Пробуждение, Доп. оружие → следующий герой",
+        "список героев до конца → герой → Характеристики (+окна источников), Снаряжение, Навыки, Пробуждение, Доп. оружие → следующий герой (или один раз открой первую карточку и запусти «Обход героев» в Авто — дальше он сам)",
         "все 3 отряда: состав, мощь, войска, чертёж эпиграфов; оборона города",
         "казарма (T9/T10 в городе и вне), обучение и таймер, лазарет и раненые",
         "Выжившие → «Отправить» до конца (уровни всех зданий), стены, печь",
@@ -138,6 +139,15 @@ public class OverlayService extends Service {
             pill.setPadding(dp(10),0,dp(10),0);pill.setBackground(bg(0xf2b45309,0xfffcd34d,18));
             root.addView(pill,new LinearLayout.LayoutParams(-2,dp(36)));
             attachDrag(pill,false,()->{if(player!=null)player.stop("Автопроход остановлен тобой");});
+            try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
+            return;
+        }
+        if(heroSweep!=null&&heroSweep.running()){
+            root.setPadding(0,0,0,0);root.setBackground(null);
+            TextView pill=text("■ Стоп обхода героев · "+heroSweep.status(),12,0xffffffff);pill.setTypeface(null,Typeface.BOLD);pill.setGravity(Gravity.CENTER);
+            pill.setPadding(dp(10),0,dp(10),0);pill.setBackground(bg(0xf27c3aed,0xffc4b5fd,18));
+            root.addView(pill,new LinearLayout.LayoutParams(-2,dp(36)));
+            attachDrag(pill,false,()->{if(heroSweep!=null)heroSweep.stop("Остановлен тобой");});
             try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
             return;
         }
@@ -242,6 +252,27 @@ public class OverlayService extends Service {
             teacher=new AutoRoute.Teacher(this,name,captureKey(),()->{teacher=null;root.setVisibility(View.VISIBLE);render();});
             render();if(!teacher.start()){teacher=null;root.setVisibility(View.VISIBLE);render();}
         });
+        if(heroSweep==null){
+            LinearLayout brow=new LinearLayout(this);LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(-1,dp(34));bp2.topMargin=dp(4);box.addView(brow,bp2);
+            Button sweep=button("Обход героев: сверка БМ",0xff5b21b6,0xffc4b5fd);addWeighted(brow,sweep,1f);
+            sweep.setOnClickListener(v->{
+                if(player!=null||teacher!=null||heroSweep!=null){Toast.makeText(this,"Сначала закончи текущий автопроход",Toast.LENGTH_LONG).show();return;}
+                if(!AutoTapService.enabled()){Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return;}
+                if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
+                if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
+                menu=0;
+                heroSweep=new AutoRoute.HeroSweep(this,new AutoRoute.HeroSweep.Listener(){
+                    public void changed(){render();}
+                    public void ended(String message){
+                        heroSweep=null;render();
+                        Toast.makeText(OverlayService.this,message+". "+ProfileDb.get(OverlayService.this).summary(),Toast.LENGTH_LONG).show();
+                    }
+                });
+                if(!heroSweep.start()){heroSweep=null;Toast.makeText(this,"Обход не запущен: включи службу автопрохода и «В игру»",Toast.LENGTH_LONG).show();}
+                render();
+            });
+            TextView bs=text("Обход сам листает героев от открытой карточки: БМ не изменился — герой пропускается, изменился — полная сверка вещей и вкладок, незнакомая вещь — снимок и запись в базу. Кнопки «Повысить/Улучшить/Получить» не нажимаются. Останавливается на закрытом герое или когда круг замкнётся.",9,0xff94a3b8);bs.setPadding(dp(3),dp(3),0,0);box.addView(bs);
+        }
         if(duty!=null){
             LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp1=new LinearLayout.LayoutParams(-1,dp(34));dp1.topMargin=dp(4);box.addView(drow,dp1);
             boolean don=duty.isOn();Button dbtn=button(don?"Дежурство: ВКЛ":"Дежурство: выкл",don?0xff7c3aed:0xff334155,don?0xffc4b5fd:0xff94a3b8),rbtn=button("Отчёт сейчас",0xff1e3a8a,0xff60a5fa);
@@ -270,7 +301,7 @@ public class OverlayService extends Service {
     }
     /** hook — кому сообщить итог (дежурство); loud — показывать подсказки о причинах отказа. */
     private boolean play(org.json.JSONArray routes,Duty.Done hook,boolean loud){
-        if(player!=null||teacher!=null)return false;
+        if(player!=null||teacher!=null||heroSweep!=null)return false;
         if(!AutoTapService.enabled()){if(loud)Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return false;}
         if(!CaptureService.isReady()){if(loud)Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return false;}
         if(CaptureService.isRecording()){if(loud)Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return false;}

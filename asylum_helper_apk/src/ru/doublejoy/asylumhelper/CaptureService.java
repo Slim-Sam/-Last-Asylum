@@ -167,6 +167,34 @@ public class CaptureService extends Service {
         final byte[] out = result;
         main.post(() -> cb.done(out));
     }
+    /** Обход героев: полный кадр (копия) для распознавания; потребитель обязан вызвать bitmap.recycle(). */
+    public interface FrameDone { void done(android.graphics.Bitmap frame); }
+    public static boolean grabFrame(FrameDone cb) {
+        CaptureService s = instance;
+        return s != null && s.ready && s.worker.post(() -> s.frame(cb));
+    }
+    /** Как thumb(), но отдаёт весь кадр; новых кадров нет, пока экран не меняется, — отдаётся последний. */
+    private void frame(FrameDone cb) {
+        Bitmap result = null;
+        if (!closing && reader != null && !recording && !capturing) {
+            Image img = null;
+            try {
+                img = reader.acquireLatestImage();
+                if (img != null) {
+                    Bitmap bitmap = toBitmap(img);
+                    img.close();
+                    img = null;
+                    result = bitmap;
+                    try { lastThumb = thumbOf(bitmap); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                if (img != null) img.close();
+            }
+        }
+        final Bitmap out = result;
+        main.post(() -> cb.done(out));
+    }
     private static Bitmap toBitmap(Image img) {
         int w = img.getWidth(), h = img.getHeight();
         Image.Plane p = img.getPlanes()[0];

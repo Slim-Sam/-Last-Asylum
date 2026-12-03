@@ -176,6 +176,37 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         for key in ("id", "created", "active", "jobs"):
             self.assertIn(key, task)
 
+    def test_hero_sweep_safety(self):
+        """Обход героев: касания только по слотам, вкладкам, «✕» и «›»; кнопки трат не нажимаются никогда."""
+        route = (SRC / "AutoRoute.java").read_text()
+        sweep = route[route.index("static final class HeroSweep"):]
+        for x, y in re.findall(r"tap\(([\d.]+)f, ([\d.]+)f", sweep):
+            fx, fy = float(x), float(y)
+            self.assertFalse(abs(fx - 0.5) < 0.03 and 0.72 < fy < 0.90,
+                             f"обход героев не должен попадать в кнопку «Получить» ({fx}, {fy})")
+            self.assertFalse(0.75 < fy < 0.99 and fx < 0.35 and abs(fx - 0.16) > 0.02,
+                             f"обход героев не должен попадать в нижние кнопки карточки ({fx}, {fy})")
+        self.assertIn('tap(0.913f, 0.059f', sweep)          # «✕» закрыть всплывашку вещи
+        self.assertIn('stop("Закрытый герой', sweep)        # стоп на превью закрытого героя
+        self.assertIn('nextHero(); return;', sweep)         # БМ не изменился — герой пропускается
+        popup = sweep[sweep.index("private void scanNext()"):]
+        self.assertLess(popup.index("shot("), popup.index("tap(0.913f, 0.059f"))  # снимок всплывашки → закрыть, не «Повысить»
+
+    def test_profile_seed(self):
+        """Начальная база профиля — валидный JSON с таблицей героев; числа — строки цифр."""
+        seed = json.loads((ROOT / "asylum_helper_apk/assets/profile_seed.json").read_text())
+        self.assertGreaterEqual(len(seed["heroes"]), 24)
+        names = [h["name"] for h in seed["heroes"]]
+        self.assertEqual(len(names), len(set(names)))
+        for h in seed["heroes"]:
+            for f in ("power", "atk", "hp", "def", "lead"):
+                if f in h:
+                    self.assertRegex(h[f], r"^\d+$")
+        capture = (SRC / "CaptureService.java").read_text()
+        db = (SRC / "ProfileDb.java").read_text()
+        self.assertIn("profile_seed.json", db)
+        self.assertIn("grabFrame", capture)
+
     def test_lessons(self):
         overlay = (SRC / "OverlayService.java").read_text()
         up = (SRC / "ProfileUploader.java").read_text()
