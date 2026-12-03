@@ -121,6 +121,12 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         uploader = (SRC / "ProfileUploader.java").read_text()
         scan = (SRC / "ScanActivity.java").read_text()
         self.assertEqual(capture.count("createVirtualDisplay("), 1)
+        # 05.12: обрыв по 15 МБ (BlueStacks ~25 с на часть) — запись продолжается сама, без игрока
+        self.assertIn("continueNextPart", capture)
+        self.assertIn("if (limitReached && saved && videoPart < maxParts())", capture)
+        self.assertIn("isVideoMode()", capture)          # плашка таймера не мигает меню между частями
+        self.assertIn("VIDEO_MAX_PARTS = 12", capture)
+        self.assertIn("LESSON_MAX_PARTS = 40", capture)  # 20-минутный урок должен поместиться
         for required in ("display.setSurface(r.getSurface())", "display.setSurface(reader.getSurface())",
                          "MediaRecorder.VideoSource.SURFACE", "MediaRecorder.VideoEncoder.H264",
                          "r.setMaxFileSize(VIDEO_MAX_BYTES)", "MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED",
