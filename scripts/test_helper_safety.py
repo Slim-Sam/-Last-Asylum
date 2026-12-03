@@ -133,7 +133,7 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         # Запись не обрывается на 15 МБ: Android 8+ продолжает в следующую часть.
         for required in ("recorder.setNextOutputFile(tmp)", "MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING",
                          "MEDIA_RECORDER_INFO_NEXT_OUTPUT_FILE_STARTED", "worker.post(this::finishPart)",
-                         "videoPart >= VIDEO_MAX_PARTS", "saveVideoPart(nextTmp, nextFile)"):
+                         "videoPart >= maxParts()", "saveVideoPart(nextTmp, nextFile)"):
             self.assertIn(required, capture)
         self.assertIn("MAX_TOTAL=16L*1024*1024", uploader)
         self.assertIn('n.endsWith(".mp4")', uploader)
@@ -175,6 +175,32 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         task = json.loads((ROOT / "helper_data/tasks/current.json").read_text())
         for key in ("id", "created", "active", "jobs"):
             self.assertIn(key, task)
+
+    def test_lessons(self):
+        overlay = (SRC / "OverlayService.java").read_text()
+        up = (SRC / "ProfileUploader.java").read_text()
+        self.assertIn('"lessons"', overlay)
+        self.assertIn('"Обучение (уроки)"', overlay)
+        self.assertIn("if(needLesson())return;", overlay)
+        # ввод текста: фокус окна только на время ввода, затем возвращается FLAG_NOT_FOCUSABLE
+        self.assertIn("lp.flags&=~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE", overlay)
+        self.assertIn("lp.flags|=WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE", overlay)
+        self.assertIn("if(root==null||typing)return;", overlay)
+        self.assertIn('item.put("lesson_title",t)', up)
+        # ключ урока проходит проверку имени файла CaptureService
+        import re as _re
+        def key(title):
+            frm = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
+            to = ["a","b","v","g","d","e","e","zh","z","i","y","k","l","m","n","o","p","r","s","t","u","f","h","c","ch","sh","sch","","y","","e","yu","ya"]
+            b = ""
+            for ch in title.lower():
+                if ch in frm: b += to[frm.index(ch)]
+                elif "a" <= ch <= "z" or "0" <= ch <= "9": b += ch
+                elif b and b[-1] != "_": b += "_"
+            b = b.rstrip("_")[:36].rstrip("_") or "urok"
+            return "lesson_" + b + "_ffff"
+        for t in ("Сбор ресурсов утром", "Как ставить отряд №2 на короля демонов — подробно и долго", "!!!"):
+            self.assertRegex(key(t), r"^[a-z0-9_]{1,60}$")
 
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
     def test_java_syntax(self):
