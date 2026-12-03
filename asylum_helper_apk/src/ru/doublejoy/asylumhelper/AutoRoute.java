@@ -761,6 +761,67 @@ final class AutoRoute {
             return v;
         }
 
+        /** Имя героя для имён снимков. */
+        private String who() { return hero.optString("name", "?").replaceAll("[^А-Яа-яA-Za-z0-9]", ""); }
+
+        /** Кнопочные цвета вкладок: тёмно-синие кнопки и светлая активная. */
+        private static final Ink BTN = c -> {
+            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            return (r > 45 && r < 100 && g > 50 && g < 105 && b > 65 && b < 125) || (r > 150 && g > 155 && b > 165);
+        };
+
+        /** Группы-кнопки вкладок карточки ({x0,x1} на полосе) — у UR 4 («…Пробуждение»), у прочих 3; null — не найдено. */
+        private static java.util.ArrayList<int[]> tabButtons(android.graphics.Bitmap bm) {
+            int W = bm.getWidth(), H = bm.getHeight();
+            java.util.ArrayList<int[]> bands = rowBands(bm, Math.round(0.93f * H), H, BTN, W / 4);
+            if (bands.isEmpty()) return null;
+            int[] b = bands.get(bands.size() - 1);
+            java.util.ArrayList<int[]> cs = colClusters(bm, 0, W, b[0], b[1], BTN);
+            if (cs.size() < 3) return null;
+            return cs;
+        }
+
+        /** y-центр полосы вкладок (доля высоты); fallback 0,955 (калибровка 1280). */
+        private float tabY() {
+            java.util.ArrayList<int[]> bands = rowBands(frame, Math.round(0.93f * frame.getHeight()), frame.getHeight(), BTN, frame.getWidth() / 4);
+            if (bands.isEmpty()) return 0.955f;
+            int[] b = bands.get(bands.size() - 1);
+            return (b[0] + b[1]) / (2f * frame.getHeight());
+        }
+
+        private int[][] tabCols() {
+            java.util.ArrayList<int[]> cs = tabButtons(frame);
+            if (cs == null) return null;
+            return cs.toArray(new int[0][]);
+        }
+
+        private float starTabX() {
+            int[][] tb = tabCols();
+            if (tb == null) return 0.50f;
+            return (tb[1][0] + tb[1][1]) / (2f * frame.getWidth());   // «Звезды» — 2-я кнопка в обоих форматах
+        }
+
+        private float skillTabX() {
+            int[][] tb = tabCols();
+            if (tb == null) return 0.84f;
+            return (tb[2][0] + tb[2][1]) / (2f * frame.getWidth());   // «Навык» — 3-я
+        }
+
+        private float backTabX() {
+            int[][] tb = tabCols();
+            if (tb == null) return 0.16f;
+            return (tb[0][0] + tb[0][1]) / (2f * frame.getWidth());   // «Характеристики» — 1-я
+        }
+
+        /** Уровень пробуждения «Lv.N» на открытой панели (золотые цифры правее «Lv.»);
+         *  декоративная стрелка слева отсечена окном, длинные/странные ответы → null. */
+        private static String awakenLevel(android.graphics.Bitmap frame) {
+            float[] rej = new float[1];
+            String v = DigitOcr.read(frame, 0.506f, 0.658f, 0.615f, 0.688f, 0, rej);
+            if (v.isEmpty() || v.length() > 3 || rej[0] > 22) return null;
+            return v;
+        }
+
         /** «✕» всплывашки: компактный белый крест в правой верхней части; {fx,fy} или null. */
         private static float[] xmark(android.graphics.Bitmap frame) {
             int W = frame.getWidth(), H = frame.getHeight();
@@ -914,11 +975,18 @@ final class AutoRoute {
                     db.addGear(gfp, rarity, stars, lvl, hero.optString("name", "?"), SLOT_NAMES[i]);
                     gearAdded++;
                     pending.put(SLOT_NAMES[i]);
-                } else if (lvl >= 0 && gear.optInt("lvl", -1) != lvl) {
-                    // вещь знакомая, но подросла уровень: журнал + свежий снимок всплывашки (числа переснимем)
+                } else if ((lvl >= 0 && gear.optInt("lvl", -1) != lvl) || gear.optInt("stars", -1) != stars) {
+                    // знакомая вещь изменилась (прокачка уровня или звёзды): журнал + свежий снимок всплывашки
+                    StringBuilder what = new StringBuilder();
+                    if (gear.optInt("stars", -1) != stars)
+                        what.append("звёзды ").append(gear.optInt("stars", -1) < 0 ? "?" : gear.optInt("stars", -1)).append(" → ").append(stars).append(" ");
+                    if (lvl >= 0 && gear.optInt("lvl", -1) != lvl) {
+                        if (what.length() > 0) what.append(", ");
+                        what.append("уровень ").append(gear.optInt("lvl", -1) < 0 ? "?" : gear.optInt("lvl", -1)).append(" → ").append(lvl);
+                    }
                     db.setGearLvl(gear, lvl);
-                    db.addChange("Вещь (" + hero.optString("name", "?") + ", слот " + SLOT_NAMES[i] + "): уровень "
-                            + (gear.optInt("lvl", -1) < 0 ? "?" : String.valueOf(gear.optInt("lvl", -1))) + " → " + lvl + " — снимок в очереди");
+                    db.setGearStars(gear, stars);
+                    db.addChange("Вещь (" + hero.optString("name", "?") + ", слот " + SLOT_NAMES[i] + "): " + what + "— снимок в очереди");
                     pending.put(SLOT_NAMES[i]);
                 }
             }
@@ -934,8 +1002,7 @@ final class AutoRoute {
                 final float[] s = si < curSlots.length ? curSlots[si] : SLOTS[0];
                 tap(s[3], s[4], () -> main.postDelayed(() -> {
                     if (stopped) return;
-                    String who = hero.optString("name", "?").replaceAll("[^А-Яа-яA-Za-z0-9]", "");
-                    shot("heroes_sweep_" + slot + "_" + who, () -> {
+                    shot("heroes_sweep_" + slot + "_" + who(), () -> {
                         // ✕ ищем на СВЕЖЕМ кадре всплывашки; не вышло — запасная точка по формату экрана
                         boolean asked = CaptureService.grabFrame(bm -> {
                             if (stopped) { if (bm != null) bm.recycle(); return; }
@@ -963,17 +1030,41 @@ final class AutoRoute {
             if (stopped) return;
             if (!heroDirty) { nextHero(); return; }
             slotIndex = SLOTS.length;   // маркирует «Звезды»
-            tap(0.50f, 0.955f, () -> main.postDelayed(() -> shot("heroes_sweep_stars_" + hero.optString("name", "?").replaceAll("[^А-Яа-яA-Za-z0-9]", ""), this::tabSkill), 1200));
+            float tx = starTabX();
+            tap(tx, tabY(), () -> main.postDelayed(() -> shot("heroes_sweep_stars_" + who(), this::tabSkill), 1200));
         }
 
         private void tabSkill() {
             if (stopped) return;
-            tap(0.84f, 0.955f, () -> main.postDelayed(() -> shot("heroes_sweep_skill_" + hero.optString("name", "?").replaceAll("[^А-Яа-яA-Za-z0-9]", ""), this::tabBack), 1200));
+            tap(skillTabX(), tabY(), () -> main.postDelayed(() -> shot("heroes_sweep_skill_" + who(), this::tabAwaken), 1200));
+        }
+
+        /** Вкладка «Пробуждение» есть только у открытых UR-карточек (4 кнопки вкладок). */
+        private void tabAwaken() {
+            if (stopped) return;
+            java.util.ArrayList<int[]> tb = tabButtons(frame);
+            if (tb == null || tb.size() < 4) { tabBack(); return; }
+            int[] btn = tb.get(3);
+            tap((btn[0] + btn[1]) / (2f * frame.getWidth()), tabY(),
+                    () -> main.postDelayed(() -> shot("heroes_sweep_awaken_" + who(), this::awakenShot), 1200));
+        }
+
+        /** Панель «Пробуждение» открыта: читаем уровень с фактического кадра и возвращаемся. */
+        private void awakenShot() {
+            if (stopped) return;
+            boolean asked = CaptureService.grabFrame(bm -> {
+                if (stopped) { if (bm != null) bm.recycle(); return; }
+                String lvl = bm != null ? awakenLevel(bm) : null;
+                if (bm != null) bm.recycle();
+                if (lvl != null && hero != null) db.setAwaken(hero, lvl);
+                tabBack();
+            });
+            if (!asked) stop("Захват экрана выключен — остановлено");
         }
 
         private void tabBack() {
             if (stopped) return;
-            tap(0.16f, 0.955f, () -> main.postDelayed(this::nextHero, 1000)); // вернуть «Характеристики»
+            tap(backTabX(), tabY(), () -> main.postDelayed(this::nextHero, 1000)); // вернуть «Характеристики»
         }
 
         private void nextHero() {

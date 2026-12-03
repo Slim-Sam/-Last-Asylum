@@ -251,6 +251,25 @@ final class ProfileDb {
         try { g.put("lvl", lvl); save(); } catch (Exception ignored) {}
     }
 
+    /** Записать фактическую звёздность вещи (заполненные клетки полосы слота). */
+    public synchronized void setGearStars(JSONObject g, int stars) {
+        if (g == null || stars < 0) return;
+        try { g.put("stars", stars); save(); } catch (Exception ignored) {}
+    }
+
+    /** Записать уровень пробуждения героя (с панели «Пробуждение»; изменение — в журнал). */
+    public synchronized void setAwaken(JSONObject hero, String lvl) {
+        if (hero == null || lvl == null || lvl.isEmpty()) return;
+        try {
+            String old = hero.optString("awaken", "");
+            if (!old.equals(lvl)) addChange("Пробуждение «" + hero.optString("name", "?") + "»: "
+                    + (old.isEmpty() ? "?" : old) + " → " + lvl);
+            hero.put("awaken", lvl);
+            hero.put("updated", now());
+            save();
+        } catch (Exception ignored) {}
+    }
+
     public synchronized int gearCount() { return arr(db, "gear").length(); }
 
     /** Краткая сводка для плашки и отчётов. */

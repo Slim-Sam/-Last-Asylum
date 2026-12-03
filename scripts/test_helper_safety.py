@@ -201,6 +201,15 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
             self.assertFalse(0.75 < fy < 0.99 and fx < 0.35 and abs(fx - 0.16) > 0.02,
                              f"обход героев не должен попадать в нижние кнопки карточки ({fx}, {fy})")
         self.assertIn('float[] xm = bm != null ? xmark(bm)', sweep)   # «✕» ищется на свежем кадре всплывашки
+        # 06.12 (пробуждение): вкладки ищутся по кнопкам (телефон 4 вкладки ≠ эмулятор 3), уровень с панели
+        for marker in ('tabButtons(', 'awakenLevel(', 'heroes_sweep_awaken_', 'setAwaken('):
+            self.assertIn(marker, sweep)
+        self.assertIn('"awaken"', db_src)
+        # на панели пробуждения кнопки «Усилить» не нажимаются
+        for x, y in re.findall(r"tap\(([\d.]+)f, ([\d.]+)f", sweep):
+            fx, fy = float(x), float(y)
+            self.assertFalse(abs(fx - 0.5) < 0.03 and 0.72 < fy < 0.90,
+                             f"«Усилить» пробуждения не нажимается ({fx}, {fy})")
         self.assertIn('0.921f, 0.196f', sweep)              # запасное «✕» для телефона
         self.assertIn('stop("Закрытый герой', sweep)        # стоп на превью закрытого героя
         self.assertIn('nextHero(); return;', sweep)         # БМ не изменился — герой пропускается
