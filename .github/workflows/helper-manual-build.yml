@@ -17,9 +17,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Установить Android SDK 34
-        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Проверить Android SDK 34
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          [ -n "$SDK" ] || { echo 'Android SDK не найден на runner' >&2; exit 1; }
+          if [ ! -f "$SDK/platforms/android-34/android.jar" ] || [ ! -x "$SDK/build-tools/34.0.0/apksigner" ]; then
+            set +o pipefail
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" 'platforms;android-34' 'build-tools;34.0.0'
+            status=${PIPESTATUS[1]}
+            set -o pipefail
+            [ "$status" -eq 0 ] || exit "$status"
+          fi
+          ls "$SDK/platforms/android-34/android.jar" "$SDK/build-tools/34.0.0/apksigner"
       - name: Собрать и проверить подпись
         env:
           HELPER_GITHUB_PAT: ${{ secrets.HELPER_GITHUB_PAT }}
