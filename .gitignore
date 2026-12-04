@@ -11,3 +11,6 @@ double_joy_ssh_key
 # Прочее
 uploads/
 __pycache__/
+
+# Посылки снимков с телефона — сырые данные, в git не хранить (объём!)
+helper_data/scans/*.zip
