@@ -826,25 +826,22 @@ final class AutoRoute {
         /** Плашка отряда: тёмный rounded-rect в правом верхе; белая цифра внутри читается DigitOcr.
          *  Проверено на 5 карточках двух форматов: Даскал 1 / Синтия 2 / Анни 3 / Артур 1 / Эш 2.
          *  Нет плашки с цифрой → герой не в отряде. */
+        private static final Ink WHITE195 = c -> {
+            int r = (c >> 16) & 255, g = (c >> 8) & 255, bl = c & 255;
+            return r >= 195 && g >= 195 && bl >= 195;
+        };
+
         private static String squadNumber(android.graphics.Bitmap frame) {
             int W = frame.getWidth(), H = frame.getHeight();
-            java.util.ArrayList<int[]> bands = rowBands(frame, Math.round(0.10f * H), Math.round(0.16f * H),
-                    c -> {
-                        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-                        return r >= 195 && g >= 195 && b >= 195;
-                    }, 3);
+            java.util.ArrayList<int[]> bands = rowBands(frame, Math.round(0.10f * H), Math.round(0.16f * H), WHITE195, 3);
             if (bands.isEmpty()) return null;
-            int[] b = bands.get(0);
-            java.util.ArrayList<int[]> cs = colClusters(frame, 0, W, b[0], b[1],
-                    c -> {
-                        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-                        return r >= 195 && g >= 195 && b >= 195;
-                    });
+            int[] band = bands.get(0);
+            java.util.ArrayList<int[]> cs = colClusters(frame, 0, W, band[0], band[1], WHITE195);
             if (cs.isEmpty()) return null;
             int[] g0 = cs.get(0);   // самый левый кластер — цифра; правее гистограмма статистики
             float[] rej = new float[1];
-            String v = DigitOcr.read(frame, (g0[0] - 5) / (float) W, (b[0] - 5) / (float) H,
-                    (g0[1] + 5) / (float) W, (b[1] + 5) / (float) H, 1, rej);
+            String v = DigitOcr.read(frame, (g0[0] - 5) / (float) W, (band[0] - 5) / (float) H,
+                    (g0[1] + 5) / (float) W, (band[1] + 5) / (float) H, 1, rej);
             if (v.isEmpty() || v.length() > 1 || rej[0] > 22) return null;
             return v;
         }
