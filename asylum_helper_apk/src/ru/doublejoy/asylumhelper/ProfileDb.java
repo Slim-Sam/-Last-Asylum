@@ -185,6 +185,44 @@ final class ProfileDb {
         return best;
     }
 
+    /** Удалить конкретного героя (07.12: «?»-дубли сбоев удаляются по объекту, не по БМ —
+     *  БМ дубля отличается от seed на 2–3%, дедап по БМ ±0.5% их не ловит). */
+    public synchronized void removeHero(JSONObject h) {
+        JSONArray hs = arr(db, "heroes");
+        for (int i = 0; i < hs.length(); i++) {
+            if (hs.opt(i) == h) { hs.remove(i); save(); return; }
+        }
+    }
+
+    /** Последние записи журнала — уходят в manifest посылки снимков (07.12: дежурство-отчёты
+     *  до ассистента не доходят, журнал видим только через веб-панель на телефоне). */
+    public synchronized JSONArray recentChanges(int max) {
+        JSONArray ch = arr(db, "changes");
+        JSONArray out = new JSONArray();
+        for (int i = Math.max(0, ch.length() - max); i < ch.length(); i++) out.put(ch.opt(i));
+        return out;
+    }
+
+    /** Сводка героев для manifest: имя, БМ, отряд, число вещей — состояние базы в посылке. */
+    public synchronized JSONArray heroSummary() {
+        JSONArray hs = arr(db, "heroes");
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < hs.length(); i++) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h == null) continue;
+            try {
+                JSONObject o = new JSONObject();
+                o.put("name", h.optString("name", "?"));
+                o.put("power", h.optString("power", ""));
+                o.put("squad", h.optString("squad", ""));
+                o.put("slots", h.optJSONObject("slots") == null ? 0 : h.optJSONObject("slots").length());
+                o.put("fp", h.optJSONArray("avFp") == null ? 0 : h.optJSONArray("avFp").length());
+                out.put(o);
+            } catch (Exception ignored) {}
+        }
+        return out;
+    }
+
     /** Зафиксировать отпечаток имени у героя после миграции; заодно убрать «?»-дубли
      *  с тем же БМ (07.12: сбой 04.12 наделал дубль-«?» со слотами Марлены). */
     public synchronized void adoptNameFp(JSONObject h, int[] fp, int nameCols) {
