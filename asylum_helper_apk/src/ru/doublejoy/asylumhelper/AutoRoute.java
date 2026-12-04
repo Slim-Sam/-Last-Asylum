@@ -1250,11 +1250,43 @@ final class AutoRoute {
             tap(backTabX(), tabY(), () -> main.postDelayed(this::nextHero, 1000)); // вернуть «Характеристики»
         }
 
+        /** Кнопка «›» следующий герой: компактный светлый кластер у правого края. Замер 05.12 по
+         *  3 героям 1560: x 0.906–0.949W, y 0.465–0.494H (центр 0.927/0.479); старый фикс
+         *  0.9375/0.4625 попадал НАД кнопкой — обход не листал героев (Марлена застряла). Арт
+         *  светлых героев доходит до 0.90W — зона отсечена по 0.895W; кластер ограничен по размеру. */
+        private static final float NEXT_BTN_X = 0.927f, NEXT_BTN_Y = 0.479f;
+
+        private float[] nextBtn(android.graphics.Bitmap bm) {
+            int W = bm.getWidth(), H = bm.getHeight();
+            int X0 = Math.round(0.895f * W), X1 = W - 2;
+            int Y0 = Math.round(0.40f * H), Y1 = Math.round(0.56f * H);
+            int[] buf = new int[(X1 - X0) * (Y1 - Y0)];
+            bm.getPixels(buf, 0, X1 - X0, X0, Y0, X1 - X0, Y1 - Y0);
+            int minX = -1, maxX = -1, minY = -1, maxY = -1, n = 0;
+            for (int i = 0; i < buf.length; i++) {
+                int c = buf[i];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                int mn = Math.min(r, Math.min(g, b)), mx = Math.max(r, Math.max(g, b));
+                if (r >= 170 && g >= 170 && b >= 170 && mx - mn <= 60) {
+                    int x = X0 + i % (X1 - X0), y = Y0 + i / (X1 - X0);
+                    if (minX < 0 || x < minX) minX = x;
+                    if (maxX < x) maxX = x;
+                    if (minY < 0 || y < minY) minY = y;
+                    if (maxY < y) maxY = y;
+                    n++;
+                }
+            }
+            if (n < 120 || maxX - minX > Math.round(0.08f * W) || maxY - minY > Math.round(0.06f * H)) return null;
+            return new float[]{(minX + maxX) / (2f * W), (minY + maxY) / (2f * H)};
+        }
+
         private void nextHero() {
             if (stopped) return;
             if (scanned >= MAX_HEROES) { stop("Предел " + MAX_HEROES + " героев — остановлено"); return; }
             if (expired()) { stop("Предел времени — остановлено"); return; }
-            tap(0.9375f, 0.4625f, () -> main.postDelayed(() -> {    // «›» следующий герой
+            float[] nb = frame != null ? nextBtn(frame) : null;
+            if (nb == null) nb = new float[]{NEXT_BTN_X, NEXT_BTN_Y};   // замер по 3 героям 1560
+            tap(nb[0], nb[1], () -> main.postDelayed(() -> {    // «›» следующий герой
                 needPanelTop = true;   // 07.12: у следующего героя панель тоже может быть прокручена
                 settleKey = null; settleTries = 0; tries = 0;
                 grab();

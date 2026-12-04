@@ -298,6 +298,10 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('second - bestScore < 0.3', db_src)
         self.assertIn('Убрал пустого героя-дубль', db_src)
         self.assertIn('return "unknown";', sweep)
+        # «›» следующий герой: адаптивный детект (фикс 0.4625→0.479, кнопка 0.465–0.494H на 1560)
+        self.assertIn('nextBtn(', sweep)
+        self.assertIn('NEXT_BTN_X = 0.927f, NEXT_BTN_Y = 0.479f', sweep)
+        self.assertNotIn('tap(0.9375f, 0.4625f', sweep)
         self.assertIn('a.length() < 300', db_src)
 
     def test_start_screen_detection(self):
