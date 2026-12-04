@@ -221,6 +221,33 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('"lvl"', db_src)
         self.assertIn('setHeroSlot(hero, SLOT_NAMES[i], ProfileDb.fpToJson(gfp), rarity, stars, lvl)', sweep)
 
+    def test_error_plate_stop(self):
+        """Запрос 49: модальная плашка игры = немедленный стоп записи и обхода; детектор ничего не нажимает."""
+        plate = (SRC / "ErrorPlate.java").read_text()
+        cap = (SRC / "CaptureService.java").read_text()
+        route = (SRC / "AutoRoute.java").read_text()
+        sweep = route[route.index("static final class HeroSweep"):]
+        # детектор: светлое тело + оранжевая кнопка, пороги из замера 04.12 (720×1280)
+        for marker in ('r >= 165 && g >= 170 && b >= 175', 'r >= 190 && g >= 120 && g <= 205 && b <= 115',
+                       '0.62f * W', '0.10f * H'):
+            self.assertIn(marker, plate)
+        self.assertNotIn('tap', plate.lower())   # детектор только сигналит — никаких касаний
+        # запись: закрытая часть проверяется на плашку (MediaMetadataRetriever, последний кадр)
+        self.assertIn('checkPartForPlate', cap)
+        self.assertIn('ErrorPlate.detect(f)', cap)
+        self.assertIn('METADATA_KEY_DURATION', cap)
+        self.assertIn('Плашка ошибки игры — запись остановлена', cap)
+        # при остановке по плашке снятое сохраняется: endVideo(false) идёт после saveVideoPart-ветки endVideo
+        self.assertIn('if (saved) checkPartForPlate(closedFile);', cap)
+        # обход: плашка проверяется на каждом кадре grab() до любых действий
+        self.assertIn('ErrorPlate.detect(bm)', route)
+        self.assertIn('Плашка ошибки игры на экране — обход остановлен', sweep)
+        # детектор не нажимает и «Подтвердить»: нет новых тапов с координатами кнопки (y≈0.52–0.57H, x≈0.32–0.68W)
+        for x, y in re.findall(r"tap\(([\d.]+)f, ([\d.]+)f", sweep):
+            fx, fy = float(x), float(y)
+            self.assertFalse(0.30 < fx < 0.70 and 0.50 < fy < 0.60,
+                             f"плашка не должна нажиматься автотапом ({fx}, {fy})")
+
     def test_profile_seed(self):
         """Начальная база профиля — валидный JSON с таблицей героев; числа — строки цифр."""
         seed = json.loads((ROOT / "asylum_helper_apk/assets/profile_seed.json").read_text())
