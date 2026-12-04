@@ -558,12 +558,15 @@ final class AutoRoute {
                 }
                 navTries = 0;
                 landingState = 2;
+                needPanelTop = true;   // 07.12 (запрос 55): панель помнит прокрутку — свайп ПЕРЕД чтением каждого героя
+                statsTried = false;
                 settleKey = null; settleTries = 0; tries = 0;
                 tap(FIRST_CARD_X, FIRST_CARD_Y, () -> main.postDelayed(this::grab, TAP_WAIT));
                 return;
             }
             navTries = 0;
             needPanelTop = true;
+            statsTried = false;
             settleKey = null; settleTries = 0; tries = 0;
             tap(FIRST_CARD_X, FIRST_CARD_Y, () -> main.postDelayed(this::grab, TAP_WAIT));
         }

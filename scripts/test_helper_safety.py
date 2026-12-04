@@ -284,7 +284,7 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('panelTop()', sweep)
         self.assertIn('0.30f * dm.widthPixels, 0.62f * dm.heightPixels', sweep)
         self.assertIn('needPanelTop = true', sweep)
-        self.assertGreaterEqual(sweep.count('needPanelTop = true'), 2)   # первая карточка и «›»
+        self.assertGreaterEqual(sweep.count('needPanelTop = true'), 3)   # оба входа в карточку и «›»
         self.assertIn('if (needPanelTop) { needPanelTop = false; panelTop(); return; }', sweep)
         # свайп не тап: кнопки трат не нажимаются (регэксп tap( не должен видеть координат свайпа)
         for x, y in re.findall(r"tap\(([\d.]+)f, ([\d.]+)f", sweep):
