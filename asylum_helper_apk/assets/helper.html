@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Помощник Last Asylum</title>
 <style>
@@ -32,7 +33,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 <body>
 <header>
   <span class="brand-mark">LA</span>
-  <h1>Помощник Last Asylum <small id="ver">v1.0.5</small></h1>
+  <h1>Помощник Last Asylum <small id="ver">v1.0.19</small></h1>
   <button class="act gray" id="ovbtn" style="margin:0">🎮 В игру</button>
 </header>
 <main>
@@ -42,7 +43,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
     <div id="qres"></div>
   </div>
   <div class="card"><h2>👑 Короли Демонов (Демон-мародёры)</h2><div id="dks"></div>
-    <div class="muted">Первая цифра ID героя = класс: 1 Воин · 2 Колдун · 3 Рейнджер. Бонус к урону даёт контр-класс и сезонные эксклюзивки.</div></div>
+    <div class="muted">Класс героя — по значку в игре (по ID не определяется). У каждого короля свой класс: событие даёт +50% урона одному классу, а по правилам классов один класс наносит ему на 20% меньше (для королей не проверено).</div></div>
   <div class="card"><h2>🦸 Герои (по сезону 2)</h2><div id="heroes"></div></div>
   <div class="card"><h2>⚔️ Классы и роли</h2>
     <div id="classes"></div>
@@ -104,7 +105,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
     <h3>🏆 VIP / прочее</h3>
     <textarea id="pvip" rows="2" placeholder="VIP ур., эпоха, альянс, должность…"></textarea>
     <div style="margin-top:10px">
-      <button class="act" onclick="saveProfile(true)">💾 Сохранить</button>
+      <button class="act" onclick="saveProfile(false)">💾 Сохранить</button>
     </div>
     <div id="status"></div>
   </div>
@@ -112,7 +113,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 
 <section id="s-scan" class="on">
   <div class="card"><h2>📸 Чек-лист сканов для ассистента</h2>
-    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Список героев для съёмки не подтверждает состав аккаунта. Кнопка «Отправить» без дополнительного подтверждения отправляет все ожидающие снимки в приватный репозиторий и после подтверждения удаляет копии Помощника. Оригиналы из галереи остаются. Проверь, что на снимках нет паролей и кодов.</div>
+    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Длинные окна (характеристики, реликвии, лаборатория) можно снять кнопкой <b>● Видео</b> в плавающем окне: листай медленно и задерживайся на каждом экране около секунды, остановка — красная плашка «■ Стоп» (запись длиннее 35–40 с сама делится на части по 15 МБ, до 6 частей; на Android 7 — останавливается на 15 МБ). Список героев для съёмки не подтверждает состав аккаунта. Кнопка «Отправить» без дополнительного подтверждения отправляет все ожидающие файлы: снимки — в приватный репозиторий, видео — во второй публичный репозиторий; после подтверждения удаляет копии Помощника. Оригиналы из галереи остаются. Проверь, что на снимках нет паролей и кодов.</div>
     <div id="cl" style="margin-top:8px"></div>
     <div style="margin-top:10px">
       <button class="act warn" onclick="doUpload()">📤 Отправить архив снимков</button>
@@ -156,14 +157,26 @@ const CLS = D.classes||{}, ROLES=D.army_roles||{};
 document.getElementById('classes').innerHTML =
   Object.entries(CLS).map(([k,v])=>`<span class="pill b">ID ${k}xxx — ${esc(v)}</span>`).join('')+
   Object.entries(ROLES).map(([k,v])=>`<span class="pill">${k}: ${esc(v)}</span>`).join('');
-document.getElementById('heroes').innerHTML = (D.heroes||[]).map(h=>{
+/* Открытые у игрока герои: неоткрытых не выводим, пока игрок не попросит. */
+const OWNED = D.account_heroes||[];
+function isOwned(n){ return OWNED.includes(n) || (CL_ADDED()).includes(n); }
+function CL_ADDED(){ try{ return JSON.parse(localStorage.clState||'{}')._added||[]; }catch(e){ return []; } }
+/* Пункты героя: Пробуждение / Доп. оружие только если у героя есть эта система (hero_systems). */
+function heroCats(n){
+  const sys = (D.hero_systems||{})[n]||{};
+  const cats = [{k:'stats',n:'Характеристики'},{k:'gear',n:'Снаряжение'},{k:'skills',n:'Навыки'}];
+  if (sys.awaken) cats.push({k:'awaken',n:'Пробуждение'});
+  if (sys.weapon) cats.push({k:'weapon',n:'Доп. оружие'});
+  return cats;
+}
+document.getElementById('heroes').innerHTML = (D.heroes||[]).filter(h=>isOwned(h.n)).map(h=>{
   const cls = CLS[h.c]||'?';
   const tags = h.s2?`<span class="tag">${esc(h.s2)}</span>`:'';
   return `<div class="hero"><b>${esc(h.n)}</b> <span class="tag">${esc(h.q)}</span> <span class="tag">${esc(cls)}</span>${tags}</div>`;
 }).join('');
 document.getElementById('gear').innerHTML = (D.gear_slots||[]).map(s=>`<span class="pill">${esc(s.name)}</span>`).join('');
 document.getElementById('dks').innerHTML = (D.demon_kings||[]).map(d=>
-  `<div class="list-item"><b>${esc(d.type)}</b> (${d.id}) → ${esc(d.tip)}</div>`).join('');
+  `<div class="list-item"><b>${esc(d.type)}</b>${d.days?' · '+esc(d.days):''} (${d.id}) → ${esc(d.tip)}</div>`).join('');
 function nameRows(obj, hint){
   const ks = Object.entries(obj||{});
   return ks.map(([k,v])=>`<div class="kv" data-q="${esc((k+' '+v).toLowerCase())}"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
@@ -215,12 +228,13 @@ setInterval(tick,1000);
 renderT();
 
 /* ---------- оптимайзер ---------- */
-const COUNTER = {"Воин":["Колдун","Рейнджер"],"Рейнджер":["Воин","Колдун"],"Колдун":["Воин","Рейнджер"]};
+// босс-класс → [класс с +50% от события, класс, от которого босс получает −20% (HeroCamp)]
+const COUNTER = {"Воин":["Рейнджер","Колдун"],"Рейнджер":["Колдун","Воин"],"Колдун":["Воин","Рейнджер"]};
 const S2PRI = ["Зоя","Эш","Красная Леди","Джокер"]; // дамаг по монстрам сезона (вики, 30.11.2026)
 function optRun(){
   const dk = document.getElementById('dktype').value;
-  const good = COUNTER[dk]||[];
-  const avoid = Object.keys(COUNTER).find(k=>k!==dk && !COUNTER[k].includes(dk))||'—';
+  const good = (COUNTER[dk]||[])[0]||'—';
+  const avoid = (COUNTER[dk]||[])[1]||'—';
   const prof = loadP();
   const heroes = prof.heroes||[];
   let mine = '';
@@ -234,10 +248,10 @@ function optRun(){
     mine = `<div class="list-item muted">Заполни героев в Профиле — подставлю твоих.</div>`;
   }
   document.getElementById('optout').innerHTML =
-    `<div class="list-item">Босс: <b>${esc(dk)}</b> → брать героев классов <b>${good.join(' и ')}</b> (контр-класс)</div>`+
-    `<div class="list-item">Сезонные дамагеры по монстрам: <b>${S2PRI.join(', ')}</b></div>`+
+    `<div class="list-item">Босс: <b>${esc(dk)}</b> → главные — <b>${esc(good)}</b> (+50% урона от события); <b>${esc(avoid)}</b> — хуже всех (по правилам классов −20%; для короля не проверено)</div>`+
+    `<div class="list-item">Сезонные дамагеры по монстрам: <b>${S2PRI.filter(isOwned).join(', ')||'нет среди открытых'}</b></div>`+
     mine+
-    `<div class="list-item muted">Шмот: перед боем перекинь урон-предметы (брошь/перо/амулет) на главных дамагеров.</div>`;
+    `<div class="list-item muted">Реликвии (брошь, перо, амулет…) действуют на всех героев сразу — перекидывать их не нужно. Перед боем: облик «Зелень» (атака +10%, здоровье +5% на 3 дня), пожертвования боссу альянса.</div>`;
 }
 
 /* ---------- профиль ---------- */
@@ -251,13 +265,20 @@ function addRow(id, k, v){
                  <button class="del" onclick="this.parentNode.remove()">✕</button>`;
   host.appendChild(r);
 }
+function readProfile(raw){
+  try {
+    const p = JSON.parse(raw);
+    return p && typeof p === 'object' && !Array.isArray(p) ? p : null;
+  } catch(e){ return null; }
+}
 function loadP(){
-  try{
-    const s = localStorage.profile;
-    if (s) return JSON.parse(s);
-    const f = AH.loadProfile();
-    return f? JSON.parse(f) : {};
-  }catch(e){ return {}; }
+  let local = null, file = null;
+  try { local = readProfile(localStorage.profile); } catch(e) {}
+  try { file = readProfile(AH.loadProfile()); } catch(e) {}
+  if (!local) return file || {};
+  if (!file) return local;
+  const time = p => { const n = Date.parse(p.updated); return Number.isFinite(n) ? n : 0; };
+  return time(file) > time(local) ? file : local;
 }
 function saveProfile(silent){
   const p = {
@@ -269,9 +290,19 @@ function saveProfile(silent){
     updated:   new Date().toISOString(),
     uid: (loadP().uid || "")
   };
-  localStorage.profile = JSON.stringify(p, null, 1);
-  AH.saveProfile(JSON.stringify(p, null, 1));
-  if (!silent) setStatus('✅ Профиль сохранён', true);
+  const text = JSON.stringify(p, null, 1);
+  let localOK = false, fileOK = false;
+  try { localStorage.profile = text; localOK = true; } catch(e) {}
+  try { fileOK = AH.saveProfile(text) === true; } catch(e) {}
+  if (localOK && fileOK) {
+    if (!silent) setStatus('✅ Профиль сохранён', true);
+  } else if (localOK) {
+    setStatus('⚠️ Сохранена только копия в браузере. Файл профиля записать не удалось — повтори сохранение.', false);
+  } else if (fileOK) {
+    setStatus('⚠️ Файл профиля сохранён, но копия в браузере недоступна.', false);
+  } else {
+    setStatus('❌ Профиль не сохранён. Не закрывай экран и повтори попытку.', false);
+  }
   return p;
 }
 function restoreProfile(){
@@ -282,7 +313,7 @@ function restoreProfile(){
   document.getElementById('pres').value = p.resources||'';
   document.getElementById('pvip').value = p.vip||'';
   if (!(p.buildings||[]).length) addRow('pb','Святилище','');
-  if (!(p.heroes||[]).length) ['Артур','Шэдоу','Зоя'].forEach(n=>addRow('ph',n,''));
+  if (!(p.heroes||[]).length) ['Артур','Шэдоу','Джокер'].filter(isOwned).forEach(n=>addRow('ph',n,''));
   if (!(p.troops||[]).length) addRow('pt','T5','');
 }
 function setStatus(t, ok){
@@ -297,7 +328,7 @@ window.onUploadDone = (ok,msg)=> setStatus(ok? '✅ '+msg : '❌ '+msg, ok);
 
 /* ---------- ЧЕК-ЛИСТ СКАНОВ ---------- */
 const CL_GROUPS = [
-  {id:'hero', name:'🦸 Герои', hint:'Выбери героев для съёмки, либо используй плавающее окно. Список для снимков не подтверждает, какие герои у тебя есть.'},
+  {id:'hero', name:'🦸 Герои', hint:'Показаны только открытые у тебя герои. Отметь, кого снимать. Пробуждение и доп. оружие есть только у героев с этой системой. Новый герой — добавь вручную ниже.'},
   {id:'bld', name:'🏗 Стройка', items:[
     {k:'bld_city',n:'Общий скрин города (все здания)'},
     {k:'bld_main',n:'Святилище (главное)'},
@@ -305,19 +336,16 @@ const CL_GROUPS = [
     {k:'bld_college',n:'Колледж'},{k:'bld_tavern',n:'Таверна'},
     {k:'bld_storage',n:'Склады'},{k:'bld_wall',n:'Стены/башни'},
     {k:'bld_furnace',n:'🔥 Пылающая печь (эпоха)'}]},
-  {id:'crow', name:'🐦 Ворон', items:[
-    {k:'crow_main',n:'Ворон (уровень/навыки)'},
-    {k:'crow_workshop',n:'Мастерская'},{k:'crow_nest',n:'Гнездо'}]},
-  {id:'lab', name:'🔬 Лаба (Колледж)', items:[
-    {k:'lab_overall',n:'Общая панель исследований'},
-    {k:'lab_battle',n:'Ветка боевые'},{k:'lab_econ',n:'Экономика'},
-    {k:'lab_science',n:'Наука'},{k:'lab_skill',n:'Навыки'},{k:'lab_talent',n:'Таланты'}]},
-  {id:'relic', name:'💎 Реликвии', hint:'3 вкладки + прокрутка: в пункте 📸 можно жать несколько раз — скрины суммируются', items:[
-    {k:'relic_main',n:'Экран реликвий (общий)'},
-    {k:'relic_tab1',n:'Вкладка 1'},
-    {k:'relic_tab2',n:'Вкладка 2'},
-    {k:'relic_tab3',n:'Вкладка 3'},
-    {k:'relic_scroll',n:'Прокрутка списка (несколько скринов)'}]},
+  /* Ключи совпадают с плавающим окном: crow_drone_<вкладка>, research_<ветка> — по имени файла видно, что снято. */
+  {id:'crow', name:'🐦 Ворон', items:[ /* дрона и «Особого снаряжения» у игрока нет (платные) — не предлагаем */
+    {k:'crow_drone_stats',n:'Характеристики'},{k:'crow_drone_gear',n:'Снаряжение ворона'},
+    {k:'crow_drone_growth',n:'Развитие Ворона'},{k:'crow_drone_epigraph',n:'Чертеж эпиграфа'}]},
+  {id:'lab', name:'🔬 Лаборатория', hint:'Ветка целиком, с прокруткой: на каждой технологии должен читаться уровень «N/макс». Ветки с MAX, 0% и закрытые не нужны — их видно на «Обзоре веток».',
+   items:[{k:'research_overview',n:'Обзор веток (% «Исследовано»)'}].concat((D.lab_branches||[]).filter(b=>!(D.lab_skip||{})[b.key]).map(b=>
+    ({k:'research_'+b.key, n:b.name+' · '+b.techs.length+' техн.'})))},
+  /* Реликвии: только «Обзор» (relics_overview) — уровни и фрагменты ассистент восстанавливает сам. */
+  {id:'relic', name:'💎 Реликвии', hint:'Только вкладка «Обзор» Зала реликвий: общая мощь и «Детали бонусов реликвий».',
+   items:[{k:'relics_overview',n:'Обзор (мощь и детали бонусов)'}]},
   {id:'troop', name:'⚔️ Войска', items:[
     {k:'troop_levels',n:'Казарма: уровни T-серий'},
     {k:'troop_army',n:'Состав армии (кол-ва)'},
@@ -330,17 +358,23 @@ const CL_GROUPS = [
     {k:'lord',n:'Лорд + специализация/навыки эпохи'},
     {k:'vip',n:'VIP-панель'},{k:'res',n:'Ресурсы (панель)'},
     {k:'bag',n:'Рюкзак: ускорения/ключи/материалы'},
-    {k:'uav',n:'Дрон (UAV)'},{k:'hotel',n:'Отель/клиника'},
+    {k:'hotel',n:'Отель/клиника'},
     {k:'alliance',n:'Альянс: техи/должность'}]},
 ];
-const HERO_TABS = 'вкладки: Характеристики / Звёзды / Навык / Пробуждение';
 function clLoad(){ try{return JSON.parse(localStorage.clState||'{}')}catch(e){return {}} }
 let CL_STATE = clLoad();
 function saveCL(){ localStorage.clState = JSON.stringify(CL_STATE); }
 let PENDING_SCANS = null;
 function clShots(k){ const shots=(CL_STATE[k]&&CL_STATE[k].shots)||[]; return PENDING_SCANS ? shots.filter(name=>PENDING_SCANS.has(name)) : shots; }
 function clKeyLabel(k){
-  if (k.startsWith('h_')) { const m=(CL_STATE._myHeroes||[]).find(x=>x.k===k); return m? m.n : k; }
+  if (k.startsWith('h_')) {
+    for (const m of (CL_STATE._myHeroes||[])) {
+      if (m.k===k) return m.n;
+      const c = heroCats(m.n).find(c=>m.k+'_'+c.k===k);
+      if (c) return m.n+' · '+c.n;
+    }
+    return k;
+  }
   for (const g of CL_GROUPS){ const it=(g.items||[]).find(x=>x.k===k); if (it) return g.name+' · '+it.n; }
   return k;
 }
@@ -361,23 +395,25 @@ function setHero(k,n,on){
 function renderCl(){
   const host = document.getElementById('cl');
   ensureRoster();
-  const roster = (D.hero_roster||D.heroes||[]).map(h=>h.n||h);
   const mine = myHeroes();
+  const roster = OWNED.concat((CL_STATE._added||[]).filter(n=>!OWNED.includes(n)));
   let html = '';
   // Герои: список для съёмки
-  html += `<details open><summary><b>🦸 Герои</b> <span class="cnt">${mine.length} из ${roster.length} в списке</span></summary>`;
+  html += `<details open><summary><b>🦸 Герои</b> <span class="cnt">${mine.length} из ${roster.length} открытых</span></summary>`;
   html += `<div class="muted" style="margin:6px 0">${CL_GROUPS[0].hint}</div>`;
   html += `<div>${roster.map(n=>{const on=mine.find(x=>x.n===n);return `<span class="pill ${on?'g':''}" style="cursor:pointer" onclick="toggleRoster('${esc(n)}')">${on?'✔ ':'✕ '}${esc(n)}</span>`}).join('')}</div>`;
   html += `<div class="row" style="margin-top:6px"><input id="custhero" placeholder="свой герой (если нет в списке)…"><button class="act gray" onclick="addCustHero()">➕</button></div>`;
   html += mine.map(m=>{
-    const s = clShots(m.k).length;
-    return clItemRow(m.k, m.n+' ('+HERO_TABS+')', s);
+    // Старые снимки героя без категории остаются видны, пока не отправлены.
+    const legacy = clShots(m.k).length ? clItemRow(m.k, m.n+' · без категории', clShots(m.k).length) : '';
+    return legacy + heroCats(m.n).map(c=>clItemRow(m.k+'_'+c.k, m.n+' · '+c.n, clShots(m.k+'_'+c.k).length)).join('');
   }).join('');
   html += `</details>`;
   // Фиксированные группы
   for (const g of CL_GROUPS.slice(1)){
     const total = g.items.reduce((a,i)=>a+(clShots(i.k).length?1:0),0);
     html += `<details><summary><b>${g.name}</b> <span class="cnt">${total}/${g.items.length}</span></summary>`;
+    if (g.hint) html += `<div class="muted" style="margin:6px 0">${esc(g.hint)}</div>`;
     html += g.items.map(i=>clItemRow(i.k, i.n, clShots(i.k).length)).join('');
     html += `</details>`;
   }
@@ -396,7 +432,9 @@ function clItemRow(k, label, shots){
 function toggleRoster(n){ const m=myHeroes().find(x=>x.n===n); setHero('h_'+translit(n), n, !m); }
 function addCustHero(){
   const el=document.getElementById('custhero'); const n=el.value.trim();
-  if(!n) return; setHero('h_'+translit(n), n, true); el.value='';
+  if(!n) return;
+  CL_STATE._added = (CL_STATE._added||[]).filter(x=>x!==n).concat(OWNED.includes(n)?[]:[n]);
+  setHero('h_'+translit(n), n, true); el.value='';
 }
 function resetKey(k){ delete CL_STATE[k]; saveCL(); renderCl(); }
 function translit(s){
@@ -408,7 +446,7 @@ window.onScanForKey = (k, fname)=>{
   if (!CL_STATE[k].shots.includes(fname)) CL_STATE[k].shots.push(fname);
   if (PENDING_SCANS) PENDING_SCANS.add(fname);
   saveCL(); renderCl();
-  setStatus('✅ '+clKeyLabel(k)+' — скрин сохранён', true);
+  setStatus('✅ '+clKeyLabel(k)+(/\.mp4$/i.test(fname)?' — видео сохранено':' — скрин сохранён'), true);
 };
 window.refreshScans = ()=>{
   try {
@@ -428,7 +466,6 @@ ov.onclick = ()=>{ AH.toggleOverlay(); setTimeout(ovSync, 300); };
 ovSync();
 
 restoreProfile();
-document.getElementById('ver').textContent = 'v1.0.5 · данные ' + (D.meta&&D.meta.v||'');
 </script>
 </body>
 </html>

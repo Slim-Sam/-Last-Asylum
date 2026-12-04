@@ -14,7 +14,7 @@ public class UploadSettingsActivity extends Activity {
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(p,p,p,p);
         TextView title=new TextView(this);title.setText("Отправка снимков на GitHub");title.setTextSize(20);root.addView(title);
         TextView info=new TextView(this);
-        info.setText("Репозиторий: Slim-Sam/-Last-Asylum, папка helper_data/scans. Токен для отправки встроен в эту сборку: "+(ProfileUploader.hasToken(this)?"доступ настроен.":"доступ не настроен.")+" Изменить или удалить встроенный токен через приложение нельзя. Любой, кто получит APK, может извлечь токен и использовать его права. Отправка работает только в приватный репозиторий. Проверяй снимки перед отправкой.");
+        info.setText("Снимки и журнал: приватный Slim-Sam/-Last-Asylum, папки helper_data/scans и helper_data/logs. Видео и отчёты дежурства по-прежнему отправляются в публичный Slim-Sam/Double-joy. Токен для отправки встроен в эту сборку: "+(ProfileUploader.hasToken(this)?"доступ настроен.":"доступ не настроен.")+" Изменить или удалить встроенный токен через приложение нельзя. Любой, кто получит APK, может извлечь токен и использовать его права. Проверяй содержимое перед отправкой.");
         root.addView(info);
         Button close=new Button(this);close.setText("Назад");root.addView(close);close.setOnClickListener(v->finish());setContentView(root);
     }

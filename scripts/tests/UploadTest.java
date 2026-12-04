@@ -1,0 +1,44 @@
+package ru.doublejoy.asylumhelper;
+import android.content.*;
+import com.sun.net.httpserver.*;
+import java.io.*;import java.net.*;import java.nio.charset.StandardCharsets;import java.nio.file.*;import java.security.*;import java.util.*;import java.util.concurrent.*;import org.json.*;
+public class UploadTest {
+ static class P implements SharedPreferences {Map<String,Object> m=new HashMap<>();public String getString(String k,String d){return (String)m.getOrDefault(k,d);} @SuppressWarnings("unchecked") public Set<String> getStringSet(String k,Set<String>d){return (Set<String>)m.getOrDefault(k,d);}public Editor edit(){return new E();}class E implements Editor{Map<String,Object> changes=new HashMap<>();Set<String> removals=new HashSet<>();public Editor putString(String k,String v){changes.put(k,v);return this;}public Editor putStringSet(String k,Set<String> v){changes.put(k,new HashSet<>(v));return this;}public Editor remove(String k){removals.add(k);return this;}public boolean commit(){for(String k:removals)m.remove(k);m.putAll(changes);return true;}public void apply(){commit();}}}
+ static class C extends Context {final File d;final Map<String,P> ps=new HashMap<>();C(File d){this.d=d;}public Context getApplicationContext(){return this;}public File getExternalFilesDir(String s){return d;}public SharedPreferences getSharedPreferences(String n,int m){return ps.computeIfAbsent(n,k->new P());}}
+ static Map<String,String> archives=new HashMap<>();static int putCount=0,failAt=0,dropBeforeAt=0;static boolean privateRepo=true,failLog=false;static int logs=0,publicReads=0,privateChecks=0,privateUntil=Integer.MAX_VALUE;static File mutate=null;
+ static String sha(byte[] b)throws Exception{MessageDigest d=MessageDigest.getInstance("SHA-1");d.update(("blob "+b.length+"\0").getBytes(StandardCharsets.UTF_8));byte[] h=d.digest(b);StringBuilder x=new StringBuilder();for(byte v:h)x.append(String.format("%02x",v&255));return x.toString();}
+ static void respond(HttpExchange e,int code,String s)throws Exception{byte[] b=s.getBytes(StandardCharsets.UTF_8);e.sendResponseHeaders(code,b.length);try(OutputStream o=e.getResponseBody()){o.write(b);}}
+ static void handler(HttpExchange e){try{String path=e.getRequestURI().getPath();if(path.startsWith("/repos/Slim-Sam/Double-joy"))publicReads++;if(path.contains("/contents/helper_data/logs/")){check(path.startsWith("/repos/Slim-Sam/-Last-Asylum/"),"journal must be private");logs++;JSONObject req=new JSONObject(new String(e.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));JSONObject log=new JSONObject(new String(java.util.Base64.getDecoder().decode(req.getString("content")),StandardCharsets.UTF_8));check(log.getJSONObject("profile").has("steps"),"profile data");respond(e,failLog?403:201,"{}");return;}if(!path.contains("/contents/")){if(path.equals("/repos/Slim-Sam/-Last-Asylum"))privateChecks++;respond(e,200,"{\"private\":"+(privateRepo && privateChecks<=privateUntil)+"}");return;}String name=path.substring(path.lastIndexOf('/')+1);if(e.getRequestMethod().equals("GET")){String hash=archives.get(name);respond(e,hash==null?404:200,hash==null?"{}":new JSONObject().put("sha",hash).toString());return;}JSONObject req=new JSONObject(new String(e.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));byte[] zip=java.util.Base64.getDecoder().decode(req.getString("content"));String hash=sha(zip);putCount++;if(putCount==dropBeforeAt){respond(e,503,"{}");return;}archives.put(name,hash);if(mutate!=null){try(FileOutputStream f=new FileOutputStream(mutate)){f.write(new byte[]{1,2,3,4,5,6,7});}mutate=null;}if(putCount==failAt){respond(e,503,"{}");return;}respond(e,201,new JSONObject().put("content",new JSONObject().put("sha",hash)).toString());}catch(Exception x){x.printStackTrace();try{respond(e,500,"{}");}catch(Exception ignored){}}}
+ static void check(boolean x,String m){if(!x)throw new AssertionError(m);}
+ static void file(File d,String n,int bytes)throws Exception{try(OutputStream o=new FileOutputStream(new File(d,n))){byte[] b=new byte[8192];for(int i=0;i<bytes;){int k=Math.min(b.length,bytes-i);o.write(b,0,k);i+=k;}}}
+ static class Result implements ProfileUploader.Callback{boolean ok;String text;List<String> progress=new ArrayList<>();CountDownLatch latch=new CountDownLatch(1);public void progress(int n,int total,String s){progress.add(n+"/"+total+" "+s);}public void done(boolean success,String msg){ok=success;text=msg;latch.countDown();}}
+ static Result run(C c)throws Exception{Result r=new Result();check(ProfileUploader.start(c,r),"already running");check(r.latch.await(60,TimeUnit.SECONDS),"timeout");return r;}
+ public static void main(String[]args)throws Exception{
+  HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",19148),0);server.createContext("/",UploadTest::handler);server.start();
+  try{
+   File d=Files.createTempDirectory("uploadtest").toFile();C c=new C(d);
+   file(d,"heroes_old.png",1);file(d,"heroes_1.png",9*1024*1024);file(d,"heroes_2.png",9*1024*1024);file(d,"research_3.jpg",10);
+   file(d,"heroes_partial.png.tmp",10);
+   c.getSharedPreferences("helper_uploaded_files",0).edit().putStringSet("files",new HashSet<>(Arrays.asList("heroes_old.png"))).commit();
+   check(ProfileUploader.pendingCount(c,null)==3,"initial count");failAt=2;Result a=run(c);
+   check(!a.ok,"expected ambiguous error");check(putCount==2,"two batches");check(!new File(d,"heroes_old.png").exists(),"legacy copy deleted");
+   check(!new File(d,"heroes_1.png").exists(),"confirmed batch deleted");check(new File(d,"heroes_2.png").exists(),"ambiguous file retained");check(ProfileUploader.pendingCount(c,null)==2,"two pending before reconcile");
+   failAt=0;Result b=run(c);check(b.ok,"retry must recover: "+b.text);check(putCount==2,"must not duplicate already stored archive");check(ProfileUploader.pendingCount(c,null)==0,"count zero");check(!new File(d,"heroes_2.png").exists()&&!new File(d,"research_3.jpg").exists(),"reconciled files removed");check(new File(d,"heroes_partial.png.tmp").exists(),"partial ignored");
+   file(d,"heroes_big.png",16*1024*1024+1);file(d,"heroes_small.png",5);Result x=run(c);check(!x.ok&&new File(d,"heroes_big.png").exists()&&!new File(d,"heroes_small.png").exists(),"oversized skipped but other sent");check(ProfileUploader.pendingCount(c,null)==1,"oversized remains");
+   new File(d,"heroes_big.png").delete();file(d,"heroes_change.png",5);mutate=new File(d,"heroes_change.png");Result changed=run(c);check(!changed.ok&&new File(d,"heroes_change.png").length()==7&&ProfileUploader.pendingCount(c,null)==1,"changed file must never be deleted");Result changedRetry=run(c);check(changedRetry.ok&&!new File(d,"heroes_change.png").exists(),"changed file must be resent");
+   file(d,"heroes_drop.png",5);dropBeforeAt=putCount+1;Result drop=run(c);check(!drop.ok&&new File(d,"heroes_drop.png").exists(),"request rejected before storage");dropBeforeAt=0;Result dropRetry=run(c);check(dropRetry.ok&&!new File(d,"heroes_drop.png").exists(),"404 recovery must resend");
+   privateRepo=false;file(d,"heroes_private.png",10);int prev=putCount;Result y=run(c);check(!y.ok&&putCount==prev&&new File(d,"heroes_private.png").exists(),"public repo must not upload/delete");
+   check(logs>0 && publicReads==0,"only private repo is used for screenshot and journal");
+   privateRepo=true;new File(d,"heroes_private.png").delete();file(d,"heroes_partial_success.png",10);failLog=true;
+   Result partial=run(c);check(!partial.ok && partial.text.contains("HTTP 403") && partial.text.contains("Отправлено файлов: 1 из 1"),"partial success visible: "+partial.text);
+   check(!new File(d,"heroes_partial_success.png").exists(),"confirmed snapshot cleanup");
+   int before=logs;failLog=false;Result logRetry=run(c);check(logRetry.ok && logs==before+1 && logRetry.text.contains("Журнал отправлен"),"log retry without screenshot");
+   file(d,"heroes_privacy_flip.png",10);privateUntil=privateChecks+1;before=logs;
+   Result flip=run(c);check(!flip.ok && flip.text.contains("не является приватным") && logs==before,"privacy rechecked before journal PUT");
+   check(!new File(d,"heroes_privacy_flip.png").exists(),"confirmed file after privacy flip");
+   privateUntil=Integer.MAX_VALUE;Result flipRetry=run(c);check(flipRetry.ok && logs==before+1,"retry after privacy restored");
+   file(d,"heroes_video.mp4",10);Result video=run(c);check(video.ok && publicReads>0,"video still uses previous destination");
+   System.out.println("OK batches, progress, cleanup, resume after lost/ambiguous response without duplicate, oversized, privacy, incomplete file, changed file, missing archive recovery");System.out.println("first: "+a.text);System.out.println("progress: "+a.progress);System.out.println("retry: "+b.text);System.out.println("oversize: "+x.text);
+  }finally{server.stop(0);}
+ }
+}
