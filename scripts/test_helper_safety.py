@@ -309,10 +309,10 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         route = (SRC / "AutoRoute.java").read_text()
         sweep = route[route.index("static final class HeroSweep"):]
         for marker in ('START_MASS_MIN = 30', 'START_EXT_MAX = 300', 'ALL_TAB_X = 0.137f',
-                       'goldBtn(frame) >= 800', 'backArrow(', 'selTab(',
+                       'goldBtn(frame) >= 800', 'backToList(', 'AutoTapService.back()', 'selTab(',
                        'listScreen(frame) || selTab(frame) != null',
                        'Обход: старт с главного экрана', 'Обход: старт со списка героев',
-                       'Обход: старт с карточки героя — выхожу к списку',
+                       'Обход: старт с карточки героя — выхожу к списку системным «Назад»',
                        'Не опознал стартовый экран', 'Не удалось включить вкладку «Все»'):
             self.assertIn(marker, sweep)
         # порядок: карточка (mass/ext) до listScreen внутри landingState==0
