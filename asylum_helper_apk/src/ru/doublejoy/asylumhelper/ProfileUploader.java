@@ -110,6 +110,8 @@ public final class ProfileUploader {
                     JSONObject saved=new JSONObject();saved.put("name",name);saved.put("sha256",hex(digest.digest()));files.put(saved);
                 }
                 JSONObject manifest=new JSONObject();manifest.put("format",1);manifest.put("description","Снимки по выбранным категориям; проверять содержание вручную");manifest.put("created_utc_ms",System.currentTimeMillis());manifest.put("screens",entries);
+                // 07.12 (запрос 56): журнал + сводка героев в каждой посылке — отчёты дежурства до ассистента не доходили
+                try { JSONObject pr=new JSONObject(); pr.put("changes",ru.doublejoy.asylumhelper.ProfileDb.get(c).recentChanges(30)); pr.put("heroes",ru.doublejoy.asylumhelper.ProfileDb.get(c).heroSummary()); manifest.put("profile",pr); } catch (Exception ignored) {}
                 zip.putNextEntry(new ZipEntry("manifest.json"));zip.write(manifest.toString(2).getBytes(StandardCharsets.UTF_8));zip.closeEntry();
             }
             byte[] archive=raw.toByteArray();String timestamp=new SimpleDateFormat("yyyyMMdd_HHmmss",Locale.US).format(new Date());

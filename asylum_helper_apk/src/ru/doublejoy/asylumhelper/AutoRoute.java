@@ -960,10 +960,14 @@ final class AutoRoute {
 
         private static String squadNumber(android.graphics.Bitmap frame) {
             int W = frame.getWidth(), H = frame.getHeight();
-            java.util.ArrayList<int[]> bands = rowBands(frame, Math.round(0.10f * H), Math.round(0.16f * H), WHITE195, 3);
+            // 07.12 (запрос 56): реальная плашка на 1560 y 0.067–0.093H (цифра y 111–138), на 1280
+            // y 0.030–0.042H; старый диапазон 0.10–0.16H на телефоне МИМАЛ плашку — отряд не читался
+            java.util.ArrayList<int[]> bands = rowBands(frame, Math.round(0.03f * H), Math.round(0.11f * H), WHITE195, 3);
             if (bands.isEmpty()) return null;
             int[] band = bands.get(0);
-            java.util.ArrayList<int[]> cs = colClusters(frame, 0, W, band[0], band[1], WHITE195);
+            // x-зона 0.60–1.0W: в этой полосе слева СТРЕЛКА «←» (x 0.03–0.13W) — без ограничения
+            // «левый кластер» = стрелка, а не цифра отряда (замер: стрелка y 97–149 на 1560)
+            java.util.ArrayList<int[]> cs = colClusters(frame, Math.round(0.60f * W), W, band[0], band[1], WHITE195);
             if (cs.isEmpty()) return null;
             int[] g0 = cs.get(0);   // самый левый кластер — цифра; правее гистограмма статистики
             float[] rej = new float[1];
@@ -1040,7 +1044,8 @@ final class AutoRoute {
         /** Ширина имени в столбцах цветных пикселей: помогает различить героев с похожими портретами. */
         private static int nameCols(android.graphics.Bitmap bm) {
             int X0 = Math.round(0.20f * bm.getWidth()), X1 = Math.round(0.80f * bm.getWidth());
-            int Y0 = Math.round(0.008f * bm.getHeight()), Y1 = Math.round(0.048f * bm.getHeight());
+            // 07.12 (запрос 56): имя на 1560 в y 0.064–0.087H — старая зона 0.008–0.048H мимо (nameCols=0)
+            int Y0 = Math.round(0.040f * bm.getHeight()), Y1 = Math.round(0.095f * bm.getHeight());
             int[] buf = new int[(X1 - X0) * (Y1 - Y0)];
             bm.getPixels(buf, 0, X1 - X0, X0, Y0, X1 - X0, Y1 - Y0);
             int cols = 0;
@@ -1102,7 +1107,18 @@ final class AutoRoute {
             tries = 0; settleTries = 0;
             String squad = squadNumber(frame);   // до миграции: loose использует отряд
             hero = db.heroByFp(avFp, nameCols);
-            if (hero == null) {
+            boolean dupe = hero != null && "?".equals(hero.optString("name", ""));   // 07.12 (запрос 56)
+            if (dupe) {
+                // «?»-дубль из сбоя 1.0.12 перехватывает опознание по отпечатку имени — ищем настоящего
+                JSONObject real = db.heroForMigration(power, atk, hp, nameCols);
+                if (real == null) real = db.heroForMigrationLoose(power, nameCols, squad);
+                if (real != null && real != hero) {
+                    db.adoptNameFp(real, avFp, nameCols);
+                    db.removeHero(hero);   // удалить «?»-дубль по объекту (БМ у него «текущий», дедап по БМ не ловит)
+                    db.addChange("«" + real.optString("name", "?") + "»: опознание восстановлено, «?»-дубль удалён");
+                    hero = real;
+                } else db.addChange("«?»-дубль: настоящего героя не опознал (БМ " + power + ") — записываю в него");
+            } else if (hero == null) {
                 // миграция со старого отпечатка-портрета (запрос 50): БМ + атака + HP + ширина имени
                 hero = db.heroForMigration(power, atk, hp, nameCols);
                 if (hero == null) {
@@ -1114,7 +1130,7 @@ final class AutoRoute {
                     db.addChange("«" + hero.optString("name", "?") + "»: опознание переведено на отпечаток имени");
                 }
             }
-            heroDirty = hero == null;
+            heroDirty = hero == null || dupe;
             if (hero == null) {
                 hero = db.newHero(avFp, nameCols, power, atk, hp, def, lead);
                 db.addChange("Новый герой: БМ " + power + " / " + atk + " / " + hp + " / " + def + " / " + lead

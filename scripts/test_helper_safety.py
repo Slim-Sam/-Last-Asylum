@@ -298,6 +298,17 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('second - bestScore < 0.3', db_src)
         self.assertIn('Убрал пустого героя-дубль', db_src)
         self.assertIn('return "unknown";', sweep)
+        # запрос 56: плашка отряда (0.03–0.11H, x 0.60–1.0W — стрелка «←» отсечена), nameCols в зоне имени,
+        # «?»-дубль не перехватывает опознание, removeHero по объекту, журнал+сводка в manifest посылки
+        self.assertIn('Math.round(0.03f * H), Math.round(0.11f * H), WHITE195', sweep)
+        self.assertIn('colClusters(frame, Math.round(0.60f * W), W, band[0], band[1], WHITE195)', sweep)
+        self.assertIn('Y0 = Math.round(0.040f * bm.getHeight()), Y1 = Math.round(0.095f * bm.getHeight())', sweep)
+        self.assertIn('"?".equals(hero.optString("name", ""))', sweep)
+        self.assertIn('db.removeHero(hero);', sweep)
+        self.assertIn('recentChanges(30)', (SRC / "ProfileUploader.java").read_text())
+        self.assertIn('removeHero(JSONObject h)', db_src)
+        self.assertIn('recentChanges(int max)', db_src)
+        self.assertIn('heroSummary()', db_src)
         # «›» следующий герой: адаптивный детект (фикс 0.4625→0.479, кнопка 0.465–0.494H на 1560)
         self.assertIn('nextBtn(', sweep)
         self.assertIn('NEXT_BTN_X = 0.927f, NEXT_BTN_Y = 0.479f', sweep)
