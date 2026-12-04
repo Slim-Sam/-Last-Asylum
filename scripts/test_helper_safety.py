@@ -273,6 +273,27 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('heroForMigration', db_src)
         self.assertIn('adoptNameFp', db_src)
 
+    def test_start_screen_detection(self):
+        """Запрос 51: обход опознаёт стартовый экран (город / список героев / карточка героя) сам.
+        Замеры 17 кадров: город goldBtn ≥800 и ext полосы имени ~500; карточка масса ≥40, ext ≤300;
+        список — синяя кнопка. Карточка проверяется ДО списка (у телефона в окне списка синие вкладки)."""
+        route = (SRC / "AutoRoute.java").read_text()
+        sweep = route[route.index("static final class HeroSweep"):]
+        for marker in ('START_MASS_MIN = 40', 'START_EXT_MAX = 300',
+                       'goldBtn(frame) >= 800',
+                       'Обход: старт с главного экрана', 'Обход: старт со списка героев',
+                       'Обход: старт с карточки героя',
+                       'Не опознал стартовый экран'):
+            self.assertIn(marker, sweep)
+        # порядок: карточка (mass/ext) до listScreen внутри landingState==0
+        zero = sweep[sweep.index('if (landingState == 0)'):]
+        self.assertLess(zero.index('START_MASS_MIN'), zero.index('listScreen(frame)'))
+        # посадка не тапает кнопки трат: только «Герои» и первая карточка
+        for x, y in re.findall(r"tap\(([\d.]+)f, ([\d.]+)f", sweep):
+            fx, fy = float(x), float(y)
+            self.assertFalse(abs(fx - 0.5) < 0.03 and 0.72 < fy < 0.90,
+                             f"посадка не должна попадать в кнопки трат ({fx}, {fy})")
+
     def test_profile_seed(self):
         """Начальная база профиля — валидный JSON с таблицей героев; числа — строки цифр."""
         seed = json.loads((ROOT / "asylum_helper_apk/assets/profile_seed.json").read_text())
