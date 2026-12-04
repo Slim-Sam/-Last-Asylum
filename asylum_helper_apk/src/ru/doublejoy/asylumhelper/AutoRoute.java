@@ -423,6 +423,9 @@ final class AutoRoute {
         /** 07.12: панель «Характеристики героя» ПОМНИТ прокрутку между героями — при входе в карточку
          *  делаем один свайп вниз (показать верх панели), иначе статы частично скрыты и чтение мусорит. */
         private boolean needPanelTop;
+        /** 07.12 (запрос 55): если статы не нашлись — ОБЯЗАТЕЛЬНАЯ попытка: свайп панели и повторное
+         *  чтение (один раз на героя). Молчаливый провал чтения панели породил «?» вместо героя. */
+        private boolean statsTried;
 
         HeroSweep(Context c, Listener l) {
             this.c = c;
@@ -1069,8 +1072,14 @@ final class AutoRoute {
                 return;
             }
             int[][] st = findStats();
+            if (st == null && !statsTried) {   // 07.12 (запрос 55): панель прокручена — свайп и перечитать
+                statsTried = true;
+                needPanelTop = true;
+                main.postDelayed(this::grab, 400);
+                return;
+            }
+            float W = frame.getWidth(), H = frame.getHeight();
             if (st != null) {
-                float W = frame.getWidth(), H = frame.getHeight();
                 atk = DigitOcr.read(frame, st[1][0] / W, (st[0][0] - 4) / H, st[1][1] / W, (st[0][1] + 4) / H, 1, null);
                 hp = DigitOcr.read(frame, st[2][0] / W, (st[0][0] - 4) / H, st[2][1] / W, (st[0][1] + 4) / H, 1, null);
                 def = DigitOcr.read(frame, st[3][0] / W, (st[0][0] - 4) / H, st[3][1] / W, (st[0][1] + 4) / H, 1, null);
