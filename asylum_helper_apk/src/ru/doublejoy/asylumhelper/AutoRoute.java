@@ -524,19 +524,25 @@ final class AutoRoute {
             return n >= w * h / 20;
         }
 
-        /** Ждём конца анимаций: два чтения БМ подряд с интервалом совпали и кадры близки. */
+        /** Ждём осадки карточки: БМ совпал в двух чтениях подряд, а имя героя — резкое (масса
+         *  насыщенных пикселей ≥ NAME_MASS_MIN) и не двигается (протяжённость ±8px между чтениями).
+         *  САМ ГЕРОЙ анимируется всегда (замер 05.12: 24% пикселей карточки меняются каждые ~4 с),
+         *  поэтому кадр целиком никогда не «замрёт» — проверяем только статичные зоны (запрос 50). */
         private void settle() {
             if (stopped) return;
             String bm = findBm();
             boolean ok = !bm.isEmpty() && rejectBuf[0] <= DigitOcr.GOLD_REJECT && bm.equals(settleKey);
-            int[] fp = avFp(frame);
-            if (ok && settleKey != null && sameFp(fp, lastAvFp) <= 150) { identify(); return; }
+            int[] nf = nameFp(frame, extTmp);
+            boolean nameOk = fpMass(nf) >= NAME_MASS_MIN && lastExt != null
+                    && Math.abs(extTmp[0] - lastExt[0]) <= 8 && Math.abs(extTmp[1] - lastExt[1]) <= 8;
+            if (ok && nameOk) { identify(); return; }
             settleKey = bm;
-            lastAvFp = fp;
-            if (++settleTries > 5) { stop("Карточка не замирает (анимация?) — остановлено"); return; }
+            lastExt = new int[]{extTmp[0], extTmp[1]};
+            if (++settleTries > 6) { stop("Имя героя не читается (карточка не оседает?) — остановлено"); return; }
             main.postDelayed(this::grab, SETTLE_MS);
         }
-        private int[] lastAvFp;
+        private final int[] extTmp = new int[2];
+        private int[] lastExt;
 
         // ---------- адаптивная геометрия (06.12: телефон 720×1552 и эмулятор 720×1280) ----------
         /** Доли экрана не годятся: у телефона карточка ниже (БМ 0,63 против 0,55, статы 0,79 против 0,74).
@@ -869,29 +875,45 @@ final class AutoRoute {
         }
 
         // ---------- распознавание карточки ----------
-        private static int[] avFp(android.graphics.Bitmap bm) {
-            int X0 = Math.round(0.20f * bm.getWidth()), X1 = Math.round(0.80f * bm.getWidth());
-            int Y0 = Math.round(0.055f * bm.getHeight()), Y1 = Math.round(0.315f * bm.getHeight());
-            int step = 24;
-            int[] fp = new int[((X1 - X0) / step + 1) * ((Y1 - Y0) / step + 1) * 3];
-            int[] line = new int[X1 - X0];
-            int k = 0;
-            for (int y = Y0; y < Y1; y += step) {
-                bm.getPixels(line, 0, X1 - X0, X0, y, X1 - X0, 1);
-                for (int x = 0; x < X1 - X0; x += step) {
-                    int c = line[x];
-                    fp[k++] = ((c >> 16) & 255) / 28;
-                    fp[k++] = ((c >> 8) & 255) / 28;
-                    fp[k++] = (c & 255) / 28;
+        /** Отпечаток героя: профиль насыщенных пикселей полосы ИМЕНИ (x 0.15–0.85W, y 0.040–0.095H).
+         *  Портрет не годится: герой анимируется (~24% пикселей карточки), имя статично (0,1%).
+         *  Формат: [fx,fx,fx, lx,lx,lx, профиль...] — триплеты дают протяжённости имени вес ×3.
+         *  Валидация на 13 осевших кадрах 11 героев (05.12): тот же герой между сессиями ≤38,
+         *  разные ≥100 → порог 55. Масса (сумма профиля): осевшие ≥45, переход/размытие 0–5. */
+        private static final int NAME_MASS_MIN = 20;
+
+        private static int[] nameFp(android.graphics.Bitmap bm, int[] extOut) {
+            int W = bm.getWidth(), H = bm.getHeight();
+            int X0 = Math.round(0.15f * W), X1 = Math.round(0.85f * W);
+            int Y0 = Math.round(0.040f * H), Y1 = Math.round(0.095f * H);
+            int step = Math.max(2, Math.round(W / 180f));
+            int cols = (X1 - X0) / step + 1;
+            int[] fp = new int[6 + cols];
+            int[] line = new int[Y1 - Y0];
+            int k = 6, first = -1, last = -1;
+            for (int x = X0; x < X1; x += step) {
+                bm.getPixels(line, 0, 1, x, Y0, 1, Y1 - Y0);
+                int c = 0;
+                for (int y = 0; y < Y1 - Y0; y += 2) {
+                    int p = line[y];
+                    int r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+                    int mn = Math.min(r, Math.min(g, b)), mx = Math.max(r, Math.max(g, b));
+                    if (mx - mn > 60 && mx > 140) c++;
                 }
+                int v = Math.min(6, c / 4);
+                fp[k++] = v;
+                if (c > 2) { if (first < 0) first = x; last = x; }
             }
+            extOut[0] = first; extOut[1] = last;
+            fp[0] = fp[1] = fp[2] = first;
+            fp[3] = fp[4] = fp[5] = last;
             return java.util.Arrays.copyOf(fp, k);
         }
 
-        private static int sameFp(int[] a, int[] b) {
-            if (a == null || b == null || a.length != b.length) return Integer.MAX_VALUE;
+        /** Масса имени (сумма профиля): резкое имя ≥45, размытое/в переходе 0–5. */
+        private static int fpMass(int[] fp) {
             int s = 0;
-            for (int i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
+            for (int i = 6; i < fp.length; i++) s += fp[i];
             return s;
         }
 
@@ -947,10 +969,18 @@ final class AutoRoute {
                 stop("Закрытый герой (превью «Получить») — обойдены все открытые");
                 return;
             }
-            avFp = avFp(frame);
+            avFp = nameFp(frame, extTmp);
             nameCols = nameCols(frame);
             tries = 0; settleTries = 0;
             hero = db.heroByFp(avFp, nameCols);
+            if (hero == null) {
+                // миграция со старого отпечатка-портрета (запрос 50): БМ + атака + HP + ширина имени
+                hero = db.heroForMigration(power, atk, hp, nameCols);
+                if (hero != null) {
+                    db.adoptNameFp(hero, avFp, nameCols);
+                    db.addChange("«" + hero.optString("name", "?") + "»: опознание переведено на отпечаток имени");
+                }
+            }
             heroDirty = hero == null;
             String squad = squadNumber(frame);
             if (hero == null) {

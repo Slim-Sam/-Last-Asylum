@@ -18,8 +18,8 @@ import org.json.JSONObject;
  * Кнопки «Повысить», «Улучшить», «Получить» база не нажимает никогда — это делает только обход.
  */
 final class ProfileDb {
-    static final int HERO_FP_DIFF = 480;    // портрет: тот же герой, если разница меньше (одинаковый ≤ ~450, разные ≥ ~550)
-    static final int HERO_FP_LOOSE = 620;   // свободный порог: дополнительно требует совпадения ширины имени ±20%
+    static final int NAME_FP_DIFF = 55;     // отпечаток имени: тот же герой ≤38 между сессиями, разные ≥100 (замер 05.12)
+    static final int NAME_FP_LOOSE = 40;    // свободный порог: дополнительно требует совпадения ширины имени ±20%
     static final int GEAR_FP_DIFF = 350;    // иконка вещи: та же вещь, если разница меньше (та же ~ ≤160, другая ≥ ~500)
     private static final String FILE = "profile_db.json";
     private static ProfileDb instance;
@@ -111,7 +111,9 @@ final class ProfileDb {
     }
 
     // ---------- герои ----------
-    /** Герой по отпечатку портрета; допускает «свободный» порог с шириной имени. null — не найден. */
+    /** Герой по отпечатку ИМЕНИ (профиль полосы имени; запрос 50 — портрет анимируется);
+     *  старые записи с отпечатком-портретом другой длины автоматически пропускаются
+     *  (fpL1 даёт MAX_VALUE при несовпадении длины) — они опознаются через миграцию. */
     public synchronized JSONObject heroByFp(int[] avFp, int nameCols) {
         JSONArray hs = arr(db, "heroes");
         JSONObject best = null; int bestD = Integer.MAX_VALUE;
@@ -119,14 +121,52 @@ final class ProfileDb {
             JSONObject h = hs.optJSONObject(i);
             if (h == null) continue;
             int d = fpL1(h.optJSONArray("avFp"), avFp);
-            if (d > HERO_FP_DIFF) continue;
-            if (d > HERO_FP_LOOSE && nameCols > 0) {
+            if (d > NAME_FP_DIFF) continue;
+            if (d > NAME_FP_LOOSE && nameCols > 0) {
                 int sc = h.optInt("nameCols", 0);
                 if (sc <= 0 || Math.abs(sc - nameCols) > 0.20 * Math.max(sc, nameCols)) continue;
             }
             if (d < bestD) { bestD = d; best = h; }
         }
         return best;
+    }
+
+    /** Миграция со старого отпечатка-портрета (запрос 50): БМ ±5% + атака ±8% + HP ±8% + ширина
+     *  имени ±20% — дрейф между обходами много меньше, а разные герои (даже с близким БМ, как
+     *  Анни/Клэр) различаются статами. Порядок в карусели НЕ используется: у seed-записей он из
+     *  дампа (90/91/…) и не совпадает с позицией карусели. */
+    public synchronized JSONObject heroForMigration(String power, String atk, String hp, int nameCols) {
+        JSONArray hs = arr(db, "heroes");
+        long cur = parseNum(power), ca = parseNum(atk), chp = parseNum(hp);
+        if (cur <= 0 || ca <= 0 || chp <= 0) return null;
+        for (int i = 0; i < hs.length(); i++) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h == null) continue;
+            long p = parseNum(h.optString("power", "")), a = parseNum(h.optString("atk", "")), b = parseNum(h.optString("hp", ""));
+            if (p <= 0 || a <= 0 || b <= 0) continue;
+            if (Math.abs(cur - p) > 0.05 * p) continue;
+            if (Math.abs(ca - a) > 0.08 * a) continue;
+            if (Math.abs(chp - b) > 0.08 * b) continue;
+            int sc = h.optInt("nameCols", 0);
+            if (sc > 0 && nameCols > 0 && Math.abs(sc - nameCols) > 0.20 * Math.max(sc, nameCols)) continue;
+            return h;
+        }
+        return null;
+    }
+
+    /** Зафиксировать отпечаток имени у героя после миграции. */
+    public synchronized void adoptNameFp(JSONObject h, int[] fp, int nameCols) {
+        try {
+            h.put("avFp", new JSONArray(fpToJson(fp)));
+            if (nameCols > 0) h.put("nameCols", nameCols);
+            h.put("seed", false);
+            h.put("updated", now());
+        } catch (Exception ignored) {}
+        save();
+    }
+
+    private static long parseNum(String s) {
+        try { return Long.parseLong(s.replaceAll("[^0-9]", "")); } catch (Exception e) { return -1; }
     }
 
     public synchronized int heroCount() { return arr(db, "heroes").length(); }

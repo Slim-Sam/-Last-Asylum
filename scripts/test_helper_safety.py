@@ -248,6 +248,31 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
             self.assertFalse(0.30 < fx < 0.70 and 0.50 < fy < 0.60,
                              f"плашка не должна нажиматься автотапом ({fx}, {fy})")
 
+    def test_name_fingerprint(self):
+        """Запрос 50: герой анимируется всегда — отпечаток по статичной полосе имени,
+        осадки карточки по имени и БМ (не по всему кадру), миграция старых записей."""
+        route = (SRC / "AutoRoute.java").read_text()
+        db_src = (SRC / "ProfileDb.java").read_text()
+        sweep = route[route.index("static final class HeroSweep"):]
+        # отпечаток по полосе имени (0.15–0.85 × 0.040–0.095), старый портретный удалён
+        for marker in ('nameFp(', 'fpMass(', 'NAME_MASS_MIN = 20', '0.040f * H', '0.095f * H'):
+            self.assertIn(marker, sweep)
+        self.assertNotIn('0.055f * bm.getHeight()', sweep)
+        # осадки: БМ + резкое имя + неподвижная протяжённость имени; сравнение всего кадра удалено
+        self.assertIn('nameOk', sweep)
+        self.assertNotIn('sameFp(', sweep)
+        self.assertNotIn('lastAvFp', sweep)
+        self.assertNotIn('Карточка не замирает', sweep)
+        # миграция со старого отпечатка-портрета и фиксация нового
+        self.assertIn('heroForMigration(power, atk, hp, nameCols)', sweep)
+        self.assertIn('adoptNameFp(', sweep)
+        self.assertIn('опознание переведено на отпечаток имени', sweep)
+        # валидированные пороги в базе
+        self.assertIn('NAME_FP_DIFF = 55', db_src)
+        self.assertIn('NAME_FP_LOOSE = 40', db_src)
+        self.assertIn('heroForMigration', db_src)
+        self.assertIn('adoptNameFp', db_src)
+
     def test_profile_seed(self):
         """Начальная база профиля — валидный JSON с таблицей героев; числа — строки цифр."""
         seed = json.loads((ROOT / "asylum_helper_apk/assets/profile_seed.json").read_text())
