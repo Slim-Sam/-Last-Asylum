@@ -30,27 +30,39 @@ jobs:
             [ "$status" -eq 0 ] || exit "$status"
           fi
           ls "$SDK/platforms/android-34/android.jar" "$SDK/build-tools/34.0.0/apksigner"
-      - name: Собрать и проверить подпись
+      - name: Проверить наличие секретов сборки
+        env:
+          HELPER_GITHUB_PAT: ${{ secrets.HELPER_GITHUB_PAT }}
+          KEYSTORE_B64: ${{ secrets.HELPER_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if [ -z "$HELPER_GITHUB_PAT" ]; then echo '::error::Секрет HELPER_GITHUB_PAT недоступен для этой сборки'; missing=1; fi
+          if [ -z "$KEYSTORE_B64" ]; then echo '::error::Секрет HELPER_KEYSTORE_B64 недоступен для этой сборки'; missing=1; fi
+          [ "$missing" -eq 0 ]
+      - name: Собрать и подписать APK
         env:
           HELPER_GITHUB_PAT: ${{ secrets.HELPER_GITHUB_PAT }}
           KEYSTORE_B64: ${{ secrets.HELPER_KEYSTORE_B64 }}
           ANDROID_BUILD_TOOLS: '34.0.0'
           HELPER_OUTPUT_APK: ${{ runner.temp }}/asylum-helper-signed.apk
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [ -n "$HELPER_GITHUB_PAT" ] || { echo 'Нет секрета HELPER_GITHUB_PAT' >&2; exit 1; }
-          [ -n "$KEYSTORE_B64" ] || { echo 'Нет секрета HELPER_KEYSTORE_B64' >&2; exit 1; }
           export HELPER_KEYSTORE="$RUNNER_TEMP/release-key.jks"
           trap 'rm -f "$HELPER_KEYSTORE"' EXIT
           printf '%s' "$KEYSTORE_B64" | grep -v -- '-----' | tr -d ' \r\n\t' | base64 -d > "$HELPER_KEYSTORE"
-          bash asylum_helper_apk/build_helper.sh
+          bash asylum_helper_apk/build_helper.sh || { echo '::error::Не удалось собрать или подписать APK'; exit 1; }
+      - name: Сверить подпись с версией 1.0.18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          "$BT/apksigner" verify --verbose "$HELPER_OUTPUT_APK"
-          gh release download helper-v1.0.18 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$HELPER_OUTPUT_APK" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/asylum-helper-signed.apk"
+          gh release download helper-v1.0.18 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/asylum-helper-signed.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo 'Сертификат не совпадает с версией 1.0.18; публикация отменена' >&2; exit 1; }
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.18; публикация отменена'; exit 1; }
           echo 'Подпись совпадает с версией 1.0.18'
       - name: Опубликовать закрытый релиз 1.0.19
         env:
