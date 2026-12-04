@@ -617,6 +617,7 @@ final class AutoRoute {
          *  закрывает стрелку целиком; «Назад» и карточку закрывает, и всплываху, без координат. */
         private void backToList() {
             if (stopped) return;
+            db.addTap("Назад (выход из карточки)" + phase());
             if (!AutoTapService.back()) { stop("Служба автопрохода выключена — остановлено"); return; }
             main.postDelayed(this::grab, TAP_WAIT);
         }
@@ -1328,6 +1329,7 @@ final class AutoRoute {
             if (stopped) return;
             android.util.DisplayMetrics dm = real((WindowManager) c.getSystemService(Context.WINDOW_SERVICE));
             OverlayService.passTouches(true);
+            db.addTap("свайп панели 0.30W 0.62H→0.92H" + phase());
             boolean sent = AutoTapService.gesture(0.30f * dm.widthPixels, 0.62f * dm.heightPixels,
                     0.30f * dm.widthPixels, 0.92f * dm.heightPixels, 400, ok -> {
                         OverlayService.passTouches(false);
@@ -1346,10 +1348,19 @@ final class AutoRoute {
                 boolean sent = AutoTapService.gesture(fx * dm.widthPixels, fy * dm.heightPixels, fx * dm.widthPixels, fy * dm.heightPixels, 60, ok -> {
                     OverlayService.passTouches(false);
                     if (stopped) return;
-                    if (ok) then.run(); else stop("Касание отклонено системой — остановлено");
+                    if (ok) { db.addTap("тап " + String.format(java.util.Locale.ROOT, "%.3f/%.3f", fx, fy) + phase()); then.run(); }
+                    else stop("Касание отклонено системой — остановлено");
                 });
                 if (!sent) { OverlayService.passTouches(false); stop("Служба автопрохода выключена — остановлено"); }
             }, 60);
+        }
+
+        /** Контекст для телеметрии: где мы и у какого героя. */
+        private String phase() {
+            if (landingState < 2) return " [посадка" + landingState + "]";
+            if (hero == null) return " [карточка]";
+            String n = hero.optString("name", "?");
+            return " [" + ("?".equals(n) ? "unknown" : n) + (slotIndex >= 0 ? " таб" + slotIndex : "") + "]";
         }
 
         private void shot(String key, Runnable then) {

@@ -185,6 +185,25 @@ final class ProfileDb {
         return best;
     }
 
+    // ---------- телеметрия тапов (в памяти; уходит в manifest каждой посылки снимков) ----------
+    private final JSONArray taps = new JSONArray();
+    private static final int TAPS_CAP = 80;
+
+    /** Запись телеметрии автотапа/свайпа: что и куда. На диск не пишется — кольцевой буфер. */
+    public synchronized void addTap(String what) {
+        JSONObject o = new JSONObject();
+        try { o.put("t", now()); o.put("what", what); } catch (Exception ignored) {}
+        taps.put(o);
+        while (taps.length() > TAPS_CAP) taps.remove(0);
+    }
+
+    /** Последние тапы для manifest (копия). */
+    public synchronized JSONArray recentTaps() {
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < taps.length(); i++) out.put(taps.opt(i));
+        return out;
+    }
+
     /** Удалить конкретного героя (07.12: «?»-дубли сбоев удаляются по объекту, не по БМ —
      *  БМ дубля отличается от seed на 2–3%, дедап по БМ ±0.5% их не ловит). */
     public synchronized void removeHero(JSONObject h) {
