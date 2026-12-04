@@ -368,8 +368,10 @@ final class AutoRoute {
     /**
      * Помощник сам листает карточки героев и сверяет их с базой профиля (03.12.2026, по просьбе игрока).
      * Запуск — с любого из трёх экранов (запрос 51: стартовый экран опознаётся сам):
-     * главный город (золотая «Герои» → сам зайдёт), список героев (откроет первую карточку),
-     * карточка героя (сканирует её и пойдёт вправо по карусели). Цикл:
+     * главный город (золотая «Герои» → сам зайдёт), список героев, карточка героя
+     * (запрос 52: с карточки сам выйдет «←» к списку). Перед первой карточкой всегда
+     * проверяет вкладку «Все»: на вкладках состав разный — «Все» это все герои, остальные
+     * три только войны/рейнджеры/колдуны, иначе обход пропустил бы большинство. Цикл:
      * распознать БМ и статы (DigitOcr), сверить с базой: БМ не изменился — герой пропускается,
      * изменился (или герой новый) — полный проход: вещь в слоте сверяется по отпечатку иконки,
      * звёздам и редкости рамки; незнакомая вещь — снимок всплывашки в очередь отправки и запись в базу,
@@ -489,7 +491,9 @@ final class AutoRoute {
          *  вся полоса насыщена, ext ~500; список: масса 0–25 или ext 336 у полуосевшего кадра);
          *  список — синяя кнопка «Получить героя» (listScreen). Порядок проверок важен: карточка
          *  ДО списка (у телефона в окне списка попадают синие вкладки карточки, 548 px на 720×1552). */
-        private static final int START_MASS_MIN = 40, START_EXT_MAX = 300;
+        private static final int START_MASS_MIN = 30, START_EXT_MAX = 300;
+        /** Центр первой вкладки «Все» списка: x ≈ 0.138W на обоих форматах (замер 05.12). */
+        private static final float ALL_TAB_X = 0.137f;
 
         private void land() {
             if (stopped) return;
@@ -503,35 +507,130 @@ final class AutoRoute {
                 }
                 int[] nf = nameFp(frame, extTmp);
                 int mass = fpMass(nf), ext = extTmp[0] >= 0 ? extTmp[1] - extTmp[0] : -1;
-                if (mass >= START_MASS_MIN && ext >= 0 && ext <= START_EXT_MAX) { // уже карточка героя
-                    navTries = 0;
-                    landingState = 2;
-                    settleKey = null; settleTries = 0; tries = 0;
-                    db.addChange("Обход: старт с карточки героя — сканирую её и пойду вправо по карусели");
-                    settle();
-                    return;
-                }
-                if (listScreen(frame)) {
+                if (mass >= START_MASS_MIN && ext >= 0 && ext <= START_EXT_MAX) { // карточка героя → назад к списку (запрос 52)
+                    float[] bk = backArrow(frame);
+                    if (bk == null) { stop("Старт с карточки, но стрелка «←» не найдена — остановлено"); return; }
                     navTries = 0;
                     landingState = 1;
-                    db.addChange("Обход: старт со списка героев — открываю первую карточку");
-                    tap(FIRST_CARD_X, FIRST_CARD_Y, () -> main.postDelayed(this::grab, TAP_WAIT));
+                    db.addChange("Обход: старт с карточки героя — выхожу к списку и вкладке «Все»");
+                    tap(bk[0], bk[1], () -> main.postDelayed(this::grab, TAP_WAIT));
+                    return;
+                }
+                if (listScreen(frame) || selTab(frame) != null) {   // телефон: синей кнопки в списке может не быть
+                    navTries = 0;
+                    landingState = 1;
+                    db.addChange("Обход: старт со списка героев — проверяю вкладку «Все»");
+                    main.postDelayed(this::grab, 400);
                     return;
                 }
                 if (++navTries > 4) { stop("Не опознал стартовый экран — запусти в городе, списке героев или на карточке героя"); return; }
                 main.postDelayed(this::grab, 1200);   // возможно, анимация перехода — смотрим ещё раз
                 return;
             }
-            // landingState == 1: список открыт? Ищем синюю кнопку «Получить героя» — она есть только в списке
-            if (!listScreen(frame)) {
-                if (++navTries > 6) { stop("Список героев не открылся — остановлено"); return; }
-                main.postDelayed(this::grab, 1000);
+            if (landingState == 1) { // список: подтверждение + вкладка «Все» + первая карточка
+                if (goldBtn(frame) >= 800) {   // город ещё не сменился (анимация после «Герои»)
+                    if (++navTries > 6) { stop("Список героев не открылся — остановлено"); return; }
+                    main.postDelayed(this::grab, 1000);
+                    return;
+                }
+                int[] nf = nameFp(frame, extTmp);
+                int mass = fpMass(nf), ext = extTmp[0] >= 0 ? extTmp[1] - extTmp[0] : -1;
+                if (mass >= START_MASS_MIN && ext >= 0 && ext <= START_EXT_MAX) { // всё ещё карточка («←» не сработал)
+                    float[] bk = backArrow(frame);
+                    if (bk != null && navTries <= 4) {
+                        navTries++;
+                        tap(bk[0], bk[1], () -> main.postDelayed(this::grab, TAP_WAIT));
+                        return;
+                    }
+                    stop("Не вышел из карточки к списку — остановлено");
+                    return;
+                }
+                float[] t = selTab(frame);   // светлая плашка выбранной вкладки
+                boolean listOk = listScreen(frame) || t != null;
+                if (!listOk) {
+                    if (++navTries > 6) { stop("Список героев не открылся — остановлено"); return; }
+                    main.postDelayed(this::grab, 1000);
+                    return;
+                }
+                if (t == null) { if (++navTries > 6) { stop("Вкладки списка не нашёл — остановлено"); return; } main.postDelayed(this::grab, 800); return; }
+                if (t[0] > 0.235f) {   // выбрана НЕ «Все» (войны/рейнджеры/колдуны) — жмём «Все»
+                    if (++navTries > 4) { stop("Не удалось включить вкладку «Все» — остановлено"); return; }
+                    tap(ALL_TAB_X, t[1], () -> main.postDelayed(this::grab, TAP_WAIT));
+                    return;
+                }
+                navTries = 0;
+                landingState = 2;
+                settleKey = null; settleTries = 0; tries = 0;
+                tap(FIRST_CARD_X, FIRST_CARD_Y, () -> main.postDelayed(this::grab, TAP_WAIT));
                 return;
             }
             navTries = 0;
-            landingState = 2;
             settleKey = null; settleTries = 0; tries = 0;
             tap(FIRST_CARD_X, FIRST_CARD_Y, () -> main.postDelayed(this::grab, TAP_WAIT));
+        }
+
+        /** Светлая плашка ВЫБРАННОЙ вкладки списка: строка несёт 0.10–0.30W нейтрально-светлых
+         *  пикселей (замеры 05.12: плашка ~0.19–0.28W; шапка «← Герой» выше 0.065H и её прогон
+         *  ≤0.09W; сетка карточек даёт ≥0.9W). Плашка прерывается иконкой вкладки, поэтому считаем
+         *  СУММУ светлых пикселей строки, а группу строк держим по x-центру первой (±0.07W).
+         *  Возвращает центр плашки {x,y} (доли) или null. У «Все» центр x ≈ 0.138W на обоих
+         *  форматах, у остальных вкладок ≥0.30W — по этому решаем, нажата ли уже «Все». */
+        private float[] selTab(android.graphics.Bitmap bm) {
+            int W = bm.getWidth(), H = bm.getHeight();
+            int Y0 = Math.round(0.065f * H), Y1 = Math.round(0.18f * H);
+            int need = Math.round(0.10f * W), maxW = Math.round(0.30f * W), minH = Math.round(0.02f * H);
+            int[] line = new int[W];
+            int gY0 = -1, gY1 = -1, gX0 = -1, gX1 = -1;
+            float anchor = -1;
+            for (int y = Y0; y < Y1; y++) {
+                bm.getPixels(line, 0, W, 0, y, W, 1);
+                int cnt = 0, x0 = -1, x1 = -1;
+                for (int x = 2; x < W - 2; x += 2) {
+                    int c = line[x];
+                    int r = (c >> 16) & 255, g = (c >> 8) & 255, bl = c & 255;
+                    int mn = Math.min(r, Math.min(g, bl)), mx = Math.max(r, Math.max(g, bl));
+                    if (r >= 175 && g >= 175 && bl >= 175 && mx - mn <= 45) {
+                        cnt += 2;
+                        if (x0 < 0) x0 = x;
+                        x1 = x;
+                    }
+                }
+                boolean plate = cnt >= need && cnt <= maxW;
+                if (!plate) continue;
+                float cx = (x0 + x1) / (2f * W);
+                if (gY0 < 0) { gY0 = y; anchor = cx; gX0 = x0; gX1 = x1; }
+                else if (Math.abs(cx - anchor) <= 0.07f) { gY1 = y; if (x0 < gX0) gX0 = x0; if (x1 > gX1) gX1 = x1; }
+                else if (gY1 - gY0 >= minH) break;   // группа достаточной высоты кончилась — дальше чужие светлые зоны
+                else { gY0 = y; anchor = cx; gX0 = x0; gX1 = x1; }   // группа была мелкой (текст шапки) — начинаем заново
+            }
+            if (gY0 < 0 || gY1 - gY0 < minH) return null;
+            return new float[]{(gX0 + gX1) / (2f * W), (gY0 + gY1) / (2f * H)};
+        }
+
+        /** Светлая стрелка «←» в левом верхнем углу карточки (замеры: 1552 — x 0.03–0.13, y 0.06–0.09;
+         *  телефон-кроп — центр ≈ (0.084, 0.031)). Возвращает центр {x,y} или null. */
+        private float[] backArrow(android.graphics.Bitmap bm) {
+            int W = bm.getWidth(), H = bm.getHeight();
+            int X0 = Math.round(0.015f * W), X1 = Math.round(0.15f * W);
+            int Y0 = Math.round(0.01f * H), Y1 = Math.round(0.10f * H);
+            int[] buf = new int[(X1 - X0) * (Y1 - Y0)];
+            bm.getPixels(buf, 0, X1 - X0, X0, Y0, X1 - X0, Y1 - Y0);
+            int minX = -1, maxX = -1, minY = -1, maxY = -1, n = 0;
+            for (int i = 0; i < buf.length; i++) {
+                int c = buf[i];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, bl = c & 255;
+                int mn = Math.min(r, Math.min(g, bl)), mx = Math.max(r, Math.max(g, bl));
+                if (r >= 175 && g >= 175 && bl >= 175 && mx - mn <= 60) {
+                    int x = X0 + i % (X1 - X0), y = Y0 + i / (X1 - X0);
+                    if (minX < 0 || x < minX) minX = x;
+                    if (maxX < x) maxX = x;
+                    if (minY < 0 || y < minY) minY = y;
+                    if (maxY < y) maxY = y;
+                    n++;
+                }
+            }
+            if (n < 40 || maxX - minX < Math.round(0.04f * W)) return null;
+            return new float[]{(minX + maxX) / (2f * W), (minY + maxY) / (2f * H)};
         }
 
         /** Синяя кнопка «Получить героя» внизу по центру — маркер списка героев (на карточке и городе её нет). */
