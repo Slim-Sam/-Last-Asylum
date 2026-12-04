@@ -211,7 +211,10 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
             self.assertFalse(abs(fx - 0.5) < 0.03 and 0.72 < fy < 0.90,
                              f"«Усилить» пробуждения не нажимается ({fx}, {fy})")
         self.assertIn('0.921f, 0.196f', sweep)              # запасное «✕» для телефона
-        self.assertIn('stop("Закрытый герой', sweep)        # стоп на превью закрытого героя
+        self.assertIn('finish("Закрытый герой', sweep)       # стоп+выход на превью закрытого героя
+        # 04.12: после обхода список героев не уходил — finish() делает системное «Назад»
+        for marker in ('private void finish(String why)', 'exiting = true', 'stillList', 'AutoTapService.back()'):
+            self.assertIn(marker, sweep)
         self.assertIn('nextHero(); return;', sweep)         # БМ не изменился — герой пропускается
         popup = sweep[sweep.index("private void scanNext()"):]
         self.assertLess(popup.index("shot("), popup.index("xmark(bm)"))  # снимок всплывашки → закрыть, не «Повысить»

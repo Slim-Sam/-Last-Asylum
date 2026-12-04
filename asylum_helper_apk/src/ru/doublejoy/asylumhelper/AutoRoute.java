@@ -453,6 +453,33 @@ final class AutoRoute {
             listener.ended(why);
         }
 
+        private boolean exiting;
+        /** Завершение обхода: выходим из списка героев системным «Назад» в город, затем сообщаем об окончании.
+         *  04.12: после обхода список героев не уходил — останавливался, но оставался на экране.
+         *  Первый «Назад»: с карточки → список, со списка → город. Потом проверяем кадр:
+         *  если уже город — окончание; если всё ещё список — второй «Назад» в город. */
+        private void finish(String why) {
+            if (stopped) return;
+            if (exiting) return;
+            exiting = true;
+            db.addChange("Обход героев завершён: " + why + " — выход из списка героев");
+            if (!AutoTapService.enabled() || !GAME.equals(AutoTapService.foreground())) { exiting = false; stop(why); return; }
+            if (!AutoTapService.back()) { exiting = false; stop(why); return; }
+            main.postDelayed(() -> {
+                if (stopped) return;
+                final int t = token;
+                CaptureService.grabFrame(bm -> {
+                    if (stopped || t != token) { if (bm != null) bm.recycle(); exiting = false; stop(why); return; }
+                    boolean stillList = bm != null && (listScreen(bm) || goldBtn(bm) < 800);
+                    if (bm != null) bm.recycle();
+                    if (stillList) {   // всё ещё список героев — второй «Назад» в город
+                        if (!AutoTapService.back()) { exiting = false; stop(why); return; }
+                        main.postDelayed(() -> { exiting = false; stop(why); }, TAP_WAIT);
+                    } else { exiting = false; stop(why); }
+                });
+            }, TAP_WAIT);
+        }
+
         private boolean expired() { return System.currentTimeMillis() - startedAt > TIMEOUT_MS; }
 
         private void recycleFrame() { if (frame != null) { frame.recycle(); frame = null; } }
@@ -462,7 +489,7 @@ final class AutoRoute {
             if (!AutoTapService.enabled()) { stop("Служба автопрохода выключена — остановлено"); return; }
             String fg = AutoTapService.foreground();
             if (!GAME.equals(fg)) { stop("Игра не на экране — остановлено, ничего не нажато"); return; }
-            if (expired()) { stop("Предел времени — остановлено"); return; }
+            if (expired()) { finish("Предел времени — остановлено"); return; }
             recycleFrame();
             final int t = token;
             boolean asked = CaptureService.grabFrame(bm -> {
@@ -1104,7 +1131,7 @@ final class AutoRoute {
             }
             // превью закрытого героя: статы у всех одинаковые (15971 / 2236301 / 15971 / 350) — конец списка
             if ("15971".equals(atk) && "2236301".equals(hp) && "15971".equals(def) && "350".equals(lead)) {
-                stop("Закрытый герой (превью «Получить») — обойдены все открытые");
+                finish("Закрытый герой (превью «Получить») — обойдены все открытые");
                 return;
             }
             avFp = nameFp(frame, extTmp);
@@ -1322,8 +1349,8 @@ final class AutoRoute {
 
         private void nextHero() {
             if (stopped) return;
-            if (scanned >= MAX_HEROES) { stop("Предел " + MAX_HEROES + " героев — остановлено"); return; }
-            if (expired()) { stop("Предел времени — остановлено"); return; }
+            if (scanned >= MAX_HEROES) { finish("Предел " + MAX_HEROES + " героев — остановлено"); return; }
+            if (expired()) { finish("Предел времени — остановлено"); return; }
             float[] nb = frame != null ? nextBtn(frame) : null;
             if (nb == null) nb = new float[]{NEXT_BTN_X, NEXT_BTN_Y};   // замер по 3 героям 1560
             logStep(nb[0] == NEXT_BTN_X && nb[1] == NEXT_BTN_Y ? "кнопку «›» на кадре не увидел (фолбэк)" : "кнопка «›» найдена на кадре",
