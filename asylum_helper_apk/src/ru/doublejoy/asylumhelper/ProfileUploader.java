@@ -29,10 +29,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/** Пакетная отправка снимков, подтверждение GitHub и безопасная очистка копий приложения. */
+/** Пакетная отправка: снимки — в основной репозиторий (-Last-Asylum), логи/отчёты/видео — во второй (Double-joy), подтверждение GitHub и безопасная очистка копий приложения. */
 public final class ProfileUploader {
     static final String REPO="Slim-Sam/-Last-Asylum", BRANCH="master";
+    static final String LOG_REPO="Slim-Sam/Double-joy";
     private static final String DIR="helper_data/scans";
+    private static final String VIDEO_DIR="helper_data/videos";
+    private static final String LOG_DIR="helper_data/logs";
     private static final String SETTINGS="helper_upload_settings", SENT="helper_uploaded_files";
     private static final long MAX_TOTAL=16L*1024*1024;
     private static final AtomicBoolean RUNNING=new AtomicBoolean(false);
@@ -43,6 +46,7 @@ public final class ProfileUploader {
     public static boolean hasToken(Context c){return !BuiltinToken.value().isEmpty();}
     public static boolean isRunning(){return RUNNING.get();}
     private static boolean isScan(File f){String n=f.getName().toLowerCase(Locale.US);return f.isFile()&&(n.endsWith(".png")||n.endsWith(".jpg")||n.endsWith(".jpeg")||n.endsWith(".webp")||n.endsWith(".img")||n.endsWith(".mp4"));}
+    private static boolean isVideo(File f){return isScan(f)&&f.getName().toLowerCase(Locale.US).endsWith(".mp4");}
     private static JSONObject verified(SharedPreferences p){try{return new JSONObject(p.getString("verified","{}"));}catch(Exception e){return new JSONObject();}}
     private static Set<String> legacy(SharedPreferences p){return new HashSet<>(p.getStringSet("files",Collections.emptySet()));}
     /** Счётчик именно ожидающих отправки файлов; ранее отправленные копии не входят. */
@@ -76,10 +80,11 @@ public final class ProfileUploader {
         if(dir==null||!dir.isDirectory())throw new Exception("папка снимков недоступна");
         report(h,cb,0,pendingCount(c,null),"Проверка доступа к репозиторию…");
         checkPrivate(token);
+        checkLogRepo(token);
         // Журнал записывается ДО запроса, чтобы после обрыва выяснить результат по SHA архива.
         String journal=p.getString("inflight","");int recovered=0;
         if(!journal.isEmpty()){
-            JSONObject j=new JSONObject(journal);Response r=call("GET",contentsUrl(j.getString("name"))+"?ref="+BRANCH,token,null);
+            JSONObject j=new JSONObject(journal);Response r=call("GET",contentsUrl(j.optString("repo",REPO),j.optString("dir",DIR),j.getString("name"))+"?ref="+BRANCH,token,null);
             if(r.code==200){if(!j.getString("sha").equals(new JSONObject(r.body).optString("sha")))throw new Exception("имя архива занято другим содержимым; файлы сохранены, проверь GitHub");recovered=j.getJSONArray("files").length();accept(p,j);}
             else if(r.code==404){if(!p.edit().remove("inflight").commit())throw new Exception("не удалось сохранить состояние очереди");}
             else throw new Exception("не удалось проверить прежнюю отправку (HTTP "+r.code+")");
@@ -88,58 +93,90 @@ public final class ProfileUploader {
         File[] all=dir.listFiles();if(all==null)throw new Exception("не удалось прочитать папку снимков");
         List<File> candidates=new ArrayList<>();for(File f:all)if(isScan(f)&&!old.contains(f.getName())&&!done.has(f.getName()))candidates.add(f);
         Collections.sort(candidates,(a,b)->a.getName().compareTo(b.getName()));
-        int total=candidates.size(),sent=0,large=0,index=0;
-        while(index<candidates.size()){
+        int total=candidates.size(),sent=0,large=0;
+        for(File f:candidates)if(f.length()>MAX_TOTAL)large++;
+        // 07.12: снимки — в основной репозиторий (-Last-Asylum); видео — во второй (Double-joy), раздельно.
+        List<File> shots=new ArrayList<>(),vids=new ArrayList<>();for(File f:candidates){if(isVideo(f))vids.add(f);else shots.add(f);}
+        sent=sendBatch(c,h,cb,p,dir,shots,REPO,DIR,"screens","screens_","Снимки Помощника: ",sent,total,token);
+        sent=sendBatch(c,h,cb,p,dir,vids,LOG_REPO,VIDEO_DIR,"videos","videos_","Видео Помощника: ",sent,total,token);
+        // Логи (журнал) — во второй репозиторий в отдельную папку; некритичны к снимкам.
+        String logNote="";
+        try{
+            JSONObject logs=new JSONObject();logs.put("format",1);logs.put("description","Журнал Помощника: изменения, герои, координаты тапов, шаги решений");logs.put("created_utc_ms",System.currentTimeMillis());logs.put("profile",journalJson(c));
+            String timestamp=new SimpleDateFormat("yyyyMMdd_HHmmss",Locale.US).format(new Date());
+            String name="log_"+timestamp+"_"+UUID.randomUUID().toString().substring(0,8)+".json";
+            JSONObject body=new JSONObject();body.put("message","Журнал Помощника");body.put("branch",BRANCH);body.put("content",Base64.encodeToString(logs.toString(2).getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP));
+            Response rl=call("PUT","https://api.github.com/repos/"+LOG_REPO+"/contents/"+LOG_DIR+"/"+name,token,body.toString().getBytes(StandardCharsets.UTF_8));
+            if(rl.code!=201)throw new Exception("журнал не отправлен: HTTP "+rl.code);
+        }catch(Exception e){logNote="журнал не отправлен: "+e.getMessage()+"; ";}
+        int cleanupFailed=cleanup(dir,p);int remains=pendingCount(c,null);
+        if(large>0||remains>0||cleanupFailed>0)throw new Exception("подтверждено "+sent+" из "+total+"; слишком больших файлов: "+large+" (больше 16 МБ), не удалось удалить подтверждённые копии: "+cleanupFailed);
+        String prefix=recovered>0?"Подтверждена прежняя порция: "+recovered+". ":"";
+        return prefix+logNote+(total==0?"Новых снимков нет. Отправленные копии Помощника очищены.":"Отправлено: "+sent+" из "+total+". Подтверждённые копии Помощника удалены; оригиналы в галерее не затронуты.");
+    }
+    /** Пакетная отправка одного типа файлов в один репозиторий/папку: архив + подтверждение по SHA. */
+    private static int sendBatch(Context c,Handler h,Callback cb,SharedPreferences p,File dir,List<File> files,String repo,String zipDir,String entryPrefix,String archivePrefix,String messagePrefix,int sent,int total,String token)throws Exception{
+        int index=0;
+        while(index<files.size()){
             List<File> batch=new ArrayList<>();long size=0;
-            while(index<candidates.size()){
-                File f=candidates.get(index);long n=f.length();
-                if(n>MAX_TOTAL){large++;index++;continue;}
+            while(index<files.size()){
+                File f=files.get(index);long n=f.length();
+                if(n>MAX_TOTAL){index++;continue;}
                 if(!batch.isEmpty()&&size+n>MAX_TOTAL)break;
                 batch.add(f);size+=n;index++;
             }
             if(batch.isEmpty())continue;
             report(h,cb,sent,total,"Создаётся архив: "+sent+" из "+total+" отправлено");
-            ByteArrayOutputStream raw=new ByteArrayOutputStream((int)Math.min(size+65536,MAX_TOTAL+65536));JSONArray entries=new JSONArray(),files=new JSONArray();
-            try(ZipOutputStream zip=new ZipOutputStream(raw)){zip.setLevel(java.util.zip.Deflater.BEST_SPEED); // JPEG уже сжат: быстрый уровень, без лишней работы процессора
+            ByteArrayOutputStream raw=new ByteArrayOutputStream((int)Math.min(size+65536,MAX_TOTAL+65536));JSONArray entries=new JSONArray(),filesArr=new JSONArray();
+            try(ZipOutputStream zip=new ZipOutputStream(raw)){zip.setLevel(java.util.zip.Deflater.BEST_SPEED); // JPEG/MP4 уже сжат: быстрый уровень, без лишней работы процессора
 
                 for(File f:batch){
                     String name=f.getName();long beforeSize=f.length(),beforeTime=f.lastModified();MessageDigest digest=MessageDigest.getInstance("SHA-256");
-                    JSONObject item=new JSONObject();item.put("file","screens/"+name);item.put("category_key",categoryFor(name));item.put("category_path",pathFor(name));item.put("file_modified_ms",beforeTime);if(name.startsWith("lesson_")){String t=lessonTitle(c,pathFor(name));if(!t.isEmpty())item.put("lesson_title",t);}entries.put(item);
-                    zip.putNextEntry(new ZipEntry("screens/"+name));try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){zip.write(b,0,n);digest.update(b,0,n);}}zip.closeEntry();
-                    if(!f.isFile()||f.length()!=beforeSize||f.lastModified()!=beforeTime)throw new Exception("снимок изменился при создании архива: "+name);
-                    JSONObject saved=new JSONObject();saved.put("name",name);saved.put("sha256",hex(digest.digest()));files.put(saved);
+                    JSONObject item=new JSONObject();item.put("file",entryPrefix+"/"+name);item.put("category_key",categoryFor(name));item.put("category_path",pathFor(name));item.put("file_modified_ms",beforeTime);if(name.startsWith("lesson_")){String t=lessonTitle(c,pathFor(name));if(!t.isEmpty())item.put("lesson_title",t);}entries.put(item);
+                    zip.putNextEntry(new ZipEntry(entryPrefix+"/"+name));try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){zip.write(b,0,n);digest.update(b,0,n);}}zip.closeEntry();
+                    if(!f.isFile()||f.length()!=beforeSize||f.lastModified()!=beforeTime)throw new Exception("файл изменился при создании архива: "+name);
+                    JSONObject saved=new JSONObject();saved.put("name",name);saved.put("sha256",hex(digest.digest()));filesArr.put(saved);
                 }
-                JSONObject manifest=new JSONObject();manifest.put("format",1);manifest.put("description","Снимки по выбранным категориям; проверять содержание вручную");manifest.put("created_utc_ms",System.currentTimeMillis());manifest.put("screens",entries);
-                // 07.12 (запрос 56): журнал + сводка героев в каждой посылке — отчёты дежурства до ассистента не доходили
-                try { JSONObject pr=new JSONObject(); pr.put("changes",ru.doublejoy.asylumhelper.ProfileDb.get(c).recentChanges(30)); pr.put("heroes",ru.doublejoy.asylumhelper.ProfileDb.get(c).heroSummary()); pr.put("taps",ru.doublejoy.asylumhelper.ProfileDb.get(c).recentTaps()); pr.put("steps",ru.doublejoy.asylumhelper.ProfileDb.get(c).recentSteps()); manifest.put("profile",pr); } catch (Exception ignored) {}
+                JSONObject manifest=new JSONObject();manifest.put("format",1);manifest.put("description",entryPrefix.equals("screens")?"Снимки по выбранным категориям; проверять содержание вручную":"Видео Помощника; проверять содержание вручную");manifest.put("created_utc_ms",System.currentTimeMillis());manifest.put(entryPrefix,entries);
+                if(entryPrefix.equals("screens")){
+                    // 07.12 (запрос 56): журнал + сводка героев в каждой посылке снимков — отчёты дежурства до ассистента не доходили
+                    try { manifest.put("profile",journalJson(c)); } catch (Exception ignored) {}
+                }
                 zip.putNextEntry(new ZipEntry("manifest.json"));zip.write(manifest.toString(2).getBytes(StandardCharsets.UTF_8));zip.closeEntry();
             }
             byte[] archive=raw.toByteArray();String timestamp=new SimpleDateFormat("yyyyMMdd_HHmmss",Locale.US).format(new Date());
-            String name="screens_"+timestamp+"_"+UUID.randomUUID().toString().substring(0,8)+".zip";
+            String name=archivePrefix+timestamp+"_"+UUID.randomUUID().toString().substring(0,8)+".zip";
             MessageDigest git=MessageDigest.getInstance("SHA-1");git.update(("blob "+archive.length+"\0").getBytes(StandardCharsets.UTF_8));git.update(archive);
-            JSONObject j=new JSONObject();j.put("name",name);j.put("sha",hex(git.digest()));j.put("files",files);
+            JSONObject j=new JSONObject();j.put("name",name);j.put("repo",repo);j.put("dir",zipDir);j.put("sha",hex(git.digest()));j.put("files",filesArr);
             if(!p.edit().putString("inflight",j.toString()).commit())throw new Exception("не удалось сохранить журнал отправки");
             // Приватность уже проверена в начале сеанса; повторный GET перед каждой порцией только замедлял отправку.
-            report(h,cb,sent,total,"Отправка одним архивом: "+batch.size()+" сн., "+Math.max(1,archive.length/1024)+" КБ ("+sent+" из "+total+" подтверждено)");
-            JSONObject body=new JSONObject();body.put("message","Снимки Помощника: "+batch.size());body.put("branch",BRANCH);body.put("content",Base64.encodeToString(archive,Base64.NO_WRAP));
-            Response r=call("PUT",contentsUrl(name),token,body.toString().getBytes(StandardCharsets.UTF_8));
+            report(h,cb,sent,total,"Отправка одним архивом: "+batch.size()+" ф., "+Math.max(1,archive.length/1024)+" КБ ("+sent+" из "+total+" подтверждено)");
+            JSONObject body=new JSONObject();body.put("message",messagePrefix+batch.size());body.put("branch",BRANCH);body.put("content",Base64.encodeToString(archive,Base64.NO_WRAP));
+            Response r=call("PUT",contentsUrl(repo,zipDir,name),token,body.toString().getBytes(StandardCharsets.UTF_8));
             if(r.code!=201)throw new Exception("GitHub вернул HTTP "+r.code+"; при следующей попытке результат этой порции будет проверен");
             JSONObject content=new JSONObject(r.body).optJSONObject("content");
             if(content==null||!j.getString("sha").equals(content.optString("sha")))throw new Exception("GitHub не подтвердил содержимое архива; при следующей попытке оно будет проверено");
             accept(p,j);sent+=batch.size();cleanup(dir,p);
             report(h,cb,sent,total,"Отправлено: "+sent+" из "+total);
         }
-        int cleanupFailed=cleanup(dir,p);int remains=pendingCount(c,null);
-        if(large>0||remains>0||cleanupFailed>0)throw new Exception("подтверждено "+sent+" из "+total+"; слишком больших файлов: "+large+" (больше 16 МБ), не удалось удалить подтверждённых копий: "+cleanupFailed);
-        String prefix=recovered>0?"Подтверждена прежняя порция: "+recovered+". ":"";
-        return prefix+(total==0?"Новых снимков нет. Отправленные копии Помощника очищены.":"Отправлено: "+sent+" из "+total+". Подтверждённые копии Помощника удалены; оригиналы в галерее не затронуты.");
+        return sent;
+    }
+    /** Журнал + сводка героев (запрос 56): изменения, герои, координаты тапов, шаги решений. */
+    private static JSONObject journalJson(Context c){
+        JSONObject pr=new JSONObject();
+        try{pr.put("changes",ru.doublejoy.asylumhelper.ProfileDb.get(c).recentChanges(30));pr.put("heroes",ru.doublejoy.asylumhelper.ProfileDb.get(c).heroSummary());pr.put("taps",ru.doublejoy.asylumhelper.ProfileDb.get(c).recentTaps());pr.put("steps",ru.doublejoy.asylumhelper.ProfileDb.get(c).recentSteps());}catch(Exception ignored){}
+        return pr;
     }
     private static void checkPrivate(String token)throws Exception{
         Response r=call("GET","https://api.github.com/repos/"+REPO,token,null);
         if(r.code!=200)throw new Exception("проверка доступа GitHub: HTTP "+r.code);
         if(!new JSONObject(r.body).optBoolean("private",false))throw new Exception("репозиторий не является приватным");
     }
-    private static String contentsUrl(String name){return "https://api.github.com/repos/"+REPO+"/contents/"+DIR+"/"+name;}
+    private static void checkLogRepo(String token)throws Exception{
+        Response r=call("GET","https://api.github.com/repos/"+LOG_REPO,token,null);
+        if(r.code!=200)throw new Exception("проверка доступа к приёмнику логов (Double-joy): HTTP "+r.code);
+    }
+    private static String contentsUrl(String repo,String dir,String name){return "https://api.github.com/repos/"+repo+"/contents/"+dir+"/"+name;}
     /** Сначала надёжно фиксируем подтверждение, только затем разрешаем очистку. */
     private static void accept(SharedPreferences p,JSONObject j)throws Exception{
         JSONObject v=verified(p);JSONArray a=j.getJSONArray("files");for(int i=0;i<a.length();i++){JSONObject f=a.getJSONObject(i);v.put(f.getString("name"),f.getString("sha256"));}

@@ -418,6 +418,28 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         for t in ("Сбор ресурсов утром", "Как ставить отряд №2 на короля демонов — подробно и долго", "!!!"):
             self.assertRegex(key(t), r"^[a-z0-9_]{1,60}$")
 
+    def test_double_joy_receiver(self):
+        """Запрос 61: логи, отчёты и видео — во второй репозиторий (Double-joy) в разные папки."""
+        up = (SRC / "ProfileUploader.java").read_text()
+        duty = (SRC / "Duty.java").read_text()
+        self.assertIn('LOG_REPO="Slim-Sam/Double-joy"', up)
+        self.assertIn('VIDEO_DIR="helper_data/videos"', up)
+        self.assertIn('LOG_DIR="helper_data/logs"', up)
+        # снимки остаются в основном репозитории
+        self.assertIn('REPO="Slim-Sam/-Last-Asylum"', up)
+        self.assertIn('DIR="helper_data/scans"', up)
+        # видео отправляются отдельно от снимок
+        self.assertIn('isVideo(File f)', up)
+        self.assertIn('sent=sendBatch(c,h,cb,p,dir,shots,REPO,DIR,"screens","screens_","Снимки Помощника: ",sent,total,token);', up)
+        self.assertIn('sent=sendBatch(c,h,cb,p,dir,vids,LOG_REPO,VIDEO_DIR,"videos","videos_","Видео Помощника: ",sent,total,token);', up)
+        # логи-журнал в отдельную папку во втором репозитории
+        self.assertIn('"https://api.github.com/repos/"+LOG_REPO+"/contents/"+LOG_DIR+"/"+name', up)
+        # отчёты дежурства во второй репозиторий
+        self.assertIn('ProfileUploader.LOG_REPO + "/contents/" + REPORT_DIR', duty)
+        self.assertIn('REPORT_DIR = "helper_data/reports"', duty)
+        # проверка доступа к приёмнику
+        self.assertIn('checkLogRepo(token)', up)
+
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
     def test_java_syntax(self):
         import javalang

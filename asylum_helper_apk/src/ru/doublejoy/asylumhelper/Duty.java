@@ -228,7 +228,7 @@ final class Duty {
                 body.put("message", "Отчёт Помощника: " + why);
                 body.put("branch", ProfileUploader.BRANCH);
                 body.put("content", Base64.encodeToString(rep.toString(2).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
-                ProfileUploader.Response r = ProfileUploader.call("PUT", "https://api.github.com/repos/" + ProfileUploader.REPO + "/contents/" + REPORT_DIR + "/" + name, token, body.toString().getBytes(StandardCharsets.UTF_8));
+                ProfileUploader.Response r = ProfileUploader.call("PUT", "https://api.github.com/repos/" + ProfileUploader.LOG_REPO + "/contents/" + REPORT_DIR + "/" + name, token, body.toString().getBytes(StandardCharsets.UTF_8));
                 if (r.code != 201) throw new Exception("HTTP " + r.code);
             } catch (Exception e) { err = "отчёт не отправлен: " + e.getMessage(); }
             final String error = err;
