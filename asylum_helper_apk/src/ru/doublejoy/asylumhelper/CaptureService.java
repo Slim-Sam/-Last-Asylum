@@ -493,6 +493,7 @@ public class CaptureService extends Service {
     /** Рекордер перешёл в следующий файл: предыдущая часть закрыта и готова к отправке. */
     private void finishPart() {
         if (!recording || nextTmp == null) return;
+        final java.io.File closedFile = videoFile;
         boolean saved = saveVideoPart(videoTmp, videoFile);
         videoFile = nextFile;
         videoTmp = nextTmp;
@@ -500,6 +501,35 @@ public class CaptureService extends Service {
         videoPart++;
         toast(saved ? "Часть " + (videoPart - 1) + " видео сохранена, запись продолжается" : "Часть " + (videoPart - 1) + " не сохранилась, запись продолжается");
         if (videoPart >= maxParts()) toast("Это последняя часть: на пределе запись остановится");
+        if (saved) checkPartForPlate(closedFile);   // запрос 49: плашка ошибки = немедленный стоп
+    }
+
+    /** Запрос 49 (04.12): модальная плашка игры («Уведомление», «Отключено при входе [1019]», ошибки)
+     *  блокирует игру — записывать дальше бессмысленно. Живых кадров во время записи нет (поверхность
+     *  у MediaRecorder), поэтому последний кадр берём из ЗАКРЫТОЙ части mp4 (MediaMetadataRetriever):
+     *  плашка статична и попадает в последний кадр части, закрывшейся после её появления.
+     *  Детектор ничего не нажимает — запись останавливается штатно, всё снятое сохранено. */
+    private void checkPartForPlate(java.io.File part) {
+        if (!recording || part == null || !part.exists() || part.length() <= 0) return;
+        android.media.MediaMetadataRetriever mmr = new android.media.MediaMetadataRetriever();
+        try {
+            mmr.setDataSource(part.getAbsolutePath());
+            String dur = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+            long us = -1;
+            if (dur != null) try { us = (long) (Float.parseFloat(dur) * 1000f) - 100000L; } catch (Exception ignored) {}
+            android.graphics.Bitmap f = mmr.getFrameAtTime(us > 0 ? us : 0, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+            if (f != null) {
+                boolean plate = ErrorPlate.detect(f);
+                f.recycle();
+                if (plate) {
+                    toast("Плашка ошибки игры — запись остановлена, снятое сохранено. Закрой плашку и нажми «Отправить».");
+                    endVideo(false);
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            try { mmr.release(); } catch (Throwable ignored) {}
+        }
     }
     private boolean saveVideoPart(File tmp, File file) {
         if (tmp == null || file == null) return false;

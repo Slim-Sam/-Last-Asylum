@@ -459,6 +459,7 @@ final class AutoRoute {
                 if (stopped || t != token) { if (bm != null) bm.recycle(); return; }
                 if (bm == null) { if (++tries > 4) stop("Кадр не получен — проверь «В игру» в Помощнике"); else main.postDelayed(this::grab, 900); return; }
                 frame = bm;
+                if (ErrorPlate.detect(bm)) { stop("Плашка ошибки игры на экране — обход остановлен, ничего не нажато"); return; }   // запрос 49
                 if (landingState < 2) { land(); return; }   // посадка: город → список → первая карточка
                 settle();
             });
