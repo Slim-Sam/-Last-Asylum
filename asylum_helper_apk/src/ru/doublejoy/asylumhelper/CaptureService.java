@@ -197,6 +197,24 @@ public class CaptureService extends Service {
         CaptureService s = instance;
         return s != null && s.ready && s.worker.post(() -> s.frame(cb));
     }
+
+    /** Мини-скрин шага (протокол решений, запрос 58): уменьшенный JPEG текущего кадра в scan-папку. */
+    public static boolean saveMini(android.graphics.Bitmap src, String name) {
+        CaptureService s = instance;
+        if (s == null || !s.ready || src == null || src.isRecycled()) return false;
+        return s.worker.post(() -> {
+            try {
+                java.io.File dir = s.getExternalFilesDir("scan");
+                if (dir == null) return;
+                int w = 360, h = Math.round(src.getHeight() * (360f / src.getWidth()));
+                android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(src, w, Math.max(1, h), true);
+                try (java.io.FileOutputStream f = new java.io.FileOutputStream(new java.io.File(dir, name))) {
+                    small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 42, f);
+                }
+                if (small != src) small.recycle();
+            } catch (Throwable ignored) { }
+        });
+    }
     /** Как thumb(), но отдаёт весь кадр; новых кадров нет, пока экран не меняется, — отдаётся последний. */
     private void frame(FrameDone cb) {
         Bitmap result = null;

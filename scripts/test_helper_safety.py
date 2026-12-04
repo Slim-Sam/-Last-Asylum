@@ -319,6 +319,20 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('TAPS_CAP = 80', db_src)
         upl = (SRC / "ProfileUploader.java").read_text()
         self.assertIn('pr.put("taps",ru.doublejoy.asylumhelper.ProfileDb.get(c).recentTaps())', upl)
+        # запрос 58: протокол решений — шаг = мини-скрин + «что нашёл / вывод / действие / куда тап»
+        self.assertIn('private void logStep(String found, String verdict, String tap, boolean screen)', sweep)
+        self.assertIn('CaptureService.saveMini(frame, name)', sweep)
+        self.assertIn('db.addStep(o)', sweep)
+        # шаги на ключевых решениях
+        for marker in ('"это главный экран города"', '"это список героев"', '"это карточка героя — сканировать нельзя со середины"',
+                       '"герой НЕ опознан — создаю запись «?»"', '"опознан: "', '"есть незнакомые/изменённые вещи — сделаю снимки всплывах"',
+                       '"все вещи знакомы — пропускаю к вкладкам"', '"нужны снимки звёзд/навыков"', '"этот герой разобран — иду к следующему"'):
+            self.assertIn(marker, sweep)
+        self.assertIn('addStep(JSONObject o)', db_src)
+        self.assertIn('STEPS_CAP = 400', db_src)
+        self.assertIn('recentSteps()', db_src)
+        self.assertIn('pr.put("steps",ru.doublejoy.asylumhelper.ProfileDb.get(c).recentSteps())', upl)
+        self.assertIn('saveMini(android.graphics.Bitmap src, String name)', (SRC / "CaptureService.java").read_text())
         # «›» следующий герой: адаптивный детект (фикс 0.4625→0.479, кнопка 0.465–0.494H на 1560)
         self.assertIn('nextBtn(', sweep)
         self.assertIn('NEXT_BTN_X = 0.927f, NEXT_BTN_Y = 0.479f', sweep)

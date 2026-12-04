@@ -509,6 +509,7 @@ final class AutoRoute {
                     navTries = 0;
                     landingState = 1;
                     db.addChange("Обход: старт с главного экрана — захожу в героев");
+                    logStep("золотая иконка «Герои»: " + goldBtn(frame) + " px", "это главный экран города", "тап «Герои» " + HEROES_BTN_X + "/" + HEROES_BTN_Y, true);
                     tap(HEROES_BTN_X, HEROES_BTN_Y, () -> main.postDelayed(this::grab, TAP_WAIT));
                     return;
                 }
@@ -518,6 +519,8 @@ final class AutoRoute {
                     navTries = 0;
                     landingState = 1;
                     db.addChange("Обход: старт с карточки героя — выхожу к списку системным «Назад»");
+                    int[] nf0 = nameFp(frame, extTmp);
+                    logStep("имя героя: масса " + fpMass(nf0) + ", протяжённость " + (extTmp[1] - extTmp[0]), "это карточка героя — со середины не сканирую", "системный «Назад»", true);
                     backToList();
                     return;
                 }
@@ -525,10 +528,11 @@ final class AutoRoute {
                     navTries = 0;
                     landingState = 1;
                     db.addChange("Обход: старт со списка героев — проверяю вкладку «Все»");
+                    logStep(listScreen(frame) ? "синяя кнопка «Получить героя»" : "светлая плашка вкладки", "это список героев", "проверка вкладки «Все» (без тапа)", true);
                     main.postDelayed(this::grab, 400);
                     return;
                 }
-                if (++navTries == 3) { backToList(); return; }   // 07.12: возможно карточка со всплывахой — «Назад» её закроет
+                if (++navTries == 3) { logStep("маркеров не нашёл: город=" + goldBtn(frame) + ", имя м=" + fpMass(nameFp(frame, extTmp)), "возможно карточка со всплывахой", "системный «Назад» (закрыть всплываху)", true); backToList(); return; }
                 if (navTries > 5) { stop("Не опознал стартовый экран — запусти в городе, списке героев или на карточке героя"); return; }
                 main.postDelayed(this::grab, 1200);   // возможно, анимация перехода — смотрим ещё раз
                 return;
@@ -1144,6 +1148,9 @@ final class AutoRoute {
                         + ", защита " + hero.optString("def", "?") + " → " + def + ")");
                 db.updateStats(hero, power, atk, hp, def, lead);
             }
+            logStep("БМ=" + power + " отряд=" + (squad == null ? "нет плашки" : squad) + " ширина имени=" + nameCols + " статы а=" + atk + " хп=" + hp + " з=" + def + " л=" + lead,
+                    hero == null ? "герой НЕ опознан — создаю запись «?»" : ("?".equals(hero.optString("name", "")) ? "запись «?» — ищу настоящего героя" : "опознан: " + hero.optString("name", "?")),
+                    "—", true);
             String oldSquad = hero.optString("squad", "");
             if (!oldSquad.equals(squad == null ? "" : squad))
                 db.addChange("Отряд «" + hero.optString("name", "?") + "»: "
@@ -1202,6 +1209,9 @@ final class AutoRoute {
                     pending.put(SLOT_NAMES[i]);
                 }
             }
+            logStep("вещей в слотах: " + curSlots.length + ", всплывах в очередь: " + pending.length(),
+                    pending.length() > 0 ? "есть незнакомые/изменённые вещи — сделаю снимки всплывах" : "все вещи знакомы — к вкладкам",
+                    "—", false);
             scanNext();
         }
 
@@ -1243,6 +1253,7 @@ final class AutoRoute {
             if (!heroDirty) { nextHero(); return; }
             slotIndex = SLOTS.length;   // маркирует «Звезды»
             float tx = starTabX();
+            logStep("вкладок на карточке: " + (tabButtons(frame) == null ? -1 : tabButtons(frame).size()), "нужны снимки звёзд/навыков", "тап «Звезды» " + String.format(java.util.Locale.ROOT, "%.3f", tx) + "/" + String.format(java.util.Locale.ROOT, "%.3f", tabY()), false);
             tap(tx, tabY(), () -> main.postDelayed(() -> shot("heroes_sweep_stars_" + who(), this::tabSkill), 1200));
         }
 
@@ -1315,6 +1326,8 @@ final class AutoRoute {
             if (expired()) { stop("Предел времени — остановлено"); return; }
             float[] nb = frame != null ? nextBtn(frame) : null;
             if (nb == null) nb = new float[]{NEXT_BTN_X, NEXT_BTN_Y};   // замер по 3 героям 1560
+            logStep(nb[0] == NEXT_BTN_X && nb[1] == NEXT_BTN_Y ? "кнопку «›» на кадре не увидел (фолбэк)" : "кнопка «›» найдена на кадре",
+                    "этот герой разобран — иду к следующему", "тап «›» " + String.format(java.util.Locale.ROOT, "%.3f", nb[0]) + "/" + String.format(java.util.Locale.ROOT, "%.3f", nb[1]), false);
             tap(nb[0], nb[1], () -> main.postDelayed(() -> {    // «›» следующий герой
                 needPanelTop = true;   // 07.12: у следующего героя панель тоже может быть прокручена
                 settleKey = null; settleTries = 0; tries = 0;
@@ -1361,6 +1374,25 @@ final class AutoRoute {
             if (hero == null) return " [карточка]";
             String n = hero.optString("name", "?");
             return " [" + ("?".equals(n) ? "unknown" : n) + (slotIndex >= 0 ? " таб" + slotIndex : "") + "]";
+        }
+
+        /** Протокол решений (запрос 58): каждый шаг — мини-скрин текущего кадра + «что нашёл /
+         *  вывод / действие / куда нажать». Шаги уходят в manifest посылки снимков (profile.steps). */
+        private int stepNo;
+        private void logStep(String found, String verdict, String tap, boolean screen) {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("t", new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()));
+                o.put("phase", landingState < 2 ? "посадка" + landingState : hero == null ? "карточка" : who());
+                o.put("found", found);
+                o.put("verdict", verdict);
+                o.put("tap", tap);
+                if (screen && frame != null && !frame.isRecycled()) {
+                    String name = "step_" + System.currentTimeMillis() + "_" + (++stepNo) + ".jpg";
+                    if (CaptureService.saveMini(frame, name)) o.put("screen", name);
+                }
+            } catch (Exception ignored) {}
+            db.addStep(o);
         }
 
         private void shot(String key, Runnable then) {

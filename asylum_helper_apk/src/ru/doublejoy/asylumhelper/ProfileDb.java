@@ -204,6 +204,23 @@ final class ProfileDb {
         return out;
     }
 
+    // ---------- шаг-отчёты протокола решений (в памяти; в manifest посылки) ----------
+    private final JSONArray stepsArr = new JSONArray();
+    private static final int STEPS_CAP = 400;
+
+    /** Шаг протокола: скрин(файл)+что нашёл+вывод+куда тап. */
+    public synchronized void addStep(JSONObject o) {
+        stepsArr.put(o);
+        while (stepsArr.length() > STEPS_CAP) stepsArr.remove(0);
+    }
+
+    /** Последние шаги для manifest (копия). */
+    public synchronized JSONArray recentSteps() {
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < stepsArr.length(); i++) out.put(stepsArr.opt(i));
+        return out;
+    }
+
     /** Удалить конкретного героя (07.12: «?»-дубли сбоев удаляются по объекту, не по БМ —
      *  БМ дубля отличается от seed на 2–3%, дедап по БМ ±0.5% их не ловит). */
     public synchronized void removeHero(JSONObject h) {
