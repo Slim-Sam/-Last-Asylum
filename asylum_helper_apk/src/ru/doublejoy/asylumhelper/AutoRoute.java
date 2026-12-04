@@ -1100,6 +1100,7 @@ final class AutoRoute {
             avFp = nameFp(frame, extTmp);
             nameCols = nameCols(frame);
             tries = 0; settleTries = 0;
+            String squad = squadNumber(frame);   // до миграции: loose использует отряд
             hero = db.heroByFp(avFp, nameCols);
             if (hero == null) {
                 // миграция со старого отпечатка-портрета (запрос 50): БМ + атака + HP + ширина имени
@@ -1113,7 +1114,6 @@ final class AutoRoute {
                     db.addChange("«" + hero.optString("name", "?") + "»: опознание переведено на отпечаток имени");
                 }
             }
-            String squad = squadNumber(frame);
             heroDirty = hero == null;
             if (hero == null) {
                 hero = db.newHero(avFp, nameCols, power, atk, hp, def, lead);
