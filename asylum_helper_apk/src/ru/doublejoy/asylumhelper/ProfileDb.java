@@ -154,13 +154,57 @@ final class ProfileDb {
         return null;
     }
 
-    /** Зафиксировать отпечаток имени у героя после миграции. */
+    /** Loose-миграция (07.12): когда статы не прочитаны (панель прокручена, полоса не нашлась).
+     *  БМ ±3% + отряд совпадает + ширина имени ±20% (у seed ширины нет — не требуем).
+     *  Только для записей без отпечатка имени (seed или старый портрет); Анни/Клэр (БМ в 1,9%)
+     *  различаются отрядом (3 против 1). */
+    public synchronized JSONObject heroForMigrationLoose(String power, int nameCols, String squad) {
+        JSONArray hs = arr(db, "heroes");
+        long cur = parseNum(power);
+        if (cur <= 0) return null;
+        JSONObject best = null; double bestScore = Double.MAX_VALUE, second = Double.MAX_VALUE;
+        for (int i = 0; i < hs.length(); i++) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h == null) continue;
+            JSONArray a = h.optJSONArray("avFp");
+            if (a != null && a.length() > 0 && a.length() < 300) continue;   // уже с отпечатком имени — не мигрируем повторно
+            long p = parseNum(h.optString("power", ""));
+            if (p <= 0 || Math.abs(cur - p) > 0.03 * p) continue;
+            int sc = h.optInt("nameCols", 0);
+            if (sc > 0 && nameCols > 0 && Math.abs(sc - nameCols) > 0.20 * Math.max(sc, nameCols)) continue;
+            double score = Math.abs(cur - p) / (double) p / 0.03;
+            String oldSquad = h.optString("squad", "");
+            if (!oldSquad.isEmpty() && squad != null && !squad.isEmpty()) {
+                if (!oldSquad.equals(squad)) continue;   // отряд другой — не он
+            }
+            if (score < bestScore) { second = bestScore; bestScore = score; best = h; }
+            else if (score < second) { second = score; }
+        }
+        //adopt только при уверенности: единственный близкий кандидат (Хастар/Селия в 0,8% БМ и одном отряде — двусмысленны)
+        if (best == null || bestScore > 1.0 || second - bestScore < 0.3) return null;
+        return best;
+    }
+
+    /** Зафиксировать отпечаток имени у героя после миграции; заодно убрать «?»-дубли
+     *  с тем же БМ (07.12: сбой 04.12 наделал дубль-«?» со слотами Марлены). */
     public synchronized void adoptNameFp(JSONObject h, int[] fp, int nameCols) {
         try {
             h.put("avFp", new JSONArray(fpToJson(fp)));
             if (nameCols > 0) h.put("nameCols", nameCols);
             h.put("seed", false);
             h.put("updated", now());
+            long p = parseNum(h.optString("power", ""));
+            JSONArray hs = arr(db, "heroes");
+            for (int i = hs.length() - 1; i >= 0; i--) {
+                JSONObject o = hs.optJSONObject(i);
+                if (o == null || o == h) continue;
+                if (!"?".equals(o.optString("name", ""))) continue;
+                long op = parseNum(o.optString("power", ""));
+                if (p > 0 && op > 0 && Math.abs(op - p) <= 0.005 * p) {
+                    hs.remove(i);
+                    addChange("Убрал пустого героя-дубль: БМ " + o.optString("power", "?"));
+                }
+            }
         } catch (Exception ignored) {}
         save();
     }

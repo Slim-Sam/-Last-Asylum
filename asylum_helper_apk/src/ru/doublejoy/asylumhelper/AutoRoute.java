@@ -420,6 +420,9 @@ final class AutoRoute {
         /** Посадка: 0 — ищем золотую кнопку «Герои» (город), 1 — ждём список героев, 2 — ждём первую карточку. */
         private int landingState;
         private int navTries;
+        /** 07.12: панель «Характеристики героя» ПОМНИТ прокрутку между героями — при входе в карточку
+         *  делаем один свайп вниз (показать верх панели), иначе статы частично скрыты и чтение мусорит. */
+        private boolean needPanelTop;
 
         HeroSweep(Context c, Listener l) {
             this.c = c;
@@ -465,6 +468,7 @@ final class AutoRoute {
                 frame = bm;
                 if (ErrorPlate.detect(bm)) { stop("Плашка ошибки игры на экране — обход остановлен, ничего не нажато"); return; }   // запрос 49
                 if (landingState < 2) { land(); return; }   // посадка: город → список → первая карточка
+                if (needPanelTop) { needPanelTop = false; panelTop(); return; }   // 07.12: сброс прокрутки панели
                 settle();
             });
             if (!asked) stop("Захват экрана выключен — остановлено");
@@ -565,6 +569,7 @@ final class AutoRoute {
                 return;
             }
             navTries = 0;
+            needPanelTop = true;
             settleKey = null; settleTries = 0; tries = 0;
             tap(FIRST_CARD_X, FIRST_CARD_Y, () -> main.postDelayed(this::grab, TAP_WAIT));
         }
@@ -750,12 +755,14 @@ final class AutoRoute {
         private int[][] findStats() {
             int W = frame.getWidth(), H = frame.getHeight();
             int[] bm = findBmBox();
-            int from = (bm != null ? bm[3] : Math.round(0.63f * H)) + Math.round(0.02f * H);
-            int to = Math.min(H, from + Math.round(0.30f * H));
+            int from = (bm != null ? bm[3] : Math.round(0.63f * H)) + Math.round(0.01f * H);
+            int to = Math.min(H, from + Math.round(0.42f * H));
             java.util.ArrayList<int[]> bands = rowBands(frame, from, to, WHITE, 8);
             for (int i = bands.size() - 1; i >= 0; i--) {
                 int[] b = bands.get(i);
-                if (b[1] - b[0] < Math.round(0.015f * H) || b[1] > Math.round(0.86f * H)) continue;
+                // 07.12 (телефон 1560): стата-полоса 23–25px, порог 1.5%H=23 ловил на границе —
+                // одна строка прокрутки отбрасывала полосу → мусорный фолбэк → «?» вместо героя
+                if (b[1] - b[0] < Math.round(0.011f * H) || b[1] > Math.round(0.86f * H)) continue;
                 java.util.ArrayList<int[]> cs = colClusters(frame, 0, W, b[0], b[1], WHITE);
                 java.util.ArrayList<int[]> groups = new java.util.ArrayList<>();
                 int gs = -1, ge = -1;
@@ -895,7 +902,11 @@ final class AutoRoute {
         }
 
         /** Имя героя для имён снимков. */
-        private String who() { return hero.optString("name", "?").replaceAll("[^А-Яа-яA-Za-z0-9]", ""); }
+        private String who() {
+            String n = hero.optString("name", "?");
+            if ("?".equals(n)) return "unknown";
+            return n.replaceAll("[^А-Яа-яA-Za-z0-9]", "");
+        }
 
         /** Кнопочные цвета вкладок: тёмно-синие кнопки и светлая активная. */
         private static final Ink BTN = c -> {
@@ -1084,7 +1095,9 @@ final class AutoRoute {
                 hp = DigitOcr.read(frame, st[2][0] / W, (st[0][0] - 4) / H, st[2][1] / W, (st[0][1] + 4) / H, 1, null);
                 def = DigitOcr.read(frame, st[3][0] / W, (st[0][0] - 4) / H, st[3][1] / W, (st[0][1] + 4) / H, 1, null);
                 lead = DigitOcr.read(frame, st[4][0] / W, (st[0][0] - 4) / H, st[4][1] / W, (st[0][1] + 4) / H, 1, null);
-            } else {
+            } else if (H <= 1450) {
+                // фикс-окна годятся только эмулятору 720×1280; на телефоне (1552+) они читают
+                // подписи — там лучше НЕ иметь статов вовсе (миграция сойдёт без них, 07.12)
                 atk = DigitOcr.read(frame, 0.03f, 0.733f, 0.27f, 0.760f, 1, null);
                 hp = DigitOcr.read(frame, 0.27f, 0.733f, 0.50f, 0.760f, 1, null);
                 def = DigitOcr.read(frame, 0.50f, 0.733f, 0.73f, 0.760f, 1, null);
@@ -1102,13 +1115,17 @@ final class AutoRoute {
             if (hero == null) {
                 // миграция со старого отпечатка-портрета (запрос 50): БМ + атака + HP + ширина имени
                 hero = db.heroForMigration(power, atk, hp, nameCols);
+                if (hero == null) {
+                    // статы не прочитаны (панель прокручена/полоса не нашлась) — БМ ±3% + отряд + ширина имени
+                    hero = db.heroForMigrationLoose(power, nameCols, squad);
+                }
                 if (hero != null) {
                     db.adoptNameFp(hero, avFp, nameCols);
                     db.addChange("«" + hero.optString("name", "?") + "»: опознание переведено на отпечаток имени");
                 }
             }
-            heroDirty = hero == null;
             String squad = squadNumber(frame);
+            heroDirty = hero == null;
             if (hero == null) {
                 hero = db.newHero(avFp, nameCols, power, atk, hp, def, lead);
                 db.addChange("Новый герой: БМ " + power + " / " + atk + " / " + hp + " / " + def + " / " + lead
@@ -1261,12 +1278,28 @@ final class AutoRoute {
             if (scanned >= MAX_HEROES) { stop("Предел " + MAX_HEROES + " героев — остановлено"); return; }
             if (expired()) { stop("Предел времени — остановлено"); return; }
             tap(0.9375f, 0.4625f, () -> main.postDelayed(() -> {    // «›» следующий герой
+                needPanelTop = true;   // 07.12: у следующего героя панель тоже может быть прокручена
                 settleKey = null; settleTries = 0; tries = 0;
                 grab();
             }, TAP_WAIT));
         }
 
         // ---------- касания и снимки (как в Player: только с игры) ----------
+        /** Свайп ВНИЗ по панели характеристик (палец от 0.62H к 0.92H на x 0.30 — зона без кнопок-трат;
+         *  scroll-жест не нажимает кнопки): показывает верх панели. Из ЗНАНИЙ 03.12: свайп панели x≈0.3. */
+        private void panelTop() {
+            if (stopped) return;
+            android.util.DisplayMetrics dm = real((WindowManager) c.getSystemService(Context.WINDOW_SERVICE));
+            OverlayService.passTouches(true);
+            boolean sent = AutoTapService.gesture(0.30f * dm.widthPixels, 0.62f * dm.heightPixels,
+                    0.30f * dm.widthPixels, 0.92f * dm.heightPixels, 400, ok -> {
+                        OverlayService.passTouches(false);
+                        if (stopped) return;
+                        main.postDelayed(this::grab, 900);
+                    });
+            if (!sent) { OverlayService.passTouches(false); stop("Служба автопрохода выключена — остановлено"); }
+        }
+
         private void tap(float fx, float fy, Runnable then) {
             if (stopped) return;
             android.util.DisplayMetrics dm = real((WindowManager) c.getSystemService(Context.WINDOW_SERVICE));

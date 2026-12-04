@@ -273,6 +273,33 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('heroForMigration', db_src)
         self.assertIn('adoptNameFp', db_src)
 
+    def test_panel_scroll_and_loose_migration(self):
+        """07.12: панель «Характеристики» помнит прокрутку — сброс свайпом перед чтением;
+        фолбэк-окна статов только для 1280; loose-миграция (БМ+отряд+ширина) только при
+        уверенном зазоре; «?»-дубли удаляются; who() → unknown для «?»."""
+        route = (SRC / "AutoRoute.java").read_text()
+        db_src = (SRC / "ProfileDb.java").read_text()
+        sweep = route[route.index("static final class HeroSweep"):]
+        # свайп панели: палец вниз по x≈0.3, зона без кнопок-трат; флаг при входе в героя
+        self.assertIn('panelTop()', sweep)
+        self.assertIn('0.30f * dm.widthPixels, 0.62f * dm.heightPixels', sweep)
+        self.assertIn('needPanelTop = true', sweep)
+        self.assertGreaterEqual(sweep.count('needPanelTop = true'), 2)   # первая карточка и «›»
+        self.assertIn('if (needPanelTop) { needPanelTop = false; panelTop(); return; }', sweep)
+        # свайп не тап: кнопки трат не нажимаются (регэксп tap( не должен видеть координат свайпа)
+        for x, y in re.findall(r"tap\(([\d.]+)f, ([\d.]+)f", sweep):
+            fx, fy = float(x), float(y)
+            self.assertFalse(abs(fx - 0.5) < 0.03 and 0.72 < fy < 0.90)
+        # статы: порог полосы 1.1%H (полоса 23–25px на 1560), фолбэк только 1280
+        self.assertIn('b[1] - b[0] < Math.round(0.011f * H)', sweep)
+        self.assertIn('} else if (H <= 1450) {', sweep)
+        # loose-миграция и её вызов; dedup «?»-дублей; unknown в именах файлов
+        self.assertIn('heroForMigrationLoose(power, nameCols, squad)', sweep)
+        self.assertIn('second - bestScore < 0.3', db_src)
+        self.assertIn('Убрал пустого героя-дубль', db_src)
+        self.assertIn('return "unknown";', sweep)
+        self.assertIn('a.length() < 300', db_src)
+
     def test_start_screen_detection(self):
         """Запрос 51+52: обход опознаёт стартовый экран (город / список / карточка героя) сам;
         с карточки выходит «←» к списку; перед первой карточкой всегда включает вкладку «Все»
