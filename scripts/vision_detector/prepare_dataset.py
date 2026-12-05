@@ -12,7 +12,7 @@ import shutil
 from collections import Counter
 from pathlib import Path
 
-CLASSES = ('stats_button', 'hero_stats_dialog', 'city_heroes_button')
+CLASSES = ('stats_button', 'hero_stats_dialog', 'city_heroes_button', 'heroes_all_tab_active')
 
 
 def digest(path):

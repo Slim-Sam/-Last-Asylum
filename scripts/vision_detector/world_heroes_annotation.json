@@ -2,7 +2,8 @@
   "classes": [
     "stats_button",
     "hero_stats_dialog",
-    "city_heroes_button"
+    "city_heroes_button",
+    "heroes_all_tab_active"
   ],
   "samples": [
     {

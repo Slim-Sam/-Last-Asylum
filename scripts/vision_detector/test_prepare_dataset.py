@@ -18,12 +18,12 @@ class ExportTest(unittest.TestCase):
         self.splits = self.root / 'splits.json'
         self.out = self.root / 'out'
         self.data = {'classes': list(CLASSES), 'samples': []}
-        for i in range(6):
+        for i in range(2 * len(CLASSES)):
             name = f'{i}.jpg'
             content = f'test-image-{i}'.encode()
             (self.images / name).write_bytes(content)
             self.data['samples'].append({'image': name, 'sha256': hashlib.sha256(content).hexdigest(),
-                'group': 'a' if i < 3 else 'b', 'boxes': [{'class': CLASSES[i % 3], 'xyxy': [.1, .2, .3, .4]}]})
+                'group': 'a' if i < len(CLASSES) else 'b', 'boxes': [{'class': CLASSES[i % len(CLASSES)], 'xyxy': [.1, .2, .3, .4]}]})
         self.save({'a': 'train', 'b': 'val'})
 
     def save(self, splits):
@@ -35,9 +35,9 @@ class ExportTest(unittest.TestCase):
 
     def test_export(self):
         counts = self.run_export()
-        self.assertEqual(counts['train']['images'], 3)
+        self.assertEqual(counts['train']['images'], len(CLASSES))
         self.assertEqual((self.out / 'labels/train/0.txt').read_text(), '0 0.200000 0.300000 0.200000 0.200000\n')
-        self.assertTrue((self.out / 'images/val/3.jpg').exists())
+        self.assertTrue((self.out / 'images/val' / f'{len(CLASSES)}.jpg').exists())
 
     def test_single_group_rejected(self):
         self.save({'a': 'train', 'b': 'train'})
@@ -56,7 +56,7 @@ class ExportTest(unittest.TestCase):
         self.assertFalse(self.out.exists())
 
     def test_missing_class_in_validation_rejected(self):
-        self.data['samples'][5]['boxes'] = []
+        self.data['samples'][-1]['boxes'] = []
         self.save({'a': 'train', 'b': 'val'})
         with self.assertRaises(ValueError): self.run_export()
         self.assertFalse(self.out.exists())
