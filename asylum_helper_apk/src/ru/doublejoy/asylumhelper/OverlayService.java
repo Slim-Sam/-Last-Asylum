@@ -68,6 +68,7 @@ public class OverlayService extends Service {
     private AutoRoute.Player player;
     private AutoRoute.HeroSweep heroSweep;
     private int armDelete=-1;
+    private boolean reportCaptureBusy;
     /** Дежурство: задания ассистента из GitHub → запуск записанных маршрутов → отчёты (Duty). */
     private Duty duty;
     /** Уроки: название вводит игрок; ключ файлов lesson_<латиница>_<хеш>. typing — открыта клавиатура, окно временно фокусируемое. */
@@ -80,7 +81,7 @@ public class OverlayService extends Service {
     static final String[] LESSON_TITLES={"Обход героев","Отряды и оборона","Войска и лазарет","Уровни зданий","Лаборатория","Ворон","Реликвии","Сумка","Мощь и усиление",
         "Лорд и специализация","Эпоха: день и печь","События и таймеры","Дуэль альянсов","Альянс","Выжившие и Клиника","Таверна и найм","Экспедиция и обмен","Мастерские","VIP и бесплатное","Отчёты боёв","Ежедневные дела"};
     static final String[] LESSON_HINTS={
-        "список героев до конца → герой → Характеристики (+окна источников), Снаряжение, Навыки, Пробуждение, Доп. оружие → следующий герой (или один раз открой первую карточку и запусти «Обход героев» в Авто — дальше он сам)",
+        "список героев до конца → герой → Характеристики (+окна источников), Снаряжение, Навыки, Пробуждение, Доп. оружие → следующий герой (показывай вручную: автоматический обход временно выключен)",
         "все 3 отряда: состав, мощь, войска, чертёж эпиграфов; оборона города",
         "казарма (T9/T10 в городе и вне), обучение и таймер, лазарет и раненые",
         "Выжившие → «Отправить» до конца (уровни всех зданий), стены, печь",
@@ -184,6 +185,10 @@ public class OverlayService extends Service {
             actions.addView(cats,new LinearLayout.LayoutParams(0,-1,1.15f));addWeighted(actions,capture,.95f);addWeighted(actions,video,.95f);addWeighted(actions,gallery,.9f);addWeighted(actions,send,1.05f);
             cats.setOnClickListener(v->{menu=menu==1?0:1;render();});capture.setOnClickListener(v->{if(needLesson())return;if(!CaptureService.takeScreenshot(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});
             video.setOnClickListener(v->{if(needLesson())return;menu=0;if(!CaptureService.startVideo(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});gallery.setOnClickListener(v->launch("gallery"));send.setOnClickListener(v->launch("upload"));
+            LinearLayout reportRow=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(34));rp.topMargin=dp(4);card.addView(reportRow,rp);
+            Button report=button("📋 Зафиксировать экран в отчёте",0xff334155,0xff94a3b8);
+            reportRow.addView(report,new LinearLayout.LayoutParams(-1,-1));
+            report.setOnClickListener(v->captureReport());
             boolean heroPath="heroes".equals(selected)&&hero!=null,subPath=hasSub();
             if(heroPath){
                 LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
@@ -236,6 +241,47 @@ public class OverlayService extends Service {
         }
         try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
     }
+    /** A manual, observation-only report. No game clicks, OCR or screen claim. */
+    private void captureReport() {
+        if (reportCaptureBusy) { Toast.makeText(this,"Снимок отчёта уже выполняется",Toast.LENGTH_SHORT).show(); return; }
+        if (!CaptureService.isReady() || CaptureService.isVideoMode()) {
+            Toast.makeText(this,"Нужен захват экрана; сначала останови видео",Toast.LENGTH_LONG).show(); return;
+        }
+        reportCaptureBusy = true;
+        hideForCapture();
+        root.postDelayed(() -> captureReportFrame(0), 600);
+    }
+    private void captureReportFrame(int attempt) {
+        if (instance != this || root == null) { reportCaptureBusy=false; restore(); return; }
+        boolean asked = CaptureService.grabFrame(bitmap -> {
+            if (instance != this) { if(bitmap!=null)bitmap.recycle(); reportCaptureBusy=false; restore(); return; }
+            if (bitmap == null && attempt < 3 && CaptureService.isReady() && !CaptureService.isVideoMode()) {
+                root.postDelayed(() -> captureReportFrame(attempt+1), 200); return;
+            }
+            restore();
+            if (bitmap == null) { reportCaptureBusy=false; Toast.makeText(this,"Кадр не получен: отчёт не создан",Toast.LENGTH_LONG).show(); return; }
+            new Thread(() -> {
+                String message;
+                try {
+                    ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+                    if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,85,bytes)) throw new java.io.IOException("Не удалось сжать кадр");
+                    DecisionReportStore store=new DecisionReportStore(getFilesDir());
+                    String session=store.createSession();
+                    int n=store.begin(session,bytes.toByteArray(),bitmap.getWidth(),bitmap.getHeight(),
+                        "Снимок получен вручную. Экран и элементы не распознаны; возможны перекрытия.",
+                        "Распознавание и маршрут ещё не подключены, поэтому действие в игре не разрешено.","none","Нет цели для нажатия");
+                    store.finish(session,n,"none",null,"not_applicable","Действий в игре не было. Продолжение остановлено: экран не распознан.");
+                    message="Шаг отчёта сохранён. Открой «Скан» → «Отчёты» в Помощнике.";
+                } catch (Exception | OutOfMemoryError e) {
+                    message="Не удалось сохранить отчёт; автоматических действий не было.";
+                } finally { bitmap.recycle(); }
+                final String result=message;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { reportCaptureBusy=false; Toast.makeText(OverlayService.this,result,Toast.LENGTH_LONG).show(); });
+            },"helper-report-save").start();
+        });
+        if (!asked) { reportCaptureBusy=false; restore(); Toast.makeText(this,"Захват недоступен: отчёт не создан",Toast.LENGTH_LONG).show(); }
+    }
+
     /** Меню «Авто»: служба, «Научить» для текущего пути, список маршрутов с ▶ / удалением, «▶ Все», автоотправка. */
     private void autoMenu(LinearLayout card,String path){
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(4);card.addView(box,bp);

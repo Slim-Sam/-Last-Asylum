@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private final Handler main = new Handler(Looper.getMainLooper());
     private static final Object PROFILE_LOCK = new Object();
+    private String reportToExport;
     private static final String HELPER_PAGE = "file:///android_asset/helper.html";
 
     // Оставляем прежний origin, чтобы не потерять localStorage установленного приложения.
@@ -46,6 +47,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) reportToExport = savedInstanceState.getString("reportToExport");
         instance = this;
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
@@ -151,6 +153,39 @@ public class MainActivity extends Activity {
             }
         }
 
+        // Local-only report reader. No upload and no mutation of the scan queue.
+        @JavascriptInterface
+        public String reportSessions() {
+            try { return new JSONObject().put("ok",true).put("sessions",new DecisionReportStore(getFilesDir()).sessions()).toString(); }
+            catch(Exception e) { return "{\"ok\":false,\"error\":\"Не удалось прочитать отчёты\"}"; }
+        }
+        @JavascriptInterface
+        public String reportSteps(String id) {
+            try { return new JSONObject().put("ok",true).put("steps",new DecisionReportStore(getFilesDir()).steps(id)).toString(); }
+            catch(Exception e) { return "{\"ok\":false,\"error\":\"Не удалось прочитать отчёт или снимок повреждён\"}"; }
+        }
+        @JavascriptInterface
+        public String reportImage(String id, int n, boolean after) {
+            try { return "data:image/jpeg;base64,"+android.util.Base64.encodeToString(new DecisionReportStore(getFilesDir()).image(id,n,after),android.util.Base64.NO_WRAP); }
+            catch(Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public void exportDecisionReport(String id) {
+            runOnUiThread(() -> {
+                if (reportToExport != null) { toast("Выбор файла отчёта уже открыт"); return; }
+                try {
+                    if (new DecisionReportStore(getFilesDir()).steps(id).length()==0) throw new java.io.IOException("Нет шагов");
+                    Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/zip");
+                    intent.putExtra(Intent.EXTRA_TITLE,"last-asylum-report.zip");
+                    reportToExport=id;
+                    startActivityForResult(intent,78);
+                } catch(Exception e) { reportToExport=null; toast("Не удалось открыть сохранение отчёта"); }
+            });
+        }
+
         @JavascriptInterface
         public String getScans() {
             try{return ProfileUploader.pendingNames(MainActivity.this).toString();}catch(Exception e){return "null";}
@@ -224,6 +259,11 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (reportToExport != null) out.putString("reportToExport",reportToExport);
+    }
+
     @Override protected void onResume(){
         super.onResume();
         if(web!=null)web.evaluateJavascript("window.refreshScans && window.refreshScans();",null);
@@ -262,6 +302,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 78) {
+            final String session=reportToExport; reportToExport=null;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null || session == null) { toast("Сохранение отчёта отменено"); return; }
+            final Uri uri=data.getData(); final android.content.Context app=getApplicationContext();
+            toast("Сохраняю выбранный отчёт…");
+            new Thread(() -> {
+                String result;
+                try (java.io.OutputStream out=app.getContentResolver().openOutputStream(uri,"wt")) {
+                    if (out == null) throw new java.io.IOException("Нет доступа к файлу");
+                    new DecisionReportStore(app.getFilesDir()).exportZip(session,out);
+                    result="Отчёт сохранён. Отправки не было; очередь не изменена.";
+                } catch(Exception e) { result="Отчёт не сохранён полностью. Исходный отчёт сохранён; выбранный ZIP может быть неполным."; }
+                final String message=result;
+                new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(app,message,Toast.LENGTH_LONG).show());
+            },"helper-report-export").start();
+            return;
+        }
         if (requestCode == 77) {
             if(resultCode != RESULT_OK || data == null){toast("Захват экрана отменён");return;}
             try{

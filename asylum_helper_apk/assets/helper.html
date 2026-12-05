@@ -117,6 +117,11 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
     <button class="act gray" onclick="testEquipmentStorage()">🧪 Проверить хранилище (тестовые данные)</button>
     <div id="equipment-test-result" class="muted" role="status"></div>
   </div>
+  <div class="card"><h2>📋 Отчёты по шагам</h2>
+    <div class="muted">Для первого пробного шага в игре нажми в плавающем окне «Зафиксировать экран в отчёте». Помогатор сохранит снимок и причину остановки, но пока не распознаёт экран и не нажимает в игре. Отчёты хранятся отдельно от очереди снимков и не отправляются автоматически.</div>
+    <button class="act gray" onclick="refreshDecisionReports()">Обновить список отчётов</button>
+    <div id="decision-report-list" class="muted"></div><div id="decision-report-content"></div>
+  </div>
   <div class="card"><h2>📸 Чек-лист сканов для ассистента</h2>
     <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Длинные окна (характеристики, реликвии, лаборатория) можно снять кнопкой <b>● Видео</b> в плавающем окне: листай медленно и задерживайся на каждом экране около секунды, остановка — красная плашка «■ Стоп» (запись длиннее 35–40 с сама делится на части по 15 МБ, до 6 частей; на Android 7 — останавливается на 15 МБ). Список героев для съёмки не подтверждает состав аккаунта. Кнопка «Отправить» без дополнительного подтверждения отправляет все ожидающие файлы: снимки и видео — в приватный репозиторий; после подтверждения удаляет копии Помощника. Оригиналы из галереи остаются. Проверь, что на снимках нет паролей и кодов.</div>
     <div id="cl" style="margin-top:8px"></div>
@@ -143,6 +148,7 @@ const AH = (typeof AndroidHost !== 'undefined') ? AndroidHost : {
   loadData(){ try { const x=new XMLHttpRequest(); x.open('GET','helper_data.json',false); x.send(); return x.responseText||'{}'; } catch(e){ return '{}'; } },
   saveProfile(){ return false; }, loadProfile(){ return ''; }, getScans(){ return '[]'; },
   testEquipmentStorage(){ return 'Проверка доступна только в приложении.'; },
+  reportSessions(){ return JSON.stringify({ok:true,sessions:[]}); }, reportSteps(){ return JSON.stringify({ok:false}); }, reportImage(){ return ''; }, exportDecisionReport(){},
   makeScan(){ return false; }, makeScanFor(){ return false; }, pickScreenshot(){ return false; }, pickFor(){ return false; },
   toggleOverlay(){ return false; }, overlayRunning(){ return false; }, uploadToGithub(){}, uploadSettings(){}, exportScans(){}, toast(s){ console.log(s); }
 };
@@ -153,6 +159,71 @@ function testEquipmentStorage(){
   const out=document.getElementById('equipment-test-result');
   try { out.textContent=AH.testEquipmentStorage(); }
   catch(e) { out.textContent='Не удалось запустить проверку хранилища.'; }
+}
+
+// Отчёты считываются только из локального хранилища приложения. Весь текст — textContent.
+function refreshDecisionReports(){
+  const list=document.getElementById('decision-report-list');
+  const content=document.getElementById('decision-report-content');
+  list.replaceChildren(); content.replaceChildren();
+  try {
+    const data=JSON.parse(AH.reportSessions());
+    if(!data.ok || !Array.isArray(data.sessions)) throw new Error();
+    const sessions=data.sessions.sort((a,b)=>(b.created_ms||0)-(a.created_ms||0));
+    if(!sessions.length){list.textContent='Сохранённых отчётов пока нет.';return;}
+    sessions.forEach((session,i)=>{
+      const b=document.createElement('button');b.className='act gray';
+      b.textContent='Отчёт '+(i+1)+' · '+new Date(session.created_ms).toLocaleString();
+      b.onclick=()=>showDecisionReport(session.id);list.appendChild(b);
+    });
+  } catch(e) {list.textContent='Не удалось прочитать список отчётов.';}
+}
+function reportLine(parent,label,value){
+  const p=document.createElement('p');const b=document.createElement('b');b.textContent=label+': ';
+  p.appendChild(b);p.appendChild(document.createTextNode(String(value)));parent.appendChild(p);
+}
+function showDecisionReport(id){
+  const content=document.getElementById('decision-report-content');content.replaceChildren();
+  try {
+    const data=JSON.parse(AH.reportSteps(id));if(!data.ok || !Array.isArray(data.steps))throw new Error();
+    if(!data.steps.length){content.textContent='Отчёт создан, но в нём нет завершённого шага.';return;}
+    const exportButton=document.createElement('button');exportButton.className='act gray';
+    exportButton.textContent='Сохранить этот отчёт в ZIP';exportButton.onclick=()=>AH.exportDecisionReport(id);
+    content.appendChild(exportButton);
+    data.steps.forEach(step=>{
+      const box=document.createElement('div');box.className='list-item';
+      const title=document.createElement('h3');title.textContent='Шаг '+step.number;box.appendChild(title);
+      const showImage=(after,label)=>{
+        const holder=document.createElement('div');const button=document.createElement('button');
+        button.className='act gray';button.textContent='Показать '+label.toLowerCase();
+        button.onclick=()=>{
+          try {
+            const src=AH.reportImage(id,step.number,after);
+            if(typeof src!=='string' || !src.startsWith('data:image/jpeg;base64,')) throw new Error();
+            const img=document.createElement('img');img.alt=label;img.src=src;img.style.maxWidth='100%';
+            holder.replaceChildren(img);
+          } catch(e) { holder.textContent='Снимок недоступен или повреждён'; }
+        };
+        holder.appendChild(button);box.appendChild(holder);
+      };
+      showImage(false,'Снимок до');
+      reportLine(box,'Что увидено',step.seen);
+      reportLine(box,'Вывод',step.decision);
+      reportLine(box,'План',step.planned_action==='none'?'Нет действия':step.planned_action);
+      reportLine(box,'Цель',step.target);
+      if(step.pending){reportLine(box,'Результат','Не записан: действие и переход не подтверждены');}
+      else if(step.outcome){
+        const o=step.outcome;
+        const actual={none:'Действий в игре не было',executed:'Действие выполнено',not_dispatched:'Действие не отправлено',unknown:'Неизвестно, было ли действие'};
+        const verification={confirmed:'Переход подтверждён',unverified:'Не подтверждён',failed:'Не удался',not_applicable:'Не требуется'};
+        reportLine(box,'Фактически',actual[o.actual]||'Неизвестно');
+        if(o.after_sha256)showImage(true,'Снимок после');
+        reportLine(box,'Проверка',verification[o.verification]||'Неизвестно');
+        reportLine(box,'Пояснение',o.explanation);
+      }
+      content.appendChild(box);
+    });
+  } catch(e) {content.textContent='Не удалось прочитать отчёт: возможно, файл или снимок повреждён.';}
 }
 
 /* ---------- навигация ---------- */

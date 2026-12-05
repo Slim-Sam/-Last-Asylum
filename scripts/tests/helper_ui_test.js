@@ -13,7 +13,11 @@ const dom = new JSDOM(html, {
   beforeParse(window) {
     window.AndroidHost = {
       loadData: () => data, loadProfile: () => saved, saveProfile: s => { saved = s; return true; },
-      getScans: () => '[]', toggleOverlay: () => false, toast: () => {}, testEquipmentStorage: () => 'Тест пройден'
+      getScans: () => '[]', toggleOverlay: () => false, toast: () => {}, testEquipmentStorage: () => 'Тест пройден',
+      exportDecisionReport: id => { window.exportedDecisionReport = id; },
+      reportSessions: () => JSON.stringify({ok:true,sessions:[{id:'abc',created_ms:1700000000000}]}),
+      reportSteps: () => JSON.stringify({ok:true,steps:[{number:1,seen:'<img onerror=bad>',decision:'не распознано',planned_action:'none',target:'нет',outcome:{actual:'none',verification:'not_applicable',explanation:'остановлено'}}]}),
+      reportImage: () => 'data:image/jpeg;base64,/9j/AA=='
     };
   }
 });
@@ -21,6 +25,16 @@ const w = dom.window, doc = w.document;
 doc.querySelector('[onclick="testEquipmentStorage()"]').click();
 assert.strictEqual(doc.getElementById('equipment-test-result').textContent, 'Тест пройден');
 assert.match(doc.querySelector('#s-scan').textContent, /автообход героев выключен/i);
+w.refreshDecisionReports();
+doc.querySelector('#decision-report-list button').click();
+assert.match(doc.querySelector('#decision-report-content').textContent,/Действий в игре не было/);
+assert.match(doc.querySelector('#decision-report-content').textContent,/<img onerror=bad>/);
+const reportButtons=[...doc.querySelectorAll('#decision-report-content button')];
+reportButtons.find(b=>b.textContent.includes('Сохранить этот отчёт')).click();
+assert.strictEqual(w.exportedDecisionReport,'abc');
+reportButtons.find(b=>b.textContent.includes('Показать снимок до')).click();
+assert.strictEqual(doc.querySelectorAll('#decision-report-content img').length,1);
+assert.strictEqual(doc.querySelector('#decision-report-content img').getAttribute('onerror'),null);
 doc.querySelectorAll('#ph .row').forEach(row => row.remove());
 const name = `Эш "<герой>" & O'Neil`;
 w.addRow('ph', name, '50 ★');
