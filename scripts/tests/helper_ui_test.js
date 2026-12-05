@@ -13,11 +13,14 @@ const dom = new JSDOM(html, {
   beforeParse(window) {
     window.AndroidHost = {
       loadData: () => data, loadProfile: () => saved, saveProfile: s => { saved = s; return true; },
-      getScans: () => '[]', toggleOverlay: () => false, toast: () => {}
+      getScans: () => '[]', toggleOverlay: () => false, toast: () => {}, testEquipmentStorage: () => 'Тест пройден'
     };
   }
 });
 const w = dom.window, doc = w.document;
+doc.querySelector('[onclick="testEquipmentStorage()"]').click();
+assert.strictEqual(doc.getElementById('equipment-test-result').textContent, 'Тест пройден');
+assert.match(doc.querySelector('#s-scan').textContent, /автообход героев выключен/i);
 doc.querySelectorAll('#ph .row').forEach(row => row.remove());
 const name = `Эш "<герой>" & O'Neil`;
 w.addRow('ph', name, '50 ★');

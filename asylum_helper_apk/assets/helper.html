@@ -33,7 +33,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 <body>
 <header>
   <span class="brand-mark">LA</span>
-  <h1>Помощник Last Asylum <small id="ver">v1.0.20</small></h1>
+  <h1>Помощник Last Asylum <small id="ver">v1.0.21 тест</small></h1>
   <button class="act gray" id="ovbtn" style="margin:0">🎮 В игру</button>
 </header>
 <main>
@@ -112,6 +112,11 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 </section>
 
 <section id="s-scan" class="on">
+  <div class="card"><h2>🧪 Тестовая версия 1.0.21</h2>
+    <div class="muted">Автообход героев выключен: новая модель, OCR, настоящий осмотр вещей и отчёт ещё не подключены. Проверка ниже использует только искусственные данные, не трогает игровой профиль и очередь снимков.</div>
+    <button class="act gray" onclick="testEquipmentStorage()">🧪 Проверить хранилище (тестовые данные)</button>
+    <div id="equipment-test-result" class="muted" role="status"></div>
+  </div>
   <div class="card"><h2>📸 Чек-лист сканов для ассистента</h2>
     <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Длинные окна (характеристики, реликвии, лаборатория) можно снять кнопкой <b>● Видео</b> в плавающем окне: листай медленно и задерживайся на каждом экране около секунды, остановка — красная плашка «■ Стоп» (запись длиннее 35–40 с сама делится на части по 15 МБ, до 6 частей; на Android 7 — останавливается на 15 МБ). Список героев для съёмки не подтверждает состав аккаунта. Кнопка «Отправить» без дополнительного подтверждения отправляет все ожидающие файлы: снимки и видео — в приватный репозиторий; после подтверждения удаляет копии Помощника. Оригиналы из галереи остаются. Проверь, что на снимках нет паролей и кодов.</div>
     <div id="cl" style="margin-top:8px"></div>
@@ -137,11 +142,18 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 const AH = (typeof AndroidHost !== 'undefined') ? AndroidHost : {
   loadData(){ try { const x=new XMLHttpRequest(); x.open('GET','helper_data.json',false); x.send(); return x.responseText||'{}'; } catch(e){ return '{}'; } },
   saveProfile(){ return false; }, loadProfile(){ return ''; }, getScans(){ return '[]'; },
+  testEquipmentStorage(){ return 'Проверка доступна только в приложении.'; },
   makeScan(){ return false; }, makeScanFor(){ return false; }, pickScreenshot(){ return false; }, pickFor(){ return false; },
   toggleOverlay(){ return false; }, overlayRunning(){ return false; }, uploadToGithub(){}, uploadSettings(){}, exportScans(){}, toast(s){ console.log(s); }
 };
 let D = {};
 try { D = JSON.parse(AH.loadData()); } catch(e) { D = {}; }
+
+function testEquipmentStorage(){
+  const out=document.getElementById('equipment-test-result');
+  try { out.textContent=AH.testEquipmentStorage(); }
+  catch(e) { out.textContent='Не удалось запустить проверку хранилища.'; }
+}
 
 /* ---------- навигация ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{

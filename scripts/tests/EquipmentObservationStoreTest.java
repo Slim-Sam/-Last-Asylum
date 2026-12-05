@@ -40,6 +40,10 @@ public class EquipmentObservationStoreTest {
         fails(() -> reloaded.read(a));
         fails(() -> reloaded.readIcon(a));
         check(reloaded.read(b).getJSONObject("observed").getInt("level") == 70, "another observation damaged");
-        System.out.println("OK append-only observations, reload, invalid inputs, tamper, disabled skip (JVM)");
+        File cache = new File(args[0], "cache"); check(cache.mkdir(), "cache unavailable");
+        EquipmentStorageSelfTest.run(cache);
+        check(cache.list().length == 1, "self-test did not use its own cache");
+        fails(() -> EquipmentStorageSelfTest.run(new File(args[0], "missing-cache")));
+        System.out.println("OK append-only observations, reload, invalid inputs, tamper, disabled skip, synthetic self-test (JVM)");
     }
 }

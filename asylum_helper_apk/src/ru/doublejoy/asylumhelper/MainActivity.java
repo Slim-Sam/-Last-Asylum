@@ -142,6 +142,16 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String testEquipmentStorage() {
+            try {
+                EquipmentStorageSelfTest.run(getCacheDir());
+                return "Проверка пройдена: две тестовые записи сохранены и прочитаны, пропуск выключен. Игровые данные не изучались.";
+            } catch (Exception e) {
+                return "Проверка не пройдена: " + e.getClass().getSimpleName() + ". Профиль и очередь не изменялись.";
+            }
+        }
+
+        @JavascriptInterface
         public String getScans() {
             try{return ProfileUploader.pendingNames(MainActivity.this).toString();}catch(Exception e){return "null";}
         }

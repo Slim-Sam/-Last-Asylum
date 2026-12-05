@@ -255,24 +255,9 @@ public class OverlayService extends Service {
         });
         if(heroSweep==null){
             LinearLayout brow=new LinearLayout(this);LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(-1,dp(34));bp2.topMargin=dp(4);box.addView(brow,bp2);
-            Button sweep=button("Обход героев: сверка БМ",0xff5b21b6,0xffc4b5fd);addWeighted(brow,sweep,1f);
-            sweep.setOnClickListener(v->{
-                if(player!=null||teacher!=null||heroSweep!=null){Toast.makeText(this,"Сначала закончи текущий автопроход",Toast.LENGTH_LONG).show();return;}
-                if(!AutoTapService.enabled()){Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return;}
-                if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
-                if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
-                menu=0;
-                heroSweep=new AutoRoute.HeroSweep(this,new AutoRoute.HeroSweep.Listener(){
-                    public void changed(){render();}
-                    public void ended(String message){
-                        heroSweep=null;render();
-                        Toast.makeText(OverlayService.this,message+". "+ProfileDb.get(OverlayService.this).summary(),Toast.LENGTH_LONG).show();
-                    }
-                });
-                if(!heroSweep.start()){heroSweep=null;Toast.makeText(this,"Обход не запущен: включи службу автопрохода и «В игру»",Toast.LENGTH_LONG).show();}
-                render();
-            });
-            TextView bs=text("Обход сам заходит в героев с главного экрана и листает карточки: БМ не изменился — герой пропускается, изменился — полная сверка вещей и вкладок, незнакомая вещь — снимок и запись в базу. Кнопки «Повысить/Улучшить/Получить» не нажимаются. Останавливается на превью закрытого героя — карусель не зацикливается, после последнего героя листать некуда. Запускать с города.",9,0xff94a3b8);bs.setPadding(dp(3),dp(3),0,0);box.addView(bs);
+            Button sweep=button("Обход героев: временно выключен",0xff334155,0xffcbd5e1);addWeighted(brow,sweep,1f);
+            sweep.setOnClickListener(v->Toast.makeText(this,"Новый безопасный обход ещё не готов. Тест хранилища доступен на экране «Скан».",Toast.LENGTH_LONG).show());
+            TextView bs=text("Тестовая версия: автоматический обход героев отключён. Модель, OCR и база реальных вещей ещё не подключены; игра не управляется этой кнопкой.",9,0xfffcd34d);bs.setPadding(dp(3),dp(3),0,0);box.addView(bs);
         }
         if(duty!=null){
             LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp1=new LinearLayout.LayoutParams(-1,dp(34));dp1.topMargin=dp(4);box.addView(drow,dp1);
