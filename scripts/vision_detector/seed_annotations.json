@@ -1,7 +1,8 @@
 {
   "classes": [
     "stats_button",
-    "hero_stats_dialog"
+    "hero_stats_dialog",
+    "city_heroes_button"
   ],
   "samples": [
     {
@@ -72,7 +73,17 @@
       "image": "video-1-01.jpg",
       "sha256": "bcebd5fd73bbeec3b9b557ea3c3d925d42c46aec498e54a70c00386085b79d85",
       "group": "session-1756",
-      "boxes": []
+      "boxes": [
+        {
+          "class": "city_heroes_button",
+          "xyxy": [
+            0.0,
+            0.9,
+            0.245,
+            1.0
+          ]
+        }
+      ]
     },
     {
       "image": "video-1-03.jpg",
