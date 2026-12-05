@@ -20,7 +20,22 @@ public class ProfileTest {
   for(int i=0;i<2;i++){try{ProfileDb.get(new C(d));throw new AssertionError("corrupt profile accepted");}catch(IllegalStateException expected){} if(!java.util.Arrays.equals(broken,Files.readAllBytes(f.toPath())))throw new AssertionError("corrupt profile changed");}
   Files.write(f.toPath(),"{\\"heroes\\":[],\\"gear\\":[],\\"changes\\":[]}".getBytes("UTF-8"));
   ProfileDb p=ProfileDb.get(new C(d));p.addChange("test");if(!new String(Files.readAllBytes(f.toPath()),"UTF-8").contains("test"))throw new AssertionError("valid profile not saved");
-  System.out.println("OK unreadable profile kept; repeated load fails; valid profile saved (JVM stubs)");
+  // Однозначная именованная запись допустима, но «?» и любые пересекающиеся
+  // кандидаты не должны выбираться, даже когда один отпечаток ближе другого.
+  java.lang.reflect.Field field=ProfileDb.class.getDeclaredField("db");field.setAccessible(true);
+  org.json.JSONArray hs=((org.json.JSONObject)field.get(p)).getJSONArray("heroes");
+  org.json.JSONObject named=new org.json.JSONObject().put("name","Марлена").put("avFp",new org.json.JSONArray("[10,20,30]"));
+  org.json.JSONObject unknown=new org.json.JSONObject().put("name","?").put("avFp",new org.json.JSONArray("[10,20,30]"));
+  hs.put(named);
+  if(p.heroByFp(new int[]{10,20,30},0)!=named)throw new AssertionError("unique named hero missing");
+  hs.put(unknown);
+  if(p.heroByFp(new int[]{10,20,30},0)!=null)throw new AssertionError("unknown collision matched");
+  hs.remove(0);
+  if(p.heroByFp(new int[]{10,20,30},0)!=null)throw new AssertionError("unknown matched");
+  hs.remove(0);hs.put(named);hs.put(new org.json.JSONObject().put("name","Даскал").put("avFp",new org.json.JSONArray("[11,20,30]")));
+  if(p.heroByFp(new int[]{10,20,30},0)!=null)throw new AssertionError("multiple named candidates matched");
+  if(p.heroByFp(new int[]{200,200,200},0)!=null)throw new AssertionError("unmatched hero selected");
+  System.out.println("OK unreadable profile kept; valid profile saved; uncertain fingerprints rejected (JVM stubs)");
  }
 }'''
     }

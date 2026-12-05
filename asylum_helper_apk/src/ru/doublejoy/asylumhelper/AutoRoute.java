@@ -1124,46 +1124,23 @@ final class AutoRoute {
             }
             waitingForNext = false; previousPower = power; previousNameFp = avFp.clone();
             tries = 0; settleTries = 0;
-            String squad = squadNumber(frame);   // до миграции: loose использует отряд
+            String squad = squadNumber(frame);
             hero = db.heroByFp(avFp, nameCols);
-            boolean dupe = hero != null && "?".equals(hero.optString("name", ""));   // 07.12 (запрос 56)
-            if (dupe) {
-                // «?»-дубль из сбоя 1.0.12 перехватывает опознание по отпечатку имени — ищем настоящего
-                JSONObject real = db.heroForMigration(power, atk, hp, nameCols);
-                if (real == null) real = db.heroForMigrationLoose(power, nameCols, squad);
-                if (real != null && real != hero) {
-                    db.adoptNameFp(real, avFp, nameCols);
-                    db.removeHero(hero);   // удалить «?»-дубль по объекту (БМ у него «текущий», дедап по БМ не ловит)
-                    db.addChange("«" + real.optString("name", "?") + "»: опознание восстановлено, «?»-дубль удалён");
-                    hero = real;
-                } else db.addChange("«?»-дубль: настоящего героя не опознал (БМ " + power + ") — записываю в него");
-            } else if (hero == null) {
-                // миграция со старого отпечатка-портрета (запрос 50): БМ + атака + HP + ширина имени
-                hero = db.heroForMigration(power, atk, hp, nameCols);
-                if (hero == null) {
-                    // статы не прочитаны (панель прокручена/полоса не нашлась) — БМ ±3% + отряд + ширина имени
-                    hero = db.heroForMigrationLoose(power, nameCols, squad);
-                }
-                if (hero != null) {
-                    db.adoptNameFp(hero, avFp, nameCols);
-                    db.addChange("«" + hero.optString("name", "?") + "»: опознание переведено на отпечаток имени");
-                }
+            // Отпечаток имени — не OCR. Если запись отсутствует или неоднозначна, нельзя
+            // угадывать миграцию по БМ, удалять «?» или обновлять чужого героя.
+            if (hero == null || hero.optString("name", "").trim().isEmpty()
+                    || "?".equals(hero.optString("name", "").trim())) {
+                stop("Герой не опознан однозначно — данные героя не изменены");
+                return;
             }
-            heroDirty = hero == null || dupe;
-            if (hero == null) {
-                hero = db.newHero(avFp, nameCols, power, atk, hp, def, lead);
-                db.addChange("Новый герой: БМ " + power + " / " + atk + " / " + hp + " / " + def + " / " + lead
-                        + (squad != null ? ", отряд " + squad : ", вне отрядов"));
-            } else {
-                String old = hero.optString("power", "");
-                heroDirty = old.isEmpty() || !old.equals(power);
-                if (heroDirty) db.addChange("Герой «" + hero.optString("name", "?") + "»: БМ " + old + " → " + power + delta(old, power)
-                        + " (атака " + hero.optString("atk", "?") + " → " + atk + ", здоровье " + hero.optString("hp", "?") + " → " + hp
-                        + ", защита " + hero.optString("def", "?") + " → " + def + ")");
-                db.updateStats(hero, power, atk, hp, def, lead);
-            }
+            String old = hero.optString("power", "");
+            heroDirty = old.isEmpty() || !old.equals(power);
+            if (heroDirty) db.addChange("Герой «" + hero.optString("name", "?") + "»: БМ " + old + " → " + power + delta(old, power)
+                    + " (атака " + hero.optString("atk", "?") + " → " + atk + ", здоровье " + hero.optString("hp", "?") + " → " + hp
+                    + ", защита " + hero.optString("def", "?") + " → " + def + ")");
+            db.updateStats(hero, power, atk, hp, def, lead);
             logStep("БМ=" + power + " отряд=" + (squad == null ? "нет плашки" : squad) + " ширина имени=" + nameCols + " статы а=" + atk + " хп=" + hp + " з=" + def + " л=" + lead,
-                    hero == null ? "герой НЕ опознан — создаю запись «?»" : ("?".equals(hero.optString("name", "")) ? "запись «?» — ищу настоящего героя" : "опознан: " + hero.optString("name", "?")),
+                    "найдена единственная запись по отпечатку: " + hero.optString("name", "?"),
                     "—", true);
             String oldSquad = hero.optString("squad", "");
             if (!oldSquad.equals(squad == null ? "" : squad))

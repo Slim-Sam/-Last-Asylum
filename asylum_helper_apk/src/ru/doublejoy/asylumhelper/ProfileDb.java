@@ -102,12 +102,11 @@ final class ProfileDb {
     }
 
     // ---------- герои ----------
-    /** Герой по отпечатку ИМЕНИ (профиль полосы имени; запрос 50 — портрет анимируется);
-     *  старые записи с отпечатком-портретом другой длины автоматически пропускаются
-     *  (fpL1 даёт MAX_VALUE при несовпадении длины) — они опознаются через миграцию. */
+    /** Поиск по отпечатку имени — не OCR и не доказательство личности героя.
+     * Не выбираем запись при нескольких кандидатах или совпадении с «?». */
     public synchronized JSONObject heroByFp(int[] avFp, int nameCols) {
         JSONArray hs = arr(db, "heroes");
-        JSONObject best = null; int bestD = Integer.MAX_VALUE;
+        JSONObject best = null;
         for (int i = 0; i < hs.length(); i++) {
             JSONObject h = hs.optJSONObject(i);
             if (h == null) continue;
@@ -117,7 +116,11 @@ final class ProfileDb {
                 int sc = h.optInt("nameCols", 0);
                 if (sc <= 0 || Math.abs(sc - nameCols) > 0.20 * Math.max(sc, nameCols)) continue;
             }
-            if (d < bestD) { bestD = d; best = h; }
+            // Даже «?» учитывается как возможный конфликт: нельзя молча выбирать
+            // другую запись или связывать неопознанную с именованной.
+            String name = h.optString("name", "").trim();
+            if (name.isEmpty() || "?".equals(name) || best != null) return null;
+            best = h;
         }
         return best;
     }
