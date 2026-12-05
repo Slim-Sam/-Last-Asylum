@@ -113,7 +113,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 
 <section id="s-scan" class="on">
   <div class="card"><h2>📸 Чек-лист сканов для ассистента</h2>
-    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Длинные окна (характеристики, реликвии, лаборатория) можно снять кнопкой <b>● Видео</b> в плавающем окне: листай медленно и задерживайся на каждом экране около секунды, остановка — красная плашка «■ Стоп» (запись длиннее 35–40 с сама делится на части по 15 МБ, до 6 частей; на Android 7 — останавливается на 15 МБ). Список героев для съёмки не подтверждает состав аккаунта. Кнопка «Отправить» без дополнительного подтверждения отправляет все ожидающие файлы: снимки — в приватный репозиторий, видео — во второй публичный репозиторий; после подтверждения удаляет копии Помощника. Оригиналы из галереи остаются. Проверь, что на снимках нет паролей и кодов.</div>
+    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Длинные окна (характеристики, реликвии, лаборатория) можно снять кнопкой <b>● Видео</b> в плавающем окне: листай медленно и задерживайся на каждом экране около секунды, остановка — красная плашка «■ Стоп» (запись длиннее 35–40 с сама делится на части по 15 МБ, до 6 частей; на Android 7 — останавливается на 15 МБ). Список героев для съёмки не подтверждает состав аккаунта. Кнопка «Отправить» без дополнительного подтверждения отправляет все ожидающие файлы: снимки и видео — в приватный репозиторий; после подтверждения удаляет копии Помощника. Оригиналы из галереи остаются. Проверь, что на снимках нет паролей и кодов.</div>
     <div id="cl" style="margin-top:8px"></div>
     <div style="margin-top:10px">
       <button class="act warn" onclick="doUpload()">📤 Отправить архив снимков</button>
@@ -152,7 +152,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 });
 
 /* ---------- справочник ---------- */
-function esc(s){return String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
+function esc(s){return String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))}
 const CLS = D.classes||{}, ROLES=D.army_roles||{};
 document.getElementById('classes').innerHTML =
   Object.entries(CLS).map(([k,v])=>`<span class="pill b">ID ${k}xxx — ${esc(v)}</span>`).join('')+
@@ -239,7 +239,7 @@ function optRun(){
   const heroes = prof.heroes||[];
   let mine = '';
   if (heroes.length){
-    const names = heroes.map(h=>h.k||'').join(' ').toLowerCase();
+    const names = heroes.map(h=>typeof h==='string' ? h.split(' = ')[0] : (h.k||'')).join(' ').toLowerCase();
     const picks = S2PRI.filter(n=>names.includes(n.toLowerCase()));
     mine = picks.length
       ? `<div class="list-item">Из твоего профиля приоритет сезона: <b>${picks.join(', ')}</b></div>`
@@ -256,7 +256,7 @@ function optRun(){
 
 /* ---------- профиль ---------- */
 const PROFS = {pb:'Здания: имя = уровень', ph:'Герои: имя = ур./★', pt:'Войска: тип = кол-во'};
-function rowsOf(id){ return [...document.querySelectorAll('#'+id+' input')].map(i=>({k:i.dataset.k||i.placeholder||'', v:i.value})); }
+function rowsOf(id){ return [...document.querySelectorAll('#'+id+' .row')].map(row=>{const inputs=row.querySelectorAll('input'); return {k:inputs[0].value, v:inputs[1].value};}); }
 function addRow(id, k, v){
   const host = document.getElementById(id);
   const r = document.createElement('div'); r.className='row';
@@ -401,7 +401,7 @@ function renderCl(){
   // Герои: список для съёмки
   html += `<details open><summary><b>🦸 Герои</b> <span class="cnt">${mine.length} из ${roster.length} открытых</span></summary>`;
   html += `<div class="muted" style="margin:6px 0">${CL_GROUPS[0].hint}</div>`;
-  html += `<div>${roster.map(n=>{const on=mine.find(x=>x.n===n);return `<span class="pill ${on?'g':''}" style="cursor:pointer" onclick="toggleRoster('${esc(n)}')">${on?'✔ ':'✕ '}${esc(n)}</span>`}).join('')}</div>`;
+  html += `<div>${roster.map(n=>{const on=mine.find(x=>x.n===n);return `<span class="pill ${on?'g':''}" style="cursor:pointer" data-roster="${esc(n)}">${on?'✔ ':'✕ '}${esc(n)}</span>`}).join('')}</div>`;
   html += `<div class="row" style="margin-top:6px"><input id="custhero" placeholder="свой герой (если нет в списке)…"><button class="act gray" onclick="addCustHero()">➕</button></div>`;
   html += mine.map(m=>{
     // Старые снимки героя без категории остаются видны, пока не отправлены.
@@ -419,6 +419,7 @@ function renderCl(){
   }
   html += `<div class="muted" style="margin-top:6px">Ожидают отправки по чек-листу: <b>${Object.keys(CL_STATE).reduce((a,k)=>a+clShots(k).length,0)}</b></div>`;
   host.innerHTML = html;
+  host.querySelectorAll('[data-roster]').forEach(el=>el.onclick=()=>toggleRoster(el.dataset.roster));
 }
 function clItemRow(k, label, shots){
   const done = shots>0;

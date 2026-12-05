@@ -223,12 +223,13 @@ final class Duty {
             try {
                 String token = BuiltinToken.value();
                 if (token.isEmpty()) throw new Exception("в сборке нет токена");
+                ProfileUploader.checkPrivate(token);
                 String name = "report_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(new Date()) + "_" + UUID.randomUUID().toString().substring(0, 6) + ".json";
                 JSONObject body = new JSONObject();
                 body.put("message", "Отчёт Помощника: " + why);
                 body.put("branch", ProfileUploader.BRANCH);
                 body.put("content", Base64.encodeToString(rep.toString(2).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
-                ProfileUploader.Response r = ProfileUploader.call("PUT", "https://api.github.com/repos/" + ProfileUploader.LOG_REPO + "/contents/" + REPORT_DIR + "/" + name, token, body.toString().getBytes(StandardCharsets.UTF_8));
+                ProfileUploader.Response r = ProfileUploader.call("PUT", "https://api.github.com/repos/" + ProfileUploader.REPO + "/contents/" + REPORT_DIR + "/" + name, token, body.toString().getBytes(StandardCharsets.UTF_8));
                 if (r.code != 201) throw new Exception("HTTP " + r.code);
             } catch (Exception e) { err = "отчёт не отправлен: " + e.getMessage(); }
             final String error = err;

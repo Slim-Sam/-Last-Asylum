@@ -1,10 +1,24 @@
 name: Сборка и публикация Помощника
 on:
   workflow_dispatch:
+    inputs:
+      blob:
+        description: Git blob с зашифрованным APK
+        required: false
+        type: string
+      key:
+        description: Одноразовый ключ расшифровки
+        required: false
+        type: string
+      iv:
+        description: Одноразовый вектор расшифровки
+        required: false
+        type: string
 permissions:
   contents: write
 jobs:
   release:
+    if: ${{ inputs.blob == '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Проверить приватность репозитория
@@ -76,4 +90,44 @@ jobs:
           cp "$RUNNER_TEMP/asylum-helper-signed.apk" "$FILE"
           gh release create helper-v1.0.19 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title 'Помощник Last Asylum 1.0.19' \
-            --notes 'Журнал отправляется в закрытый -Last-Asylum; при ошибке журнала отображается частичный результат. Видео и отчёты дежурства остаются на прежнем маршруте. APK содержит встроенный токен и предназначен только для приватной передачи.'
+            --notes 'Журнал отправляется в закрытый -Last-Asylum; при ошибке журнала отображается частичный результат. Снимки, видео, журнал и отчёты дежурства направляются в закрытый -Last-Asylum. APK содержит встроенный токен и предназначен только для приватной передачи.'
+  publish:
+    if: ${{ inputs.blob != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить и расшифровать APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENCRYPTED_BLOB: ${{ inputs.blob }}
+          DECRYPT_KEY: ${{ inputs.key }}
+          DECRYPT_IV: ${{ inputs.iv }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::$DECRYPT_KEY"
+          [[ "$ENCRYPTED_BLOB" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$DECRYPT_KEY" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$DECRYPT_IV" =~ ^[0-9a-f]{32}$ ]]
+          [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/$ENCRYPTED_BLOB" --jq .content | base64 -d > "$RUNNER_TEMP/helper.enc"
+          openssl enc -d -aes-256-cbc -K "$DECRYPT_KEY" -iv "$DECRYPT_IV" -in "$RUNNER_TEMP/helper.enc" -out "$RUNNER_TEMP/Asylum_Helper_1.0.19.apk"
+          echo 'a6b560ba42500e4180a615f8f9a03eb688eb3a6fdea5bb5bc64d407fb64a0db2  '"$RUNNER_TEMP/Asylum_Helper_1.0.19.apk" | sha256sum -c -
+      - name: Сверить подпись с версией 1.0.18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
+          gh release download helper-v1.0.18 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.19.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.19.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
+      - name: Опубликовать закрытый релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
+          gh release create helper-v1.0.19 "$RUNNER_TEMP/Asylum_Helper_1.0.19.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'Помощник Last Asylum 1.0.19' \
+            --notes 'Снимки, видео, журнал и отчёты дежурства направляются в закрытый -Last-Asylum. Исправлены частичные результаты отправки и сохранение полей профиля. APK содержит встроенный токен и предназначен только для приватной передачи.'
