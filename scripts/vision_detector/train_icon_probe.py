@@ -165,7 +165,8 @@ def main():
             ws.extend(extra_warnings)
     if a.weights is not None:
         # Numeric arrays only; no pickle or code-bearing serialized estimator.
-        # This artifact is intentionally NOT an Android asset or release model.
+        # The NPZ itself is not an Android asset or a model safe for actions.
+        # A separate, fixed-hash exporter exists for observation-only research.
         with a.weights.open('xb') as out:
             np.savez_compressed(out, w0=model.coefs_[0], b0=model.intercepts_[0],
                                 w1=model.coefs_[1], b1=model.intercepts_[1],

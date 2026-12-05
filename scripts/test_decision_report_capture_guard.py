@@ -10,7 +10,9 @@ class CaptureGuard(unittest.TestCase):
             self.assertNotIn(forbidden,block)
         self.assertIn('CaptureService.grabFrame',block)
     def test_unknown_screen_and_no_action_are_explicit(self):
-        self.assertIn('Экран и элементы не распознаны',block)
+        self.assertIn('Экран не подтверждён',block)
+        self.assertIn('ExperimentalIconDetector.load',block)
+        self.assertIn('Нажатие запрещено',block)
         self.assertIn('"none",null,"not_applicable"',block)
         self.assertIn('bitmap.recycle()',block)
     def test_capture_rejected_while_recording(self):

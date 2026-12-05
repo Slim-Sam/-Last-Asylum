@@ -241,7 +241,7 @@ public class OverlayService extends Service {
         }
         try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
     }
-    /** A manual, observation-only report. No game clicks, OCR or screen claim. */
+    /** Manual experimental icon search: no game clicks, OCR or screen claim. */
     private void captureReport() {
         if (reportCaptureBusy) { Toast.makeText(this,"Снимок отчёта уже выполняется",Toast.LENGTH_SHORT).show(); return; }
         if (!CaptureService.isReady() || CaptureService.isVideoMode()) {
@@ -265,12 +265,14 @@ public class OverlayService extends Service {
                 try {
                     ByteArrayOutputStream bytes=new ByteArrayOutputStream();
                     if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,85,bytes)) throw new java.io.IOException("Не удалось сжать кадр");
+                    byte[] jpeg=bytes.toByteArray();
+                    // Analyse the saved JPEG itself so report coordinates refer to that image.
+                    String seen=inspectChartCandidates(jpeg);
                     DecisionReportStore store=new DecisionReportStore(getFilesDir());
                     String session=store.createSession();
-                    int n=store.begin(session,bytes.toByteArray(),bitmap.getWidth(),bitmap.getHeight(),
-                        "Снимок получен вручную. Экран и элементы не распознаны; возможны перекрытия.",
-                        "Распознавание и маршрут ещё не подключены, поэтому действие в игре не разрешено.","none","Нет цели для нажатия");
-                    store.finish(session,n,"none",null,"not_applicable","Действий в игре не было. Продолжение остановлено: экран не распознан.");
+                    int n=store.begin(session,jpeg,bitmap.getWidth(),bitmap.getHeight(),seen,
+                        "Экспериментальная модель может ошибаться; экран и маршрут не подтверждены. Нажатие запрещено.","none","Нет разрешённой цели для нажатия");
+                    store.finish(session,n,"none",null,"not_applicable","Действий в игре не было. Продолжение остановлено: автоматический маршрут не готов.");
                     message="Шаг отчёта сохранён. Открой «Скан» → «Отчёты» в Помощнике.";
                 } catch (Exception | OutOfMemoryError e) {
                     message="Не удалось сохранить отчёт; автоматических действий не было.";
@@ -280,6 +282,22 @@ public class OverlayService extends Service {
             },"helper-report-save").start();
         });
         if (!asked) { reportCaptureBusy=false; restore(); Toast.makeText(this,"Захват недоступен: отчёт не создан",Toast.LENGTH_LONG).show(); }
+    }
+
+    private String inspectChartCandidates(byte[] jpeg) {
+        android.graphics.Bitmap decoded=null;
+        try {
+            decoded=android.graphics.BitmapFactory.decodeByteArray(jpeg,0,jpeg.length);
+            if(decoded==null) throw new java.io.IOException("Кадр не декодирован");
+            int w=decoded.getWidth(),h=decoded.getHeight();
+            if(w<64||h<64||w>4096||h>4096||(long)w*h>4_000_000) throw new java.io.IOException("Геометрия не поддерживается");
+            int[] pixels=new int[w*h];decoded.getPixels(pixels,0,w,0,0,w,h);
+            ExperimentalIconDetector model=ExperimentalIconDetector.load(getAssets().open(ExperimentalIconDetector.ASSET));
+            ExperimentalIconDetector.Result result=model.scan(w,h,pixels);
+            return ExperimentalIconDetector.describe(result,w,h);
+        } catch(Exception | OutOfMemoryError e) {
+            return "Экран не подтверждён. Экспериментальная модель не выполнилась: кандидаты неизвестны. Возможны перекрытия.";
+        } finally { if(decoded!=null)decoded.recycle(); }
     }
 
     /** Меню «Авто»: служба, «Научить» для текущего пути, список маршрутов с ▶ / удалением, «▶ Все», автоотправка. */
@@ -303,7 +321,7 @@ public class OverlayService extends Service {
             LinearLayout brow=new LinearLayout(this);LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(-1,dp(34));bp2.topMargin=dp(4);box.addView(brow,bp2);
             Button sweep=button("Обход героев: временно выключен",0xff334155,0xffcbd5e1);addWeighted(brow,sweep,1f);
             sweep.setOnClickListener(v->Toast.makeText(this,"Новый безопасный обход ещё не готов. Тест хранилища доступен на экране «Скан».",Toast.LENGTH_LONG).show());
-            TextView bs=text("Тестовая версия: автоматический обход героев отключён. Модель, OCR и база реальных вещей ещё не подключены; игра не управляется этой кнопкой.",9,0xfffcd34d);bs.setPadding(dp(3),dp(3),0,0);box.addView(bs);
+            TextView bs=text("Автообход выключен. Экспериментальный поиск одного значка доступен только в отчёте и может ошибаться; OCR и база вещей не подключены.",9,0xfffcd34d);bs.setPadding(dp(3),dp(3),0,0);box.addView(bs);
         }
         if(duty!=null){
             LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp1=new LinearLayout.LayoutParams(-1,dp(34));dp1.topMargin=dp(4);box.addView(drow,dp1);
