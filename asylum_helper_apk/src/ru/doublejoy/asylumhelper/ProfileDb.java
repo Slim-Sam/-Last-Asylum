@@ -9,13 +9,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * База профиля игрока (03.12.2026, по просьбе игрока). Помощник сам ведёт файл
- * profile_db.json во внутренней памяти: герои (имя, редкость, уровень, БМ, статы,
- * лидерство, отпечатки), снаряжение (отпечаток иконки, редкость, звёзды, владелец, слот)
- * и журнал изменений. Наполняется во время «Обхода героев»: у героя сравнивается БМ —
- * изменился, герой сканируется целиком; не изменился — пропуск. Снаряжение сверяется
- * по отпечатку иконки, звёздам и редкости рамки; новое — снимок и запись в базу.
- * Кнопки «Повысить», «Улучшить», «Получить» база не нажимает никогда — это делает только обход.
+ * Существующая локальная база профиля. Старые отпечатки вещей и имён —
+ * эвристические признаки, а не доказательство личности или полноты данных.
+ * Новые наблюдения о снаряжении хранятся отдельно в EquipmentObservationStore;
+ * этот отдельный компонент ещё не подключён к маршруту в приложении.
  */
 final class ProfileDb {
     static final int NAME_FP_DIFF = 55;     // отпечаток имени: тот же герой ≤38 между сессиями, разные ≥100 (замер 05.12)
@@ -362,20 +359,19 @@ final class ProfileDb {
     }
 
     // ---------- снаряжение ----------
-    /** Вещь по отпечатку иконки. Если вещь нашлась у другого героя — это перекладка, фиксируется в журнале. */
+    /** Только кандидат по отпечатку, НЕ доказательство личности вещи, состояния или переноса.
+     * При нескольких похожих записях ничего не выбираем; поиск не меняет журнал. */
     public synchronized JSONObject gearByFp(int[] fp, String owner) {
+        if (fp == null || fp.length == 0) return null;
         JSONArray gs = arr(db, "gear");
-        JSONObject best = null; int bestD = Integer.MAX_VALUE;
+        JSONObject candidate = null;
         for (int i = 0; i < gs.length(); i++) {
             JSONObject g = gs.optJSONObject(i);
-            if (g == null) continue;
-            int d = fpL1(g.optJSONArray("fp"), fp);
-            if (d < bestD) { bestD = d; best = g; }
+            if (g == null || fpL1(g.optJSONArray("fp"), fp) > GEAR_FP_DIFF) continue;
+            if (candidate != null) return null;
+            candidate = g;
         }
-        if (bestD > GEAR_FP_DIFF) return null;
-        String was = best.optString("owner", "");
-        if (!was.isEmpty() && !was.equals(owner)) addChange("Вещь: была у " + was + " → теперь у " + owner);
-        return best;
+        return candidate;
     }
 
     /** Внести вещь. owner может быть "" — вещь без известного владельца; lvl — уровень с бейджа, −1 = неизвестен. */

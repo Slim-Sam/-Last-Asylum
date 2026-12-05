@@ -35,7 +35,17 @@ public class ProfileTest {
   hs.remove(0);hs.put(named);hs.put(new org.json.JSONObject().put("name","Даскал").put("avFp",new org.json.JSONArray("[11,20,30]")));
   if(p.heroByFp(new int[]{10,20,30},0)!=null)throw new AssertionError("multiple named candidates matched");
   if(p.heroByFp(new int[]{200,200,200},0)!=null)throw new AssertionError("unmatched hero selected");
-  System.out.println("OK unreadable profile kept; valid profile saved; uncertain fingerprints rejected (JVM stubs)");
+  org.json.JSONObject db=(org.json.JSONObject)field.get(p);
+  org.json.JSONArray gs=db.getJSONArray("gear");
+  org.json.JSONObject one=new org.json.JSONObject().put("fp",new org.json.JSONArray("[10,20,30]")).put("owner","Другой герой");
+  gs.put(one);
+  int changes=db.getJSONArray("changes").length();
+  if(p.gearByFp(new int[]{10,20,30},"Марлена")!=one)throw new AssertionError("candidate missing");
+  if(db.getJSONArray("changes").length()!=changes)throw new AssertionError("fingerprint guessed transfer");
+  gs.put(new org.json.JSONObject().put("fp",new org.json.JSONArray("[11,20,30]")));
+  if(p.gearByFp(new int[]{10,20,30},"Марлена")!=null)throw new AssertionError("ambiguous gear matched");
+  if(p.gearByFp(null,"Марлена")!=null)throw new AssertionError("null gear matched");
+  System.out.println("OK unreadable profile kept; valid profile saved; uncertain hero and gear fingerprints rejected; no inferred transfer (JVM stubs)");
  }
 }'''
     }

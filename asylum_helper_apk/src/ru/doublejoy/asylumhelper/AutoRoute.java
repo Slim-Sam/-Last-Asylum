@@ -366,19 +366,10 @@ final class AutoRoute {
 
     // ---------- обход героев со сверкой по базе ----------
     /**
-     * Помощник сам листает карточки героев и сверяет их с базой профиля (03.12.2026, по просьбе игрока).
-     * Запуск — с любого из трёх экранов (запрос 51: стартовый экран опознаётся сам):
-     * главный город (золотая «Герои» → сам зайдёт), список героев, карточка героя
-     * (запрос 53: с карточки сам выйдет системным «Назад» — тап по «←» ненадёжен). Перед первой карточкой всегда
-     * проверяет вкладку «Все»: на вкладках состав разный — «Все» это все герои, остальные
-     * три только войны/рейнджеры/колдуны, иначе обход пропустил бы большинство. Цикл:
-     * распознать БМ и статы (DigitOcr), сверить с базой: БМ не изменился — герой пропускается,
-     * изменился (или герой новый) — полный проход: вещь в слоте сверяется по отпечатку иконки,
-     * звёздам и редкости рамки; незнакомая вещь — снимок всплывашки в очередь отправки и запись в базу,
-     * вкладки «Звезды» и «Навык» — снимки. Дальше «›» к следующему герою.
-     * Остановки: превью закрытого героя (строка статов 15971/2236301/15971/350) — карусель НЕ зацикливается,
-     * после последнего героя «›» дальше не листает (проверено игроком 05.12); плюс пределы героев/времени.
-     * Кнопки «Повысить», «Улучшить», «Получить» не нажимаются никогда.
+     * Устаревший обход: навигация и распознавание на эвристиках не являются
+     * новой моделью. До проверки личности по OCR/изображению и безопасного
+     * осмотра он останавливается до изменения данных героя или нажатия слотов.
+     * Ранние переходы старого обхода также ещё не проверены на устройстве.
      */
     static final class HeroSweep {
         interface Listener { void changed(); void ended(String message); }
@@ -1133,25 +1124,10 @@ final class AutoRoute {
                 stop("Герой не опознан однозначно — данные героя не изменены");
                 return;
             }
-            String old = hero.optString("power", "");
-            heroDirty = old.isEmpty() || !old.equals(power);
-            if (heroDirty) db.addChange("Герой «" + hero.optString("name", "?") + "»: БМ " + old + " → " + power + delta(old, power)
-                    + " (атака " + hero.optString("atk", "?") + " → " + atk + ", здоровье " + hero.optString("hp", "?") + " → " + hp
-                    + ", защита " + hero.optString("def", "?") + " → " + def + ")");
-            db.updateStats(hero, power, atk, hp, def, lead);
-            logStep("БМ=" + power + " отряд=" + (squad == null ? "нет плашки" : squad) + " ширина имени=" + nameCols + " статы а=" + atk + " хп=" + hp + " з=" + def + " л=" + lead,
-                    "найдена единственная запись по отпечатку: " + hero.optString("name", "?"),
-                    "—", true);
-            String oldSquad = hero.optString("squad", "");
-            if (!oldSquad.equals(squad == null ? "" : squad))
-                db.addChange("Отряд «" + hero.optString("name", "?") + "»: "
-                        + (oldSquad.isEmpty() ? "вне отрядов" : "отряд " + oldSquad) + " → "
-                        + (squad == null ? "вне отрядов" : "отряд " + squad));
-            db.setSquad(hero, squad);
-            scanned++;
-            updated += heroDirty ? 1 : 0;
-            listener.changed();
-            if (heroDirty) analyzeSlots(); else nextHero();
+            // Единственный кандидат по отпечатку имени ещё не доказывает личность.
+            // Пока нет проверенного OCR/распознавания, не обновляем героя и не
+            // переходим к ненадёжному пропуску или открытию вещей.
+            stop("Личность героя и осмотр снаряжения ещё не подтверждены — данные не обновлены, слоты не нажаты");
         }
 
         private static String delta(String old, String cur) {
@@ -1164,74 +1140,14 @@ final class AutoRoute {
         // ---------- вещи и вкладки ----------
         private org.json.JSONArray pending;
 
-        /** Сверка вещей на исходном кадре карточки; незнакомые и изменившиеся — очередь всплывашек
-         *  (кадр портится первой всплывашкой, поэтому всё читается заранее). Уровень вещи — с бейджа «Lv.N». */
+        /** Старые вызовы отключены: этот путь не доказывает идентичность и состояние вещи. */
         private void analyzeSlots() {
-            locateSlots();
-            pending = new org.json.JSONArray();
-            for (int i = 0; i < curSlots.length; i++) {
-                float[] s = curSlots[i];
-                String rarity = rarityOf(s);
-                if (rarity.isEmpty()) continue;
-                int stars = starsOf(s);
-                int[] gfp = gearFp(s);
-                String lvlStr = slotLevel(i);
-                int lvl = -1;
-                if (lvlStr != null) try { lvl = Integer.parseInt(lvlStr); } catch (Exception ignored) {}
-                JSONObject gear = db.gearByFp(gfp, hero.optString("name", "?"));
-                boolean known = gear != null;
-                db.setHeroSlot(hero, SLOT_NAMES[i], ProfileDb.fpToJson(gfp), rarity, stars, lvl);
-                if (!known) {
-                    db.addGear(gfp, rarity, stars, lvl, hero.optString("name", "?"), SLOT_NAMES[i]);
-                    gearAdded++;
-                    pending.put(SLOT_NAMES[i]);
-                } else if ((lvl >= 0 && gear.optInt("lvl", -1) != lvl) || gear.optInt("stars", -1) != stars) {
-                    // знакомая вещь изменилась (прокачка уровня или звёзды): журнал + свежий снимок всплывашки
-                    StringBuilder what = new StringBuilder();
-                    if (gear.optInt("stars", -1) != stars)
-                        what.append("звёзды ").append(gear.optInt("stars", -1) < 0 ? "?" : gear.optInt("stars", -1)).append(" → ").append(stars).append(" ");
-                    if (lvl >= 0 && gear.optInt("lvl", -1) != lvl) {
-                        if (what.length() > 0) what.append(", ");
-                        what.append("уровень ").append(gear.optInt("lvl", -1) < 0 ? "?" : gear.optInt("lvl", -1)).append(" → ").append(lvl);
-                    }
-                    db.setGearLvl(gear, lvl);
-                    db.setGearStars(gear, stars);
-                    db.addChange("Вещь (" + hero.optString("name", "?") + ", слот " + SLOT_NAMES[i] + "): " + what + "— снимок в очереди");
-                    pending.put(SLOT_NAMES[i]);
-                }
-            }
-            logStep("вещей в слотах: " + curSlots.length + ", всплывах в очередь: " + pending.length(),
-                    pending.length() > 0 ? "есть незнакомые/изменённые вещи — сделаю снимки всплывах" : "все вещи знакомы — к вкладкам",
-                    "—", false);
-            scanNext();
+            stop("Безопасный осмотр снаряжения ещё не реализован — остановлено");
         }
 
+        /** Защитная заглушка: старые запасные координаты закрытия окна удалены. */
         private void scanNext() {
-            if (stopped) return;
-            if (pending.length() > 0) {
-                final String slot = pending.optString(0);
-                pending.remove(0);
-                final int si = slotIndex(slot);
-                final float[] s = si < curSlots.length ? curSlots[si] : SLOTS[0];
-                tap(s[3], s[4], () -> main.postDelayed(() -> {
-                    if (stopped) return;
-                    shot("heroes_sweep_" + slot + "_" + who(), () -> {
-                        // ✕ ищем на СВЕЖЕМ кадре всплывашки; не вышло — запасная точка по формату экрана
-                        boolean asked = CaptureService.grabFrame(bm -> {
-                            if (stopped) { if (bm != null) bm.recycle(); return; }
-                            float[] xm = bm != null ? xmark(bm) : null;
-                            if (xm == null) xm = bm != null && bm.getHeight() >= 2 * bm.getWidth()
-                                    ? new float[]{0.921f, 0.196f}   // телефон: всплывашка по центру
-                                    : new float[]{0.913f, 0.059f};  // эмулятор 1280: всплывашка у верха
-                            if (bm != null) bm.recycle();
-                            tap(xm[0], xm[1], () -> main.postDelayed(this::scanNext, 900));   // закрыть всплывашку (не «Повысить»!)
-                        });
-                        if (!asked) stop("Захват экрана выключен — остановлено");
-                    });
-                }, 1400));
-                return;
-            }
-            tabs();
+            stop("Безопасный осмотр снаряжения ещё не реализован — остановлено");
         }
 
         private int slotIndex(String slot) {
