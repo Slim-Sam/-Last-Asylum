@@ -92,7 +92,7 @@ def training_data(samples):
     return np.asarray(xs), np.asarray(ys)
 
 
-def scan(model, im):
+def scan(model, im, threshold=THRESHOLD):
     candidates, features = [], []
     for fraction in (.055, .07, .085, .10, .115):
         side = max(4, round(im.width*fraction)); stride = max(2, round(side*.28))
@@ -106,7 +106,7 @@ def scan(model, im):
     found = []
     for i in order:
         score = float(probs[i])
-        if score < THRESHOLD:
+        if score < threshold:
             break
         box = candidates[i]
         if all(iou(box, other[0]) < .3 for other in found):
@@ -114,12 +114,12 @@ def scan(model, im):
     return found
 
 
-def mine_hard_negatives(model, samples):
+def mine_hard_negatives(model, samples, threshold):
     # Only the training group is used for mining. Held-out screenshots are never
     # added here. Do not treat an overlap with a true icon as a negative.
     patches = []
     for _, _, _, im, boxes in samples:
-        for box, _ in scan(model, im):
+        for box, _ in scan(model, im, threshold=threshold):
             if all(intersection(box, expected) == 0 for expected in boxes):
                 patches.append(crop(im, box))
     return patches
@@ -132,9 +132,15 @@ def main():
     p.add_argument('--eval-manifest', type=Path, required=True)
     p.add_argument('--eval-images', type=Path, required=True)
     p.add_argument('--report', type=Path, required=True)
+    p.add_argument('--mine-threshold', type=float, default=.99)
+    p.add_argument('--weights', type=Path, help='Research-only NPZ; never enables app actions')
     a = p.parse_args()
     if a.report.exists():
         raise FileExistsError(a.report)
+    if a.weights is not None and a.weights.exists():
+        raise FileExistsError(a.weights)
+    if not 0 < a.mine_threshold <= 1:
+        raise ValueError('Invalid hard-negative threshold')
     train = load(a.train_manifest, a.train_images)
     test = load(a.eval_manifest, a.eval_images)
     if {s[1] for s in train} & {s[1] for s in test} or {s[2] for s in train} & {s[2] for s in test}:
@@ -147,7 +153,7 @@ def main():
         model.fit(X, y)
     mined = []
     for _ in range(2):
-        hard = mine_hard_negatives(model, train)
+        hard = mine_hard_negatives(model, train, a.mine_threshold)
         mined.append(len(hard))
         if not hard:
             break
@@ -157,8 +163,15 @@ def main():
             warnings.simplefilter('always', ConvergenceWarning)
             model.fit(X, y)
             ws.extend(extra_warnings)
+    if a.weights is not None:
+        # Numeric arrays only; no pickle or code-bearing serialized estimator.
+        # This artifact is intentionally NOT an Android asset or release model.
+        with a.weights.open('xb') as out:
+            np.savez_compressed(out, w0=model.coefs_[0], b0=model.intercepts_[0],
+                                w1=model.coefs_[1], b1=model.intercepts_[1],
+                                classes=model.classes_, image_size=np.asarray([SIZE]))
     result = {'warning': 'Experimental research only. No permission for taps. Small, related test data.',
-              'threshold': THRESHOLD, 'train_images': len(train), 'train_crops': len(y),
+              'threshold': THRESHOLD, 'mine_threshold': a.mine_threshold, 'train_images': len(train), 'train_crops': len(y),
               'train_positive_crops': int(sum(y)), 'hard_negatives_per_round': mined, 'convergence_warning': any(issubclass(w.category, ConvergenceWarning) for w in ws),
               'iterations': int(model.n_iter_), 'images': [], 'totals': {}}
     totals = {'tp_images': 0, 'fn_images': 0, 'false_detections': 0, 'negative_images': 0, 'negative_images_with_fp': 0}
@@ -176,7 +189,10 @@ def main():
             totals['negative_images_with_fp'] += bool(found)
         result['images'].append({'image': name, 'group': group, 'expected_icon': bool(boxes),
                                  'matched': tp, 'detections': len(found), 'false_detections': false_count,
-                                 'best_score': round(found[0][1], 5) if found else None})
+                                 'best_score': round(found[0][1], 5) if found else None,
+                                 'boxes': [{'xyxy': [round(v, 2) for v in b], 'score': round(score, 5),
+                                            'iou': round(iou(b, boxes[0]), 4) if boxes else None}
+                                           for b, score in found]})
     result['totals'] = totals
     if a.report.exists():
         raise FileExistsError(a.report)
