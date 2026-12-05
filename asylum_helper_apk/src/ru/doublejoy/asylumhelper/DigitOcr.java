@@ -39,7 +39,7 @@ final class DigitOcr {
         int[] buf = new int[m.w * m.h];
         bm.getPixels(buf, 0, m.w, X0, Y0, m.w, m.h);
         for (int x = 0; x < m.w; x++) for (int y = 0; y < m.h; y++) {
-            int c = buf[x * m.h + y];
+            int c = buf[y * m.w + x]; // getPixels возвращает строки, маска хранится по столбцам
             m.p[x * m.h + y] = ink(mode, (c >> 16) & 255, (c >> 8) & 255, c & 255);
         }
         return m;
@@ -127,8 +127,8 @@ final class DigitOcr {
         return f;
     }
 
-    static int dist(float[] a, float[] b) {
-        int s = 0;
+    static float dist(float[] a, float[] b) {
+        float s = 0;
         for (int i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
         return s;
     }
@@ -138,13 +138,13 @@ final class DigitOcr {
         Mask m = band(bm, x0, y0, x1, y1, mode);
         java.util.ArrayList<Glyph> gs = digitGlyphs(m);
         StringBuilder sb = new StringBuilder();
-        int worst = 0;
+        float worst = 0;
         float[][] T = mode == 0 ? Tmpl.GOLD : Tmpl.WHITE;
         for (Glyph g : gs) {
             float[] f = feat(m, g);
-            int best = Integer.MAX_VALUE, bd = 0;
+            float best = Float.MAX_VALUE; int bd = 0;
             for (int d = 0; d < 10; d++) {
-                int v = dist(f, T[d]);
+                float v = dist(f, T[d]);
                 if (v < best) { best = v; bd = d; }
             }
             sb.append((char) ('0' + bd));

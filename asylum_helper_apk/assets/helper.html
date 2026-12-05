@@ -33,7 +33,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 <body>
 <header>
   <span class="brand-mark">LA</span>
-  <h1>Помощник Last Asylum <small id="ver">v1.0.19</small></h1>
+  <h1>Помощник Last Asylum <small id="ver">v1.0.20</small></h1>
   <button class="act gray" id="ovbtn" style="margin:0">🎮 В игру</button>
 </header>
 <main>
@@ -118,6 +118,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
     <div style="margin-top:10px">
       <button class="act warn" onclick="doUpload()">📤 Отправить архив снимков</button>
       <button class="act gray" onclick="AH.exportScans()">💾 Сохранить ZIP локально</button>
+      <button class="act gray" onclick="AH.uploadSettings()">🔐 Настройки GitHub</button>
       <button class="act gray" onclick="if(confirm('Сбросить все галочки? Скрины останутся.')){CL_STATE={};saveCL();renderCl()}">♻️ Сброс галочек</button>
     </div>
     <div id="status"></div>

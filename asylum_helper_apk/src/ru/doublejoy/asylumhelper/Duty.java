@@ -116,7 +116,7 @@ final class Duty {
         new Thread(() -> {
             JSONObject best = null; String bestRef = ""; String err = "";
             try {
-                String token = BuiltinToken.value();
+                String token = ProfileUploader.token(c);
                 if (token.isEmpty()) throw new Exception("в сборке нет токена");
                 ProfileUploader.Response br = ProfileUploader.call("GET", "https://api.github.com/repos/" + ProfileUploader.REPO + "/branches?per_page=100", token, null);
                 if (br.code != 200) throw new Exception("список веток: HTTP " + br.code);
@@ -221,7 +221,7 @@ final class Duty {
         new Thread(() -> {
             String err = "";
             try {
-                String token = BuiltinToken.value();
+                String token = ProfileUploader.token(c);
                 if (token.isEmpty()) throw new Exception("в сборке нет токена");
                 ProfileUploader.checkPrivate(token);
                 String name = "report_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(new Date()) + "_" + UUID.randomUUID().toString().substring(0, 6) + ".json";

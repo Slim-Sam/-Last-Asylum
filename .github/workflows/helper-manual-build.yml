@@ -6,6 +6,10 @@ on:
         description: Git blob с зашифрованным APK
         required: false
         type: string
+      sha256:
+        description: SHA-256 подготовленного APK
+        required: false
+        type: string
       key:
         description: Одноразовый ключ расшифровки
         required: false
@@ -66,31 +70,31 @@ jobs:
           trap 'rm -f "$HELPER_KEYSTORE"' EXIT
           printf '%s' "$KEYSTORE_B64" | grep -v -- '-----' | tr -d ' \r\n\t' | base64 -d > "$HELPER_KEYSTORE"
           bash asylum_helper_apk/build_helper.sh || { echo '::error::Не удалось собрать или подписать APK'; exit 1; }
-      - name: Сверить подпись с версией 1.0.18
+      - name: Сверить подпись с версией 1.0.19
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
           "$BT/apksigner" verify --verbose "$RUNNER_TEMP/asylum-helper-signed.apk"
-          gh release download helper-v1.0.18 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
+          gh release download helper-v1.0.19 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
           NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/asylum-helper-signed.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.18; публикация отменена'; exit 1; }
-          echo 'Подпись совпадает с версией 1.0.18'
-      - name: Опубликовать закрытый релиз 1.0.19
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.19; публикация отменена'; exit 1; }
+          echo 'Подпись совпадает с версией 1.0.19'
+      - name: Опубликовать закрытый релиз 1.0.20
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo 'Репозиторий больше не приватен' >&2; exit 1; }
-          grep -q 'android:versionName="1.0.19"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'android:versionCode="19"' asylum_helper_apk/AndroidManifest.xml
-          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.19.apk"
+          grep -q 'android:versionName="1.0.20"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'android:versionCode="20"' asylum_helper_apk/AndroidManifest.xml
+          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.20.apk"
           cp "$RUNNER_TEMP/asylum-helper-signed.apk" "$FILE"
-          gh release create helper-v1.0.19 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title 'Помощник Last Asylum 1.0.19' \
-            --notes 'Журнал отправляется в закрытый -Last-Asylum; при ошибке журнала отображается частичный результат. Снимки, видео, журнал и отчёты дежурства направляются в закрытый -Last-Asylum. APK содержит встроенный токен и предназначен только для приватной передачи.'
+          gh release create helper-v1.0.20 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'Помощник Last Asylum 1.0.20' \
+            --notes 'Исправления распознавания, проверка вкладок и безопасная остановка обхода; настройки доступа GitHub. Устанавливайте поверх прежней версии, не удаляя данные. На Android работа ещё не проверена. APK содержит встроенный токен и предназначен только для приватной передачи.'
   publish:
     if: ${{ inputs.blob != '' }}
     runs-on: ubuntu-latest
@@ -99,27 +103,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ENCRYPTED_BLOB: ${{ inputs.blob }}
+          EXPECTED_SHA256: ${{ inputs.sha256 }}
           DECRYPT_KEY: ${{ inputs.key }}
           DECRYPT_IV: ${{ inputs.iv }}
         run: |
           set -euo pipefail
           echo "::add-mask::$DECRYPT_KEY"
           [[ "$ENCRYPTED_BLOB" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$DECRYPT_KEY" =~ ^[0-9a-f]{64}$ ]]
           [[ "$DECRYPT_IV" =~ ^[0-9a-f]{32}$ ]]
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/$ENCRYPTED_BLOB" --jq .content | base64 -d > "$RUNNER_TEMP/helper.enc"
-          openssl enc -d -aes-256-cbc -K "$DECRYPT_KEY" -iv "$DECRYPT_IV" -in "$RUNNER_TEMP/helper.enc" -out "$RUNNER_TEMP/Asylum_Helper_1.0.19.apk"
-          echo 'a6b560ba42500e4180a615f8f9a03eb688eb3a6fdea5bb5bc64d407fb64a0db2  '"$RUNNER_TEMP/Asylum_Helper_1.0.19.apk" | sha256sum -c -
-      - name: Сверить подпись с версией 1.0.18
+          openssl enc -d -aes-256-cbc -K "$DECRYPT_KEY" -iv "$DECRYPT_IV" -in "$RUNNER_TEMP/helper.enc" -out "$RUNNER_TEMP/Asylum_Helper_1.0.20.apk"
+          echo "$EXPECTED_SHA256  $RUNNER_TEMP/Asylum_Helper_1.0.20.apk" | sha256sum -c -
+      - name: Сверить подпись с версией 1.0.19
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          gh release download helper-v1.0.18 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.19.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.19.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          gh release download helper-v1.0.19 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.20.apk"
+          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.20.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='20' versionName='1.0.20'"
+          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.20.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.20.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
       - name: Опубликовать закрытый релиз
@@ -128,6 +136,6 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          gh release create helper-v1.0.19 "$RUNNER_TEMP/Asylum_Helper_1.0.19.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title 'Помощник Last Asylum 1.0.19' \
-            --notes 'Снимки, видео, журнал и отчёты дежурства направляются в закрытый -Last-Asylum. Исправлены частичные результаты отправки и сохранение полей профиля. APK содержит встроенный токен и предназначен только для приватной передачи.'
+          gh release create helper-v1.0.20 "$RUNNER_TEMP/Asylum_Helper_1.0.20.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'Помощник Last Asylum 1.0.20' \
+            --notes 'Исправления распознавания, проверка вкладок и безопасная остановка обхода; настройки доступа GitHub. Устанавливайте поверх прежней версии, не удаляя данные. На Android работа ещё не проверена. APK содержит встроенный токен и предназначен только для приватной передачи.'

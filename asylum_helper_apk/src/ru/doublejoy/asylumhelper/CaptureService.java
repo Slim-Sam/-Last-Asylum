@@ -160,6 +160,40 @@ public class CaptureService extends Service {
         if (!ok) shotListener = null;
         return ok;
     }
+    /** Сохраняет именно проверенный кадр; независимая копия безопасна при остановке обхода. */
+    public static boolean saveVerifiedFrame(Bitmap frame, String key, ShotDone listener) {
+        CaptureService s = instance;
+        if (s == null || !s.ready || frame == null || frame.isRecycled() || key == null || !key.matches("[a-z0-9_]{1,60}")) return false;
+        final Bitmap copy;
+        try { copy = frame.copy(Bitmap.Config.ARGB_8888, false); } catch (OutOfMemoryError e) { return false; }
+        if (copy == null) return false;
+        boolean posted = s.worker.post(() -> {
+            boolean saved = false; File tmp = null; File file = null;
+            try {
+                File dir = s.getExternalFilesDir("scan");
+                if (dir == null) throw new IllegalStateException("Хранилище недоступно");
+                file = new File(dir, key + "_" + System.currentTimeMillis() + "_" + java.util.UUID.randomUUID().toString().substring(0,8) + ".jpg");
+                tmp = new File(dir, file.getName() + ".tmp");
+                try (FileOutputStream out = new FileOutputStream(tmp)) {
+                    if (!copy.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw new IllegalStateException("Ошибка JPEG");
+                }
+                if (!tmp.renameTo(file)) throw new IllegalStateException("Не удалось сохранить кадр");
+                saved = true;
+                try { s.lastThumb = thumbOf(copy); } catch (Throwable ignored) {}
+            } catch (Exception | OutOfMemoryError ignored) {
+            } finally {
+                if (tmp != null && tmp.exists()) tmp.delete();
+                copy.recycle();
+                final boolean ok = saved; final File result = file;
+                s.main.post(() -> {
+                    if (ok) { MainActivity a = MainActivity.get(); if (a != null) a.notifyScanDone(key, result.getName()); }
+                    listener.done(ok);
+                });
+            }
+        });
+        if (!posted) copy.recycle();
+        return posted;
+    }
     /** Автопроход: эскиз экрана THUMB_W×THUMB_H (яркость 0–255) для сверки «тот же ли это экран». */
     public interface ThumbDone { void done(byte[] thumb); }
     static final int THUMB_W = 18, THUMB_H = 36;

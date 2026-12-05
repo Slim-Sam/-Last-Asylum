@@ -426,6 +426,9 @@ final class AutoRoute {
         /** 07.12 (запрос 55): если статы не нашлись — ОБЯЗАТЕЛЬНАЯ попытка: свайп панели и повторное
          *  чтение (один раз на героя). Молчаливый провал чтения панели породил «?» вместо героя. */
         private boolean statsTried;
+        private String previousPower;
+        private int[] previousNameFp;
+        private boolean waitingForNext;
 
         HeroSweep(Context c, Listener l) {
             this.c = c;
@@ -487,21 +490,41 @@ final class AutoRoute {
         private void grab() {
             if (stopped) return;
             if (!AutoTapService.enabled()) { stop("Служба автопрохода выключена — остановлено"); return; }
-            String fg = AutoTapService.foreground();
-            if (!GAME.equals(fg)) { stop("Игра не на экране — остановлено, ничего не нажато"); return; }
+            if (!GAME.equals(AutoTapService.foreground())) { stop("Игра не на экране — остановлено, ничего не нажато"); return; }
             if (expired()) { finish("Предел времени — остановлено"); return; }
             recycleFrame();
             final int t = token;
-            boolean asked = CaptureService.grabFrame(bm -> {
-                if (stopped || t != token) { if (bm != null) bm.recycle(); return; }
-                if (bm == null) { if (++tries > 4) stop("Кадр не получен — проверь «В игру» в Помощнике"); else main.postDelayed(this::grab, 900); return; }
-                frame = bm;
-                if (ErrorPlate.detect(bm)) { stop("Плашка ошибки игры на экране — обход остановлен, ничего не нажато"); return; }   // запрос 49
-                if (landingState < 2) { land(); return; }   // посадка: город → список → первая карточка
-                if (needPanelTop) { needPanelTop = false; panelTop(); return; }   // 07.12: сброс прокрутки панели
-                settle();
-            });
-            if (!asked) stop("Захват экрана выключен — остановлено");
+            // Плашка закрывает имя. Прячем её на время кадра, затем возвращаем кнопку «Стоп».
+            OverlayService.hideForCapture();
+            main.postDelayed(() -> {
+                if (stopped || t != token) { OverlayService.restore(); return; }
+                boolean asked = CaptureService.grabFrame(bm -> {
+                    OverlayService.restore();
+                    if (stopped || t != token) { if (bm != null) bm.recycle(); return; }
+                    if (bm == null || HeroScreen.helperOverlay(bm)) {
+                        if (bm != null) bm.recycle();
+                        if (++tries > 4) stop("Не удалось получить кадр без плашки — остановлено");
+                        else main.postDelayed(this::grab, 900);
+                        return;
+                    }
+                    frame = bm;
+                    if (ErrorPlate.detect(bm)) { stop("Плашка ошибки игры на экране — обход остановлен, ничего не нажато"); return; }
+                    if (landingState < 2) { land(); return; }
+                    int[][] tabs = HeroScreen.tabs(bm);
+                    if (HeroScreen.locked(bm) || (tabs != null && tabs.length == 2)) {
+                        stop("Обнаружена карточка с двумя вкладками (возможно, закрытый герой) — обход остановлен без касания");
+                        return;
+                    }
+                    if (tabs == null || (tabs.length != 3 && tabs.length != 4) || HeroScreen.active(bm, tabs) != 0) {
+                        if (++tries > 4) stop("Не подтверждена открытая карточка героя — остановлено без касания");
+                        else main.postDelayed(this::grab, 900);
+                        return;
+                    }
+                    if (needPanelTop) { needPanelTop = false; panelTop(); return; }
+                    settle();
+                });
+                if (!asked) { OverlayService.restore(); stop("Захват экрана выключен — остановлено"); }
+            }, 300);
         }
 
         // ---------- посадка: сам заходим в героев ----------
@@ -752,7 +775,10 @@ final class AutoRoute {
                 int x0 = -1, x1 = -1;
                 for (int[] c : cs) if (c[1] - c[0] <= med * 2) { if (x0 < 0) x0 = c[0]; x1 = c[1]; }
                 if (x0 < 0) continue;
-                return new int[]{Math.max(0, x0 - 6), Math.max(0, b[0] - 6), Math.min(W, x1 + 6), Math.min(H, b[1] + 6)};
+                // Эмблема слева от БМ не является цифрой; в изученных кадрах число начинается правее 0.40W.
+                int left = Math.max(Math.round(.40f * W), x0 - 6);
+                if (left >= x1 + 6) continue;
+                return new int[]{left, Math.max(0, b[0] - 6), Math.min(W, x1 + 6), Math.min(H, b[1] + 6)};
             }
             return null;
         }
@@ -760,7 +786,7 @@ final class AutoRoute {
         /** Число БМ на текущем кадре (адаптивно; при неудаче — прежнее окно 1280). */
         private String findBm() {
             int[] b = findBmBox();
-            if (b == null) return DigitOcr.read(frame, 0.30f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
+            if (b == null) return DigitOcr.read(frame, 0.40f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
             float W = frame.getWidth(), H = frame.getHeight();
             return DigitOcr.read(frame, b[0] / W, b[1] / H, b[2] / W, b[3] / H, 0, rejectBuf);
         }
@@ -918,58 +944,7 @@ final class AutoRoute {
 
         /** Имя героя для имён снимков. */
         private String who() {
-            String n = hero.optString("name", "?");
-            if ("?".equals(n)) return "unknown";
-            return n.replaceAll("[^А-Яа-яA-Za-z0-9]", "");
-        }
-
-        /** Кнопочные цвета вкладок: тёмно-синие кнопки и светлая активная. */
-        private static final Ink BTN = c -> {
-            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-            return (r > 45 && r < 100 && g > 50 && g < 105 && b > 65 && b < 125) || (r > 150 && g > 155 && b > 165);
-        };
-
-        /** Группы-кнопки вкладок карточки ({x0,x1} на полосе) — у UR 4 («…Пробуждение»), у прочих 3; null — не найдено. */
-        private static java.util.ArrayList<int[]> tabButtons(android.graphics.Bitmap bm) {
-            int W = bm.getWidth(), H = bm.getHeight();
-            java.util.ArrayList<int[]> bands = rowBands(bm, Math.round(0.93f * H), H, BTN, W / 4);
-            if (bands.isEmpty()) return null;
-            int[] b = bands.get(bands.size() - 1);
-            java.util.ArrayList<int[]> cs = colClusters(bm, 0, W, b[0], b[1], BTN);
-            if (cs.size() < 3) return null;
-            return cs;
-        }
-
-        /** y-центр полосы вкладок (доля высоты); fallback 0,955 (калибровка 1280). */
-        private float tabY() {
-            java.util.ArrayList<int[]> bands = rowBands(frame, Math.round(0.93f * frame.getHeight()), frame.getHeight(), BTN, frame.getWidth() / 4);
-            if (bands.isEmpty()) return 0.955f;
-            int[] b = bands.get(bands.size() - 1);
-            return (b[0] + b[1]) / (2f * frame.getHeight());
-        }
-
-        private int[][] tabCols() {
-            java.util.ArrayList<int[]> cs = tabButtons(frame);
-            if (cs == null) return null;
-            return cs.toArray(new int[0][]);
-        }
-
-        private float starTabX() {
-            int[][] tb = tabCols();
-            if (tb == null) return 0.50f;
-            return (tb[1][0] + tb[1][1]) / (2f * frame.getWidth());   // «Звезды» — 2-я кнопка в обоих форматах
-        }
-
-        private float skillTabX() {
-            int[][] tb = tabCols();
-            if (tb == null) return 0.84f;
-            return (tb[2][0] + tb[2][1]) / (2f * frame.getWidth());   // «Навык» — 3-я
-        }
-
-        private float backTabX() {
-            int[][] tb = tabCols();
-            if (tb == null) return 0.16f;
-            return (tb[0][0] + tb[0][1]) / (2f * frame.getWidth());   // «Характеристики» — 1-я
+            return HeroScreen.safeName(hero.optString("name", "?"));
         }
 
         /** Уровень пробуждения «Lv.N» на открытой панели (золотые цифры правее «Lv.»);
@@ -1036,7 +1011,7 @@ final class AutoRoute {
          *  Формат: [fx,fx,fx, lx,lx,lx, профиль...] — триплеты дают протяжённости имени вес ×3.
          *  Валидация на 13 осевших кадрах 11 героев (05.12): тот же герой между сессиями ≤38,
          *  разные ≥100 → порог 55. Масса (сумма профиля): осевшие ≥45, переход/размытие 0–5. */
-        private static final int NAME_MASS_MIN = 20;
+        private static final int NAME_MASS_MIN = 20, NAME_FP_REPEAT_MAX = 55;
 
         private static int[] nameFp(android.graphics.Bitmap bm, int[] extOut) {
             int W = bm.getWidth(), H = bm.getHeight();
@@ -1093,12 +1068,18 @@ final class AutoRoute {
             return cols;
         }
 
+        private String readStat(float x0, float y0, float x1, float y1) {
+            float[] reject = new float[1];
+            String value = DigitOcr.read(frame, x0, y0, x1, y1, 1, reject);
+            return reject[0] <= DigitOcr.WHITE_REJECT ? value : "";
+        }
+
         private void identify() {
             if (stopped) return;
             power = findBm();
             if (power.isEmpty() || rejectBuf[0] > DigitOcr.GOLD_REJECT || power.length() < 5) {
                 // запасной вариант — прежние окна (720×1280); на телефоне (720×1552) они читают подписи
-                power = DigitOcr.read(frame, 0.30f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
+                power = DigitOcr.read(frame, 0.40f, 0.544f, 0.75f, 0.578f, 0, rejectBuf);
             }
             if (power.isEmpty() || rejectBuf[0] > DigitOcr.GOLD_REJECT || power.length() < 5) {
                 if (goldBtn(frame) >= 800) { landingState = 0; navTries = 0; land(); return; }        // нас выкинуло в город — зайти заново
@@ -1108,6 +1089,7 @@ final class AutoRoute {
                 main.postDelayed(this::grab, SETTLE_MS);
                 return;
             }
+            atk = hp = def = lead = "";
             int[][] st = findStats();
             if (st == null && !statsTried) {   // 07.12 (запрос 55): панель прокручена — свайп и перечитать
                 statsTried = true;
@@ -1117,17 +1099,17 @@ final class AutoRoute {
             }
             float W = frame.getWidth(), H = frame.getHeight();
             if (st != null) {
-                atk = DigitOcr.read(frame, st[1][0] / W, (st[0][0] - 4) / H, st[1][1] / W, (st[0][1] + 4) / H, 1, null);
-                hp = DigitOcr.read(frame, st[2][0] / W, (st[0][0] - 4) / H, st[2][1] / W, (st[0][1] + 4) / H, 1, null);
-                def = DigitOcr.read(frame, st[3][0] / W, (st[0][0] - 4) / H, st[3][1] / W, (st[0][1] + 4) / H, 1, null);
-                lead = DigitOcr.read(frame, st[4][0] / W, (st[0][0] - 4) / H, st[4][1] / W, (st[0][1] + 4) / H, 1, null);
+                atk = readStat( st[1][0] / W, (st[0][0] - 4) / H, st[1][1] / W, (st[0][1] + 4) / H);
+                hp = readStat( st[2][0] / W, (st[0][0] - 4) / H, st[2][1] / W, (st[0][1] + 4) / H);
+                def = readStat( st[3][0] / W, (st[0][0] - 4) / H, st[3][1] / W, (st[0][1] + 4) / H);
+                lead = readStat( st[4][0] / W, (st[0][0] - 4) / H, st[4][1] / W, (st[0][1] + 4) / H);
             } else if (H <= 1450) {
                 // фикс-окна годятся только эмулятору 720×1280; на телефоне (1552+) они читают
                 // подписи — там лучше НЕ иметь статов вовсе (миграция сойдёт без них, 07.12)
-                atk = DigitOcr.read(frame, 0.03f, 0.733f, 0.27f, 0.760f, 1, null);
-                hp = DigitOcr.read(frame, 0.27f, 0.733f, 0.50f, 0.760f, 1, null);
-                def = DigitOcr.read(frame, 0.50f, 0.733f, 0.73f, 0.760f, 1, null);
-                lead = DigitOcr.read(frame, 0.73f, 0.733f, 0.97f, 0.760f, 1, null);
+                atk = readStat( 0.03f, 0.733f, 0.27f, 0.760f);
+                hp = readStat( 0.27f, 0.733f, 0.50f, 0.760f);
+                def = readStat( 0.50f, 0.733f, 0.73f, 0.760f);
+                lead = readStat( 0.73f, 0.733f, 0.97f, 0.760f);
             }
             // превью закрытого героя: статы у всех одинаковые (15971 / 2236301 / 15971 / 350) — конец списка
             if ("15971".equals(atk) && "2236301".equals(hp) && "15971".equals(def) && "350".equals(lead)) {
@@ -1136,6 +1118,11 @@ final class AutoRoute {
             }
             avFp = nameFp(frame, extTmp);
             nameCols = nameCols(frame);
+            if (waitingForNext && previousPower != null && previousPower.equals(power) && previousNameFp != null && previousNameFp.length == avFp.length) {
+                long diff = 0; for (int i=0;i<avFp.length;i++) diff += Math.abs(avFp[i]-previousNameFp[i]);
+                if (diff <= NAME_FP_REPEAT_MAX) { stop("После перехода осталась та же карточка — обход остановлен"); return; }
+            }
+            waitingForNext = false; previousPower = power; previousNameFp = avFp.clone();
             tries = 0; settleTries = 0;
             String squad = squadNumber(frame);   // до миграции: loose использует отряд
             hero = db.heroByFp(avFp, nameCols);
@@ -1275,89 +1262,91 @@ final class AutoRoute {
             return 0;
         }
 
+        /** Не касаемся вкладок по запасным координатам: сначала распознаём геометрию,
+         * после касания проверяем свежий кадр, прежде чем фотографировать или идти дальше. */
+        private void verifiedTab(int index, String shotKey, Runnable next) {
+            if (stopped) return;
+            int[][] tabs = HeroScreen.tabs(frame);
+            if (tabs == null || (tabs.length != 3 && tabs.length != 4) || index < 0 || index >= tabs.length) {
+                stop("Не удалось уверенно определить вкладки героя — остановлено"); return;
+            }
+            float x = (tabs[index][0] + tabs[index][1]) / (2f * frame.getWidth());
+            tap(x, .975f, () -> main.postDelayed(() -> {
+                if (stopped) return;
+                OverlayService.hideForCapture();
+                main.postDelayed(() -> {
+                    if (stopped) { OverlayService.restore(); return; }
+                    boolean asked = CaptureService.grabFrame(bm -> {
+                        OverlayService.restore();
+                        if (stopped) { if (bm != null) bm.recycle(); return; }
+                        int[][] current = HeroScreen.tabs(bm);
+                        int active = HeroScreen.active(bm, current);
+                        boolean valid = GAME.equals(AutoTapService.foreground()) && bm != null && !HeroScreen.helperOverlay(bm)
+                                && current != null && current.length == tabs.length && active == index;
+                        if (!valid) { if (bm != null) bm.recycle(); stop("Не удалось подтвердить открытую вкладку героя — остановлено"); return; }
+                        recycleFrame(); frame = bm;
+                        if (shotKey == null) { next.run(); return; }
+                        boolean saving = CaptureService.saveVerifiedFrame(frame, shotKey, saved -> {
+                            if (stopped) return;
+                            if (!saved) stop("Не удалось сохранить проверенный кадр — остановлено"); else next.run();
+                        });
+                        if (!saving) stop("Не удалось сохранить проверенный кадр — остановлено");
+                    });
+                    if (!asked) { OverlayService.restore(); stop("Захват экрана выключен — остановлено"); }
+                }, 300);
+            }, 1200));
+        }
+
         private void tabs() {
             if (stopped) return;
             if (!heroDirty) { nextHero(); return; }
-            slotIndex = SLOTS.length;   // маркирует «Звезды»
-            float tx = starTabX();
-            logStep("вкладок на карточке: " + (tabButtons(frame) == null ? -1 : tabButtons(frame).size()), "нужны снимки звёзд/навыков", "тап «Звезды» " + String.format(java.util.Locale.ROOT, "%.3f", tx) + "/" + String.format(java.util.Locale.ROOT, "%.3f", tabY()), false);
-            tap(tx, tabY(), () -> main.postDelayed(() -> shot("heroes_sweep_stars_" + who(), this::tabSkill), 1200));
+            slotIndex = SLOTS.length;
+            logStep("проверка вкладок карточки", "снимок только после подтверждения активной вкладки", "открыть «Звезды»", false);
+            verifiedTab(1, "heroes_sweep_stars_" + who(), this::tabSkill);
         }
 
         private void tabSkill() {
             if (stopped) return;
-            tap(skillTabX(), tabY(), () -> main.postDelayed(() -> shot("heroes_sweep_skill_" + who(), this::tabAwaken), 1200));
+            verifiedTab(2, "heroes_sweep_skill_" + who(), this::tabAwaken);
         }
 
-        /** Вкладка «Пробуждение» есть только у открытых UR-карточек (4 кнопки вкладок). */
         private void tabAwaken() {
             if (stopped) return;
-            java.util.ArrayList<int[]> tb = tabButtons(frame);
-            if (tb == null || tb.size() < 4) { tabBack(); return; }
-            int[] btn = tb.get(3);
-            tap((btn[0] + btn[1]) / (2f * frame.getWidth()), tabY(),
-                    () -> main.postDelayed(() -> shot("heroes_sweep_awaken_" + who(), this::awakenShot), 1200));
+            int[][] tb = HeroScreen.tabs(frame);
+            if (tb == null || (tb.length != 3 && tb.length != 4)) { stop("Вкладки героя не распознаны — остановлено"); return; }
+            if (tb.length == 3) { tabBack(); return; }
+            verifiedTab(3, "heroes_sweep_awaken_" + who(), this::awakenShot);
         }
 
-        /** Панель «Пробуждение» открыта: читаем уровень с фактического кадра и возвращаемся. */
         private void awakenShot() {
             if (stopped) return;
-            boolean asked = CaptureService.grabFrame(bm -> {
-                if (stopped) { if (bm != null) bm.recycle(); return; }
-                String lvl = bm != null ? awakenLevel(bm) : null;
-                if (bm != null) bm.recycle();
-                if (lvl != null && hero != null) db.setAwaken(hero, lvl);
-                tabBack();
-            });
-            if (!asked) stop("Захват экрана выключен — остановлено");
+            // Используем тот же кадр, для которого подтверждена вкладка.
+            String lvl = frame != null ? awakenLevel(frame) : null;
+            if (lvl != null && hero != null) db.setAwaken(hero, lvl);
+            tabBack();
         }
 
         private void tabBack() {
             if (stopped) return;
-            tap(backTabX(), tabY(), () -> main.postDelayed(this::nextHero, 1000)); // вернуть «Характеристики»
+            verifiedTab(0, null, this::nextHero);
         }
 
         /** Кнопка «›» следующий герой: компактный светлый кластер у правого края. Замер 05.12 по
          *  3 героям 1560: x 0.906–0.949W, y 0.465–0.494H (центр 0.927/0.479); старый фикс
          *  0.9375/0.4625 попадал НАД кнопкой — обход не листал героев (Марлена застряла). Арт
          *  светлых героев доходит до 0.90W — зона отсечена по 0.895W; кластер ограничен по размеру. */
-        private static final float NEXT_BTN_X = 0.927f, NEXT_BTN_Y = 0.479f;
-
-        private float[] nextBtn(android.graphics.Bitmap bm) {
-            int W = bm.getWidth(), H = bm.getHeight();
-            int X0 = Math.round(0.895f * W), X1 = W - 2;
-            int Y0 = Math.round(0.40f * H), Y1 = Math.round(0.56f * H);
-            int[] buf = new int[(X1 - X0) * (Y1 - Y0)];
-            bm.getPixels(buf, 0, X1 - X0, X0, Y0, X1 - X0, Y1 - Y0);
-            int minX = -1, maxX = -1, minY = -1, maxY = -1, n = 0;
-            for (int i = 0; i < buf.length; i++) {
-                int c = buf[i];
-                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-                int mn = Math.min(r, Math.min(g, b)), mx = Math.max(r, Math.max(g, b));
-                if (r >= 170 && g >= 170 && b >= 170 && mx - mn <= 60) {
-                    int x = X0 + i % (X1 - X0), y = Y0 + i / (X1 - X0);
-                    if (minX < 0 || x < minX) minX = x;
-                    if (maxX < x) maxX = x;
-                    if (minY < 0 || y < minY) minY = y;
-                    if (maxY < y) maxY = y;
-                    n++;
-                }
-            }
-            if (n < 120 || maxX - minX > Math.round(0.08f * W) || maxY - minY > Math.round(0.06f * H)) return null;
-            return new float[]{(minX + maxX) / (2f * W), (minY + maxY) / (2f * H)};
-        }
-
         private void nextHero() {
             if (stopped) return;
             if (scanned >= MAX_HEROES) { finish("Предел " + MAX_HEROES + " героев — остановлено"); return; }
             if (expired()) { finish("Предел времени — остановлено"); return; }
-            float[] nb = frame != null ? nextBtn(frame) : null;
-            if (nb == null) nb = new float[]{NEXT_BTN_X, NEXT_BTN_Y};   // замер по 3 героям 1560
-            logStep(nb[0] == NEXT_BTN_X && nb[1] == NEXT_BTN_Y ? "кнопку «›» на кадре не увидел (фолбэк)" : "кнопка «›» найдена на кадре",
+            float[] nb = frame != null ? HeroScreen.nextButton(frame) : null;
+            if (nb == null) { stop("Кнопка следующего героя не найдена — обход остановлен без касания"); return; }
+            logStep("кнопка «›» найдена на кадре",
                     "этот герой разобран — иду к следующему", "тап «›» " + String.format(java.util.Locale.ROOT, "%.3f", nb[0]) + "/" + String.format(java.util.Locale.ROOT, "%.3f", nb[1]), false);
             tap(nb[0], nb[1], () -> main.postDelayed(() -> {    // «›» следующий герой
-                needPanelTop = true;   // 07.12: у следующего героя панель тоже может быть прокручена
-                settleKey = null; settleTries = 0; tries = 0;
+                needPanelTop = true;
+                statsTried = false; curSlots = SLOTS; slotIndex = -1; waitingForNext = true;
+                settleKey = null; lastExt = null; settleTries = 0; tries = 0;
                 grab();
             }, TAP_WAIT));
         }
@@ -1381,10 +1370,12 @@ final class AutoRoute {
 
         private void tap(float fx, float fy, Runnable then) {
             if (stopped) return;
+            if (!GAME.equals(AutoTapService.foreground())) { stop("Игра не на экране — остановлено без касания"); return; }
             android.util.DisplayMetrics dm = real((WindowManager) c.getSystemService(Context.WINDOW_SERVICE));
             OverlayService.passTouches(true);
             main.postDelayed(() -> {
                 if (stopped) { OverlayService.passTouches(false); return; }
+                if (!GAME.equals(AutoTapService.foreground())) { OverlayService.passTouches(false); stop("Игра не на экране — остановлено без касания"); return; }
                 boolean sent = AutoTapService.gesture(fx * dm.widthPixels, fy * dm.heightPixels, fx * dm.widthPixels, fy * dm.heightPixels, 60, ok -> {
                     OverlayService.passTouches(false);
                     if (stopped) return;
@@ -1424,7 +1415,7 @@ final class AutoRoute {
 
         private void shot(String key, Runnable then) {
             if (stopped) return;
-            boolean started = CaptureService.takeScreenshot(key, saved -> { if (!stopped && !saved) stop("Снимок не получен — остановлено"); else then.run(); });
+            boolean started = CaptureService.takeScreenshot(key, saved -> { if (stopped) return; if (!saved) stop("Снимок не получен — остановлено"); else then.run(); });
             if (!started) stop("Захват экрана выключен — остановлено");
         }
 

@@ -30,52 +30,43 @@ final class ProfileDb {
     private ProfileDb(Context c) { this.c = c.getApplicationContext(); }
 
     static synchronized ProfileDb get(Context c) {
-        if (instance == null) { instance = new ProfileDb(c); instance.load(); }
+        if (instance == null) { ProfileDb loaded = new ProfileDb(c); loaded.load(); instance = loaded; }
         return instance;
     }
 
     private void load() {
-        try {
-            File f = new File(c.getFilesDir(), FILE);
-            if (f.exists()) {
-                FileInputStream in = new FileInputStream(f);
-                byte[] buf = new byte[(int) f.length()];
-                int off = 0, n;
-                while (off < buf.length && (n = in.read(buf, off, buf.length - off)) > 0) off += n;
-                in.close();
-                db = new JSONObject(new String(buf, 0, off, StandardCharsets.UTF_8));
-                return;
-            }
-            // первый запуск: начальные значения из assets/profile_seed.json (таблица героев ассистента)
-            try {
-                java.io.InputStream a = c.getAssets().open("profile_seed.json");
-                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        File f = new File(c.getFilesDir(), FILE);
+        android.util.AtomicFile atomic = new android.util.AtomicFile(f);
+        // Никогда не заменять пустой базой существующий файл, который не удалось прочесть.
+        if (f.exists() || new File(f.getPath() + ".bak").exists()) {
+            try (FileInputStream in = atomic.openRead(); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
                 byte[] buf = new byte[8192]; int n;
-                while ((n = a.read(buf)) > 0) bo.write(buf, 0, n);
-                a.close();
-                db = new JSONObject(new String(bo.toByteArray(), StandardCharsets.UTF_8));
-                JSONArray hs = arr(db, "heroes");
-                for (int i = 0; i < hs.length(); i++) { JSONObject h = hs.optJSONObject(i); if (h != null) { try { h.put("seed", true); h.put("slots", h.optJSONObject("slots") == null ? new JSONObject() : h.optJSONObject("slots")); } catch (Exception ignored) {} } }
-                save();
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                db = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
                 return;
-            } catch (Exception ignored) {}
-        } catch (Exception ignored) {}
-        db = new JSONObject();
-        try {
-            db.put("v", 1);
-            db.put("heroes", new JSONArray());
-            db.put("gear", new JSONArray());
-            db.put("changes", new JSONArray());
-        } catch (Exception ignored) {}
+            } catch (Exception e) { throw new IllegalStateException("Не удалось прочитать профиль; файл сохранён, работа остановлена", e); }
+        }
+        try (java.io.InputStream in = c.getAssets().open("profile_seed.json"); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192]; int n;
+            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            db = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
+            JSONArray hs = arr(db, "heroes");
+            for (int i = 0; i < hs.length(); i++) { JSONObject h = hs.optJSONObject(i); if (h != null) { h.put("seed", true); h.put("slots", h.optJSONObject("slots") == null ? new JSONObject() : h.optJSONObject("slots")); } }
+            save();
+        } catch (Exception e) { throw new IllegalStateException("Не удалось создать профиль; работа остановлена", e); }
     }
 
     private synchronized void save() {
+        android.util.AtomicFile atomic = new android.util.AtomicFile(new File(c.getFilesDir(), FILE));
+        FileOutputStream out = null;
         try {
-            File f = new File(c.getFilesDir(), FILE);
-            FileOutputStream out = new FileOutputStream(f);
+            out = atomic.startWrite();
             out.write(db.toString().getBytes(StandardCharsets.UTF_8));
-            out.close();
-        } catch (Exception ignored) {}
+            atomic.finishWrite(out);
+        } catch (Exception e) {
+            if (out != null) atomic.failWrite(out);
+            throw new IllegalStateException("Не удалось сохранить профиль; прежний файл сохранён", e);
+        }
     }
 
     private static JSONArray arr(JSONObject o, String key) {

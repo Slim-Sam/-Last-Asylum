@@ -40,9 +40,12 @@ public final class ProfileUploader {
     private static final AtomicBoolean RUNNING=new AtomicBoolean(false);
     private ProfileUploader() {}
     public interface Callback { void progress(int sent,int total,String status); void done(boolean success,String text); }
-    public static void saveToken(Context c,String value){c.getSharedPreferences(SETTINGS,0).edit().putString("pat",value.trim()).apply();}
-    public static void clearToken(Context c){c.getSharedPreferences(SETTINGS,0).edit().remove("pat").apply();}
-    public static boolean hasToken(Context c){return !BuiltinToken.value().isEmpty();}
+    // Старые сохранённые настройки не выбираем автоматически: это может быть токен другого репозитория.
+    static String token(Context c){String v=c.getSharedPreferences(SETTINGS,0).getString("verified_override","");return v.isEmpty()?BuiltinToken.value():v;}
+    static boolean hasOverride(Context c){return !c.getSharedPreferences(SETTINGS,0).getString("verified_override","").isEmpty();}
+    static boolean saveToken(Context c,String value){return c.getSharedPreferences(SETTINGS,0).edit().putString("verified_override",value.trim()).commit();}
+    static boolean clearToken(Context c){return c.getSharedPreferences(SETTINGS,0).edit().remove("verified_override").commit();}
+    public static boolean hasToken(Context c){return !token(c).isEmpty();}
     public static boolean isRunning(){return RUNNING.get();}
     private static boolean isScan(File f){String n=f.getName().toLowerCase(Locale.US);return f.isFile()&&(n.endsWith(".png")||n.endsWith(".jpg")||n.endsWith(".jpeg")||n.endsWith(".webp")||n.endsWith(".img")||n.endsWith(".mp4"));}
     private static boolean isVideo(File f){return isScan(f)&&f.getName().toLowerCase(Locale.US).endsWith(".mp4");}
@@ -78,7 +81,7 @@ public final class ProfileUploader {
         UploadResult(boolean complete,String message){this.complete=complete;this.message=message;}
     }
     private static UploadResult upload(Context c,Handler h,Callback cb)throws Exception{
-        String token=BuiltinToken.value();if(token.isEmpty())throw new Exception("в сборке отсутствует токен отправки");
+        String token=token(c);if(token.isEmpty())throw new Exception("нет токена отправки: открой настройки GitHub");
         SharedPreferences p=c.getSharedPreferences(SENT,0);File dir=c.getExternalFilesDir("scan");
         if(dir==null||!dir.isDirectory())throw new Exception("папка снимков недоступна");
         report(h,cb,0,pendingCount(c,null),"Проверка доступа к репозиторию…");
@@ -193,10 +196,18 @@ public final class ProfileUploader {
         pr.put("changes",db.recentChanges(30));pr.put("heroes",db.heroSummary());pr.put("taps",db.recentTaps());pr.put("steps",db.recentSteps());
         return pr;
     }
-    static void checkPrivate(String token)throws Exception{
+    private static JSONObject repository(String token)throws Exception{
         Response r=call("GET","https://api.github.com/repos/"+REPO,token,null);
+        if(r.code==401||r.code==403||r.code==404)throw new Exception("доступ GitHub: HTTP "+r.code+"; проверь токен и его права на закрытый -Last-Asylum в настройках GitHub Помощника");
         if(r.code!=200)throw new Exception("проверка доступа GitHub: HTTP "+r.code);
-        if(!new JSONObject(r.body).optBoolean("private",false))throw new Exception("репозиторий не является приватным");
+        JSONObject repo=new JSONObject(r.body);
+        if(!repo.optBoolean("private",false))throw new Exception("репозиторий не является приватным");
+        return repo;
+    }
+    static void checkPrivate(String token)throws Exception{repository(token);}
+    static void checkWritable(String token)throws Exception{
+        JSONObject permissions=repository(token).optJSONObject("permissions");
+        if(permissions==null||!permissions.optBoolean("push",false))throw new Exception("GitHub не подтвердил право записи в репозиторий");
     }
     private static String contentsUrl(String repo,String dir,String name){return "https://api.github.com/repos/"+repo+"/contents/"+dir+"/"+name;}
     /** Сначала надёжно фиксируем подтверждение, только затем разрешаем очистку. */

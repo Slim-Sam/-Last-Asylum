@@ -1,0 +1,110 @@
+package ru.doublejoy.asylumhelper;
+
+import android.graphics.Bitmap;
+import java.util.ArrayList;
+
+/** Консервативная проверка вкладок карточки: при сомнении автопроход должен остановиться. */
+final class HeroScreen {
+    private HeroScreen() {}
+    /** Имя файла должно удовлетворять формату категории CaptureService. */
+    static String safeName(String name) {
+        if (name == null || name.isEmpty() || "?".equals(name)) return "unknown";
+        String alphabet = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+        String[] latin = {"a","b","v","g","d","e","e","zh","z","i","y","k","l","m","n","o","p","r","s","t","u","f","h","ts","ch","sh","sch","","y","","e","yu","ya"};
+        StringBuilder out = new StringBuilder();
+        for (char c : name.toLowerCase(java.util.Locale.ROOT).toCharArray()) {
+            int i = alphabet.indexOf(c);
+            if (i >= 0) out.append(latin[i]);
+            else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out.append(c);
+        }
+        if (out.length() == 0) return "unknown";
+        return out.substring(0, Math.min(30, out.length()));
+    }
+    private static boolean light(int c) {
+        int r=(c>>16)&255,g=(c>>8)&255,b=c&255;
+        return r>150 && g>155 && b>165 && Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))<60;
+    }
+    private static boolean button(int c) {
+        int r=(c>>16)&255,g=(c>>8)&255,b=c&255;
+        return (r>45&&r<105&&g>50&&g<115&&b>65&&b<140)||light(c);
+    }
+    /** Границы кнопок в нижней полосе. Возвращает null при неоднозначном экране. */
+    static int[][] tabs(Bitmap bm) {
+        if(bm==null)return null;
+        int w=bm.getWidth(),h=bm.getHeight();
+        int y0=Math.round(.982f*h),y1=Math.min(h,Math.round(.998f*h));
+        if(w<20||y1<=y0)return null;
+        int[] pixels=new int[w*(y1-y0)];bm.getPixels(pixels,0,w,0,y0,w,y1-y0);
+        ArrayList<int[]> cols=new ArrayList<>();int start=-1;
+        for(int x=0;x<=w;x++){
+            int n=0;
+            if(x<w)for(int y=0;y<y1-y0;y++)if(button(pixels[y*w+x]))n++;
+            boolean on=x<w&&n*100 >= (y1-y0)*65;
+            if(on&&start<0)start=x;
+            if(!on&&start>=0){if(x-start>=Math.round(.11f*w))cols.add(new int[]{start,x});start=-1;}
+        }
+        if(cols.size()<2||cols.size()>4)return null;
+        for(int[] c:cols){float size=(c[1]-c[0])/(float)w;if(size<.11f||size>.50f)return null;}
+        return cols.toArray(new int[0][]);
+    }
+    /** Номер активной вкладки, -1 если уверенно не определена. */
+    static int active(Bitmap bm,int[][] cols) {
+        if(bm==null||cols==null)return -1;
+        int w=bm.getWidth(),h=bm.getHeight(),y0=Math.round(.982f*h),y1=Math.min(h,Math.round(.998f*h));
+        if(y1<=y0)return -1;
+        int[] pixels=new int[w*(y1-y0)];bm.getPixels(pixels,0,w,0,y0,w,y1-y0);
+        int active=-1;
+        for(int i=0;i<cols.length;i++){
+            int width=cols[i][1]-cols[i][0];int a=cols[i][0]+width/4,b=cols[i][1]-width/4;
+            if(a<0||b>w||b<=a)return -1;
+            int n=0;for(int y=0;y<y1-y0;y++)for(int x=a;x<b;x++)if(light(pixels[y*w+x]))n++;
+            int total=(b-a)*(y1-y0);
+            if(n*100>=total*70){if(active>=0)return -1;active=i;}
+        }
+        return active;
+    }
+    static float[] nextButton(Bitmap bm) {
+            int W = bm.getWidth(), H = bm.getHeight();
+            int X0 = Math.round(0.900f * W), X1 = Math.round(0.960f * W);
+            int Y0 = Math.round(0.45f * H), Y1 = Math.round(0.505f * H);
+            int[] buf = new int[(X1 - X0) * (Y1 - Y0)];
+            bm.getPixels(buf, 0, X1 - X0, X0, Y0, X1 - X0, Y1 - Y0);
+            int minX = -1, maxX = -1, minY = -1, maxY = -1, n = 0;
+            for (int i = 0; i < buf.length; i++) {
+                int c = buf[i];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                int mn = Math.min(r, Math.min(g, b)), mx = Math.max(r, Math.max(g, b));
+                if (r >= 170 && g >= 170 && b >= 170 && mx - mn <= 60) {
+                    int x = X0 + i % (X1 - X0), y = Y0 + i / (X1 - X0);
+                    if (minX < 0 || x < minX) minX = x;
+                    if (maxX < x) maxX = x;
+                    if (minY < 0 || y < minY) minY = y;
+                    if (maxY < y) maxY = y;
+                    n++;
+                }
+            }
+            int bw = maxX - minX + 1, bh = maxY - minY + 1;
+            if (n < W * (long) H / 8500 || bw < .025f * W || bw > .055f * W || bh < .02f * H || bh > .045f * H
+                    || minX <= X0 || maxX >= X1 - 1 || minY <= Y0 || maxY >= Y1 - 1) return null;
+            return new float[]{(minX + maxX) / (2f * W), (minY + maxY) / (2f * H)};
+        }
+
+    /** Оранжевая кнопка получения закрытого героя на карточке характеристик. */
+    static boolean locked(Bitmap bm) {
+        if (bm == null) return false;
+        int w=bm.getWidth(),h=bm.getHeight(),x0=Math.round(.30f*w),x1=Math.round(.70f*w),y0=Math.round(.79f*h),y1=Math.round(.88f*h);
+        int ww=x1-x0,hh=y1-y0;if(ww<=0||hh<=0)return false;
+        int[] p=new int[ww*hh];bm.getPixels(p,0,ww,x0,y0,ww,hh);int n=0;
+        for(int c:p){int r=(c>>16)&255,g=(c>>8)&255,b=c&255;if(r>180&&g>90&&g<200&&b<100&&r>g+30)n++;}
+        return n*100>p.length*30;
+    }
+    /** Предупреждение на случай, когда кадр пришёл раньше скрытия плашки. */
+    static boolean helperOverlay(Bitmap bm) {
+        if(bm==null)return false;
+        int w=bm.getWidth(),h=bm.getHeight(),x0=Math.round(.20f*w),x1=Math.round(.75f*w),y0=Math.round(.015f*h),y1=Math.round(.08f*h);
+        int ww=x1-x0,hh=y1-y0;if(ww<=0||hh<=0)return false;
+        int[] p=new int[ww*hh];bm.getPixels(p,0,ww,x0,y0,ww,hh);int n=0;
+        for(int c:p){int r=(c>>16)&255,g=(c>>8)&255,b=c&255;if(r>70&&r<180&&g<100&&b>150&&b>r+25)n++;}
+        return n*100>p.length*20;
+    }
+}
