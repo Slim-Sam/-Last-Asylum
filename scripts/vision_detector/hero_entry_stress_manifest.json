@@ -1,0 +1,42 @@
+{
+  "format": "hero-entry-stress-v1",
+  "warning": "Manually reviewed other screens and cropped images. Same user; development only, not independent validation. No account contents included.",
+  "samples": [
+    {
+      "image": "image-1.png",
+      "sha256": "de6ea6db6c3b14badd111370be0547ce15b50f0215e0ee2221c0ad32d6a073ba",
+      "expected_scene": "other_or_unsupported",
+      "target_boxes": []
+    },
+    {
+      "image": "image-2.png",
+      "sha256": "1586fc8cb4af90a2a4814d42a67ed43c615579ee2613599d39e36ac7954f9695",
+      "expected_scene": "other_or_unsupported",
+      "target_boxes": []
+    },
+    {
+      "image": "image-3.png",
+      "sha256": "4b14811862845a55a9337dda9b9333b4b42ec5b4e41a285f0f4c3e25add06445",
+      "expected_scene": "other_or_unsupported",
+      "target_boxes": []
+    },
+    {
+      "image": "image-4.png",
+      "sha256": "6af0f393b014b7d70588f7a2672fbdf3ed77bbea7e8530dfec134ece31190ae2",
+      "expected_scene": "other_or_unsupported",
+      "target_boxes": []
+    },
+    {
+      "image": "image-5.png",
+      "sha256": "b2122b6b47efa80477323a0442244d243d9cfdd4da2a48c64a85ba0e294de5a6",
+      "expected_scene": "other_or_unsupported",
+      "target_boxes": []
+    },
+    {
+      "image": "Снимок.PNG",
+      "sha256": "2f51d685a81624f1b523970206e0102f0864d25903a3b95be88862773cc320b7",
+      "expected_scene": "other_or_unsupported",
+      "target_boxes": []
+    }
+  ]
+}
