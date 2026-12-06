@@ -385,17 +385,19 @@ final class SceneUiCnn {
 
     /**
      * Точная локализация белого крестика «✕» в правом верхнем углу золотой шапки EXCLUSIVE_WEAPON_DIALOG
-     * на любом соотношении сторон (16:9 cy≈0.089, 19.5:9 / 20:9 cy≈0.161).
+     * на любом соотношении сторон (16:9 cy≈0.089, 19.5:9 / 20:9 cy≈0.161) с защитой от верхнего баннера альянса.
      */
     static UiBox locateExclusiveDialogCloseX(Bitmap bm) {
         if (bm == null) return null;
         int w = bm.getWidth();
         int h = bm.getHeight();
         if (w < 64 || h < 64) return null;
+        // В Unity (matchWidthOrHeight=0) крестик «✕» окна эксклюзивного оружия смещён вверх от центра ровно на 0.731*w
+        float expCy = 0.5f - 0.731f * (w / (float) h);
         int ax0 = Math.max(0, Math.round(0.878f * w));
         int ax1 = Math.min(w, Math.max(ax0 + 4, Math.round(0.946f * w)));
-        int ay0 = Math.max(0, Math.round(0.062f * h));
-        int ay1 = Math.min(h, Math.max(ay0 + 4, Math.round(0.212f * h)));
+        int ay0 = Math.max(0, Math.round((expCy - 0.024f) * h));
+        int ay1 = Math.min(h, Math.max(ay0 + 4, Math.round((expCy + 0.024f) * h)));
         int sw = ax1 - ax0, sh = ay1 - ay0;
         int[] px = new int[sw * sh];
         bm.getPixels(px, 0, sw, ax0, ay0, sw, sh);
@@ -417,15 +419,15 @@ final class SceneUiCnn {
                 }
             }
         }
-        int minWhite = Math.max(12, Math.round(0.00018f * w * h));
-        if (whiteCnt < minWhite || warmCnt * 100 < px.length * 16 || maxX <= minX || maxY <= minY) {
+        int minWhite = Math.max(12, Math.round(0.00015f * w * h));
+        if (whiteCnt < minWhite || warmCnt * 100 < px.length * 25 || maxX <= minX || maxY <= minY) {
             return null;
         }
         float fx0 = (ax0 + minX) / (float) w;
         float fy0 = (ay0 + minY) / (float) h;
         float fx1 = (ax0 + maxX + 1) / (float) w;
         float fy1 = (ay0 + maxY + 1) / (float) h;
-        if ((fx1 - fx0) < 0.022f || (fx1 - fx0) > 0.085f || (fy1 - fy0) < 0.011f || (fy1 - fy0) > 0.050f) {
+        if ((fx1 - fx0) < 0.020f || (fx1 - fx0) > 0.085f || (fy1 - fy0) < 0.010f || (fy1 - fy0) > 0.045f) {
             return null;
         }
         return new UiBox("dialog_close_x", 0.99f, fx0, fy0, fx1, fy1);

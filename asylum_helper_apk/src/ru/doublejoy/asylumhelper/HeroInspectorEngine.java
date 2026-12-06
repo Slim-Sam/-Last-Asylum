@@ -149,6 +149,13 @@ final class HeroInspectorEngine {
     private int statPopupCloseRetries = 0;
     private int statPopupOpenWaitRetries = 0;
     private int statPopupOcclusionRetries = 0;
+    private float lastStatTapX = 0f;
+    private float lastStatTapY = 0f;
+
+    private int chartScrollCount = 0;
+    private float[] prevChartBottomFp = null;
+    private static final int MAX_CHART_SCROLLS = 10;
+
     private int exclWeaponCloseRetries = 0;
 
     private static final String[] STAT_NAMES_RU = {"Атака", "Здоровье", "Защита", "Лидерство"};
@@ -286,25 +293,81 @@ final class HeroInspectorEngine {
                 boolean is169 = (bm.getWidth() / (float) bm.getHeight()) > 0.51f;
                 float tx = chart != null ? chart.cx : 0.935f;
                 float ty = chart != null ? chart.cy : (is169 ? 0.032f : 0.080f);
+                chartScrollCount = 0;
+                prevChartBottomFp = null;
+                if (curHeroObs != null) {
+                    try {
+                        curHeroObs.put("chart_pages", new JSONArray());
+                    } catch (JSONException ignored) {
+                    }
+                }
                 subPhase = HeroSubPhase.STATS_CHART_SCROLL;
-                return safeTap(sr, tx, ty, seen, "Шаг 6: открываю полную таблицу параметров (иконка диаграммы)", "Кнопка диаграммы параметров");
+                return safeTap(sr, tx, ty, seen, "Шаг 6: открываю полную диаграмму характеристик (иконка диаграммы)", "Кнопка диаграммы параметров");
             }
 
             case STATS_CHART_SCROLL: {
                 if (!"HERO_STATS_DIALOG".equals(sr.scene)) {
-                    return PlannedAction.stop(seen, "Ожидалось окно таблицы параметров HERO_STATS_DIALOG, получено " + sr.scene + " — стоп");
+                    return PlannedAction.stop(seen, "Ожидалось окно диаграммы характеристик HERO_STATS_DIALOG, получено " + sr.scene + " — стоп");
                 }
-                readDialogLinesInto(bm, "chart_top_lines", 0.16f, 0.78f, 6);
-                subPhase = HeroSubPhase.STATS_CHART_CLOSE;
-                return PlannedAction.swipe(0.50f, 0.68f, 0.50f, 0.34f, 320L, seen,
-                    "Шаг 6: верхняя часть таблицы параметров прочитана; прокручиваю список вниз", "Таблица параметров (прокрутка)");
+                float[] curFp = computeChartViewportFingerprint(bm);
+                if (prevChartBottomFp != null) {
+                    float diff = meanAbsDiff(curFp, prevChartBottomFp);
+                    if (diff < 2.3f || chartScrollCount >= MAX_CHART_SCROLLS) {
+                        JSONArray bottomRows = readChartPageRowsInverted(bm);
+                        if (curHeroObs != null) {
+                            try {
+                                curHeroObs.put("chart_bottom_lines", bottomRows);
+                                if (diff >= 2.3f) {
+                                    curHeroObs.optJSONArray("chart_pages").put(bottomRows);
+                                }
+                            } catch (JSONException ignored) {
+                            }
+                        }
+                        SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+                        if (closeX == null) {
+                            return PlannedAction.stop(seen, "Не найдена кнопка «✕» закрытия диаграммы характеристик — слепое нажатие запрещено");
+                        }
+                        prevChartBottomFp = null;
+                        subPhase = HeroSubPhase.EXCL_WEAPON_OPEN;
+                        return safeTap(sr, closeX.cx, closeX.cy, seen,
+                            "Шаг 6: диаграмма характеристик прокручена до самого конца (шагов прокрутки: " + chartScrollCount + "); закрываю кнопкой «✕»",
+                            "Кнопка «✕» таблицы параметров");
+                    }
+                }
+
+                JSONArray pageRows = readChartPageRowsInverted(bm);
+                if (curHeroObs != null) {
+                    try {
+                        if (chartScrollCount == 0) {
+                            curHeroObs.put("chart_top_lines", pageRows);
+                        }
+                        JSONArray pages = curHeroObs.optJSONArray("chart_pages");
+                        if (pages == null) {
+                            pages = new JSONArray();
+                            curHeroObs.put("chart_pages", pages);
+                        }
+                        pages.put(pageRows);
+                    } catch (JSONException ignored) {
+                    }
+                }
+                prevChartBottomFp = curFp;
+                chartScrollCount++;
+                return PlannedAction.swipe(0.50f, 0.76f, 0.50f, 0.29f, 320L, seen,
+                    "Шаг 6: страница " + chartScrollCount + " диаграммы характеристик прочитана; прокручиваю ниже до конца списка",
+                    "Таблица параметров (прокрутка " + chartScrollCount + ")");
             }
 
             case STATS_CHART_CLOSE: {
                 if (!"HERO_STATS_DIALOG".equals(sr.scene)) {
                     return PlannedAction.stop(seen, "Потеряно окно таблицы параметров при чтении нижней части — стоп");
                 }
-                readDialogLinesInto(bm, "chart_bottom_lines", 0.22f, 0.80f, 6);
+                JSONArray bottomRows = readChartPageRowsInverted(bm);
+                if (curHeroObs != null) {
+                    try {
+                        curHeroObs.put("chart_bottom_lines", bottomRows);
+                    } catch (JSONException ignored) {
+                    }
+                }
                 SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
                 if (closeX == null) {
                     return PlannedAction.stop(seen, "Не найдена кнопка «✕» закрытия таблицы параметров — слепое нажатие запрещено");
@@ -546,23 +609,44 @@ final class HeroInspectorEngine {
                 curHeroObs.getJSONObject("stat_popups").put(STAT_KEYS[statPopupIndex], popupData);
             } catch (JSONException ignored) {
             }
-            String closedStatRu = STAT_NAMES_RU[statPopupIndex];
+            int closedIdx = statPopupIndex;
+            String closedStatRu = STAT_NAMES_RU[closedIdx];
             statPopupOpen = false;
             statPopupCloseRetries = 0;
             statPopupOcclusionRetries = 0;
             statPopupIndex++;
-            // (0.27, 0.17) — проверенное пустое место неба вне значка UR/SSR, вне значков фракции/класса, выше слотов и всех 4 окон показателей
-            return safeTap(sr, 0.27f, 0.17f, seen,
-                "Шаг 5: окно «" + closedStatRu + "» прочитано и сверено; закрываю окно нажатием на пустое место",
-                "Пустое место закрытия «" + closedStatRu + "»");
+
+            // Повторное нажатие на тот же самый показатель («Атака» / «Здоровье» / «Защита» / «Лидерство»)
+            // штатно сворачивает его всплывающее окно; сама полоса показателей всегда ниже pbox (y≈0.725 на 16:9, y≈0.775 на 20:9).
+            boolean is169 = (bm.getWidth() / (float) bm.getHeight()) > 0.51f;
+            float[] defXs = {0.155f, 0.385f, 0.615f, 0.840f};
+            float closeTx = (lastStatTapY >= 0.65f && lastStatTapY <= 0.81f) ? lastStatTapX : defXs[closedIdx];
+            float closeTy = (lastStatTapY >= 0.65f && lastStatTapY <= 0.81f) ? lastStatTapY : (is169 ? 0.725f : 0.775f);
+            if (sr.isTapInsideDangerZone(closeTx, closeTy)) {
+                closeTx = 0.27f;
+                closeTy = 0.17f;
+            }
+            return safeTap(sr, closeTx, closeTy, seen,
+                "Шаг 5: окно «" + closedStatRu + "» прочитано и сверено; закрываю повторным нажатием на «" + closedStatRu + "»",
+                "Повторное нажатие «" + closedStatRu + "» (закрытие окна)");
         }
 
         if ("STAT_POPUP".equals(sr.scene) && statPopupCloseRetries < 3) {
             statPopupCloseRetries++;
-            float retryX = statPopupCloseRetries == 1 ? 0.50f : (statPopupCloseRetries == 2 ? 0.73f : 0.27f);
-            float retryY = statPopupCloseRetries == 1 ? 0.23f : 0.17f;
+            float retryX, retryY;
+            if (statPopupCloseRetries == 1) {
+                retryX = 0.27f;
+                retryY = 0.17f;
+            } else if (statPopupCloseRetries == 2 && lastStatTapY >= 0.65f && lastStatTapY <= 0.81f
+                    && !sr.isTapInsideDangerZone(lastStatTapX, lastStatTapY)) {
+                retryX = lastStatTapX;
+                retryY = lastStatTapY;
+            } else {
+                retryX = 0.50f;
+                retryY = 0.23f;
+            }
             return safeTap(sr, retryX, retryY, seen,
-                "Шаг 5: всплывающее окно показателя ещё на экране — повторяю нажатие на пустое место (" + statPopupCloseRetries + "/3)",
+                "Шаг 5: всплывающее окно показателя ещё на экране — повторяю закрытие (" + statPopupCloseRetries + "/3)",
                 "Повторное закрытие окна показателя");
         }
 
@@ -595,6 +679,8 @@ final class HeroInspectorEngine {
             tx = defXs[statPopupIndex];
             ty = is169 ? 0.725f : 0.778f;
         }
+        lastStatTapX = tx;
+        lastStatTapY = ty;
         statPopupOpen = true;
         statPopupOpenWaitRetries = 0;
         statPopupOcclusionRetries = 0;
@@ -884,6 +970,10 @@ final class HeroInspectorEngine {
         statPopupCloseRetries = 0;
         statPopupOpenWaitRetries = 0;
         statPopupOcclusionRetries = 0;
+        lastStatTapX = 0f;
+        lastStatTapY = 0f;
+        chartScrollCount = 0;
+        prevChartBottomFp = null;
         exclWeaponCloseRetries = 0;
         equipSlotIndex = 0;
         curEquipSlotBoxes = null;
@@ -909,6 +999,159 @@ final class HeroInspectorEngine {
             return curHeroCode.equals(HeroIdCnn.HERO_CODES[nr.heroClassIdx]);
         }
         return false;
+    }
+
+    /** Компактный отпечаток (24x16 ячеек яркости) нижней части прокручиваемой области HERO_STATS_DIALOG. */
+    static float[] computeChartViewportFingerprint(Bitmap bm) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        int ax0 = Math.max(0, Math.round(0.08f * w));
+        int ax1 = Math.min(w, Math.max(ax0 + 16, Math.round(0.84f * w)));
+        int ay0 = Math.max(0, Math.round(0.48f * h));
+        int ay1 = Math.min(h, Math.max(ay0 + 24, Math.round(0.78f * h)));
+        int sw = ax1 - ax0, sh = ay1 - ay0;
+        int[] px = new int[sw * sh];
+        bm.getPixels(px, 0, sw, ax0, ay0, sw, sh);
+
+        final int gh = 24, gw = 16;
+        float[] fp = new float[gh * gw];
+        for (int gy = 0; gy < gh; gy++) {
+            int ry0 = (gy * sh) / gh;
+            int ry1 = Math.max(ry0 + 1, ((gy + 1) * sh) / gh);
+            for (int gx = 0; gx < gw; gx++) {
+                int cx0 = (gx * sw) / gw;
+                int cx1 = Math.max(cx0 + 1, ((gx + 1) * sw) / gw);
+                long sum = 0L;
+                int cnt = 0;
+                for (int r = ry0; r < ry1; r++) {
+                    int ro = r * sw;
+                    for (int c = cx0; c < cx1; c++) {
+                        int rgb = px[ro + c];
+                        sum += (299 * ((rgb >> 16) & 255) + 587 * ((rgb >> 8) & 255) + 114 * (rgb & 255)) / 1000;
+                        cnt++;
+                    }
+                }
+                fp[gy * gw + gx] = sum / (float) Math.max(1, cnt);
+            }
+        }
+        return fp;
+    }
+
+    private static float meanAbsDiff(float[] a, float[] b) {
+        if (a == null || b == null || a.length != b.length || a.length == 0) return 999f;
+        float sum = 0f;
+        for (int i = 0; i < a.length; i++) {
+            sum += Math.abs(a[i] - b[i]);
+        }
+        return sum / a.length;
+    }
+
+    /** Построчное чтение видимой страницы «Характеристики героя» (HERO_STATS_DIALOG) с инверсией полярности. */
+    private JSONArray readChartPageRowsInverted(Bitmap bm) {
+        JSONArray out = new JSONArray();
+        int w = bm.getWidth(), h = bm.getHeight();
+        boolean is169 = (w / (float) h) > 0.51f;
+        float vx0 = 0.078f, vx1 = 0.850f;
+        float vy0 = is169 ? 0.220f : 0.278f;
+        float vy1 = is169 ? 0.835f : 0.805f;
+        int ax0 = Math.max(0, Math.round(vx0 * w));
+        int ax1 = Math.min(w, Math.max(ax0 + 8, Math.round(vx1 * w)));
+        int ay0 = Math.max(0, Math.round(vy0 * h));
+        int ay1 = Math.min(h, Math.max(ay0 + 8, Math.round(vy1 * h)));
+        int rw = ax1 - ax0, rh = ay1 - ay0;
+        int[] px = new int[rw * rh];
+        bm.getPixels(px, 0, rw, ax0, ay0, rw, rh);
+
+        int minDark = Math.max(5, rw / 70);
+        int minRowH = Math.max(10, Math.round(0.0085f * h));
+        int maxRowH = Math.max(16, Math.round(0.038f * h));
+        int s = -1;
+        for (int r = 0; r <= rh; r++) {
+            int dark = 0;
+            if (r < rh) {
+                int ro = r * rw;
+                for (int c = 0; c < rw; c++) {
+                    int rgb = px[ro + c];
+                    int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                    int luma = (299 * R + 587 * G + 114 * B) / 1000;
+                    if (luma < 148) dark++;
+                }
+            }
+            boolean on = r < rh && dark >= minDark;
+            if (on && s < 0) {
+                s = r;
+            } else if (!on && s >= 0) {
+                int bh = r - s;
+                if (bh >= minRowH && bh <= maxRowH) {
+                    int padY = Math.max(2, Math.round(0.24f * bh));
+                    float ry0 = Math.max(vy0, (ay0 + s - padY) / (float) h);
+                    float ry1 = Math.min(vy1, (ay0 + r + padY) / (float) h);
+                    float[] rSpan = tightChartValueSpan(bm, ry0, ry1);
+                    RuTextOcrCnn.OcrLine lbl = ocrCnn.readBoxInverted(bm, vx0, ry0, 0.48f, ry1);
+                    String valText = rSpan != null
+                        ? ocrCnn.readBoxInverted(bm, rSpan[0], ry0, rSpan[1], ry1).rawText
+                        : "";
+                    if (!lbl.rawText.isEmpty() || !valText.isEmpty()) {
+                        out.put(valText.isEmpty() ? lbl.rawText.trim() : (lbl.rawText + ": " + valText).trim());
+                    }
+                }
+                s = -1;
+            }
+        }
+        return out;
+    }
+
+    /** Находит точные границы правого числа/процента строки таблицы до синей кнопки сворачивания (если она есть). */
+    private static float[] tightChartValueSpan(Bitmap bm, float ry0, float ry1) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        int sy0 = Math.max(0, Math.round(ry0 * h));
+        int sy1 = Math.min(h, Math.max(sy0 + 2, Math.round(ry1 * h)));
+        int bx0 = Math.max(0, Math.round(0.80f * w));
+        int bx1 = Math.min(w, Math.max(bx0 + 4, Math.round(0.935f * w)));
+        int bw = bx1 - bx0, sh = sy1 - sy0;
+        int[] bpx = new int[bw * sh];
+        bm.getPixels(bpx, 0, bw, bx0, sy0, bw, sh);
+        float maxRight = 0.922f;
+        for (int cx = 0; cx < bw; cx++) {
+            int blue = 0;
+            for (int y = 0; y < sh; y++) {
+                int c = bpx[y * bw + cx];
+                int R = (c >> 16) & 255, B = c & 255;
+                if (B - R > 45) blue++;
+            }
+            if (blue >= 2) {
+                maxRight = Math.max(0.72f, ((bx0 + cx) / (float) w) - 0.012f);
+                break;
+            }
+        }
+
+        int minX = Math.max(0, Math.round(0.60f * w));
+        int maxX = Math.min(w, Math.max(minX + 4, Math.round(maxRight * w)));
+        int sw = maxX - minX;
+        int[] px = new int[sw * sh];
+        bm.getPixels(px, 0, sw, minX, sy0, sw, sh);
+        int maxGap = Math.max(4, Math.round(0.016f * w));
+        int lastX = -1, firstX = -1, gap = 0;
+        for (int cx = sw - 1; cx >= 0; cx--) {
+            int dark = 0;
+            for (int y = 0; y < sh; y++) {
+                int c = px[y * sw + cx];
+                int luma = (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
+                if (luma < 155) dark++;
+            }
+            if (dark >= 2) {
+                if (lastX < 0) lastX = minX + cx;
+                firstX = minX + cx;
+                gap = 0;
+            } else if (lastX >= 0 && ++gap > maxGap) {
+                break;
+            }
+        }
+        if (lastX < 0) return null;
+        int pad = Math.max(4, Math.round(0.008f * w));
+        return new float[]{
+            Math.max(0.58f, (firstX - pad) / (float) w),
+            Math.min(maxRight, (lastX + pad) / (float) w)
+        };
     }
 
     static boolean isStatPopupOccluded(Bitmap bm, SceneUiCnn.UiBox pbox) {

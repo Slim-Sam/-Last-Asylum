@@ -202,10 +202,22 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                     Image.open(io.BytesIO(zf.read("screens/heroes_daskal_stats_1796317353437_a52852a0.jpg"))).convert("RGB"),
                     frames_dir / "daskal_card_209.raw",
                 )
-                write_raw_rgb(
-                    Image.open(io.BytesIO(zf.read("screens/heroes_daskal_stats_1796317368952_37aa7898.jpg"))).convert("RGB"),
-                    frames_dir / "excl_dialog_209.raw",
-                )
+                excl_209_im = Image.open(io.BytesIO(zf.read("screens/heroes_daskal_stats_1796317368952_37aa7898.jpg"))).convert("RGB")
+                write_raw_rgb(excl_209_im, frames_dir / "excl_dialog_209.raw")
+
+                # 1080x2340 Exclusive Weapon dialog with simultaneous top alliance banner (y=[0.084..0.125])
+                excl_2340 = excl_209_im.resize((1080, 2340), Image.Resampling.BILINEAR)
+                dr_b = ImageDraw.Draw(excl_2340)
+                dr_b.rectangle([int(0.06 * 1080), int(0.084 * 2340), int(0.95 * 1080), int(0.125 * 2340)], fill=(38, 28, 22))
+                dr_b.line([int(0.06 * 1080), int(0.084 * 2340), int(0.95 * 1080), int(0.084 * 2340)], fill=(215, 162, 68), width=3)
+                # Bright white text inside alliance banner right above the close X column (x=[0.88..0.93], y=[0.100..0.111])
+                dr_b.rectangle([int(0.885 * 1080), int(0.101 * 2340), int(0.922 * 1080), int(0.110 * 2340)], fill=(245, 244, 240))
+                write_raw_rgb(excl_2340, frames_dir / "excl_dialog_banner_2340.raw")
+
+            # Multi-page real video frames of HERO_STATS_DIALOG (v1/023 top -> 021 -> 019 -> 016 bottom)
+            write_raw_rgb(Image.open(vid_extract / "v1/021.jpg"), frames_dir / "stats_dialog_p1.raw")
+            write_raw_rgb(Image.open(vid_extract / "v1/019.jpg"), frames_dir / "stats_dialog_p2.raw")
+            write_raw_rgb(Image.open(vid_extract / "v1/016.jpg"), frames_dir / "stats_dialog_p3.raw")
 
             # Write minimal Android stubs + Java E2E test runner
             stubs = tdir / "stubs"
@@ -505,6 +517,8 @@ public class RouteE2ETestMain {
             }
             HeroInspectorEngine.PlannedAction cl = eng209.step(p209[i], "209_close_" + i);
             checkSafeTap(cl, scene.analyze(p209[i]));
+            check(Math.abs(cl.x0 - op.x0) < 0.005f && Math.abs(cl.y0 - op.y0) < 0.005f,
+                "Closing STAT_POPUP #" + i + " must re-tap the same stat cell (" + op.x0 + "," + op.y0 + "), got (" + cl.x0 + "," + cl.y0 + ")");
             if (i == 0) {
                 HeroInspectorEngine.PlannedAction retryCl = eng209.step(p209[i], "209_retry_close_0");
                 checkSafeTap(retryCl, scene.analyze(p209[i]));
@@ -520,19 +534,41 @@ public class RouteE2ETestMain {
             && sp209.getJSONObject("leadership").getLong("total") == 454L,
             "All 4 stat popup totals must be verified on 20:9");
 
-        // 13. 20:9 Daskal card BM (must NOT pick Exclusive Weapon gold box as BM=2270) & 20:9 EXCLUSIVE_WEAPON_DIALOG close X (cy~0.161)
+        // Multi-page HERO_STATS_DIALOG scroll-to-bottom on eng209 (p0 -> p1 -> p2 -> p3 -> p3 stops & taps X)
+        Bitmap[] chartPages = {
+            fStatsDlg,
+            loadRaw(new File(framesDir, "stats_dialog_p1.raw")),
+            loadRaw(new File(framesDir, "stats_dialog_p2.raw")),
+            loadRaw(new File(framesDir, "stats_dialog_p3.raw"))
+        };
+        for (int cp = 0; cp < chartPages.length; cp++) {
+            HeroInspectorEngine.PlannedAction swAct = eng209.step(chartPages[cp], "209_chart_sw_" + cp);
+            check(HeroInspectorEngine.ACT_SWIPE.equals(swAct.kind),
+                "Moving chart page #" + cp + " must keep SWIPING down, got: " + swAct.kind);
+        }
+        HeroInspectorEngine.PlannedAction closeAtBottom = eng209.step(chartPages[3], "209_chart_bottom_close");
+        checkSafeTap(closeAtBottom, scene.analyze(chartPages[3]));
+        check(closeAtBottom.decisionReason.contains("до самого конца")
+            && eng209.currentPartialHeroRecord().getJSONArray("chart_pages").length() == 4,
+            "Chart must record all 4 distinct pages and close via X at bottom");
+
+        // 13. 20:9 Daskal card BM & 1080x2340 EXCLUSIVE_WEAPON_DIALOG close X with top alliance banner!
         Bitmap fDaskal209 = loadRaw(new File(framesDir, "daskal_card_209.raw"));
         Bitmap fExcl209 = loadRaw(new File(framesDir, "excl_dialog_209.raw"));
+        Bitmap fExclBanner2340 = loadRaw(new File(framesDir, "excl_dialog_banner_2340.raw"));
         RuTextOcrCnn.CardStatsRead dkStats = ocr.readCardStats(fDaskal209);
         check("4232530".equals(dkStats.bm) && "150".equals(dkStats.level) && dkStats.crossCheckedOk,
             "20:9 Daskal BM/level must read 4232530 / 150, got bm=" + dkStats.bm + " lv=" + dkStats.level);
-        SceneUiCnn.SceneResult srExcl209 = scene.analyze(fExcl209);
-        check("EXCLUSIVE_WEAPON_DIALOG".equals(srExcl209.scene), "Expected EXCLUSIVE_WEAPON_DIALOG on 20:9, got " + srExcl209.scene);
-        SceneUiCnn.UiBox exclClose209 = srExcl209.box("dialog_close_x", 0.25f);
-        check(exclClose209 != null && exclClose209.cx >= 0.88f && exclClose209.cx <= 0.93f
-            && exclClose209.cy >= 0.145f && exclClose209.cy <= 0.175f,
-            "20:9 EXCLUSIVE_WEAPON_DIALOG close X must sit at ~(0.906, 0.161), got "
-            + (exclClose209 == null ? "null" : (exclClose209.cx + "," + exclClose209.cy)));
+        for (Bitmap exBm : new Bitmap[]{fExcl209, fExclBanner2340}) {
+            SceneUiCnn.SceneResult srEx = scene.analyze(exBm);
+            check("EXCLUSIVE_WEAPON_DIALOG".equals(srEx.scene) && !srEx.hasBlockingErrorModal(),
+                "Expected clean EXCLUSIVE_WEAPON_DIALOG, got " + srEx.scene + " err=" + srEx.hasBlockingErrorModal());
+            SceneUiCnn.UiBox exClose = srEx.box("dialog_close_x", 0.25f);
+            check(exClose != null && exClose.cx >= 0.88f && exClose.cx <= 0.93f
+                && exClose.cy >= 0.145f && exClose.cy <= 0.175f,
+                "20:9 EXCLUSIVE_WEAPON_DIALOG close X (even with alliance banner) must sit at ~(0.906, 0.161), got "
+                + (exClose == null ? "null" : (exClose.cx + "," + exClose.cy)));
+        }
 
         System.out.println("PASS: Full 11-step CNN route, warm cache skip, invalidation & 4 safety gates verified!");
     }
