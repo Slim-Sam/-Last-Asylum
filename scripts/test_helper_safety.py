@@ -406,6 +406,17 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn("if(cnnInspector!=null&&cnnInspector.running())", overlay)
         self.assertIn("cnnInspector.stopByUser()", overlay)
 
+    def test_single_ui_version_consistency(self):
+        """В helper.html версия приложения выводится строго один раз в <small id="ver">vX.Y.Z</small> и совпадает с AndroidManifest.xml."""
+        manifest = (ROOT / "asylum_helper_apk/AndroidManifest.xml").read_text()
+        html = HTML.read_text()
+        m_ver = re.search(r'android:versionName="(1\.0\.\d+)"', manifest)
+        self.assertIsNotNone(m_ver, "android:versionName не найден в AndroidManifest.xml")
+        ver = m_ver.group(1)
+        self.assertIn(f'<small id="ver">v{ver}</small>', html)
+        all_vers = re.findall(r'(?<!\d)1\.0\.\d+(?!\d)', html)
+        self.assertEqual(all_vers, [ver], f"Лишние или устаревшие номера версий в helper.html: {all_vers}")
+
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
     def test_java_syntax(self):
         import javalang
