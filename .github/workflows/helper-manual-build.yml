@@ -125,13 +125,19 @@ jobs:
     if: ${{ inputs.blob != '' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Проверить и расшифровать APK
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Расшифровать ключи, собрать и подписать APK 1.0.22
         env:
           GH_TOKEN: ${{ github.token }}
           ENCRYPTED_BLOB: ${{ inputs.blob }}
           EXPECTED_SHA256: ${{ inputs.sha256 }}
           DECRYPT_KEY: ${{ inputs.key }}
           DECRYPT_IV: ${{ inputs.iv }}
+          ANDROID_BUILD_TOOLS: '34.0.0'
         run: |
           set -euo pipefail
           echo "::add-mask::$DECRYPT_KEY"
@@ -140,28 +146,47 @@ jobs:
           [[ "$DECRYPT_KEY" =~ ^[0-9a-f]{64}$ ]]
           [[ "$DECRYPT_IV" =~ ^[0-9a-f]{32}$ ]]
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/$ENCRYPTED_BLOB" --jq .content | base64 -d > "$RUNNER_TEMP/helper.enc"
-          openssl enc -d -aes-256-cbc -K "$DECRYPT_KEY" -iv "$DECRYPT_IV" -in "$RUNNER_TEMP/helper.enc" -out "$RUNNER_TEMP/Asylum_Helper_1.0.21.apk"
-          echo "$EXPECTED_SHA256  $RUNNER_TEMP/Asylum_Helper_1.0.21.apk" | sha256sum -c -
-      - name: Сверить подпись с версией 1.0.20
+          SEC_DIR="$(mktemp -d "$RUNNER_TEMP/sec.XXXXXX")"
+          trap 'rm -rf "$SEC_DIR" "$RUNNER_TEMP/sec.enc"' EXIT
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/$ENCRYPTED_BLOB" --jq .content | base64 -d > "$RUNNER_TEMP/sec.enc"
+          openssl enc -d -aes-256-cbc -K "$DECRYPT_KEY" -iv "$DECRYPT_IV" -in "$RUNNER_TEMP/sec.enc" -out "$SEC_DIR/sec.tar"
+          echo "$EXPECTED_SHA256  $SEC_DIR/sec.tar" | sha256sum -c -
+          tar -xf "$SEC_DIR/sec.tar" -C "$SEC_DIR"
+          HELPER_PAT="$(tr -d '\r\n' < "$SEC_DIR/pat.txt")"
+          echo "::add-mask::$HELPER_PAT"
+          keytool -list -keystore "$SEC_DIR/release-key.jks" -storepass doublejoy2026 -alias doublejoy >/dev/null
+          HELPER_GITHUB_PAT="$HELPER_PAT" \
+            HELPER_KEYSTORE="$SEC_DIR/release-key.jks" \
+            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.22.apk" \
+            bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1 || {
+              cat "$RUNNER_TEMP/build.log"
+              echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
+              exit 1
+            }
+          cat "$RUNNER_TEMP/build.log"
+          echo "::notice::Подписанный APK 1.0.22 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.22.apk") байт"
+      - name: Сверить подпись с версией 1.0.21
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          gh release download helper-v1.0.20 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.21.apk"
-          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.21.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='21' versionName='1.0.21'"
-          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.21.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.21.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          gh release download helper-v1.0.21 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.22.apk"
+          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.22.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='22' versionName='1.0.22'"
+          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.22.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.22.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
-      - name: Опубликовать закрытый релиз
+          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.21 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.22
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          gh release create helper-v1.0.21 "$RUNNER_TEMP/Asylum_Helper_1.0.21.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --title 'Помощник Last Asylum 1.0.21 — тест' \
-            --notes 'Тестовая версия: на вкладке Скан доступна проверка хранения на искусственных данных. Автообход героев выключен; модель, OCR, база реальных вещей и полный отчёт ещё не подключены. Другие прежние функции не заменяются. Устанавливайте поверх прежней версии без удаления приложения и данных. На Android и BlueStacks сборка ещё не проверена. Не отправляйте очередь без отдельного решения: подтверждённые копии удаляются. APK содержит извлекаемый встроенный токен: только приватное распространение.'
+          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.22.apk" | cut -d' ' -f1)
+          echo "::notice::SHA-256 $DIGEST"
+          gh release create helper-v1.0.22 "$RUNNER_TEMP/Asylum_Helper_1.0.22.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'Помощник Last Asylum 1.0.22' \
+            --notes 'Помощник Last Asylum 1.0.22 (versionCode 22): 3 компактные свёрточные нейросети на чистой Java 8 (сцена/UI + все 31 герой + русский OCR), 11-шаговый безопасный обход героев и верифицированный кэш снаряжения. Подписан тем же ключом v2/v3 — устанавливайте поверх 1.0.20/1.0.21 без удаления приложения и данных. APK содержит встроенный токен: только для приватного репозитория.'
