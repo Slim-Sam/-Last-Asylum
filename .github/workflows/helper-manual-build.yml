@@ -94,33 +94,33 @@ jobs:
           fi
           cat "$RUNNER_TEMP/build.log"
           echo "::notice::Подписанный APK собран: $(stat -c %s "$RUNNER_TEMP/asylum-helper-signed.apk") байт"
-      - name: Сверить подпись с версией 1.0.26
+      - name: Сверить подпись с версией 1.0.27
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
           "$BT/apksigner" verify --verbose "$RUNNER_TEMP/asylum-helper-signed.apk"
-          gh release download helper-v1.0.26 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
+          gh release download helper-v1.0.27 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
           NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/asylum-helper-signed.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.26; публикация отменена'; exit 1; }
-          echo "::notice::Подпись совпадает с версией 1.0.26 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.27
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.27; публикация отменена'; exit 1; }
+          echo "::notice::Подпись совпадает с версией 1.0.27 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.28
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo 'Репозиторий больше не приватен' >&2; exit 1; }
-          grep -q 'android:versionName="1.0.27"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'android:versionCode="27"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'v1.0.27' asylum_helper_apk/assets/helper.html
-          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.27.apk"
+          grep -q 'android:versionName="1.0.28"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'android:versionCode="28"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'v1.0.28' asylum_helper_apk/assets/helper.html
+          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.28.apk"
           cp "$RUNNER_TEMP/asylum-helper-signed.apk" "$FILE"
           echo "::notice::SHA-256 $(sha256sum "$FILE" | cut -d' ' -f1)"
-          gh release create helper-v1.0.27 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title 'Помощник Last Asylum 1.0.27' \
-            --notes 'Помощник Last Asylum 1.0.27 (versionCode 27): устранены вылеты приложения во время игры и нейрообхода CNN — исправлена нативная гонка памяти (SIGSEGV в Skia) между CaptureService.saveMini и освобождением кадра beforeBm.recycle(), добавлен перехват выгрузки фонового процесса WebView (onRenderProcessGone) без завершения приложения, фоновые операции CNN переведены на единый HandlerThread, уменьшена нагрузка на запись отчётов (640px JPEG, до 1000 шагов на сессию), добавлена диагностика сбоев и системных причин завершения процесса (CrashDiagnostics). Подписан тем же ключом v2/v3 — устанавливайте поверх 1.0.26 без удаления приложения и данных. APK содержит встроенный токен: только для приватного репозитория.'
+          gh release create helper-v1.0.28 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'Помощник Last Asylum 1.0.28' \
+            --notes 'Помощник Last Asylum 1.0.28 (versionCode 28): добавлено встроенное самообновление APK прямо внутри Помощника — кнопка «🔄 Обновить» в верхней шапке главного окна и кнопка «🔄 Проверить и обновить APK Помощника» в плавающем меню «Авто ▼» поверх игры. Проверяет приватность репозитория, скачивает новый релиз с проверкой SHA-256 и запускает системное обновление поверх текущей версии с полным сохранением данных, кэша героев и настроек. Подписан тем же ключом v2/v3 — устанавливайте поверх 1.0.27 без удаления приложения. APK содержит встроенный токен: только для приватного репозитория.'
   publish:
     if: ${{ inputs.blob != '' }}
     runs-on: ubuntu-latest
@@ -130,7 +130,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Расшифровать ключи, собрать и подписать APK 1.0.27
+      - name: Расшифровать ключи, собрать и подписать APK 1.0.28
         env:
           GH_TOKEN: ${{ github.token }}
           ENCRYPTED_BLOB: ${{ inputs.blob }}
@@ -157,36 +157,36 @@ jobs:
           keytool -list -keystore "$SEC_DIR/release-key.jks" -storepass doublejoy2026 -alias doublejoy >/dev/null
           HELPER_GITHUB_PAT="$HELPER_PAT" \
             HELPER_KEYSTORE="$SEC_DIR/release-key.jks" \
-            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.27.apk" \
+            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.28.apk" \
             bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1 || {
               cat "$RUNNER_TEMP/build.log"
               echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
               exit 1
             }
           cat "$RUNNER_TEMP/build.log"
-          echo "::notice::Подписанный APK 1.0.27 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.27.apk") байт"
-      - name: Сверить подпись с версией 1.0.26
+          echo "::notice::Подписанный APK 1.0.28 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.28.apk") байт"
+      - name: Сверить подпись с версией 1.0.27
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          gh release download helper-v1.0.26 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.27.apk"
-          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.27.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='27' versionName='1.0.27'"
-          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.27.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.27.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          gh release download helper-v1.0.27 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.28.apk"
+          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.28.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='28' versionName='1.0.28'"
+          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.28.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.28.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
-          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.26 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.27
+          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.27 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.28
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.27.apk" | cut -d' ' -f1)
+          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.28.apk" | cut -d' ' -f1)
           echo "::notice::SHA-256 $DIGEST"
-          gh release create helper-v1.0.27 "$RUNNER_TEMP/Asylum_Helper_1.0.27.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title 'Помощник Last Asylum 1.0.27' \
-            --notes 'Помощник Last Asylum 1.0.27 (versionCode 27): устранены вылеты приложения во время игры и нейрообхода CNN — исправлена нативная гонка памяти (SIGSEGV в Skia) между CaptureService.saveMini и освобождением кадра beforeBm.recycle(), добавлен перехват выгрузки фонового процесса WebView (onRenderProcessGone) без завершения приложения, фоновые операции CNN переведены на единый HandlerThread, уменьшена нагрузка на запись отчётов (640px JPEG, до 1000 шагов на сессию), добавлена диагностика сбоев и системных причин завершения процесса (CrashDiagnostics). Подписан тем же ключом v2/v3 — устанавливайте поверх 1.0.26 без удаления приложения и данных. APK содержит встроенный токен: только для приватного репозитория.'
+          gh release create helper-v1.0.28 "$RUNNER_TEMP/Asylum_Helper_1.0.28.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'Помощник Last Asylum 1.0.28' \
+            --notes 'Помощник Last Asylum 1.0.28 (versionCode 28): добавлено встроенное самообновление APK прямо внутри Помощника — кнопка «🔄 Обновить» в верхней шапке главного окна и кнопка «🔄 Проверить и обновить APK Помощника» в плавающем меню «Авто ▼» поверх игры. Проверяет приватность репозитория, скачивает новый релиз с проверкой SHA-256 и запускает системное обновление поверх текущей версии с полным сохранением данных, кэша героев и настроек. Подписан тем же ключом v2/v3 — устанавливайте поверх 1.0.27 без удаления приложения. APK содержит встроенный токен: только для приватного репозитория.'
