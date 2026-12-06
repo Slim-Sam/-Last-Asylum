@@ -309,9 +309,14 @@ public class MainActivity extends Activity {
             toast("Сохраняю выбранный отчёт…");
             new Thread(() -> {
                 String result;
-                try (java.io.OutputStream out=app.getContentResolver().openOutputStream(uri,"wt")) {
-                    if (out == null) throw new java.io.IOException("Нет доступа к файлу");
-                    new DecisionReportStore(app.getFilesDir()).exportZip(session,out);
+                try {
+                    java.io.OutputStream rawOut = null;
+                    try { rawOut = app.getContentResolver().openOutputStream(uri, "wt"); }
+                    catch (Exception ignoredMode) { rawOut = app.getContentResolver().openOutputStream(uri); }
+                    if (rawOut == null) throw new java.io.IOException("Нет доступа к файлу");
+                    try (java.io.OutputStream out = rawOut) {
+                        new DecisionReportStore(app.getFilesDir()).exportZip(session, out);
+                    }
                     result="Отчёт сохранён. Отправки не было; очередь не изменена.";
                 } catch(Exception e) { result="Отчёт не сохранён полностью. Исходный отчёт сохранён; выбранный ZIP может быть неполным."; }
                 final String message=result;

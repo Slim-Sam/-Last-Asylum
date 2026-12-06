@@ -216,6 +216,12 @@ final class Duty {
             rep.put("routes", routes);
             rep.put("pending_scans", ProfileUploader.pendingCount(c, null));
             rep.put("log", log);
+            ProfileDb db = ProfileDb.get(c);
+            rep.put("recent_changes", db.recentChanges(20));
+            rep.put("recent_taps", db.recentTaps());
+            rep.put("recent_steps", db.recentSteps());
+            JSONArray dr = ProfileUploader.readDecisionReportsSummary(c);
+            if (dr != null && dr.length() > 0) rep.put("decision_reports", dr);
         } catch (Exception ignored) {}
         final int sentCount = log.length();
         new Thread(() -> {

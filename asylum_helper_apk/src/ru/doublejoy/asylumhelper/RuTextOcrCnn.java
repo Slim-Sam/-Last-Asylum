@@ -224,8 +224,10 @@ final class RuTextOcrCnn {
         if (hasTopBannerOcclusion(bm)) return null;
         int w = bm.getWidth();
         int h = bm.getHeight();
+        boolean is169 = (w / (float) h) > 0.51f;
         int x0 = (int) (0.22f * w), x1 = (int) (0.78f * w);
-        int y0 = (int) (0.008f * h), y1 = (int) (0.115f * h);
+        // На вытянутых экранах (19.5:9 / 20:9, Android 16) y < 0.048 — системная ледяная полоса камеры/статуса
+        int y0 = (int) ((is169 ? 0.008f : 0.048f) * h), y1 = (int) (0.115f * h);
         int sw = x1 - x0, sh = y1 - y0;
         if (sw <= 8 || sh <= 6) return null;
 
@@ -262,7 +264,11 @@ final class RuTextOcrCnn {
                                 }
                             }
                         }
-                        if (maxX - minX + 1 >= 4 && start < bestSy0) {
+                        int candBh = y - start;
+                        int candPadX = Math.max(3, (int) (0.48f * candBh));
+                        float candFx0 = Math.max(0f, (x0 + minX - candPadX) / (float) w);
+                        float candFx1 = Math.min(1f, (x0 + maxX + 1 + candPadX) / (float) w);
+                        if (maxX - minX + 1 >= 4 && (candFx1 - candFx0) <= 0.44f && start < bestSy0) {
                             bestSy0 = start;
                             bestSy1 = y;
                             bestSx0 = minX;

@@ -118,7 +118,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
     <div id="equipment-test-result" class="muted" role="status"></div>
   </div>
   <div class="card"><h2>📋 Отчёты по шагам</h2>
-    <div class="muted">Для первого пробного шага в игре нажми в плавающем окне «Зафиксировать экран в отчёте». Помогатор сохранит снимок и результаты экспериментального поиска значка диаграммы. Модель может ошибаться, экран не подтверждён и в игре ничего не нажимается. Отчёты хранятся отдельно от очереди снимков и не отправляются автоматически.</div>
+    <div class="muted">После каждого запуска нейрообхода (или ручной фиксации экрана) здесь автоматически появляется пошаговый отчёт с кадрами «до» и «после», увиденной сценой и решением. Любой отчёт можно посмотреть на месте, сохранить в ZIP на телефон, а при нажатии «📤 Отправить архив снимков» сводка и мини-кадры шагов уходят в приватный репозиторий.</div>
     <button class="act gray" onclick="refreshDecisionReports()">Обновить список отчётов</button>
     <div id="decision-report-list" class="muted"></div><div id="decision-report-content"></div>
   </div>
@@ -176,6 +176,7 @@ function refreshDecisionReports(){
       b.textContent='Отчёт '+(i+1)+' · '+new Date(session.created_ms).toLocaleString();
       b.onclick=()=>showDecisionReport(session.id);list.appendChild(b);
     });
+    showDecisionReport(sessions[0].id);
   } catch(e) {list.textContent='Не удалось прочитать список отчётов.';}
 }
 function reportLine(parent,label,value){
@@ -540,6 +541,7 @@ window.refreshScans = ()=>{
     PENDING_SCANS=new Set(names);
   } catch(e) { /* Не менять учёт, если список недоступен. */ }
   renderCl();
+  refreshDecisionReports();
 };
 function renderScans(){ window.refreshScans(); }
 window.refreshScans();

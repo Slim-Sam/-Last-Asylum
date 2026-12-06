@@ -189,12 +189,23 @@ public final class ProfileUploader {
             report(h,cb,sent[0],total,"Отправлено: "+sent[0]+" из "+total);
         }
     }
-    /** Журнал + сводка героев (запрос 56): изменения, герои, координаты тапов, шаги решений. */
+    /** Журнал + сводка героев (запрос 56): изменения, герои, координаты тапов, шаги решений и сессии отчётов. */
     private static JSONObject journalJson(Context c)throws Exception{
         JSONObject pr=new JSONObject();
         ProfileDb db=ProfileDb.get(c);
         pr.put("changes",db.recentChanges(30));pr.put("heroes",db.heroSummary());pr.put("taps",db.recentTaps());pr.put("steps",db.recentSteps());
+        JSONArray dr=readDecisionReportsSummary(c);
+        if(dr!=null&&dr.length()>0)pr.put("decision_reports",dr);
         return pr;
+    }
+    static JSONArray readDecisionReportsSummary(Context c){
+        try{
+            File filesDir=(File)c.getClass().getMethod("getFilesDir").invoke(c);
+            if(filesDir==null)return null;
+            Class<?> cls=Class.forName("ru.doublejoy.asylumhelper.DecisionReportStore");
+            Object store=cls.getDeclaredConstructor(File.class).newInstance(filesDir);
+            return (JSONArray)cls.getDeclaredMethod("recentSummaryJson",int.class).invoke(store,5);
+        }catch(Throwable ignored){return null;}
     }
     private static JSONObject repository(String token)throws Exception{
         Response r=call("GET","https://api.github.com/repos/"+REPO,token,null);

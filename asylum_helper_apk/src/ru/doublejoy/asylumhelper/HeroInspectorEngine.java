@@ -145,6 +145,7 @@ final class HeroInspectorEngine {
 
     private int statPopupIndex = 0;
     private boolean statPopupOpen = false;
+    private int statPopupCloseRetries = 0;
 
     private int equipSlotIndex = 0;
     private float[][] curEquipSlotBoxes = null; // 4 x [x0, y0, x1, y1]
@@ -225,7 +226,7 @@ final class HeroInspectorEngine {
             return PlannedAction.back(seen, "Шаг 1: закрываю диалоговое окно системным «Назад»", "Системное «Назад»");
         }
         if ("STAT_POPUP".equals(sr.scene)) {
-            return safeTap(sr, 0.12f, 0.14f, seen, "Шаг 1: закрываю всплывающую подсказку параметра касанием нейтральной зоны", "Нейтральная зона неба");
+            return safeTap(sr, 0.26f, 0.16f, seen, "Шаг 1: закрываю всплывающую подсказку параметра касанием нейтральной зоны", "Нейтральная зона неба");
         }
 
         // Если старт на открытой карточке героя — выходим к списку героев системным «Назад», чтобы проверить вкладку «Все»
@@ -478,15 +479,27 @@ final class HeroInspectorEngine {
             } catch (JSONException ignored) {
             }
             statPopupOpen = false;
+            statPopupCloseRetries = 0;
             statPopupIndex++;
-            return safeTap(sr, 0.12f, 0.14f, seen,
+            // (0.26, 0.16) — чистый фон между значком UR/SSR (x <= 0.19) и короной героя (x >= 0.36), выше слота оружия (y >= 0.24)
+            return safeTap(sr, 0.26f, 0.16f, seen,
                 "Шаг 5: расшифровка параметра «" + STAT_KEYS[statPopupIndex - 1] + "» прочитана; закрываю подсказку касанием нейтрального неба",
                 "Нейтральная зона закрытия подсказки");
+        }
+
+        if ("STAT_POPUP".equals(sr.scene) && statPopupCloseRetries < 2) {
+            statPopupCloseRetries++;
+            float retryX = statPopupCloseRetries == 1 ? 0.74f : 0.26f;
+            float retryY = statPopupCloseRetries == 1 ? 0.20f : 0.16f;
+            return safeTap(sr, retryX, retryY, seen,
+                "Шаг 5: подсказка параметра ещё открыта на кадре — повторяю закрытие в свободной зоне неба (" + statPopupCloseRetries + "/2)",
+                "Повторное закрытие подсказки параметра");
         }
 
         if (!"HERO_CARD_STATS".equals(sr.scene)) {
             return PlannedAction.stop(seen, "Ожидался возврат на HERO_CARD_STATS после закрытия подсказки параметра, получено " + sr.scene + " — стоп");
         }
+        statPopupCloseRetries = 0;
         if (statPopupIndex >= 4) {
             subPhase = HeroSubPhase.STATS_CHART_OPEN;
             return stepHeroInspection(bm, sr, seen, "");
@@ -776,6 +789,10 @@ final class HeroInspectorEngine {
         }
     }
 
+    JSONObject currentPartialHeroRecord() {
+        return curHeroObs;
+    }
+
     private void resetHeroState() {
         subPhase = HeroSubPhase.SUMMARY_AND_ID;
         curHeroCode = null;
@@ -785,6 +802,7 @@ final class HeroInspectorEngine {
         curHeroObs = null;
         statPopupIndex = 0;
         statPopupOpen = false;
+        statPopupCloseRetries = 0;
         equipSlotIndex = 0;
         curEquipSlotBoxes = null;
         curSlotSig = null;

@@ -136,6 +136,37 @@ final class DecisionReportStore {
             return steps;
         }
     }
+    /** Компактная JSON-сводка последних сессий отчётов (без тяжёлых JPEG) для отправки в приватный журнал. */
+    JSONArray recentSummaryJson(int maxSessions) throws IOException {
+        synchronized (LOCK) {
+            List<JSONObject> metaList = new ArrayList<>();
+            for (String id : sessionIds()) {
+                try { metaList.add(readJson(new File(new File(root, id), "session.json"))); }
+                catch (IOException ignored) {}
+            }
+            Collections.sort(metaList, (a, b) -> Long.compare(b.optLong("created_ms"), a.optLong("created_ms")));
+            JSONArray out = new JSONArray();
+            int limit = Math.min(Math.max(1, maxSessions), metaList.size());
+            for (int i = 0; i < limit; i++) {
+                JSONObject m = metaList.get(i);
+                String id = m.optString("id");
+                try {
+                    JSONObject item = new JSONObject();
+                    item.put("id", id);
+                    item.put("created_ms", m.optLong("created_ms"));
+                    JSONArray st = steps(id);
+                    item.put("step_count", st.length());
+                    item.put("steps", st);
+                    out.put(item);
+                } catch (Exception e) {
+                    try {
+                        out.put(new JSONObject().put("id", id).put("created_ms", m.optLong("created_ms")).put("error", e.getMessage()));
+                    } catch (JSONException ignored) {}
+                }
+            }
+            return out;
+        }
+    }
     byte[] image(String session, int number, boolean after) throws IOException {
         synchronized (LOCK) {
             File stepDir = stepDir(session,number);

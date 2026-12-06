@@ -12,13 +12,18 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Android-исполнитель 11-шагового нейрообхода (HeroInspectorEngine).
- * Перед каждым захватом скрывает оверлей Помощника, пишет шаг «ДО» в DecisionReportStore,
- * проверяет активный пакет игры, выполняет действие через AutoTapService, подтверждает кадр «ПОСЛЕ»
- * и сохраняет только верифицированные профили героев в ProfileDb.
+ * Перед каждым захватом скрывает оверлей Помощника, пишет шаг «ДО» в DecisionReportStore
+ * и протокол решений ProfileDb (+ мини-снимок CaptureService.saveMini), проверяет активный пакет игры,
+ * выполняет действие через AutoTapService, подтверждает кадр «ПОСЛЕ» и сохраняет только
+ * верифицированные профили героев в ProfileDb.
  */
 final class HeroInspectorRunner {
     interface Callback {
@@ -41,10 +46,13 @@ final class HeroInspectorRunner {
     private DecisionReportStore reportStore;
     private String currentSessionId;
     private int currentSessionSteps = 0;
+    private volatile int inFlightStepNum = -1;
+    private int totalLoggedSteps = 0;
 
     private volatile boolean stopped = false;
     private String lastStatus = "Инициализация нейромоделей…";
     private int heroesSaved = 0;
+    private final Set<String> countedHeroCodes = new HashSet<String>();
 
     HeroInspectorRunner(Context ctx, Callback cb) {
         this.ctx = ctx.getApplicationContext();
@@ -67,16 +75,15 @@ final class HeroInspectorRunner {
             this.engine = new HeroInspectorEngine(sceneCnn, heroCnn, ocrCnn, eqStore, eqCache);
             try {
                 this.reportStore = new DecisionReportStore(ctx.getFilesDir());
-                this.currentSessionId = this.reportStore.createSession();
-                this.currentSessionSteps = 0;
-            } catch (IOException ignored) {
-                // Если лимит 100 локальных отчётов уже заполнен игроком, не удаляем старые, а продолжаем с телеметрией ProfileDb
+            } catch (IOException e) {
                 this.reportStore = null;
+                ProfileDb.get(ctx).addChange("Предупреждение отчёта CNN: " + e.getMessage());
             }
         } catch (Exception e) {
             stopInternal(false, "Не удалось загрузить нейромодели обхода: " + e.getMessage());
             return false;
         }
+        ProfileDb.get(ctx).addChange("Нейрообход CNN запущен");
         updateStatus("Нейрообход запущен");
         requestNextCycle(120L);
         return true;
@@ -157,12 +164,20 @@ final class HeroInspectorRunner {
                 : ("cnn_live:" + System.currentTimeMillis());
 
             final HeroInspectorEngine.PlannedAction plan = engine.step(beforeBm, srcRef);
+
+            // Как только личность и статы героя подтверждены двухфакторно на Шаге 4 — сразу фиксируем базовую запись,
+            // чтобы при ранней остановке обхода подтверждённая карточка не терялась; на Шаге 10 запись обновится целиком.
+            JSONObject partialHero = engine.currentPartialHeroRecord();
+            if (partialHero != null) {
+                saveVerifiedHeroToProfile(partialHero);
+            }
             if (plan.completedHeroRecord != null) {
                 saveVerifiedHeroToProfile(plan.completedHeroRecord);
             }
 
             if (HeroInspectorEngine.ACT_STOP.equals(plan.kind)) {
-                recordTerminalStep(beforeJpeg, w, h, plan.seenSummary, plan.decisionReason);
+                int sNum = recordTerminalStep(beforeJpeg, w, h, plan.seenSummary, plan.decisionReason);
+                logStepToProfileDb(beforeBm, sNum, plan.seenSummary, plan.decisionReason, "СТОП: нажатия запрещены", true);
                 main.post(new Runnable() {
                     @Override
                     public void run() {
@@ -173,7 +188,8 @@ final class HeroInspectorRunner {
             }
 
             if (HeroInspectorEngine.ACT_FINISH.equals(plan.kind)) {
-                recordTerminalStep(beforeJpeg, w, h, plan.seenSummary, plan.decisionReason);
+                int sNum = recordTerminalStep(beforeJpeg, w, h, plan.seenSummary, plan.decisionReason);
+                logStepToProfileDb(beforeBm, sNum, plan.seenSummary, plan.decisionReason, "ЗАВЕРШЕНО: " + plan.targetLabel, true);
                 main.post(new Runnable() {
                     @Override
                     public void run() {
@@ -184,6 +200,7 @@ final class HeroInspectorRunner {
             }
 
             if (HeroInspectorEngine.ACT_WAIT.equals(plan.kind)) {
+                logStepToProfileDb(beforeBm, -1, plan.seenSummary, plan.decisionReason, "ожидание " + plan.durationMs + " мс", false);
                 main.post(new Runnable() {
                     @Override
                     public void run() {
@@ -194,8 +211,13 @@ final class HeroInspectorRunner {
                 return;
             }
 
-            // Действие tap / swipe / back: сначала записываем «ДО» в DecisionReportStore
+            // Действие tap / swipe / back: сначала записываем «ДО» в DecisionReportStore и протокол ProfileDb
             final int stepNum = beginReportStep(beforeJpeg, w, h, plan);
+            String tapDesc = HeroInspectorEngine.ACT_BACK.equals(plan.kind)
+                ? ("BACK · " + plan.targetLabel)
+                : String.format(Locale.ROOT, "%s (%.3f, %.3f) · %s", plan.kind.toUpperCase(Locale.ROOT), plan.x0, plan.y0, plan.targetLabel);
+            logStepToProfileDb(beforeBm, stepNum, plan.seenSummary, plan.decisionReason, tapDesc, true);
+
             main.post(new Runnable() {
                 @Override
                 public void run() {
@@ -215,7 +237,10 @@ final class HeroInspectorRunner {
     }
 
     private void dispatchActionOnMain(final HeroInspectorEngine.PlannedAction plan, final int stepNum) {
-        if (stopped) return;
+        if (stopped) {
+            finishReportNotDispatched(stepNum, "Обход остановлен до отправки жеста");
+            return;
+        }
         if (!checkEnvironmentSafe()) {
             finishReportNotDispatched(stepNum, "Среда изменилась до отправки жеста — действие отменено");
             return;
@@ -261,16 +286,27 @@ final class HeroInspectorRunner {
     }
 
     private void confirmAfterFrame(final int stepNum, final HeroInspectorEngine.PlannedAction plan) {
-        if (stopped) return;
+        if (stopped) {
+            finishReportUnverified(stepNum, "Обход остановлен до захвата кадра «после»");
+            return;
+        }
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (stopped) return;
+                if (stopped) {
+                    finishReportUnverified(stepNum, "Обход остановлен во время ожидания оседания экрана");
+                    return;
+                }
                 cb.onOverlayHide();
                 main.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        CaptureService.grabFrame(new CaptureService.FrameDone() {
+                        if (stopped) {
+                            cb.onOverlayRestore();
+                            finishReportUnverified(stepNum, "Обход остановлен перед снимком «после»");
+                            return;
+                        }
+                        boolean asked = CaptureService.grabFrame(new CaptureService.FrameDone() {
                             @Override
                             public void done(final Bitmap afterBm) {
                                 cb.onOverlayRestore();
@@ -285,7 +321,8 @@ final class HeroInspectorRunner {
                                         try {
                                             byte[] afterJpeg = compressJpeg(afterBm);
                                             finishReportConfirmed(stepNum, afterJpeg, "Переход выполнен: " + plan.targetLabel);
-                                        } catch (Exception ignored) {
+                                        } catch (Exception e) {
+                                            finishReportUnverified(stepNum, "Ошибка сжатия кадра «после»: " + e.getMessage());
                                         } finally {
                                             afterBm.recycle();
                                         }
@@ -299,6 +336,11 @@ final class HeroInspectorRunner {
                                 }, "helper-cnn-confirm").start();
                             }
                         });
+                        if (!asked) {
+                            cb.onOverlayRestore();
+                            finishReportUnverified(stepNum, "Захват экрана выключился до проверки кадра «после»");
+                            stopInternal(false, "Захват экрана выключен после действия");
+                        }
                     }
                 }, HIDE_DELAY_MS);
             }
@@ -324,9 +366,10 @@ final class HeroInspectorRunner {
 
     private void saveVerifiedHeroToProfile(JSONObject rec) {
         try {
+            String code = rec.optString("hero_code", "");
             ProfileDb db = ProfileDb.get(ctx);
             JSONObject updated = db.upsertVerifiedHeroByName(
-                rec.optString("hero_code", ""),
+                code,
                 rec.optInt("hero_id", 0),
                 rec.optString("name", ""),
                 rec.optString("rarity", ""),
@@ -338,52 +381,88 @@ final class HeroInspectorRunner {
                 rec.optString("leadership", ""),
                 rec
             );
-            if (updated != null) {
+            if (updated != null && !code.isEmpty() && countedHeroCodes.add(code)) {
                 heroesSaved++;
             }
         } catch (Exception ignored) {
         }
     }
 
-    private int beginReportStep(byte[] beforeJpeg, int w, int h, HeroInspectorEngine.PlannedAction plan) {
+    private void logStepToProfileDb(Bitmap beforeBm, int reportStepNum, String seen, String verdict, String tap, boolean withMini) {
+        try {
+            totalLoggedSteps++;
+            JSONObject o = new JSONObject();
+            o.put("t", new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date()));
+            o.put("phase", "cnn");
+            if (currentSessionId != null) o.put("report_session", currentSessionId);
+            if (reportStepNum > 0) o.put("report_step", reportStepNum);
+            o.put("found", seen);
+            o.put("verdict", verdict);
+            o.put("tap", tap);
+            if (withMini && beforeBm != null && !beforeBm.isRecycled()) {
+                String miniName = "cnn_step_" + System.currentTimeMillis() + "_" + totalLoggedSteps + ".jpg";
+                if (CaptureService.saveMini(beforeBm, miniName)) {
+                    o.put("screen", miniName);
+                }
+            }
+            ProfileDb.get(ctx).addStep(o);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private synchronized boolean ensureReportSession() throws IOException {
+        if (reportStore == null) return false;
+        if (currentSessionId == null || currentSessionSteps >= REPORT_ROLLOVER_STEPS) {
+            currentSessionId = reportStore.createSession();
+            currentSessionSteps = 0;
+            inFlightStepNum = -1;
+        }
+        return true;
+    }
+
+    private synchronized int beginReportStep(byte[] beforeJpeg, int w, int h, HeroInspectorEngine.PlannedAction plan) {
         if (reportStore == null || beforeJpeg == null) return -1;
         try {
-            if (currentSessionSteps >= REPORT_ROLLOVER_STEPS) {
-                currentSessionId = reportStore.createSession();
-                currentSessionSteps = 0;
-            }
+            if (!ensureReportSession()) return -1;
             int num = reportStore.begin(
                 currentSessionId, beforeJpeg, w, h,
                 plan.seenSummary, plan.decisionReason, plan.kind, plan.targetLabel
             );
             currentSessionSteps = num;
+            inFlightStepNum = num;
             return num;
         } catch (IOException e) {
+            ProfileDb.get(ctx).addChange("Сбой записи шага отчёта CNN: " + e.getMessage());
             reportStore = null;
+            inFlightStepNum = -1;
             return -1;
         }
     }
 
-    private void recordTerminalStep(byte[] beforeJpeg, int w, int h, String seen, String reason) {
-        if (reportStore == null || beforeJpeg == null) return;
+    private synchronized int recordTerminalStep(byte[] beforeJpeg, int w, int h, String seen, String reason) {
+        if (reportStore == null || beforeJpeg == null) return -1;
         try {
-            if (currentSessionSteps >= REPORT_ROLLOVER_STEPS) {
-                currentSessionId = reportStore.createSession();
-                currentSessionSteps = 0;
-            }
+            if (!ensureReportSession()) return -1;
             int num = reportStore.begin(currentSessionId, beforeJpeg, w, h, seen, reason, "none", "Нет действия");
             reportStore.finish(currentSessionId, num, "none", null, "not_applicable", reason);
             currentSessionSteps = num;
-        } catch (IOException ignored) {
+            inFlightStepNum = -1;
+            return num;
+        } catch (IOException e) {
+            ProfileDb.get(ctx).addChange("Сбой записи финального шага отчёта CNN: " + e.getMessage());
+            return -1;
         }
     }
 
-    private void finishReportConfirmed(int stepNum, byte[] afterJpeg, String note) {
+    private synchronized void finishReportConfirmed(int stepNum, byte[] afterJpeg, String note) {
         if (reportStore == null || stepNum <= 0 || afterJpeg == null) return;
         try {
             reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, "confirmed", note);
-        } catch (IOException ignored) {
+            if (inFlightStepNum == stepNum) inFlightStepNum = -1;
+        } catch (IOException e) {
+            ProfileDb.get(ctx).addChange("Сбой подтверждения шага отчёта CNN: " + e.getMessage());
             reportStore = null;
+            inFlightStepNum = -1;
         }
     }
 
@@ -392,20 +471,45 @@ final class HeroInspectorRunner {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                try {
-                    reportStore.finish(currentSessionId, stepNum, "not_dispatched", null, "not_applicable", note);
-                } catch (IOException ignored) {
+                synchronized (HeroInspectorRunner.this) {
+                    if (reportStore == null || stepNum <= 0) return;
+                    try {
+                        reportStore.finish(currentSessionId, stepNum, "not_dispatched", null, "not_applicable", note);
+                    } catch (IOException ignored) {
+                    } finally {
+                        if (inFlightStepNum == stepNum) inFlightStepNum = -1;
+                    }
                 }
             }
         }, "helper-cnn-abort").start();
     }
 
-    private void finishReportFailed(int stepNum, byte[] afterJpeg, String note) {
+    private void finishReportUnverified(final int stepNum, final String note) {
+        if (reportStore == null || stepNum <= 0) return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (HeroInspectorRunner.this) {
+                    if (reportStore == null || stepNum <= 0) return;
+                    try {
+                        reportStore.finish(currentSessionId, stepNum, "executed", null, "unverified", note);
+                    } catch (IOException ignored) {
+                    } finally {
+                        if (inFlightStepNum == stepNum) inFlightStepNum = -1;
+                    }
+                }
+            }
+        }, "helper-cnn-unverified").start();
+    }
+
+    private synchronized void finishReportFailed(int stepNum, byte[] afterJpeg, String note) {
         if (reportStore == null || stepNum <= 0) return;
         try {
             reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, "failed", note);
         } catch (IOException ignored) {
             reportStore = null;
+        } finally {
+            if (inFlightStepNum == stepNum) inFlightStepNum = -1;
         }
     }
 
@@ -426,6 +530,12 @@ final class HeroInspectorRunner {
         if (stopped) return;
         stopped = true;
         lastStatus = msg;
+        final int pendingStep = inFlightStepNum;
+        if (pendingStep > 0) {
+            finishReportUnverified(pendingStep, "Остановлено: " + msg);
+        }
+        ProfileDb.get(ctx).addChange("Нейрообход CNN завершён (" + (clean ? "успех" : "стоп")
+            + ", шагов " + totalLoggedSteps + ", героев " + heroesSaved + "): " + msg);
         cb.onFinished(clean, msg, heroesSaved);
     }
 }
