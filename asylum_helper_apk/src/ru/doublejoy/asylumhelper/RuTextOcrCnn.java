@@ -245,8 +245,7 @@ final class RuTextOcrCnn {
         int h = bm.getHeight();
         boolean is169 = (w / (float) h) > 0.51f;
         int x0 = (int) (0.22f * w), x1 = (int) (0.78f * w);
-        // На вытянутых экранах (19.5:9 / 20:9, Android 16) y < 0.048 — системная ледяная полоса камеры/статуса
-        int y0 = (int) ((is169 ? 0.008f : 0.048f) * h), y1 = (int) (0.115f * h);
+        int y0 = (int) ((is169 ? 0.008f : 0.018f) * h), y1 = (int) (0.115f * h);
         int sw = x1 - x0, sh = y1 - y0;
         if (sw <= 8 || sh <= 6) return null;
 
@@ -254,13 +253,16 @@ final class RuTextOcrCnn {
         bm.getPixels(sub, 0, sw, x0, y0, sw, sh);
         int minRowPx = Math.max(5, (int) (0.013f * w));
         int minBandH = Math.max(3, (int) (0.0065f * h));
+        // На вытянутых экранах (19.5:9 / 20:9, Android 16) для голубого SR-цвета пропускаем ледяную кромку y < 0.048
+        int blueMinY = is169 ? 0 : Math.max(0, (int) (0.048f * h) - y0);
 
         int bestSy0 = Integer.MAX_VALUE, bestSy1 = 0, bestSx0 = 0, bestSx1 = 0;
         boolean found = false;
 
         for (int colorMode = 0; colorMode < 3; colorMode++) {
+            int yStartMode = (colorMode == 2) ? blueMinY : 0;
             int start = -1;
-            for (int y = 0; y <= sh; y++) {
+            for (int y = yStartMode; y <= sh; y++) {
                 int cnt = 0;
                 if (y < sh) {
                     int rowOff = y * sw;
@@ -361,38 +363,48 @@ final class RuTextOcrCnn {
     static Map<String, float[]> locateCardStatBoxes(Bitmap bm) {
         int w = bm.getWidth();
         int h = bm.getHeight();
+        boolean is169 = (w / (float) h) > 0.51f;
         Map<String, float[]> out = new HashMap<String, float[]>();
 
-        // 1. БМ (золотые цифры в y in 0.50..0.72)
-        int yBm0 = (int) (0.50f * h), yBm1 = (int) (0.72f * h);
-        int bmBottom = (int) (0.63f * h);
+        // 1. БМ (золотые цифры рядом с голубым щитом-мечами, ниже слота эксклюзивного оружия: 16:9 y=[0.535..0.625], 20:9 y=[0.585..0.685])
+        int yBm0 = (int) ((is169 ? 0.535f : 0.585f) * h);
+        int yBm1 = (int) ((is169 ? 0.625f : 0.685f) * h);
+        int bmBottom = (int) ((is169 ? 0.59f : 0.65f) * h);
         List<int[]> bmBands = rowBands(bm, 0, w, yBm0, yBm1, 0, 10, 8);
-        for (int i = 0; i < bmBands.size(); i++) {
-            int ry0 = bmBands.get(i)[0], ry1 = bmBands.get(i)[1];
-            List<int[]> cs = colClusters(bm, 0, w, Math.max(0, ry0 - 4), Math.min(h, ry1 + 4), 0, 2, 4);
-            if (cs.isEmpty()) continue;
-            int[] widths = new int[cs.size()];
-            for (int k = 0; k < cs.size(); k++) widths[k] = cs.get(k)[1] - cs.get(k)[0];
-            Arrays.sort(widths);
-            int medW = widths[widths.length / 2];
-            int firstX = -1, lastX = -1;
-            for (int k = 0; k < cs.size(); k++) {
-                int[] c = cs.get(k);
-                if ((c[1] - c[0]) <= medW * 2 && c[1] > (int) (0.40f * w)) {
-                    if (firstX < 0) firstX = c[0];
-                    lastX = c[1];
+        for (int pass = 0; pass < 2 && !out.containsKey("bm"); pass++) {
+            for (int i = 0; i < bmBands.size(); i++) {
+                int ry0 = bmBands.get(i)[0], ry1 = bmBands.get(i)[1];
+                int bandY0 = Math.max(0, ry0 - 4), bandY1 = Math.min(h, ry1 + 4);
+                // Правая граница голубого щита-мечей слева от цифр БМ (отличает строку БМ от Lv.N и не режет 1-ю цифру на 20:9)
+                int iconRightX = findBlueBmIconRight(bm, (int) (0.28f * w), (int) (0.415f * w), bandY0, bandY1);
+                if (pass == 0 && iconRightX < 0) continue;
+                int minDigitX = iconRightX > 0 ? (iconRightX + Math.max(2, w / 240)) : (int) ((is169 ? 0.402f : 0.370f) * w);
+
+                List<int[]> cs = colClusters(bm, minDigitX, (int) (0.76f * w), bandY0, bandY1, 0, 2, 3);
+                if (cs.isEmpty()) continue;
+                int[] widths = new int[cs.size()];
+                for (int k = 0; k < cs.size(); k++) widths[k] = cs.get(k)[1] - cs.get(k)[0];
+                Arrays.sort(widths);
+                int medW = Math.max(4, widths[widths.length / 2]);
+                int firstX = -1, lastX = -1;
+                for (int k = 0; k < cs.size(); k++) {
+                    int[] c = cs.get(k);
+                    if ((c[1] - c[0]) <= medW * 3 && c[1] > minDigitX) {
+                        if (firstX < 0) firstX = c[0];
+                        lastX = c[1];
+                    }
                 }
-            }
-            if (firstX >= 0) {
-                int left = Math.max((int) (0.405f * w), firstX - 5);
-                int right = Math.min(w, lastX + 5);
-                if (right > left + 6) {
-                    out.put("bm", new float[]{
-                        left / (float) w, Math.max(0, ry0 - 5) / (float) h,
-                        right / (float) w, Math.min(h, ry1 + 5) / (float) h
-                    });
-                    bmBottom = ry1;
-                    break;
+                if (firstX >= 0) {
+                    int left = Math.max(minDigitX, firstX - 5);
+                    int right = Math.min(w, lastX + 5);
+                    if (right > left + 6) {
+                        out.put("bm", new float[]{
+                            left / (float) w, Math.max(0, ry0 - 5) / (float) h,
+                            right / (float) w, Math.min(h, ry1 + 5) / (float) h
+                        });
+                        bmBottom = ry1;
+                        break;
+                    }
                 }
             }
         }
@@ -471,8 +483,43 @@ final class RuTextOcrCnn {
         String hpVal = verifiedDigits(bm, boxes.get("health"), lines.get("health"), 1);
         String defVal = verifiedDigits(bm, boxes.get("defense"), lines.get("defense"), 1);
         String leadVal = verifiedDigits(bm, boxes.get("leadership"), lines.get("leadership"), 1);
-        boolean ok = !bmVal.isEmpty() && !atkVal.isEmpty() && !hpVal.isEmpty() && !defVal.isEmpty() && !leadVal.isEmpty();
+        boolean ok = !bmVal.isEmpty() && !lvVal.isEmpty() && !atkVal.isEmpty()
+            && !hpVal.isEmpty() && !defVal.isEmpty() && !leadVal.isEmpty()
+            && isPlausibleHeroCardStats(bmVal, atkVal, hpVal, defVal, leadVal);
         return new CardStatsRead(bmVal, lvVal, atkVal, hpVal, defVal, leadVal, ok, lines);
+    }
+
+    private static boolean isPlausibleHeroCardStats(String bm, String atk, String hp, String def, String lead) {
+        try {
+            long bmV = Long.parseLong(bm);
+            long atkV = Long.parseLong(atk);
+            long hpV = Long.parseLong(hp);
+            long defV = Long.parseLong(def);
+            long leadV = Long.parseLong(lead);
+            return bmV > Math.max(atkV, defV) && hpV > atkV && leadV >= 50L && leadV <= 9999L;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static int findBlueBmIconRight(Bitmap bm, int x0, int x1, int y0, int y1) {
+        int ax0 = Math.max(0, x0), ax1 = Math.min(bm.getWidth(), x1);
+        int ay0 = Math.max(0, y0), ay1 = Math.min(bm.getHeight(), y1);
+        int sw = ax1 - ax0, sh = ay1 - ay0;
+        if (sw <= 2 || sh <= 2) return -1;
+        int[] buf = new int[sw * sh];
+        bm.getPixels(buf, 0, sw, ax0, ay0, sw, sh);
+        int rightCol = -1;
+        for (int c = 0; c < sw; c++) {
+            int blueCnt = 0;
+            for (int r = 0; r < sh; r++) {
+                int rgb = buf[r * sw + c];
+                int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                if (B >= 165 && G >= 115 && (B - R) >= 35) blueCnt++;
+            }
+            if (blueCnt >= 2) rightCol = ax0 + c;
+        }
+        return rightCol;
     }
 
     private static String verifiedDigits(Bitmap bm, float[] bx, OcrLine cnnLine, int digitOcrMode) {

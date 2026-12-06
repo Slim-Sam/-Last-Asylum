@@ -58,6 +58,7 @@ final class HeroInspectorEngine {
         STATS_CHART_CLOSE,
         EXCL_WEAPON_OPEN,
         EXCL_WEAPON_READ_CLOSE,
+        EXCL_WEAPON_CLOSE_VERIFY,
         EQUIP_SLOTS,
         EQUIP_DIALOG_UPGRADE_READ,
         EQUIP_DIALOG_BASE_INFO_OPEN,
@@ -148,6 +149,7 @@ final class HeroInspectorEngine {
     private int statPopupCloseRetries = 0;
     private int statPopupOpenWaitRetries = 0;
     private int statPopupOcclusionRetries = 0;
+    private int exclWeaponCloseRetries = 0;
 
     private static final String[] STAT_NAMES_RU = {"Атака", "Здоровье", "Защита", "Лидерство"};
     private static final int MAX_POPUP_OCCLUSION_RETRIES = 3;
@@ -335,8 +337,32 @@ final class HeroInspectorEngine {
                 if (closeX == null) {
                     return PlannedAction.stop(seen, "Не найдена кнопка «✕» окна эксклюзивного оружия — стоп");
                 }
-                subPhase = HeroSubPhase.EQUIP_SLOTS;
+                exclWeaponCloseRetries = 0;
+                subPhase = HeroSubPhase.EXCL_WEAPON_CLOSE_VERIFY;
                 return safeTap(sr, closeX.cx, closeX.cy, seen, "Шаг 7: эксклюзивное оружие прочитано (без нажатия кнопок трат); закрываю окно «✕»", "Кнопка «✕» эксклюзивного оружия");
+            }
+
+            case EXCL_WEAPON_CLOSE_VERIFY: {
+                if ("EXCLUSIVE_WEAPON_DIALOG".equals(sr.scene) && exclWeaponCloseRetries < 2) {
+                    exclWeaponCloseRetries++;
+                    if (exclWeaponCloseRetries == 1) {
+                        SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+                        if (closeX != null) {
+                            return safeTap(sr, closeX.cx, closeX.cy, seen,
+                                "Шаг 7: окно эксклюзивного оружия ещё открыто — повторяю нажатие «✕» (1/2)",
+                                "Повтор «✕» эксклюзивного оружия");
+                        }
+                    }
+                    return PlannedAction.back(seen,
+                        "Шаг 7: закрываю окно эксклюзивного оружия системным действием «Назад» (" + exclWeaponCloseRetries + "/2)",
+                        "Системное «Назад» (эксклюзивное оружие)");
+                }
+                if (!"HERO_CARD_STATS".equals(sr.scene)) {
+                    return PlannedAction.stop(seen, "После закрытия эксклюзивного оружия экран не вернулся на HERO_CARD_STATS (" + sr.scene + ") — стоп");
+                }
+                exclWeaponCloseRetries = 0;
+                subPhase = HeroSubPhase.EQUIP_SLOTS;
+                return handleEquipmentSlots(bm, sr, seen, sourceRef);
             }
 
             case EQUIP_SLOTS:
@@ -858,6 +884,7 @@ final class HeroInspectorEngine {
         statPopupCloseRetries = 0;
         statPopupOpenWaitRetries = 0;
         statPopupOcclusionRetries = 0;
+        exclWeaponCloseRetries = 0;
         equipSlotIndex = 0;
         curEquipSlotBoxes = null;
         curSlotSig = null;

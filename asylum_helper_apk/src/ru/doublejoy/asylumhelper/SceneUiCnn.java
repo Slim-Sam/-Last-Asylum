@@ -365,7 +365,70 @@ final class SceneUiCnn {
                 );
             }
         }
+        // На окне эксклюзивного оружия (EXCLUSIVE_WEAPON_DIALOG) он выше окна снаряжения,
+        // поэтому уточняем «dialog_close_x» прямо по белому крестику «✕» в золотой шапке (16:9 cy≈0.089, 20:9 cy≈0.161).
+        if ("EXCLUSIVE_WEAPON_DIALOG".equals(base.scene)) {
+            UiBox exactExclX = locateExclusiveDialogCloseX(bm);
+            if (exactExclX != null) {
+                Map<String, List<UiBox>> merged = new HashMap<String, List<UiBox>>(base.boxesByClass);
+                List<UiBox> xList = new ArrayList<UiBox>();
+                xList.add(exactExclX);
+                merged.put("dialog_close_x", xList);
+                return new SceneResult(
+                    base.sceneIdx, base.scene, base.sceneConfidence, base.runnerUpConfidence,
+                    base.sceneProbs, base.flagProbs, base.errorPlateDetected, base.helperOverlayDetected, merged
+                );
+            }
+        }
         return base;
+    }
+
+    /**
+     * Точная локализация белого крестика «✕» в правом верхнем углу золотой шапки EXCLUSIVE_WEAPON_DIALOG
+     * на любом соотношении сторон (16:9 cy≈0.089, 19.5:9 / 20:9 cy≈0.161).
+     */
+    static UiBox locateExclusiveDialogCloseX(Bitmap bm) {
+        if (bm == null) return null;
+        int w = bm.getWidth();
+        int h = bm.getHeight();
+        if (w < 64 || h < 64) return null;
+        int ax0 = Math.max(0, Math.round(0.878f * w));
+        int ax1 = Math.min(w, Math.max(ax0 + 4, Math.round(0.946f * w)));
+        int ay0 = Math.max(0, Math.round(0.062f * h));
+        int ay1 = Math.min(h, Math.max(ay0 + 4, Math.round(0.212f * h)));
+        int sw = ax1 - ax0, sh = ay1 - ay0;
+        int[] px = new int[sw * sh];
+        bm.getPixels(px, 0, sw, ax0, ay0, sw, sh);
+
+        int minX = sw, maxX = -1, minY = sh, maxY = -1, whiteCnt = 0, warmCnt = 0;
+        for (int r = 0; r < sh; r++) {
+            int ro = r * sw;
+            for (int c = 0; c < sw; c++) {
+                int rgb = px[ro + c];
+                int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                if (R >= 230 && G >= 225 && B >= 215) {
+                    whiteCnt++;
+                    if (c < minX) minX = c;
+                    if (c > maxX) maxX = c;
+                    if (r < minY) minY = r;
+                    if (r > maxY) maxY = r;
+                } else if (R >= 180 && G >= 100 && B <= 105 && (R - B) >= 90) {
+                    warmCnt++;
+                }
+            }
+        }
+        int minWhite = Math.max(12, Math.round(0.00018f * w * h));
+        if (whiteCnt < minWhite || warmCnt * 100 < px.length * 16 || maxX <= minX || maxY <= minY) {
+            return null;
+        }
+        float fx0 = (ax0 + minX) / (float) w;
+        float fy0 = (ay0 + minY) / (float) h;
+        float fx1 = (ax0 + maxX + 1) / (float) w;
+        float fy1 = (ay0 + maxY + 1) / (float) h;
+        if ((fx1 - fx0) < 0.022f || (fx1 - fx0) > 0.085f || (fy1 - fy0) < 0.011f || (fy1 - fy0) > 0.050f) {
+            return null;
+        }
+        return new UiBox("dialog_close_x", 0.99f, fx0, fy0, fx1, fy1);
     }
 
     /**

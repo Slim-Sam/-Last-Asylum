@@ -196,6 +196,17 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             dr.rounded_rectangle([int(0.79 * 720), int(0.47 * 1560), int(0.86 * 720), int(0.55 * 1560)], radius=14, fill=(28, 30, 36))
             write_raw_rgb(occ_im, frames_dir / "stat_popup_def_occ.raw")
 
+            # Real 720x1560 Daskal card (with Exclusive Weapon gold box) & 720x1560 Exclusive Weapon dialog
+            with zipfile.ZipFile(REPO / "helper_data/scans/screens_20261204_000423_c51712bd.zip") as zf:
+                write_raw_rgb(
+                    Image.open(io.BytesIO(zf.read("screens/heroes_daskal_stats_1796317353437_a52852a0.jpg"))).convert("RGB"),
+                    frames_dir / "daskal_card_209.raw",
+                )
+                write_raw_rgb(
+                    Image.open(io.BytesIO(zf.read("screens/heroes_daskal_stats_1796317368952_37aa7898.jpg"))).convert("RGB"),
+                    frames_dir / "excl_dialog_209.raw",
+                )
+
             # Write minimal Android stubs + Java E2E test runner
             stubs = tdir / "stubs"
             (stubs / "android/graphics").mkdir(parents=True)
@@ -508,6 +519,20 @@ public class RouteE2ETestMain {
             && sp209.getJSONObject("defense").getLong("total") == 74717L
             && sp209.getJSONObject("leadership").getLong("total") == 454L,
             "All 4 stat popup totals must be verified on 20:9");
+
+        // 13. 20:9 Daskal card BM (must NOT pick Exclusive Weapon gold box as BM=2270) & 20:9 EXCLUSIVE_WEAPON_DIALOG close X (cy~0.161)
+        Bitmap fDaskal209 = loadRaw(new File(framesDir, "daskal_card_209.raw"));
+        Bitmap fExcl209 = loadRaw(new File(framesDir, "excl_dialog_209.raw"));
+        RuTextOcrCnn.CardStatsRead dkStats = ocr.readCardStats(fDaskal209);
+        check("4232530".equals(dkStats.bm) && "150".equals(dkStats.level) && dkStats.crossCheckedOk,
+            "20:9 Daskal BM/level must read 4232530 / 150, got bm=" + dkStats.bm + " lv=" + dkStats.level);
+        SceneUiCnn.SceneResult srExcl209 = scene.analyze(fExcl209);
+        check("EXCLUSIVE_WEAPON_DIALOG".equals(srExcl209.scene), "Expected EXCLUSIVE_WEAPON_DIALOG on 20:9, got " + srExcl209.scene);
+        SceneUiCnn.UiBox exclClose209 = srExcl209.box("dialog_close_x", 0.25f);
+        check(exclClose209 != null && exclClose209.cx >= 0.88f && exclClose209.cx <= 0.93f
+            && exclClose209.cy >= 0.145f && exclClose209.cy <= 0.175f,
+            "20:9 EXCLUSIVE_WEAPON_DIALOG close X must sit at ~(0.906, 0.161), got "
+            + (exclClose209 == null ? "null" : (exclClose209.cx + "," + exclClose209.cy)));
 
         System.out.println("PASS: Full 11-step CNN route, warm cache skip, invalidation & 4 safety gates verified!");
     }
