@@ -174,12 +174,17 @@ final class HeroInspectorEngine {
     private static final int MAX_CHART_SCROLLS = 10;
 
     private int exclWeaponCloseRetries = 0;
+    private int equipDialogCloseRetries = 0;
 
     private static final String[] STAT_NAMES_RU = {"Атака", "Здоровье", "Защита", "Лидерство"};
     private static final int MAX_POPUP_OCCLUSION_RETRIES = 3;
 
     private int equipSlotIndex = 0;
     private float[][] curEquipSlotBoxes = null; // 4 x [x0, y0, x1, y1]
+    private boolean[] curHeroSlotDone = null;
+    private EquipmentTable.IconRead[] curHeroIconReads = null;
+    private EquipmentTable.EquipEntry[] curHeroDialogResolved = null;
+    private int curHeroDialogsOpenedCount = 0;
     private float[] curSlotSig = null;
     private String curSlotBadgeLevel = "";
     private byte[] curSlotIconPng = null;
@@ -562,11 +567,28 @@ final class HeroInspectorEngine {
                 return handleEquipPromoteReadAndClose(bm, sr, seen);
 
             case EQUIP_DIALOG_CLOSE: {
+                if ("EQUIPMENT_DIALOG".equals(sr.scene) && equipDialogCloseRetries < 2) {
+                    equipDialogCloseRetries++;
+                    if (equipDialogCloseRetries == 1) {
+                        SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+                        if (closeX != null) {
+                            return safeTap(sr, closeX.cx, closeX.cy, seen,
+                                "Шаг 8: окно снаряжения ещё закрывается — повторяю нажатие «✕» (1/2)",
+                                "Повтор «✕» окна снаряжения");
+                        }
+                    }
+                    return PlannedAction.back(seen,
+                        "Шаг 8: закрываю окно снаряжения системным действием «Назад» (" + equipDialogCloseRetries + "/2)",
+                        "Системное «Назад» (снаряжение)");
+                }
                 if (!"HERO_CARD_STATS".equals(sr.scene)) {
                     return PlannedAction.stop(seen, "После закрытия окна снаряжения не вернулись на HERO_CARD_STATS — стоп");
                 }
+                equipDialogCloseRetries = 0;
                 commitCurrentSlotToVerifiedCache();
-                equipSlotIndex++;
+                if (curHeroSlotDone != null && equipSlotIndex >= 0 && equipSlotIndex < 4) {
+                    curHeroSlotDone[equipSlotIndex] = true;
+                }
                 subPhase = HeroSubPhase.EQUIP_SLOTS;
                 return handleEquipmentSlots(bm, sr, seen, sourceRef);
             }
@@ -900,45 +922,119 @@ final class HeroInspectorEngine {
             curHeroSlotSigs = new float[4][];
             curHeroSlotBadgeLevels = new String[4];
         }
+        if (curHeroSlotDone == null || curHeroIconReads == null || curHeroDialogResolved == null) {
+            curHeroSlotDone = new boolean[4];
+            curHeroIconReads = new EquipmentTable.IconRead[4];
+            curHeroDialogResolved = new EquipmentTable.EquipEntry[4];
+        }
 
-        while (equipSlotIndex < 4) {
-            String slotKey = SLOT_KEYS[equipSlotIndex];
-            float[] box = curEquipSlotBoxes[equipSlotIndex];
+        boolean topBannerOccluded = sr.flag("overlay_top_banner") >= 0.45f;
+
+        // 1) Считываем сигнатуры, уровни и иконки для всех ещё не закрытых слотов (0..3)
+        for (int i = 0; i < 4; i++) {
+            if (curHeroSlotDone[i]) continue;
+            String slotKey = SLOT_KEYS[i];
+            float[] box = curEquipSlotBoxes[i];
             float[] sig = VerifiedEquipmentCache.computeSlotIconSignature(bm, box[0], box[1], box[2], box[3]);
-            String badgeLv = readSlotBadgeLevel(bm, box);
-            boolean equipped = isSlotEquipped(bm, box, badgeLv);
+            EquipmentTable.IconRead ir = EquipmentTable.analyzeSlotIcon(bm, i, box, topBannerOccluded);
+            String badgeLv = (!ir.badgeLevel.isEmpty() && ir.levelReject <= 22.5f)
+                ? VerifiedEquipmentCache.normalizeBadgeLevel(ir.badgeLevel)
+                : readSlotBadgeLevel(bm, box);
+            boolean equipped = ir.definitelyEmpty ? false : isSlotEquipped(bm, box, badgeLv);
 
-            curHeroSlotSigs[equipSlotIndex] = sig;
-            curHeroSlotBadgeLevels[equipSlotIndex] = badgeLv;
-            curHeroSlotEquipped[equipSlotIndex] = equipped;
+            curHeroSlotSigs[i] = sig;
+            curHeroSlotBadgeLevels[i] = badgeLv;
+            curHeroSlotEquipped[i] = equipped;
+            curHeroIconReads[i] = ir;
 
             if (!equipped) {
+                curHeroDialogResolved[i] = EquipmentTable.EquipEntry.empty(i);
                 try {
-                    JSONObject emptyInfo = new JSONObject();
-                    emptyInfo.put("slot_key", slotKey);
-                    emptyInfo.put("equipped", false);
-                    curHeroObs.getJSONObject("equipment_slots").put(slotKey, emptyInfo);
+                    curHeroObs.getJSONObject("equipment_slots").put(slotKey,
+                        curHeroDialogResolved[i].toSlotJson("", "icon_table_verified"));
                 } catch (JSONException ignored) {
                 }
-                equipSlotIndex++;
+                curHeroSlotDone[i] = true;
                 continue;
             }
 
             if (verifiedEquipCache != null && verifiedEquipCache.maySkipSlot(curHeroCode, slotKey, sig, badgeLv)) {
+                JSONObject cachedDetails = verifiedEquipCache.getVerifiedSlotDetails(curHeroCode, slotKey, sig, badgeLv);
+                EquipmentTable.EquipEntry cachedEntry = reconstructEntryFromSlotJson(slotKey, cachedDetails);
+                if (cachedEntry != null) {
+                    curHeroDialogResolved[i] = cachedEntry;
+                }
                 try {
-                    JSONObject skipInfo = new JSONObject();
+                    JSONObject skipInfo = cachedDetails != null ? cachedDetails : new JSONObject();
                     skipInfo.put("skipped_from_verified_cache", true);
                     skipInfo.put("badge_level", badgeLv);
                     curHeroObs.getJSONObject("equipment_slots").put(slotKey, skipInfo);
                 } catch (JSONException ignored) {
                 }
-                equipSlotIndex++;
-                continue;
+                curHeroSlotDone[i] = true;
             }
+        }
 
-            // Нужно открыть слот и выполнить полный верифицированный осмотр предмета
-            curSlotSig = sig;
-            curSlotBadgeLevel = badgeLv;
+        // 2) Перекрёстная проверка всех 4 иконок (и уже открытых/кэшированных слотов) по «Бонусу снаряжения»:
+        // если по иконкам и таблице доспех понятен однозначно — в окно предмета НЕ заходим!
+        long[] popupEquipBonus = EquipmentTable.extractPopupEquipmentBonus(curHeroObs);
+        EquipmentTable.EquipEntry[] solved = EquipmentTable.resolveFourSlotsWithPopupBonus(
+            curHeroIconReads, curHeroDialogResolved, popupEquipBonus);
+        if (solved != null) {
+            for (int i = 0; i < 4; i++) {
+                if (curHeroSlotDone[i]) continue;
+                EquipmentTable.EquipEntry entry = solved[i];
+                String slotKey = SLOT_KEYS[i];
+                String normLv = Integer.toString(entry.level);
+                curHeroSlotBadgeLevels[i] = normLv;
+                JSONObject slotJson = entry.toSlotJson(normLv, "icon_table_verified");
+                try {
+                    slotJson.put("hero_code", curHeroCode);
+                    slotJson.put("hero_name", curHeroNameRu);
+                    curHeroObs.getJSONObject("equipment_slots").put(slotKey, slotJson);
+                    if (entry.equipped && verifiedEquipCache != null && curHeroSlotSigs[i] != null) {
+                        verifiedEquipCache.putVerifiedSlot(
+                            curHeroCode, slotKey, curHeroSlotSigs[i], normLv,
+                            "icon_table:" + curHeroCode + ":" + slotKey, slotJson,
+                            true, true, true
+                        );
+                    }
+                } catch (Exception ignored) {
+                }
+                curHeroSlotDone[i] = true;
+            }
+            return finishAllEquipmentSlots(bm, sr, seen);
+        }
+
+        // 3) Если хотя бы один слот не понят однозначно — выбираем его, заходим в EQUIPMENT_DIALOG, убеждаемся и выходим!
+        int nextIdx = -1;
+        if (popupEquipBonus != null) {
+            for (int i = 0; i < 4; i++) {
+                if (curHeroSlotDone[i]) continue;
+                EquipmentTable.IconRead ir = curHeroIconReads[i];
+                if (ir == null || !ir.confident || !ir.starsClean) {
+                    nextIdx = i;
+                    break;
+                }
+            }
+        }
+        if (nextIdx < 0) {
+            for (int i = 0; i < 4; i++) {
+                if (!curHeroSlotDone[i]) {
+                    nextIdx = i;
+                    break;
+                }
+            }
+        }
+
+        if (nextIdx >= 0) {
+            equipSlotIndex = nextIdx;
+            curHeroDialogsOpenedCount++;
+            String slotKey = SLOT_KEYS[equipSlotIndex];
+            float[] box = curEquipSlotBoxes[equipSlotIndex];
+            curSlotSig = curHeroSlotSigs[equipSlotIndex];
+            curSlotBadgeLevel = curHeroSlotBadgeLevels[equipSlotIndex] != null
+                ? curHeroSlotBadgeLevels[equipSlotIndex] : "";
             curSlotIconPng = encodeSubBitmapPng(bm, box[0], box[1], box[2], box[3]);
             curSlotDetails = new JSONObject();
             curSlotObservationId = null;
@@ -949,7 +1045,7 @@ final class HeroInspectorEngine {
                 curSlotDetails.put("hero_code", curHeroCode);
                 curSlotDetails.put("hero_name", curHeroNameRu);
                 curSlotDetails.put("slot_key", slotKey);
-                curSlotDetails.put("card_badge_level", badgeLv);
+                curSlotDetails.put("card_badge_level", curSlotBadgeLevel);
             } catch (JSONException ignored) {
             }
 
@@ -957,15 +1053,37 @@ final class HeroInspectorEngine {
             float tx = 0.5f * (box[0] + box[2]);
             float ty = 0.5f * (box[1] + box[3]);
             return safeTap(sr, tx, ty, seen,
-                "Шаг 8: слот «" + slotKey + "» (Lv." + (badgeLv.isEmpty() ? "?" : badgeLv) + ") отсутствует в кэше или изменился — открываю окно предмета",
+                "Шаг 8: слот «" + slotKey + "» (Lv." + (curSlotBadgeLevel.isEmpty() ? "?" : curSlotBadgeLevel)
+                    + ") требует уточнения — захожу в окно предмета для проверки",
                 "Слот снаряжения «" + slotKey + "»");
         }
 
-        // Все 4 слота проверены -> Шаг 9 (вкладки Звёзды / Навык / Пробуждение)
+        return finishAllEquipmentSlots(bm, sr, seen);
+    }
+
+    private PlannedAction finishAllEquipmentSlots(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        if (curHeroObs != null) {
+            try {
+                curHeroObs.put("equipment_resolved_from_icons", curHeroDialogsOpenedCount == 0);
+                curHeroObs.put("equipment_dialogs_opened", curHeroDialogsOpenedCount);
+            } catch (JSONException ignored) {
+            }
+        }
+        equipSlotIndex = 4;
         curHeroAllEquipSlotsVerified = true;
         subPhase = HeroSubPhase.HERO_SUBTABS;
         subTabCursor = 1;
         return handleHeroSubTabs(bm, sr, seen);
+    }
+
+    private static EquipmentTable.EquipEntry reconstructEntryFromSlotJson(String slotKey, JSONObject det) {
+        if (det == null) return null;
+        String rarity = det.optString("rarity", "");
+        if (rarity.isEmpty() || !det.has("level")) return null;
+        int lv = det.optInt("level", -1);
+        int st = det.optInt("stars", 0);
+        int sg = det.optInt("star_stage", 0);
+        return EquipmentTable.lookup(slotKey, rarity, lv, st, sg);
     }
 
     private PlannedAction handleEquipUpgradeRead(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String sourceRef) {
@@ -979,12 +1097,48 @@ final class HeroInspectorEngine {
         }
         curSlotUpgradeOk = true;
 
+        // Быстрая верификация на первом же экране («зашёл, убедился, вышел»):
+        // если крупная иконка и оранжевый БМ однозначно совпали с эталонной таблицей — сразу жмём «✕»!
+        EquipmentTable.EquipEntry verified = EquipmentTable.verifyOpenDialog(bm, SLOT_KEYS[equipSlotIndex]);
+        if (verified != null) {
+            if (curHeroDialogResolved != null && equipSlotIndex >= 0 && equipSlotIndex < 4) {
+                curHeroDialogResolved[equipSlotIndex] = verified;
+            }
+            String exactLv = Integer.toString(verified.level);
+            if (curSlotBadgeLevel == null || curSlotBadgeLevel.isEmpty()) {
+                curSlotBadgeLevel = exactLv;
+            }
+            JSONObject tableJson = verified.toSlotJson(exactLv, "dialog_table_verified");
+            java.util.Iterator<String> keys = tableJson.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                try {
+                    curSlotDetails.put(k, tableJson.get(k));
+                } catch (JSONException ignored) {
+                }
+            }
+        }
+
         if (rawEquipStore != null && curSlotIconPng != null) {
             try {
                 String ref = (sourceRef == null || sourceRef.trim().isEmpty())
                     ? ("cnn_route:" + curHeroCode + ":" + SLOT_KEYS[equipSlotIndex]) : sourceRef;
                 curSlotObservationId = rawEquipStore.append(curSlotIconPng, ref, curSlotDetails);
             } catch (IOException ignored) {
+            }
+        }
+
+        if (verified != null) {
+            SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+            if (closeX != null) {
+                curSlotBaseStatsOk = true;
+                curSlotPromoteOk = true;
+                equipDialogCloseRetries = 0;
+                subPhase = HeroSubPhase.EQUIP_DIALOG_CLOSE;
+                return safeTap(sr, closeX.cx, closeX.cy, seen,
+                    "Шаг 8: в окне подтверждён предмет «" + verified.itemNameRu + "» Ур." + verified.level
+                        + " (" + verified.starLabel() + ", БМ " + verified.bm + ") — сразу выхожу «✕»",
+                    "Кнопка «✕» окна снаряжения");
             }
         }
 
@@ -1048,6 +1202,7 @@ final class HeroInspectorEngine {
         if (closeX == null) {
             return PlannedAction.stop(seen, "Не найдена кнопка «✕» закрытия окна снаряжения — стоп");
         }
+        equipDialogCloseRetries = 0;
         subPhase = HeroSubPhase.EQUIP_DIALOG_CLOSE;
         return safeTap(sr, closeX.cx, closeX.cy, seen,
             "Шаг 8: предмет (без верхней вкладки «Повысить») полностью осмотрен; закрываю окно «✕»",
@@ -1069,6 +1224,7 @@ final class HeroInspectorEngine {
         if (closeX == null) {
             return PlannedAction.stop(seen, "Не найдена кнопка «✕» на вкладке «Повысить» окна снаряжения — стоп");
         }
+        equipDialogCloseRetries = 0;
         subPhase = HeroSubPhase.EQUIP_DIALOG_CLOSE;
         return safeTap(sr, closeX.cx, closeX.cy, seen,
             "Шаг 8: вкладка «Повысить» прочитана; закрываю окно снаряжения кнопкой «✕»",
@@ -1243,8 +1399,13 @@ final class HeroInspectorEngine {
         chartRewoundFromMiddle = false;
         prevChartBottomFp = null;
         exclWeaponCloseRetries = 0;
+        equipDialogCloseRetries = 0;
         equipSlotIndex = 0;
         curEquipSlotBoxes = null;
+        curHeroSlotDone = null;
+        curHeroIconReads = null;
+        curHeroDialogResolved = null;
+        curHeroDialogsOpenedCount = 0;
         curSlotSig = null;
         curSlotBadgeLevel = "";
         curSlotIconPng = null;
@@ -1752,9 +1913,14 @@ final class HeroInspectorEngine {
     }
 
     private String readSlotBadgeLevel(Bitmap bm, float[] slotBox) {
+        float[] cleanRej = new float[1];
+        String cleanLv = EquipmentTable.readBadgeLevelClean(bm, slotBox, false, cleanRej);
+        if (!cleanLv.isEmpty() && cleanRej[0] <= 22.5f) {
+            return VerifiedEquipmentCache.normalizeBadgeLevel(cleanLv);
+        }
         float sx0 = slotBox[0], sy0 = slotBox[1], sx1 = slotBox[2], sy1 = slotBox[3];
         float sw = sx1 - sx0, sh = sy1 - sy0;
-        // Даём RuTextOcrCnn полную шапку «Lv.60» (0.20..0.82 ширины слота), на которой модель обучалась!
+        // Резерв для низкоразрешённых кадров (< 540px): RuTextOcrCnn + DigitOcr
         float bx0 = sx0 + 0.20f * sw;
         float bx1 = sx0 + 0.82f * sw;
         float by0 = sy0 + 0.03f * sh;
@@ -1806,16 +1972,21 @@ final class HeroInspectorEngine {
         int cw = Math.max(1, cx1 - cx0), ch = Math.max(1, cy1 - cy0);
         int[] cpx = new int[cw * ch];
         bm.getPixels(cpx, 0, cw, cx0, cy0, cw, ch);
-        double sum = 0.0, sumSq = 0.0;
+        double sum = 0.0, sumSq = 0.0, rSum = 0.0, bSum = 0.0;
         int n = Math.max(1, cpx.length * 3);
         for (int i = 0; i < cpx.length; i++) {
             int c = cpx[i];
             int r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
+            rSum += r;
+            bSum += b;
             sum += r + g + b;
             sumSq += r * r + g * g + b * b;
         }
         double mean = sum / n;
         double std = Math.sqrt(Math.max(0.0, (sumSq / n) - mean * mean));
+        // Пустой слот игры всегда имеет серо-голубой силуэт (std ∈ [12..30], B - R >= 10);
+        // плоская плашка/перекрытие (std < 8 или B - R < 10) НЕ считается пустым слотом!
+        if (std < 8.0 || (bSum - rSum) < cpx.length * 10.0) return true;
         return std >= 31.5;
     }
 
@@ -1937,64 +2108,7 @@ final class HeroInspectorEngine {
     }
 
     private static float[][] resolveFourEquipSlots(Bitmap bm, SceneUiCnn.SceneResult sr) {
-        boolean is169 = (bm.getWidth() / (float) bm.getHeight()) > 0.51f;
-        float[][] defaults = is169
-            ? new float[][]{
-                {0.044f, 0.206f, 0.197f, 0.292f}, // tl
-                {0.044f, 0.370f, 0.197f, 0.455f}, // bl
-                {0.803f, 0.206f, 0.956f, 0.292f}, // tr
-                {0.803f, 0.370f, 0.956f, 0.455f}  // br
-            }
-            : new float[][]{
-                {0.044f, 0.244f, 0.197f, 0.315f}, // tl
-                {0.044f, 0.379f, 0.197f, 0.450f}, // bl
-                {0.803f, 0.244f, 0.956f, 0.315f}, // tr
-                {0.803f, 0.379f, 0.956f, 0.450f}  // br
-            };
-        // Уточняем каждый из 4 слотов по точной рамке иконки (без сдвига FCN-сетки 16x12), чтобы «Lv.XX» попадал пиксель-в-пиксель!
-        float[][] refined = new float[4][4];
-        for (int i = 0; i < 4; i++) {
-            refined[i] = snapSlotVertical(bm, defaults[i]);
-        }
-        return refined;
-    }
-
-    private static float[] snapSlotVertical(Bitmap bm, float[] base) {
-        int w = bm.getWidth(), h = bm.getHeight();
-        int x0 = Math.max(0, Math.round((base[0] + 0.02f) * w));
-        int x1 = Math.min(w, Math.round((base[2] - 0.02f) * w));
-        int sw = Math.max(4, x1 - x0);
-        int searchY0 = Math.max(0, Math.round((base[1] - 0.035f) * h));
-        int searchY1 = Math.min(h, Math.round((base[3] + 0.035f) * h));
-        int sh = Math.max(4, searchY1 - searchY0);
-        int[] px = new int[sw * sh];
-        bm.getPixels(px, 0, sw, x0, searchY0, sw, sh);
-
-        int firstFrameRow = -1, lastFrameRow = -1;
-        for (int r = 0; r < sh; r++) {
-            int ro = r * sw;
-            int satCnt = 0;
-            for (int c = 0; c < sw; c++) {
-                int rgb = px[ro + c];
-                int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
-                int mx = Math.max(R, Math.max(G, B)), mn = Math.min(R, Math.min(G, B));
-                // Яркая цветная рамка слота (UR красная/золотая, SSR фиолетовая, SR синяя, R зелёная)
-                if (mx >= 135 && (mx - mn) >= 48) satCnt++;
-            }
-            if (satCnt * 100 >= sw * 55) {
-                if (firstFrameRow < 0) firstFrameRow = r;
-                lastFrameRow = r;
-            }
-        }
-        if (firstFrameRow >= 0 && lastFrameRow > firstFrameRow) {
-            float ny0 = (searchY0 + firstFrameRow) / (float) h;
-            float ny1 = (searchY0 + lastFrameRow) / (float) h;
-            float nh = ny1 - ny0;
-            if (nh >= 0.052f && nh <= 0.110f) {
-                return new float[]{base[0], ny0, base[2], ny1};
-            }
-        }
-        return base;
+        return EquipmentTable.refineFourSlotSquares(bm);
     }
 
     private static float tabCenterNormX(Bitmap bm, int[][] tabs, int idx) {

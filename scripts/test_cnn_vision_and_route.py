@@ -82,7 +82,12 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             with zipfile.ZipFile(REPO / "helper_data/scans/screens_20261204_171016_ac3d53a4.zip") as zf:
                 write_raw_rgb(Image.open(io.BytesIO(zf.read("screens/step_1796378960398_32.jpg"))), frames_dir / "locked_nikol.raw")
                 write_raw_rgb(Image.open(io.BytesIO(zf.read("screens/heroes_sweep_tl_unknown_1796378717265_13745855.jpg"))), frames_dir / "bs_equip_ur.raw")
-                write_raw_rgb(Image.open(io.BytesIO(zf.read("screens/heroes_sweep_br_unknown_1796378781752_325a8314.jpg"))), frames_dir / "bs_equip_ssr.raw")
+                bs_ssr_im = Image.open(io.BytesIO(zf.read("screens/heroes_sweep_br_unknown_1796378781752_325a8314.jpg"))).convert("RGB")
+                write_raw_rgb(bs_ssr_im, frames_dir / "bs_equip_ssr.raw")
+                write_raw_rgb(
+                    bs_ssr_im.resize((360, round(360 * bs_ssr_im.height / bs_ssr_im.width)), Image.Resampling.BILINEAR),
+                    frames_dir / "bs_equip_ssr_lowres.raw",
+                )
 
             # 3) Banner-occluded header (#052 Griffith from 01.12) & clean #008 Marlena + #015 Daskal
             idx96 = json.loads((REPO / "helper_data/scans/Индекс_96_снимков.json").read_text(encoding="utf-8"))
@@ -125,7 +130,21 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 )
             write_raw_rgb(Image.open(vid_extract / "v0/001.jpg"), frames_dir / "world_map.raw")
             write_raw_rgb(Image.open(vid_extract / "v0/003.jpg"), frames_dir / "hero_list_all.raw")
-            write_raw_rgb(Image.open(vid_extract / "v0/025.jpg"), frames_dir / "equip_upgrade.raw")
+            eq_upg_im = Image.open(vid_extract / "v0/025.jpg").convert("RGB")
+            write_raw_rgb(eq_upg_im, frames_dir / "equip_upgrade.raw")
+            write_raw_rgb(
+                eq_upg_im.resize((360, round(360 * eq_upg_im.height / eq_upg_im.width)), Image.Resampling.BILINEAR),
+                frames_dir / "equip_upgrade_lowres.raw",
+            )
+            with zipfile.ZipFile(REPO / "helper_data/scans/screens_20261201_162246_6c88f621.zip") as zf:
+                write_raw_rgb(
+                    Image.open(io.BytesIO(zf.read("screens/gear_1796114573702.png"))).convert("RGB"),
+                    frames_dir / "equip_mr_sword_2340.raw",
+                )
+            blur_arr = np.asarray(marlena_2340, dtype=np.uint8).copy()
+            # Occlude ONLY top-left slot (tl) on 1080x2340 Marlena to test "не понял tl -> зашёл только в tl, убедился, вышел"
+            blur_arr[int(0.235 * 2340):int(0.320 * 2340), int(0.045 * 1080):int(0.200 * 1080)] = 96
+            write_raw_rgb(Image.fromarray(blur_arr), frames_dir / "card_marlena_2340_blur_tl.raw")
             write_raw_rgb(Image.open(vid_extract / "v1/003.jpg"), frames_dir / "equip_inner_bang.raw")
             write_raw_rgb(Image.open(vid_extract / "v1/007.jpg"), frames_dir / "equip_promote.raw")
             write_raw_rgb(Image.open(vid_extract / "v1/015.jpg"), frames_dir / "card_marlena.raw")
@@ -347,9 +366,13 @@ public class RouteE2ETestMain {
         Bitmap fStatsDlg = loadRaw(new File(framesDir, "stats_dialog.raw"));
         Bitmap fExclDlg = loadRaw(new File(framesDir, "excl_dialog.raw"));
         Bitmap fEqUpg = loadRaw(new File(framesDir, "equip_upgrade.raw"));
+        Bitmap fEqUpgLow = loadRaw(new File(framesDir, "equip_upgrade_lowres.raw"));
+        Bitmap fEqMrSword2340 = loadRaw(new File(framesDir, "equip_mr_sword_2340.raw"));
+        Bitmap fCard209BlurTl = loadRaw(new File(framesDir, "card_marlena_2340_blur_tl.raw"));
         Bitmap fEqBang = loadRaw(new File(framesDir, "equip_inner_bang.raw"));
         Bitmap fEqProm = loadRaw(new File(framesDir, "equip_promote.raw"));
         Bitmap fEqSsr = loadRaw(new File(framesDir, "bs_equip_ssr.raw"));
+        Bitmap fEqSsrLow = loadRaw(new File(framesDir, "bs_equip_ssr_lowres.raw"));
         Bitmap fStars = loadRaw(new File(framesDir, "tab_stars.raw"));
         Bitmap fSkill = loadRaw(new File(framesDir, "tab_skill.raw"));
         Bitmap fAwaken = loadRaw(new File(framesDir, "tab_awaken.raw"));
@@ -415,33 +438,39 @@ public class RouteE2ETestMain {
         check(HeroInspectorEngine.locateExclusiveWeaponSlot(fMarlena) == null, "Marlena must NOT falsely trigger exclusive weapon slot");
         check(HeroInspectorEngine.locateExclusiveWeaponSlot(fDaskal) != null, "Daskal MUST trigger center-waist exclusive weapon slot");
 
-        // Step 8: Inspect all 4 equipment slots on Marlena (slots 0..2 as UR with ! + Promote, slot 3 as SSR without upper tabs!)
+        // Step 8: On synthetic fMarlena (identical fPopup x4 -> popup bonus mismatch), engine opens slots:
+        //   - sl=0 (720p fEqUpg): recognized on Screen 1 ("зашёл, убедился, вышел") -> immediate X close!
+        //   - sl=1..2 (360p fEqUpgLow): unrecognized on Screen 1 -> full fallback (! -> X -> Повысить -> X)!
+        //   - sl=3 (fEqSsr): SSR item verified & closed!
         for (int sl = 0; sl < 4; sl++) {
             HeroInspectorEngine.PlannedAction openEq = eng.step(fMarlena, "s8_open_" + sl);
             checkSafeTap(openEq, scene.analyze(fMarlena));
 
-            if (sl < 3) {
-                HeroInspectorEngine.PlannedAction tapBang = eng.step(fEqUpg, "s8_upg_" + sl);
-                checkSafeTap(tapBang, scene.analyze(fEqUpg));
+            if (sl == 0) {
+                HeroInspectorEngine.PlannedAction instantExit = eng.step(fEqMrSword2340, "s8_instant_exit_0");
+                checkSafeTap(instantExit, scene.analyze(fEqMrSword2340));
+                check(instantExit.targetLabel.contains("Кнопка «✕» окна снаряжения")
+                    && instantExit.decisionReason.contains("сразу выхожу"),
+                    "Dialog recognized by EquipmentTable must immediately tap X, got: " + instantExit.decisionReason);
+            } else if (sl < 3) {
+                HeroInspectorEngine.PlannedAction tapBang = eng.step(fEqUpgLow, "s8_upg_" + sl);
+                checkSafeTap(tapBang, scene.analyze(fEqUpgLow));
 
                 HeroInspectorEngine.PlannedAction closeBang = eng.step(fEqBang, "s8_bang_" + sl);
                 checkSafeTap(closeBang, scene.analyze(fEqBang));
 
-                HeroInspectorEngine.PlannedAction tapProm = eng.step(fEqUpg, "s8_after_bang_" + sl);
-                checkSafeTap(tapProm, scene.analyze(fEqUpg));
+                HeroInspectorEngine.PlannedAction tapProm = eng.step(fEqUpgLow, "s8_after_bang_" + sl);
+                checkSafeTap(tapProm, scene.analyze(fEqUpgLow));
 
                 HeroInspectorEngine.PlannedAction closeEq = eng.step(fEqProm, "s8_prom_" + sl);
                 checkSafeTap(closeEq, scene.analyze(fEqProm));
             } else {
-                // SSR equipment dialog without upper tabs!
-                HeroInspectorEngine.PlannedAction ssrStep = eng.step(fEqSsr, "s8_ssr");
-                checkSafeTap(ssrStep, scene.analyze(fEqSsr));
-                if (ssrStep.targetLabel.contains("!")) {
-                    HeroInspectorEngine.PlannedAction closeBang = eng.step(fEqBang, "s8_ssr_bang");
-                    checkSafeTap(closeBang, scene.analyze(fEqBang));
-                    HeroInspectorEngine.PlannedAction closeSsr = eng.step(fEqSsr, "s8_ssr_close");
-                    checkSafeTap(closeSsr, scene.analyze(fEqSsr));
-                }
+                // SSR equipment dialog: full-res fEqSsr verified on Screen 1 ("зашёл, убедился, вышел")!
+                HeroInspectorEngine.PlannedAction ssrInstant = eng.step(fEqSsr, "s8_ssr_instant");
+                checkSafeTap(ssrInstant, scene.analyze(fEqSsr));
+                check(ssrInstant.targetLabel.contains("Кнопка «✕» окна снаряжения")
+                    && ssrInstant.decisionReason.contains("сразу выхожу"),
+                    "Full-res BlueStacks SSR dialog must be verified on Screen 1 and immediately tap X, got: " + ssrInstant.decisionReason);
             }
         }
         // Raw EquipmentObservationStore must have recorded 4 observations AND keep maySkipOpening == false!
@@ -734,6 +763,65 @@ public class RouteE2ETestMain {
         check(HeroInspectorEngine.ACT_SWIPE.equals(bsSwipeAfterToast.kind) && bsSwipeAfterToast.y0 < bsSwipeAfterToast.y1,
             "16:9 bottom chart after toast must scroll upward (bottom_to_top), got " + bsSwipeAfterToast.kind);
 
+        // --- Icon-based EquipmentTable resolution ("понял по иконке -> не заходит; не понял -> зашёл, убедился, вышел") ---
+        // A) Fresh cache + crisp 1080x2340 Marlena + real stat_popups -> 0 dialogs opened, jumps straight to Звёзды!
+        Bitmap fMarlena2340 = loadRaw(new File(framesDir, "card_marlena_2340.raw"));
+        VerifiedEquipmentCache freshIconCache = new VerifiedEquipmentCache(new File(storeRoot, "fresh_icon_cache"));
+        HeroInspectorEngine engZeroClick = new HeroInspectorEngine(scene, hero, ocr, eqStore, freshIconCache);
+        engZeroClick.step(fListAll, "zc_enter");
+        for (int p = 0; p < 4; p++) {
+            engZeroClick.step(fMarlena2340, "zc_p" + p);
+            engZeroClick.step(p209[p], "zc_pc" + p);
+        }
+        engZeroClick.step(fMarlena2340, "zc_chart_open");
+        for (int cp = 0; cp < chartPages.length; cp++) {
+            engZeroClick.step(chartPages[cp], "zc_chart_sw_" + cp);
+        }
+        engZeroClick.step(chartPages[3], "zc_chart_close");
+        HeroInspectorEngine.PlannedAction afterChartZero = engZeroClick.step(fMarlena2340, "zc_step8_zero_click");
+        checkSafeTap(afterChartZero, scene.analyze(fMarlena2340));
+        check(afterChartZero.targetLabel.contains("Вкладка «Звёзды»"),
+            "When all 4 icons match Бонус снаряжения, engine MUST NOT open any equipment dialog and jump straight to Звёзды, got: "
+            + afterChartZero.targetLabel + " (" + afterChartZero.decisionReason + ")");
+        JSONObject zcHero = engZeroClick.currentPartialHeroRecord();
+        check(zcHero.getBoolean("equipment_resolved_from_icons") && zcHero.getInt("equipment_dialogs_opened") == 0,
+            "equipment_dialogs_opened must be 0 on clean card");
+        JSONObject zcSlots = zcHero.getJSONObject("equipment_slots");
+        check(zcSlots.getJSONObject("tl").getLong("bm") == 355823L
+            && zcSlots.getJSONObject("bl").getLong("bm") == 418328L
+            && zcSlots.getJSONObject("tr").getLong("bm") == 193507L
+            && zcSlots.getJSONObject("br").getLong("bm") == 163798L,
+            "Icon-resolved equipment slots must contain exact EquipmentTable BMs (355823, 418328, 193507, 163798)");
+
+        // B) Fresh cache + occluded tl icon ONLY -> enters ONLY tl, verifies 355823 on Screen 1, exits via X, skips bl/tr/br!
+        VerifiedEquipmentCache blurCache = new VerifiedEquipmentCache(new File(storeRoot, "blur_tl_cache"));
+        HeroInspectorEngine engBlurTl = new HeroInspectorEngine(scene, hero, ocr, eqStore, blurCache);
+        engBlurTl.step(fListAll, "bt_enter");
+        for (int p = 0; p < 4; p++) {
+            engBlurTl.step(fCard209BlurTl, "bt_p" + p);
+            engBlurTl.step(p209[p], "bt_pc" + p);
+        }
+        engBlurTl.step(fCard209BlurTl, "bt_chart_open");
+        for (int cp = 0; cp < chartPages.length; cp++) {
+            engBlurTl.step(chartPages[cp], "bt_chart_sw_" + cp);
+        }
+        engBlurTl.step(chartPages[3], "bt_chart_close");
+        HeroInspectorEngine.PlannedAction openOnlyTl = engBlurTl.step(fCard209BlurTl, "bt_open_tl");
+        checkSafeTap(openOnlyTl, scene.analyze(fCard209BlurTl));
+        check(openOnlyTl.targetLabel.contains("Слот снаряжения «tl»"),
+            "Occluded tl slot must be opened for verification, got: " + openOnlyTl.targetLabel);
+        HeroInspectorEngine.PlannedAction verifyAndExitTl = engBlurTl.step(fEqMrSword2340, "bt_verify_exit_tl");
+        checkSafeTap(verifyAndExitTl, scene.analyze(fEqMrSword2340));
+        check(verifyAndExitTl.targetLabel.contains("Кнопка «✕» окна снаряжения")
+            && verifyAndExitTl.decisionReason.contains("355823"),
+            "Open dialog must confirm MR Sword BM=355823 on Screen 1 and immediately tap X, got: " + verifyAndExitTl.decisionReason);
+        HeroInspectorEngine.PlannedAction skipRestToStars = engBlurTl.step(fCard209BlurTl, "bt_after_tl_closed");
+        checkSafeTap(skipRestToStars, scene.analyze(fCard209BlurTl));
+        check(skipRestToStars.targetLabel.contains("Вкладка «Звёзды»")
+            && engBlurTl.currentPartialHeroRecord().getInt("equipment_dialogs_opened") == 1,
+            "After verifying the 1 uncertain slot, remaining 3 clear icons + Бонус снаряжения must skip opening bl/tr/br! Got: "
+            + skipRestToStars.targetLabel);
+
         System.out.println("PASS: Full 11-step CNN route, warm cache skip, invalidation & 4 safety gates verified!");
     }
 }
@@ -759,6 +847,7 @@ public class RouteE2ETestMain {
                 str(JAVA_SRC / "RuTextOcrCnn.java"),
                 str(JAVA_SRC / "EquipmentObservationStore.java"),
                 str(JAVA_SRC / "VerifiedEquipmentCache.java"),
+                str(JAVA_SRC / "EquipmentTable.java"),
                 str(JAVA_SRC / "HeroInspectorEngine.java"),
                 str(stubs / "ru/doublejoy/asylumhelper/RouteE2ETestMain.java"),
             ]

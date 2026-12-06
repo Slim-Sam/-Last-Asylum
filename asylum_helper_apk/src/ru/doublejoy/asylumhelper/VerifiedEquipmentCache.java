@@ -144,6 +144,22 @@ final class VerifiedEquipmentCache {
         return savedSig != null && cosineSimilarity(savedSig, currentSig) >= MIN_ICON_COSINE;
     }
 
+    synchronized JSONObject getVerifiedSlotDetails(
+            String heroCode, String slotKey, float[] currentSig, String currentBadgeLevel) {
+        if (!maySkipSlot(heroCode, slotKey, currentSig, currentBadgeLevel)) {
+            return null;
+        }
+        JSONObject slots = rootJson.optJSONObject("slots");
+        JSONObject entry = slots != null ? slots.optJSONObject(heroCode + ":" + slotKey) : null;
+        JSONObject det = entry != null ? entry.optJSONObject("details") : null;
+        if (det == null) return null;
+        try {
+            return new JSONObject(det.toString());
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
     synchronized void putVerifiedSlot(
             String heroCode,
             String slotKey,
