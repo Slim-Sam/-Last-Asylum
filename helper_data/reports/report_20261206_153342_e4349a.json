@@ -1,0 +1,16 @@
+{
+  "time": "2026-12-06T08:33:41Z",
+  "why": "по кнопке игрока",
+  "duty": false,
+  "app": "1.0.22",
+  "device": "25062RN2DY \/ Android 16",
+  "task_id": "",
+  "task_ref": "",
+  "task_paused": false,
+  "service": true,
+  "capture": true,
+  "foreground": "com.phs.global",
+  "routes": [],
+  "pending_scans": 0,
+  "log": []
+}
