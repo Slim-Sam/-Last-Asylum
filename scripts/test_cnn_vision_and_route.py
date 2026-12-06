@@ -217,7 +217,29 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             # Multi-page real video frames of HERO_STATS_DIALOG (v1/023 top -> 021 -> 019 -> 016 bottom)
             write_raw_rgb(Image.open(vid_extract / "v1/021.jpg"), frames_dir / "stats_dialog_p1.raw")
             write_raw_rgb(Image.open(vid_extract / "v1/019.jpg"), frames_dir / "stats_dialog_p2.raw")
-            write_raw_rgb(Image.open(vid_extract / "v1/016.jpg"), frames_dir / "stats_dialog_p3.raw")
+            v1_bot_209 = Image.open(vid_extract / "v1/016.jpg").convert("RGB")
+            write_raw_rgb(v1_bot_209, frames_dir / "stats_dialog_p3.raw")
+
+            # Synthesize 16:9 BlueStacks (720x1280) bottom-scrolled HERO_STATS_DIALOG over bright hero hair
+            # + translucent golden-brown alliance supply chest toast ("Получен сундук с припасами...")
+            vw, vh = v1_bot_209.size
+            dialog_crop = v1_bot_209.crop((int(0.03 * vw), int(0.228 * vh), int(0.97 * vw), int(0.831 * vh)))
+            bs_bg = np.asarray(p_atk_169.resize((720, 1280), Image.Resampling.BILINEAR), dtype=np.float32) * 0.48
+            # Simulate bright white hair silhouette behind dimmed top backdrop (like Cynthia H06 on BlueStacks)
+            bs_bg[int(0.03 * 1280):int(0.13 * 1280), int(0.30 * 720):int(0.65 * 720)] = [148, 152, 160]
+            bs_169_bot = Image.fromarray(np.clip(bs_bg, 0, 255).astype(np.uint8))
+            dw_169 = int((0.97 - 0.03) * 720)
+            dh_169 = int((0.864 - 0.130) * 1280)
+            bs_169_bot.paste(dialog_crop.resize((dw_169, dh_169), Image.Resampling.BILINEAR), (int(0.03 * 720), int(0.130 * 1280)))
+            write_raw_rgb(bs_169_bot, frames_dir / "bs_stats_dialog_169_bot.raw")
+
+            bs_arr = np.asarray(bs_169_bot, dtype=np.float32).copy()
+            ty0, ty1 = int(0.312 * 1280), int(0.392 * 1280)
+            tx0, tx1 = int(0.06 * 720), int(0.94 * 720)
+            toast_tint = np.array([152.0, 118.0, 82.0], dtype=np.float32)
+            bs_arr[ty0:ty1, tx0:tx1] = 0.38 * bs_arr[ty0:ty1, tx0:tx1] + 0.62 * toast_tint
+            bs_169_toast = Image.fromarray(np.clip(bs_arr, 0, 255).astype(np.uint8))
+            write_raw_rgb(bs_169_toast, frames_dir / "bs_stats_dialog_169_toast.raw")
 
             # Write minimal Android stubs + Java E2E test runner
             stubs = tdir / "stubs"
@@ -661,6 +683,56 @@ public class RouteE2ETestMain {
                 "20:9 EXCLUSIVE_WEAPON_DIALOG close X (even with alliance banner) must sit at ~(0.906, 0.161), got "
                 + (exClose == null ? "null" : (exClose.cx + "," + exClose.cy)));
         }
+
+        // 14. BlueStacks 16:9 (720x1280) HERO_STATS_DIALOG bottom page + alliance chest toast + lag resilience!
+        Bitmap fBsStatsBot = loadRaw(new File(framesDir, "bs_stats_dialog_169_bot.raw"));
+        Bitmap fBsStatsToast = loadRaw(new File(framesDir, "bs_stats_dialog_169_toast.raw"));
+        check(!HeroInspectorEngine.isChartToastOccluded(fBsStatsBot),
+            "Clean 16:9 HERO_STATS_DIALOG bottom page must not report toast occlusion");
+        check(HeroInspectorEngine.isChartToastOccluded(fBsStatsToast),
+            "Toast-covered 16:9 HERO_STATS_DIALOG must report toast occlusion");
+        for (Bitmap bsBm : new Bitmap[]{fBsStatsBot, fBsStatsToast}) {
+            SceneUiCnn.SceneResult srBs = scene.analyze(bsBm);
+            check("HERO_STATS_DIALOG".equals(srBs.scene) && srBs.sceneConfidence >= 0.92f && !srBs.hasBlockingErrorModal(),
+                "16:9 BlueStacks HERO_STATS_DIALOG (clean & toast) must be confirmed >=0.92, got "
+                + srBs.scene + " (" + srBs.sceneConfidence + ")");
+            SceneUiCnn.UiBox bsClose = srBs.box("dialog_close_x", 0.25f);
+            check(bsClose != null && bsClose.cx >= 0.90f && bsClose.cx <= 0.95f
+                && bsClose.cy >= 0.14f && bsClose.cy <= 0.19f,
+                "16:9 HERO_STATS_DIALOG close X must sit at ~(0.922, 0.163), got "
+                + (bsClose == null ? "null" : (bsClose.cx + "," + bsClose.cy)));
+        }
+
+        // Verify cold HERO_LIST -> first hero lag & STATS_CHART_OPEN lag + toast settle + close lag!
+        File bsCacheDir = new File(storeRoot, "bs_lag_cache");
+        bsCacheDir.mkdirs();
+        VerifiedEquipmentCache bsLagCache = new VerifiedEquipmentCache(bsCacheDir);
+        HeroInspectorEngine engBsLag = new HeroInspectorEngine(scene, hero, ocr, eqStore, bsLagCache);
+        HeroInspectorEngine.PlannedAction openFirst = engBsLag.step(fListAll, "bs_list_open_first");
+        checkSafeTap(openFirst, scene.analyze(fListAll));
+        // Simulate BlueStacks holding HERO_LIST for 2 frames on cold load instead of immediate HERO_CARD_STATS:
+        HeroInspectorEngine.PlannedAction lagWait1 = engBsLag.step(fListAll, "bs_list_lag_1");
+        check(HeroInspectorEngine.ACT_WAIT.equals(lagWait1.kind), "Cold HERO_LIST lag #1 must waitSettle");
+        HeroInspectorEngine.PlannedAction lagRetap = engBsLag.step(fListAll, "bs_list_lag_2");
+        checkSafeTap(lagRetap, scene.analyze(fListAll));
+        // Now card arrives and walks through 4 stat popups -> STATS_CHART_OPEN:
+        for (int p = 0; p < 4; p++) {
+            engBsLag.step(fCard209, "bs_lag_p" + p);
+            engBsLag.step(p209[p], "bs_lag_pc" + p);
+        }
+        HeroInspectorEngine.PlannedAction tapChart = engBsLag.step(fCard209, "bs_lag_chart_tap");
+        checkSafeTap(tapChart, scene.analyze(fCard209));
+        // Simulate 2 slow open frames + 3rd frame re-tap of chart button:
+        check(HeroInspectorEngine.ACT_WAIT.equals(engBsLag.step(fCard209, "bs_chart_open_lag1").kind), "Chart open lag #1 must wait");
+        check(HeroInspectorEngine.ACT_WAIT.equals(engBsLag.step(fCard209, "bs_chart_open_lag2").kind), "Chart open lag #2 must wait");
+        HeroInspectorEngine.PlannedAction chartRetap = engBsLag.step(fCard209, "bs_chart_open_retap");
+        checkSafeTap(chartRetap, scene.analyze(fCard209));
+        // Dialog opens at bottom WITH alliance chest toast -> waits twice for toast to fade, then scrolls upward!
+        check(HeroInspectorEngine.ACT_WAIT.equals(engBsLag.step(fBsStatsToast, "bs_toast_wait1").kind), "Chart toast #1 must wait");
+        check(HeroInspectorEngine.ACT_WAIT.equals(engBsLag.step(fBsStatsToast, "bs_toast_wait2").kind), "Chart toast #2 must wait");
+        HeroInspectorEngine.PlannedAction bsSwipeAfterToast = engBsLag.step(fBsStatsBot, "bs_bot_swipe1");
+        check(HeroInspectorEngine.ACT_SWIPE.equals(bsSwipeAfterToast.kind) && bsSwipeAfterToast.y0 < bsSwipeAfterToast.y1,
+            "16:9 bottom chart after toast must scroll upward (bottom_to_top), got " + bsSwipeAfterToast.kind);
 
         System.out.println("PASS: Full 11-step CNN route, warm cache skip, invalidation & 4 safety gates verified!");
     }

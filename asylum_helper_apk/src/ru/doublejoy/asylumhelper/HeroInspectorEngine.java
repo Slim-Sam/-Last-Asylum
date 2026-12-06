@@ -131,6 +131,7 @@ final class HeroInspectorEngine {
 
     // Состояние маршрута (шаги 1..11)
     private boolean enteredThroughRoster = false;
+    private int firstHeroOpenRetries = 0;
     private int settleRetries = 0;
     private int nextHeroRetries = 0;
     private final Set<String> visitedHeroCodes = new HashSet<String>();
@@ -164,6 +165,11 @@ final class HeroInspectorEngine {
     private boolean chartScrollDown = true;
     private boolean chartRewoundFromMiddle = false;
     private int chartScrollCount = 0;
+    private int chartOpenWaitRetries = 0;
+    private int chartToastWaitRetries = 0;
+    private int chartCloseRetries = 0;
+    private float lastChartTapX = 0f;
+    private float lastChartTapY = 0f;
     private float[] prevChartBottomFp = null;
     private static final int MAX_CHART_SCROLLS = 10;
 
@@ -276,6 +282,7 @@ final class HeroInspectorEngine {
             }
             HeroIdCnn.GridDetection topHero = grid.get(0);
             enteredThroughRoster = true;
+            firstHeroOpenRetries = 0;
             resetHeroState();
             return safeTap(
                 sr, topHero.tapX, topHero.tapY, seen,
@@ -310,6 +317,11 @@ final class HeroInspectorEngine {
                 float tx = chartBoxValid ? chart.cx : (is169 ? 0.934f : 0.936f);
                 float ty = chartBoxValid ? chart.cy : (is169 ? 0.034f : 0.081f);
                 chartScrollCount = 0;
+                chartOpenWaitRetries = 0;
+                chartToastWaitRetries = 0;
+                chartCloseRetries = 0;
+                lastChartTapX = tx;
+                lastChartTapY = ty;
                 chartScrollDown = true;
                 chartRewoundFromMiddle = false;
                 prevChartBottomFp = null;
@@ -325,8 +337,33 @@ final class HeroInspectorEngine {
 
             case STATS_CHART_SCROLL: {
                 if (!"HERO_STATS_DIALOG".equals(sr.scene)) {
+                    if (chartScrollCount == 0 && prevChartBottomFp == null
+                            && "HERO_CARD_STATS".equals(sr.scene) && chartOpenWaitRetries < 3) {
+                        chartOpenWaitRetries++;
+                        if (chartOpenWaitRetries <= 2) {
+                            return PlannedAction.waitSettle(seen,
+                                "Шаг 6: жду открытия окна диаграммы характеристик (" + chartOpenWaitRetries + "/2)");
+                        }
+                        if (lastChartTapX > 0f && lastChartTapY > 0f) {
+                            return safeTap(sr, lastChartTapX, lastChartTapY, seen,
+                                "Шаг 6: диаграмма характеристик ещё не открылась — повторяю нажатие на иконку диаграммы",
+                                "Кнопка диаграммы параметров");
+                        }
+                    }
                     return PlannedAction.stop(seen, "Ожидалось окно диаграммы характеристик HERO_STATS_DIALOG, получено " + sr.scene + " — стоп");
                 }
+                chartOpenWaitRetries = 0;
+
+                // Если поверх открытой диаграммы проплывает полупрозрачный тост сундука альянса —
+                // даём до 2 коротких ожиданий для чистого OCR без остановки маршрута.
+                if (isChartToastOccluded(bm) && chartToastWaitRetries < 2) {
+                    chartToastWaitRetries++;
+                    return PlannedAction.waitSettle(seen,
+                        "Шаг 6: всплывающее уведомление альянса перекрывает строки диаграммы — жду исчезновения ("
+                        + chartToastWaitRetries + "/2)");
+                }
+                chartToastWaitRetries = 0;
+
                 if (prevChartBottomFp == null && chartScrollCount == 0) {
                     // Игра запоминает последнюю позицию прокрутки диаграммы между героями!
                     // Если виден заголовок «Базовые характеристики» вверху — идём сверху вниз, иначе снизу вверх.
@@ -383,6 +420,7 @@ final class HeroInspectorEngine {
                         }
                         lastChartClosedAtBottom = Boolean.valueOf(chartScrollDown);
                         prevChartBottomFp = null;
+                        chartCloseRetries = 0;
                         subPhase = HeroSubPhase.EXCL_WEAPON_OPEN;
                         String dirRu = chartScrollDown ? "сверху вниз до самого конца" : "снизу вверх до самого начала";
                         return safeTap(sr, closeX.cx, closeX.cy, seen,
@@ -434,14 +472,32 @@ final class HeroInspectorEngine {
                 if (closeX == null) {
                     return PlannedAction.stop(seen, "Не найдена кнопка «✕» закрытия таблицы параметров — слепое нажатие запрещено");
                 }
+                chartCloseRetries = 0;
                 subPhase = HeroSubPhase.EXCL_WEAPON_OPEN;
                 return safeTap(sr, closeX.cx, closeX.cy, seen, "Шаг 6: закрываю таблицу параметров кнопкой «✕»", "Кнопка «✕» таблицы параметров");
             }
 
             case EXCL_WEAPON_OPEN: {
+                if ("HERO_STATS_DIALOG".equals(sr.scene) && chartCloseRetries < 2) {
+                    chartCloseRetries++;
+                    if (chartCloseRetries == 1) {
+                        return PlannedAction.waitSettle(seen,
+                            "Шаг 6: жду закрытия окна диаграммы характеристик (1/2)");
+                    }
+                    SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+                    if (closeX != null) {
+                        return safeTap(sr, closeX.cx, closeX.cy, seen,
+                            "Шаг 6: диаграмма характеристик ещё открыта — повторяю нажатие «✕» (2/2)",
+                            "Повтор «✕» таблицы параметров");
+                    }
+                    return PlannedAction.back(seen,
+                        "Шаг 6: закрываю окно диаграммы характеристик системным «Назад» (2/2)",
+                        "Системное «Назад» (таблица параметров)");
+                }
                 if (!"HERO_CARD_STATS".equals(sr.scene)) {
                     return PlannedAction.stop(seen, "После закрытия таблицы параметров карточка героя не вернулась в HERO_CARD_STATS — стоп");
                 }
+                chartCloseRetries = 0;
                 float[] excl = locateExclusiveWeaponSlot(bm);
                 if (excl != null && "UR".equals(curHeroRarity)) {
                     subPhase = HeroSubPhase.EXCL_WEAPON_READ_CLOSE;
@@ -528,11 +584,33 @@ final class HeroInspectorEngine {
 
     private PlannedAction handleSummaryAndIdentity(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         if (sr.scene.startsWith("HERO_CARD_") && !"HERO_CARD_STATS".equals(sr.scene)) {
+            firstHeroOpenRetries = 0;
             return ensureHeroStatsTab(bm, sr, seen);
         }
         if (!"HERO_CARD_STATS".equals(sr.scene)) {
+            // В BlueStacks при холодном переходе CITY -> HERO_LIST -> первый герой 3D-карточка может
+            // загружаться дольше 1.2с либо первое касание попадает в конец анимации появления списка.
+            if ("HERO_LIST".equals(sr.scene) && visitedHeroCodes.isEmpty()
+                    && lastFinishedHeroCode == null && curHeroCode == null && firstHeroOpenRetries < 3) {
+                firstHeroOpenRetries++;
+                if (firstHeroOpenRetries == 1 || firstHeroOpenRetries == 3) {
+                    return PlannedAction.waitSettle(seen,
+                        "Шаг 3: жду открытия карточки первого героя из списка (" + firstHeroOpenRetries + "/3)");
+                }
+                List<HeroIdCnn.GridDetection> grid = heroCnn.scanHeroListGrid(bm, 0.78f);
+                if (!grid.isEmpty()) {
+                    HeroIdCnn.GridDetection topHero = grid.get(0);
+                    return safeTap(
+                        sr, topHero.tapX, topHero.tapY, seen,
+                        "Шаг 3: список героев ещё на экране — повторяю открытие первого героя («"
+                            + topHero.match.nameRu + "»)",
+                        "Карточка первого героя «" + topHero.match.nameRu + "»"
+                    );
+                }
+            }
             return PlannedAction.stop(seen, "Ожидалась карточка характеристик героя HERO_CARD_STATS, получено " + sr.scene + " — стоп");
         }
+        firstHeroOpenRetries = 0;
 
         HeroIdCnn.HeroMatch pm = heroCnn.identifyPersonalCard(bm);
         RuTextOcrCnn.HeroNameRead nr = ocrCnn.readHeroName(bm);
@@ -1156,6 +1234,11 @@ final class HeroInspectorEngine {
         lastStatTapX = 0f;
         lastStatTapY = 0f;
         chartScrollCount = 0;
+        chartOpenWaitRetries = 0;
+        chartToastWaitRetries = 0;
+        chartCloseRetries = 0;
+        lastChartTapX = 0f;
+        lastChartTapY = 0f;
         chartScrollDown = true;
         chartRewoundFromMiddle = false;
         prevChartBottomFp = null;
@@ -1184,6 +1267,40 @@ final class HeroInspectorEngine {
             return curHeroCode.equals(HeroIdCnn.HERO_CODES[nr.heroClassIdx]);
         }
         return false;
+    }
+
+    /**
+     * Распознаёт полупрозрачный всплывающий тост сундука альянса («Получен сундук с припасами...»)
+     * поверх ледяного поля таблицы HERO_STATS_DIALOG в зоне y=[0.26..0.52], x=[0.15..0.85].
+     */
+    static boolean isChartToastOccluded(Bitmap bm) {
+        if (bm == null) return false;
+        int w = bm.getWidth(), h = bm.getHeight();
+        if (w < 64 || h < 64) return false;
+        int y0 = Math.max(0, Math.round(0.26f * h));
+        int y1 = Math.min(h, Math.max(y0 + 8, Math.round(0.52f * h)));
+        int x0 = Math.max(0, Math.round(0.15f * w));
+        int x1 = Math.min(w, Math.max(x0 + 8, Math.round(0.85f * w)));
+        int sw = x1 - x0, sh = y1 - y0;
+        int[] px = new int[sw * sh];
+        bm.getPixels(px, 0, sw, x0, y0, sw, sh);
+        int minWarmCols = Math.max(4, Math.round(0.45f * sw));
+        int warmRows = 0;
+        for (int r = 0; r < sh; r++) {
+            int ro = r * sw;
+            int cnt = 0;
+            for (int c = 0; c < sw; c++) {
+                int rgb = px[ro + c];
+                int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                if (R >= 95 && R <= 225 && R >= B + 6 && G >= B - 4) {
+                    cnt++;
+                }
+            }
+            if (cnt >= minWarmCols) {
+                warmRows++;
+            }
+        }
+        return warmRows >= Math.max(5, Math.round(0.014f * h));
     }
 
     /**

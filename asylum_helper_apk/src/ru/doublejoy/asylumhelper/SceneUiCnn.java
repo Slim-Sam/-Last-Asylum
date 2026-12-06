@@ -365,6 +365,26 @@ final class SceneUiCnn {
                 );
             }
         }
+        // На нижних страницах окна диаграммы характеристик (HERO_STATS_DIALOG) в BlueStacks 16:9
+        // (особенно на светлых портретах вроде «Синтии» и при всплывающем тосте сундука альянса)
+        // базовая CNN делит вероятность между HERO_STATS_DIALOG и HERO_CARD_STATS (~0.41..0.53).
+        // Геометрически верифицируем стальную шапку «Характеристики героя», крестик «✕», инвариантную
+        // высоту ледяного тела таблицы (1.18*w) и синие кнопки сворачивания «▼» без нижних вкладок.
+        float statsDialogMass = base.sceneProbs[4] + base.sceneProbs[9] + base.sceneProbs[10] + base.sceneProbs[12];
+        if (base.sceneProbs[10] >= 0.10f || statsDialogMass >= 0.55f) {
+            UiBox exactStatsX = locateHeroStatsDialogCloseX(bm);
+            if (exactStatsX != null) {
+                Map<String, List<UiBox>> merged = new HashMap<String, List<UiBox>>(base.boxesByClass);
+                List<UiBox> xList = new ArrayList<UiBox>();
+                xList.add(exactStatsX);
+                merged.put("dialog_close_x", xList);
+                float conf = Math.min(0.99f, Math.max(base.sceneConfidence, Math.max(0.93f, base.sceneProbs[4] + base.sceneProbs[10])));
+                return new SceneResult(
+                    10, "HERO_STATS_DIALOG", conf, Math.min(0.07f, base.runnerUpConfidence),
+                    base.sceneProbs, base.flagProbs, base.errorPlateDetected, base.helperOverlayDetected, merged
+                );
+            }
+        }
         // На окне эксклюзивного оружия (EXCLUSIVE_WEAPON_DIALOG) он выше окна снаряжения,
         // поэтому уточняем «dialog_close_x» прямо по белому крестику «✕» в золотой шапке (16:9 cy≈0.089, 20:9 cy≈0.161).
         if ("EXCLUSIVE_WEAPON_DIALOG".equals(base.scene)) {
@@ -381,6 +401,177 @@ final class SceneUiCnn {
             }
         }
         return base;
+    }
+
+    /**
+     * Геометрическая верификация окна «Характеристики героя» (HERO_STATS_DIALOG) и точная локализация
+     * его белого крестика «✕» на любом соотношении сторон (16:9 BlueStacks, 19.5:9, 20:9).
+     *
+     * Опирается на инвариант масштабирования Unity CanvasScaler (matchWidthOrHeight=0):
+     *   1) Стальная шапка [0.64..0.86] высотой 0.065*w..0.145*w с белым крестиком «✕» в [0.880..0.962];
+     *   2) Непрерывное ледяное тело таблицы [0.06..0.94] высотой ровно ~1.18*w ([1.05*w..1.27*w]),
+     *      что строго отделяет HERO_STATS_DIALOG от коротких модальных ошибок (~0.49*w) и высоких окон
+     *      снаряжения EQUIPMENT_DIALOG (~1.34*w..1.46*w);
+     *   3) Синие кнопки сворачивания секций «▼» в колонке [0.855..0.925] (устойчиво к тосту альянса);
+     *   4) Затемнённый фон сразу под нижней границей таблицы (отсутствие нижних вкладок снаряжения).
+     */
+    static UiBox locateHeroStatsDialogCloseX(Bitmap bm) {
+        if (bm == null) return null;
+        int w = bm.getWidth();
+        int h = bm.getHeight();
+        if (w < 64 || h < 64) return null;
+
+        int hx0 = Math.max(0, Math.round(0.64f * w));
+        int hx1 = Math.min(w, Math.max(hx0 + 4, Math.round(0.86f * w)));
+        int hw = hx1 - hx0;
+        int yScanLo = Math.max(0, Math.round(0.08f * h));
+        int yScanHi = Math.min(h, Math.max(yScanLo + 8, Math.round(0.36f * h)));
+        int scanH = yScanHi - yScanLo;
+        int[] hdrScanPx = new int[hw * scanH];
+        bm.getPixels(hdrScanPx, 0, hw, hx0, yScanLo, hw, scanH);
+
+        int minHdrCols = Math.max(3, Math.round(0.82f * hw));
+        List<Integer> hdrRows = new ArrayList<Integer>();
+        for (int r = 0; r < scanH; r++) {
+            int ro = r * hw;
+            int ok = 0;
+            for (int c = 0; c < hw; c++) {
+                int rgb = hdrScanPx[ro + c];
+                int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                if (R >= 46 && R <= 90 && G >= 60 && G <= 106 && B >= 76 && B <= 126 && (B - R) >= 14) {
+                    ok++;
+                }
+            }
+            if (ok >= minHdrCols) {
+                hdrRows.add(Integer.valueOf(yScanLo + r));
+            }
+        }
+        if (hdrRows.isEmpty()) return null;
+
+        int maxGap = Math.max(2, Math.round(0.006f * h));
+        List<int[]> segs = new ArrayList<int[]>();
+        int s0 = hdrRows.get(0).intValue(), prev = s0;
+        for (int i = 1; i < hdrRows.size(); i++) {
+            int y = hdrRows.get(i).intValue();
+            if (y - prev <= maxGap) {
+                prev = y;
+            } else {
+                segs.add(new int[]{s0, prev});
+                s0 = y;
+                prev = y;
+            }
+        }
+        segs.add(new int[]{s0, prev});
+
+        int ix0 = Math.max(0, Math.round(0.06f * w));
+        int ix1 = Math.min(w, Math.max(ix0 + 8, Math.round(0.94f * w)));
+        int iw = ix1 - ix0;
+        int bx0Rel = Math.max(0, Math.round(0.855f * w) - ix0);
+        int bx1Rel = Math.min(iw, Math.max(bx0Rel + 2, Math.round(0.925f * w) - ix0));
+        int bwRel = bx1Rel - bx0Rel;
+
+        int xx0 = Math.max(0, Math.round(0.880f * w));
+        int xx1 = Math.min(w, Math.max(xx0 + 4, Math.round(0.962f * w)));
+        int xw = xx1 - xx0;
+
+        for (int s = 0; s < segs.size(); s++) {
+            int hy0 = segs.get(s)[0];
+            int hy1 = segs.get(s)[1];
+            int hh = hy1 - hy0 + 1;
+            float hdrWUnits = hh / (float) w;
+            if (hdrWUnits < 0.065f || hdrWUnits > 0.145f) continue;
+
+            int[] xPx = new int[xw * hh];
+            bm.getPixels(xPx, 0, xw, xx0, hy0, xw, hh);
+            int minX = xw, maxX = -1, minY = hh, maxY = -1, whiteCnt = 0;
+            for (int r = 0; r < hh; r++) {
+                int ro = r * xw;
+                for (int c = 0; c < xw; c++) {
+                    int rgb = xPx[ro + c];
+                    int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                    if (R >= 210 && G >= 215 && B >= 220) {
+                        whiteCnt++;
+                        if (c < minX) minX = c;
+                        if (c > maxX) maxX = c;
+                        if (r < minY) minY = r;
+                        if (r > maxY) maxY = r;
+                    }
+                }
+            }
+            int minWhite = Math.max(8, Math.round(0.00012f * w * h));
+            if (whiteCnt < minWhite || maxX <= minX || maxY <= minY) continue;
+            float fx0 = (xx0 + minX) / (float) w;
+            float fy0 = (hy0 + minY) / (float) h;
+            float fx1 = (xx0 + maxX + 1) / (float) w;
+            float fy1 = (hy0 + maxY + 1) / (float) h;
+            if ((fx1 - fx0) < 0.018f || (fx1 - fx0) > 0.085f || (fy1 - fy0) < 0.009f || (fy1 - fy0) > 0.050f) {
+                continue;
+            }
+
+            int bodyY0 = hy1 + 1;
+            int bodyYLim = Math.min(Math.round(0.93f * h), hy1 + Math.round(1.34f * w));
+            int bodyScanH = bodyYLim - bodyY0;
+            if (bodyScanH < Math.round(1.02f * w)) continue;
+
+            int[] bodyPx = new int[iw * bodyScanH];
+            bm.getPixels(bodyPx, 0, iw, ix0, bodyY0, iw, bodyScanH);
+            int minIceCols = Math.round(0.62f * iw);
+            int minArrowCols = Math.max(2, Math.round(0.35f * bwRel));
+            int firstIce = -1, lastIce = -1, iceRowCnt = 0, blueArrowRows = 0;
+
+            for (int r = 0; r < bodyScanH; r++) {
+                int ro = r * iw;
+                int ice = 0;
+                for (int c = 0; c < iw; c++) {
+                    int rgb = bodyPx[ro + c];
+                    int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                    int mx = Math.max(R, Math.max(G, B)), mn = Math.min(R, Math.min(G, B));
+                    if (R >= 140 && G >= 158 && B >= 176 && B >= R + 6 && (mx - mn) <= 60) {
+                        ice++;
+                    }
+                }
+                if (ice >= minIceCols) {
+                    int absY = bodyY0 + r;
+                    if (firstIce < 0) firstIce = absY;
+                    lastIce = absY;
+                    iceRowCnt++;
+                }
+                int arrowHits = 0;
+                for (int c = bx0Rel; c < bx1Rel; c++) {
+                    int rgb = bodyPx[ro + c];
+                    int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                    if (B >= 155 && G >= 105 && (B - R) >= 45) arrowHits++;
+                }
+                if (arrowHits >= minArrowCols) {
+                    blueArrowRows++;
+                }
+            }
+
+            if (firstIce < 0 || (firstIce - hy1) > Math.max(4, Math.round(0.022f * h))) continue;
+            float bodyWUnits = (lastIce - hy1) / (float) w;
+            if (bodyWUnits < 1.05f || bodyWUnits > 1.27f) continue;
+            float fillFrac = iceRowCnt / (float) Math.max(1, lastIce - firstIce + 1);
+            if (fillFrac < 0.72f) continue;
+            if (blueArrowRows < Math.max(6, Math.round(0.025f * w))) continue;
+
+            int belowY0 = Math.min(h - 2, lastIce + Math.max(3, Math.round(0.018f * h)));
+            int belowY1 = Math.min(h - 1, lastIce + Math.max(6, Math.round(0.055f * h)));
+            if (belowY1 > belowY0) {
+                int bh = belowY1 - belowY0;
+                int[] belowPx = new int[iw * bh];
+                bm.getPixels(belowPx, 0, iw, ix0, belowY0, iw, bh);
+                long lumaSum = 0L;
+                for (int i = 0; i < belowPx.length; i++) {
+                    int rgb = belowPx[i];
+                    lumaSum += (299 * ((rgb >> 16) & 255) + 587 * ((rgb >> 8) & 255) + 114 * (rgb & 255)) / 1000;
+                }
+                if ((lumaSum / (float) belowPx.length) > 118f) continue;
+            }
+
+            return new UiBox("dialog_close_x", 0.98f, clamp(fx0, 0f, 1f), clamp(fy0, 0f, 1f),
+                clamp(fx1, 0f, 1f), clamp(fy1, 0f, 1f));
+        }
+        return null;
     }
 
     /**
