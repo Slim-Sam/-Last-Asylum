@@ -1,0 +1,251 @@
+{
+  "model": "HeroIdCnn",
+  "asset": "hero_id_cnn.bin",
+  "bytes": 237844,
+  "sha256": "0e3904a77bc789e769c455d4f7b00ba3efd0f16302fe138c5592018e4fa8ed59",
+  "tensor_counts": [
+    648,
+    24,
+    8640,
+    40,
+    23040,
+    64,
+    55296,
+    96,
+    27648,
+    96,
+    3264,
+    34
+  ],
+  "hero_catalog": [
+    {
+      "index": 0,
+      "hero_id": 0,
+      "name": "UNKNOWN",
+      "rarity": ""
+    },
+    {
+      "index": 1,
+      "hero_id": 30006,
+      "name": "Марлена",
+      "rarity": "UR"
+    },
+    {
+      "index": 2,
+      "hero_id": 50001,
+      "name": "Даскал",
+      "rarity": "UR"
+    },
+    {
+      "index": 3,
+      "hero_id": 10007,
+      "name": "Артур",
+      "rarity": "UR"
+    },
+    {
+      "index": 4,
+      "hero_id": 50003,
+      "name": "Зоя",
+      "rarity": "UR"
+    },
+    {
+      "index": 5,
+      "hero_id": 50002,
+      "name": "Харпер",
+      "rarity": "UR"
+    },
+    {
+      "index": 6,
+      "hero_id": 50006,
+      "name": "Синтия",
+      "rarity": "UR"
+    },
+    {
+      "index": 7,
+      "hero_id": 50011,
+      "name": "Анни",
+      "rarity": "UR"
+    },
+    {
+      "index": 8,
+      "hero_id": 30003,
+      "name": "Клэр",
+      "rarity": "UR"
+    },
+    {
+      "index": 9,
+      "hero_id": 50007,
+      "name": "Красная Леди",
+      "rarity": "UR"
+    },
+    {
+      "index": 10,
+      "hero_id": 50004,
+      "name": "Шэдоу",
+      "rarity": "UR"
+    },
+    {
+      "index": 11,
+      "hero_id": 50012,
+      "name": "Джокер",
+      "rarity": "UR"
+    },
+    {
+      "index": 12,
+      "hero_id": 50010,
+      "name": "Ульфрид",
+      "rarity": "UR"
+    },
+    {
+      "index": 13,
+      "hero_id": 30001,
+      "name": "Белла",
+      "rarity": "SSR"
+    },
+    {
+      "index": 14,
+      "hero_id": 10008,
+      "name": "Люциус",
+      "rarity": "SSR"
+    },
+    {
+      "index": 15,
+      "hero_id": 20006,
+      "name": "Гриффит",
+      "rarity": "SSR"
+    },
+    {
+      "index": 16,
+      "hero_id": 30007,
+      "name": "Хастар",
+      "rarity": "SSR"
+    },
+    {
+      "index": 17,
+      "hero_id": 40010,
+      "name": "Эш",
+      "rarity": "SSR"
+    },
+    {
+      "index": 18,
+      "hero_id": 30005,
+      "name": "Бестар",
+      "rarity": "SSR"
+    },
+    {
+      "index": 19,
+      "hero_id": 30011,
+      "name": "Робин",
+      "rarity": "SR"
+    },
+    {
+      "index": 20,
+      "hero_id": 50005,
+      "name": "Луи",
+      "rarity": "UR"
+    },
+    {
+      "index": 21,
+      "hero_id": 50008,
+      "name": "Белл",
+      "rarity": "UR"
+    },
+    {
+      "index": 22,
+      "hero_id": 10006,
+      "name": "Селия",
+      "rarity": "SSR"
+    },
+    {
+      "index": 23,
+      "hero_id": 10005,
+      "name": "Кессо",
+      "rarity": "SSR"
+    },
+    {
+      "index": 24,
+      "hero_id": 20009,
+      "name": "Сивир",
+      "rarity": "SSR"
+    },
+    {
+      "index": 25,
+      "hero_id": 40001,
+      "name": "Дюран",
+      "rarity": "SR"
+    },
+    {
+      "index": 26,
+      "hero_id": 40002,
+      "name": "Уильям",
+      "rarity": "SR"
+    },
+    {
+      "index": 27,
+      "hero_id": 20005,
+      "name": "Стеллар",
+      "rarity": "SSR"
+    },
+    {
+      "index": 28,
+      "hero_id": 30004,
+      "name": "Гренвальд",
+      "rarity": "SSR"
+    },
+    {
+      "index": 29,
+      "hero_id": 30010,
+      "name": "Кафа",
+      "rarity": "SR"
+    },
+    {
+      "index": 30,
+      "hero_id": 50009,
+      "name": "Билли",
+      "rarity": "UR"
+    },
+    {
+      "index": 31,
+      "hero_id": 50013,
+      "name": "Николь",
+      "rarity": "UR"
+    }
+  ],
+  "holdout_evaluation": {
+    "test_bow.jpg": {
+      "expected": 9,
+      "matched": 9,
+      "false_positives": 0
+    },
+    "test_scrolled.jpg": {
+      "expected": 13,
+      "matched": 13,
+      "false_positives": 0
+    },
+    "test_map_false_positives": 0,
+    "holdout_04dec_bluestacks_360x640_all31_plus_city": {
+      "top1_correct": 32,
+      "confident_ge_080": 32,
+      "total": 32,
+      "min_true_hero_score": 0.9759
+    },
+    "holdout_05dec_marlena_720x1560": {
+      "predicted": "Марлена",
+      "score": 0.9997
+    },
+    "holdout_05dec_video_list_720x1552": {
+      "detected_count": 16,
+      "marlena_found": true,
+      "top_names": [
+        "Анни",
+        "Артур",
+        "Синтия",
+        "Клэр",
+        "Зоя",
+        "Люциус",
+        "Джокер",
+        "Красная Леди"
+      ]
+    }
+  }
+}

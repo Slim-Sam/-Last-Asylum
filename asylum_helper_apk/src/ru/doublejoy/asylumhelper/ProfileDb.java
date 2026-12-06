@@ -434,4 +434,61 @@ final class ProfileDb {
     public synchronized String summary() {
         return "героев " + arr(db, "heroes").length() + ", вещей " + arr(db, "gear").length() + ", правок " + arr(db, "changes").length();
     }
+
+    /**
+     * Обновить или создать запись героя ТОЛЬКО при верифицированном имени и коде (HeroIdCnn + RuTextOcrCnn).
+     * Никогда не создаёт безымянные «?»-записи и не перезаписывает другого героя.
+     */
+    public synchronized JSONObject upsertVerifiedHeroByName(
+            String heroCode, int heroId, String nameRu, String rarity,
+            String level, String power, String atk, String hp, String def, String lead,
+            JSONObject verifiedExtra) {
+        if (nameRu == null || nameRu.trim().isEmpty() || "?".equals(nameRu.trim()) || "UNKNOWN".equals(nameRu.trim())) {
+            return null;
+        }
+        String cleanName = nameRu.trim();
+        JSONArray hs = arr(db, "heroes");
+        JSONObject target = null;
+        for (int i = 0; i < hs.length(); i++) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h != null && cleanName.equalsIgnoreCase(h.optString("name", "").trim())) {
+                target = h;
+                break;
+            }
+        }
+        try {
+            if (target == null) {
+                int order = 0;
+                for (int i = 0; i < hs.length(); i++) {
+                    JSONObject h = hs.optJSONObject(i);
+                    if (h != null) order = Math.max(order, h.optInt("order", 0) + 1);
+                }
+                target = new JSONObject();
+                target.put("name", cleanName);
+                target.put("order", order);
+                target.put("slots", new JSONObject());
+                target.put("added", now());
+                hs.put(target);
+                addChange("Добавлен герой (CNN): «" + cleanName + "»");
+            }
+            if (heroCode != null && !heroCode.isEmpty()) target.put("hero_code", heroCode);
+            if (heroId > 0) target.put("hero_id", heroId);
+            if (rarity != null && !rarity.isEmpty()) target.put("rarity", rarity);
+            if (level != null && !level.isEmpty()) target.put("level", level);
+            if (power != null && !power.isEmpty()) target.put("power", power);
+            if (atk != null && !atk.isEmpty()) target.put("atk", atk);
+            if (hp != null && !hp.isEmpty()) target.put("hp", hp);
+            if (def != null && !def.isEmpty()) target.put("def", def);
+            if (lead != null && !lead.isEmpty()) target.put("lead", lead);
+            if (verifiedExtra != null) {
+                target.put("cnn_verified", new JSONObject(verifiedExtra.toString()));
+            }
+            target.put("seed", false);
+            target.put("updated", now());
+            save();
+            return target;
+        } catch (Exception e) {
+            return target;
+        }
+    }
 }

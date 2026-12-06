@@ -1,0 +1,318 @@
+{
+  "model": "RuTextOcrCnn",
+  "asset": "ru_ocr_cnn.bin",
+  "bytes": 206062,
+  "sha256": "3b3c8d7f31348a172061c04e7697912a8308fe99ba9e96f04e31c58170db7aed",
+  "tensor_counts": [
+    648,
+    24,
+    8640,
+    40,
+    23040,
+    64,
+    46080,
+    80,
+    19200,
+    80,
+    5040,
+    63
+  ],
+  "alphabet": [
+    "<blank>",
+    " ",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    ".",
+    ",",
+    "%",
+    "+",
+    "-",
+    "/",
+    ":",
+    "↑",
+    "↓",
+    "(",
+    ")",
+    "l",
+    "v",
+    "k",
+    "m",
+    "b",
+    "u",
+    "s",
+    "r",
+    "а",
+    "б",
+    "в",
+    "г",
+    "д",
+    "е",
+    "ж",
+    "з",
+    "и",
+    "й",
+    "к",
+    "л",
+    "м",
+    "н",
+    "о",
+    "п",
+    "р",
+    "с",
+    "т",
+    "у",
+    "ф",
+    "х",
+    "ц",
+    "ч",
+    "ш",
+    "щ",
+    "ъ",
+    "ы",
+    "ь",
+    "э",
+    "ю",
+    "я"
+  ],
+  "holdout_evaluation": {
+    "holdout_04dec_bluestacks_720x1280_names": {
+      "exact_ctc_character_match": "19/20",
+      "verified_lexicon_match": "20/20",
+      "banner_occlusion_rejected": "2/2",
+      "samples": [
+        {
+          "expected": "Марлена",
+          "raw": "марлена",
+          "matched": "Марлена",
+          "conf": 0.9992
+        },
+        {
+          "expected": "Даскал",
+          "raw": "даскал",
+          "matched": "Даскал",
+          "conf": 0.9923
+        },
+        {
+          "expected": "Артур",
+          "raw": "артур",
+          "matched": "Артур",
+          "conf": 0.9968
+        },
+        {
+          "expected": "Синтия",
+          "raw": "синтия",
+          "matched": "Синтия",
+          "conf": 0.9932
+        },
+        {
+          "expected": "Клэр",
+          "raw": "клэр",
+          "matched": "Клэр",
+          "conf": 0.9992
+        },
+        {
+          "expected": "Красная Леди",
+          "raw": "краснаяледи",
+          "matched": "Красная Леди",
+          "conf": 0.9939
+        },
+        {
+          "expected": "Белла",
+          "raw": "белла",
+          "matched": "Белла",
+          "conf": 0.966
+        },
+        {
+          "expected": "Люциус",
+          "raw": "люциус",
+          "matched": "Люциус",
+          "conf": 0.9961
+        },
+        {
+          "expected": "Селия",
+          "raw": "селия",
+          "matched": "Селия",
+          "conf": 0.999
+        },
+        {
+          "expected": "Эш",
+          "raw": "эш",
+          "matched": "Эш",
+          "conf": 0.9984
+        },
+        {
+          "expected": "Стеллар",
+          "raw": "стеллар",
+          "matched": "Стеллар",
+          "conf": 0.9881
+        },
+        {
+          "expected": "Кессо",
+          "raw": "кессо",
+          "matched": "Кессо",
+          "conf": 0.9944
+        },
+        {
+          "expected": "Сивир",
+          "raw": "сивир",
+          "matched": "Сивир",
+          "conf": 0.9992
+        },
+        {
+          "expected": "Бестар",
+          "raw": "бестар",
+          "matched": "Бестар",
+          "conf": 0.9978
+        },
+        {
+          "expected": "Дюран",
+          "raw": "дюран",
+          "matched": "Дюран",
+          "conf": 0.9491
+        },
+        {
+          "expected": "Робин",
+          "raw": "робин",
+          "matched": "Робин",
+          "conf": 0.9951
+        },
+        {
+          "expected": "Луи",
+          "raw": "луи",
+          "matched": "Луи",
+          "conf": 0.991
+        },
+        {
+          "expected": "Белл",
+          "raw": "белл",
+          "matched": "Белл",
+          "conf": 0.9997
+        },
+        {
+          "expected": "Билли",
+          "raw": "билли",
+          "matched": "Билли",
+          "conf": 0.9999
+        },
+        {
+          "expected": "Николь",
+          "raw": "николь",
+          "matched": "Николь",
+          "conf": 0.9867
+        }
+      ]
+    },
+    "banner_occlusion_01dec_rejected": "3/3",
+    "holdout_05dec_video_cards_720x1552": {
+      "numeric_fields_exact": "12/12",
+      "cards": {
+        "v1_007_sintiya": {
+          "expected_name": "Синтия",
+          "raw_name": "синтия",
+          "matched_name": "Синтия",
+          "fields": {
+            "bm": {
+              "raw": "2,823,891",
+              "digits": "2823891",
+              "expected": "2823891",
+              "ok": true,
+              "conf": 0.9981
+            },
+            "level": {
+              "raw": "lv.150",
+              "digits": "150",
+              "expected": "150",
+              "ok": true,
+              "conf": 0.9998
+            },
+            "attack": {
+              "raw": "67,672",
+              "digits": "67672",
+              "expected": "67672",
+              "ok": true,
+              "conf": 0.9999
+            },
+            "health": {
+              "raw": "7,173,492",
+              "digits": "7173492",
+              "expected": "7173492",
+              "ok": true,
+              "conf": 0.9987
+            },
+            "defense": {
+              "raw": "58,137",
+              "digits": "58137",
+              "expected": "58137",
+              "ok": true,
+              "conf": 0.9548
+            },
+            "leadership": {
+              "raw": "444",
+              "digits": "444",
+              "expected": "444",
+              "ok": true,
+              "conf": 0.9606
+            }
+          }
+        },
+        "v2_015_marlena": {
+          "expected_name": "Марлена",
+          "raw_name": "марлена",
+          "matched_name": "Марлена",
+          "fields": {
+            "bm": {
+              "raw": "4,454,638",
+              "digits": "4454638",
+              "expected": "4454638",
+              "ok": true,
+              "conf": 0.9664
+            },
+            "level": {
+              "raw": "lv.150",
+              "digits": "150",
+              "expected": "150",
+              "ok": true,
+              "conf": 0.9998
+            },
+            "attack": {
+              "raw": "98,693",
+              "digits": "98693",
+              "expected": "98693",
+              "ok": true,
+              "conf": 0.9939
+            },
+            "health": {
+              "raw": "8,488,243",
+              "digits": "8488243",
+              "expected": "8488243",
+              "ok": true,
+              "conf": 0.9745
+            },
+            "defense": {
+              "raw": "74,732",
+              "digits": "74732",
+              "expected": "74732",
+              "ok": true,
+              "conf": 0.9914
+            },
+            "leadership": {
+              "raw": "454",
+              "digits": "454",
+              "expected": "454",
+              "ok": true,
+              "conf": 0.9996
+            }
+          }
+        }
+      }
+    }
+  }
+}

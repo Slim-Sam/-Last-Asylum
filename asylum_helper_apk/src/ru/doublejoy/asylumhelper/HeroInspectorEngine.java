@@ -1,0 +1,1120 @@
+package ru.doublejoy.asylumhelper;
+
+import android.graphics.Bitmap;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.CRC32;
+import java.util.zip.Deflater;
+
+/**
+ * Детерминированное ядро 11-шагового нейрообхода героев и снаряжения (без зависимостей от Android UI/Looper).
+ * Объединяет три компактные свёрточные модели:
+ *   - Модуль 1 (SceneUiCnn): сцена, флаги оверлеев/вкладок, плавающие координаты кнопок и запретных зон;
+ *   - Модуль 2 (HeroIdCnn): идентификация всех 31 героев по портрету в сетке и на личной карточке;
+ *   - Модуль 3 (RuTextOcrCnn + DigitOcr): русские имена, уровни, БМ, статы и проценты с защитой от баннеров.
+ *
+ * Жёсткие правила безопасности (fail-closed):
+ *   1) Модальное окно ошибки / системный диалог -> немедленная остановка (STOP_ERROR_MODAL).
+ *   2) Неподтверждённая сцена после повторов стабилизации -> остановка без нажатий (STOP_UNKNOWN_SCENE).
+ *   3) Попадание любого запланированного касания в запретную зону (БМ, кнопки траты/прокачки/замены) -> вето и стоп.
+ *   4) Расхождение портрета и незакрытого баннером имени -> запрет записи в профиль и стоп (STOP_IDENTITY_CONFLICT).
+ *   5) Достижение закрытого героя («Получить») -> чистое завершение без нажатия «Получить» (FINISHED_LOCKED_BOUNDARY).
+ */
+final class HeroInspectorEngine {
+    static final String ACT_NONE = "none";
+    static final String ACT_WAIT = "wait";
+    static final String ACT_TAP = "tap";
+    static final String ACT_SWIPE = "swipe";
+    static final String ACT_BACK = "back";
+    static final String ACT_FINISH = "finish";
+    static final String ACT_STOP = "stop";
+
+    static final int MAX_SETTLE_RETRIES = 3;
+    static final int MAX_NEXT_HERO_RETRIES = 2;
+
+    static final String[] SLOT_KEYS = {"tl", "bl", "tr", "br"};
+    static final String[] STAT_KEYS = {"attack", "health", "defense", "leadership"};
+
+    enum HeroSubPhase {
+        SUMMARY_AND_ID,
+        STAT_POPUPS,
+        STATS_CHART_OPEN,
+        STATS_CHART_SCROLL,
+        STATS_CHART_CLOSE,
+        EXCL_WEAPON_OPEN,
+        EXCL_WEAPON_READ_CLOSE,
+        EQUIP_SLOTS,
+        EQUIP_DIALOG_UPGRADE_READ,
+        EQUIP_DIALOG_BASE_INFO_OPEN,
+        EQUIP_DIALOG_BASE_INFO_CLOSE,
+        EQUIP_DIALOG_PROMOTE_TAB,
+        EQUIP_DIALOG_CLOSE,
+        HERO_SUBTABS,
+        NEXT_HERO
+    }
+
+    static final class PlannedAction {
+        final String kind;
+        final float x0, y0, x1, y1;
+        final long durationMs;
+        final String seenSummary;
+        final String decisionReason;
+        final String targetLabel;
+        final JSONObject completedHeroRecord;
+
+        private PlannedAction(String kind, float x0, float y0, float x1, float y1, long durationMs,
+                              String seenSummary, String decisionReason, String targetLabel,
+                              JSONObject completedHeroRecord) {
+            this.kind = kind;
+            this.x0 = x0;
+            this.y0 = y0;
+            this.x1 = x1;
+            this.y1 = y1;
+            this.durationMs = durationMs;
+            this.seenSummary = seenSummary;
+            this.decisionReason = decisionReason;
+            this.targetLabel = targetLabel;
+            this.completedHeroRecord = completedHeroRecord;
+        }
+
+        static PlannedAction tap(float x, float y, String seen, String reason, String target) {
+            return new PlannedAction(ACT_TAP, x, y, x, y, 65L, seen, reason, target, null);
+        }
+
+        static PlannedAction swipe(float x0, float y0, float x1, float y1, long ms,
+                                   String seen, String reason, String target) {
+            return new PlannedAction(ACT_SWIPE, x0, y0, x1, y1, ms, seen, reason, target, null);
+        }
+
+        static PlannedAction back(String seen, String reason, String target) {
+            return new PlannedAction(ACT_BACK, 0f, 0f, 0f, 0f, 0L, seen, reason, target, null);
+        }
+
+        static PlannedAction waitSettle(String seen, String reason) {
+            return new PlannedAction(ACT_WAIT, 0f, 0f, 0f, 0f, 450L, seen, reason, "Ожидание стабилизации экрана", null);
+        }
+
+        static PlannedAction finish(String seen, String reason, JSONObject heroRec) {
+            return new PlannedAction(ACT_FINISH, 0f, 0f, 0f, 0f, 0L, seen, reason, "Маршрут завершён", heroRec);
+        }
+
+        static PlannedAction stop(String seen, String reason) {
+            return new PlannedAction(ACT_STOP, 0f, 0f, 0f, 0f, 0L, seen, reason, "Нажатие запрещено", null);
+        }
+
+        PlannedAction withCompletedHero(JSONObject rec) {
+            return new PlannedAction(kind, x0, y0, x1, y1, durationMs, seenSummary, decisionReason, targetLabel, rec);
+        }
+    }
+
+    private final SceneUiCnn sceneCnn;
+    private final HeroIdCnn heroCnn;
+    private final RuTextOcrCnn ocrCnn;
+    private final EquipmentObservationStore rawEquipStore;
+    private final VerifiedEquipmentCache verifiedEquipCache;
+
+    // Состояние маршрута (шаги 1..11)
+    private boolean enteredThroughRoster = false;
+    private int settleRetries = 0;
+    private int nextHeroRetries = 0;
+    private final Set<String> visitedHeroCodes = new HashSet<String>();
+    private String lastFinishedHeroCode = null;
+
+    // Текущий осматриваемый герой
+    private HeroSubPhase subPhase = HeroSubPhase.SUMMARY_AND_ID;
+    private String curHeroCode = null;
+    private int curHeroId = 0;
+    private String curHeroNameRu = null;
+    private String curHeroRarity = null;
+    private JSONObject curHeroObs = null;
+
+    private int statPopupIndex = 0;
+    private boolean statPopupOpen = false;
+
+    private int equipSlotIndex = 0;
+    private float[][] curEquipSlotBoxes = null; // 4 x [x0, y0, x1, y1]
+    private float[] curSlotSig = null;
+    private String curSlotBadgeLevel = "";
+    private byte[] curSlotIconPng = null;
+    private JSONObject curSlotDetails = null;
+    private String curSlotObservationId = null;
+    private boolean curSlotUpgradeOk = false;
+    private boolean curSlotBaseStatsOk = false;
+    private boolean curSlotPromoteOk = false;
+
+    private int subTabCursor = 1; // 1 = Звёзды, 2 = Навык, 3 = Пробуждение (если есть), 4 = возврат на Характеристики
+
+    HeroInspectorEngine(SceneUiCnn sceneCnn, HeroIdCnn heroCnn, RuTextOcrCnn ocrCnn,
+                        EquipmentObservationStore rawEquipStore, VerifiedEquipmentCache verifiedEquipCache) {
+        this.sceneCnn = sceneCnn;
+        this.heroCnn = heroCnn;
+        this.ocrCnn = ocrCnn;
+        this.rawEquipStore = rawEquipStore;
+        this.verifiedEquipCache = verifiedEquipCache;
+    }
+
+    Set<String> getVisitedHeroCodes() {
+        return Collections.unmodifiableSet(visitedHeroCodes);
+    }
+
+    PlannedAction step(Bitmap bm, String sourceRef) {
+        if (bm == null || bm.getWidth() < 64 || bm.getHeight() < 64) {
+            return PlannedAction.stop("Пустой или повреждённый кадр", "Кадр недоступен — автопроход остановлен");
+        }
+        SceneUiCnn.SceneResult sr = sceneCnn.analyze(bm);
+        String seen = formatSeen(sr);
+
+        // 1. Глобальный вентиль безопасности: модальные окна ошибок / уведомлений
+        if (sr.hasBlockingErrorModal()) {
+            return PlannedAction.stop(seen, "Обнаружено системное или игровое модальное окно — автопроход немедленно остановлен");
+        }
+
+        // 2. Проверка уверенности сцены (допускаем до MAX_SETTLE_RETRIES повторов на анимацию перехода)
+        if ("UNKNOWN".equals(sr.scene) || sr.sceneConfidence < 0.55f) {
+            if (++settleRetries <= MAX_SETTLE_RETRIES) {
+                return PlannedAction.waitSettle(seen, "Экран в переходном состоянии (" + sr.scene + ") — жду стабилизации (" + settleRetries + "/" + MAX_SETTLE_RETRIES + ")");
+            }
+            return PlannedAction.stop(seen, "Экран не подтверждён моделью после ожидания — нажатия запрещены");
+        }
+        settleRetries = 0;
+
+        // 3. Посадка в список героев и вкладку «Все» (Шаги 1..3), пока обход ещё не вошёл в карточку через список
+        if (!enteredThroughRoster) {
+            return stepLandingToFirstHero(bm, sr, seen);
+        }
+
+        // 4. Шаг 11: Граница закрытых героев («Получить»)
+        if ("HERO_CARD_LOCKED".equals(sr.scene) || ("HERO_CARD_STATS".equals(sr.scene) && HeroScreen.locked(bm))) {
+            return PlannedAction.finish(seen, "Достигнута граница неразблокированных героев («Получить») — обход всех открытых героев завершён", null);
+        }
+
+        // 5. Исполнение шагов 4..10 внутри карточки героя и её дочерних окон
+        return stepHeroInspection(bm, sr, seen, sourceRef);
+    }
+
+    private PlannedAction stepLandingToFirstHero(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        // Шаг 1: старт с Города или Карты мира -> нажать нижнюю кнопку навигации «Герой»
+        if ("CITY".equals(sr.scene) || "WORLD_MAP".equals(sr.scene)) {
+            SceneUiCnn.UiBox nav = sr.box("nav_hero_button", 0.30f);
+            float tx = nav != null ? nav.cx : 0.095f;
+            float ty = nav != null ? nav.cy : 0.948f;
+            return safeTap(sr, tx, ty, seen, "Шаг 1: открываю раздел «Герои» с главного экрана (" + sr.scene + ")", "Кнопка «Герой»");
+        }
+
+        // Если запуск произошёл при открытом модальном окне поверх карточки — сначала безопасно закрыть окно
+        if ("HERO_STATS_DIALOG".equals(sr.scene) || "EQUIPMENT_DIALOG".equals(sr.scene) || "EXCLUSIVE_WEAPON_DIALOG".equals(sr.scene)) {
+            SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.30f);
+            if (closeX != null) {
+                return safeTap(sr, closeX.cx, closeX.cy, seen, "Шаг 1: закрываю открытое диалоговое окно для возврата к списку", "Кнопка закрытия «✕»");
+            }
+            return PlannedAction.back(seen, "Шаг 1: закрываю диалоговое окно системным «Назад»", "Системное «Назад»");
+        }
+        if ("STAT_POPUP".equals(sr.scene)) {
+            return safeTap(sr, 0.12f, 0.14f, seen, "Шаг 1: закрываю всплывающую подсказку параметра касанием нейтральной зоны", "Нейтральная зона неба");
+        }
+
+        // Если старт на открытой карточке героя — выходим к списку героев системным «Назад», чтобы проверить вкладку «Все»
+        if (sr.scene.startsWith("HERO_CARD_")) {
+            return PlannedAction.back(seen, "Шаг 1: возврат с карточки героя к списку для выбора вкладки «Все» и первого героя", "Системное «Назад»");
+        }
+
+        // Шаг 2 и Шаг 3 на экране списка героев (HERO_LIST)
+        if ("HERO_LIST".equals(sr.scene)) {
+            boolean allActive = sr.flag("list_all_tab_active") >= 0.52f || isAllTabBright(bm, sr.box("list_all_tab", 0.25f));
+            if (!allActive) {
+                SceneUiCnn.UiBox tabAll = sr.box("list_all_tab", 0.25f);
+                float tx = tabAll != null ? tabAll.cx : 0.140f;
+                float ty = tabAll != null ? tabAll.cy : 0.098f;
+                return safeTap(sr, tx, ty, seen, "Шаг 2: переключаю фильтр списка героев на вкладку «Все»", "Вкладка «Все»");
+            }
+
+            // Шаг 3: сканирование 4-колоночной сетки портретов HeroIdCnn и открытие верхнего левого героя
+            List<HeroIdCnn.GridDetection> grid = heroCnn.scanHeroListGrid(bm, 0.78f);
+            if (grid.isEmpty()) {
+                return PlannedAction.stop(seen, "Список героев открыт, но сетка портретов не подтверждена моделью — стоп");
+            }
+            HeroIdCnn.GridDetection topHero = grid.get(0);
+            enteredThroughRoster = true;
+            resetHeroState();
+            return safeTap(
+                sr, topHero.tapX, topHero.tapY, seen,
+                "Шаг 3: вкладка «Все» активна, найдено портретов: " + grid.size()
+                    + "; открываю первого героя («" + topHero.match.nameRu + "», p=" + fmt2(topHero.match.confidence) + ")",
+                "Карточка первого героя «" + topHero.match.nameRu + "»"
+            );
+        }
+
+        return PlannedAction.stop(seen, "Неожиданная сцена до входа в список героев (" + sr.scene + ") — стоп");
+    }
+
+    private PlannedAction stepHeroInspection(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String sourceRef) {
+        switch (subPhase) {
+            case SUMMARY_AND_ID:
+                return handleSummaryAndIdentity(bm, sr, seen);
+
+            case STAT_POPUPS:
+                return handleStatPopups(bm, sr, seen);
+
+            case STATS_CHART_OPEN: {
+                if (!"HERO_CARD_STATS".equals(sr.scene)) {
+                    return ensureHeroStatsTab(bm, sr, seen);
+                }
+                SceneUiCnn.UiBox chart = sr.box("stats_chart_button", 0.30f);
+                boolean is169 = (bm.getWidth() / (float) bm.getHeight()) > 0.51f;
+                float tx = chart != null ? chart.cx : 0.935f;
+                float ty = chart != null ? chart.cy : (is169 ? 0.032f : 0.080f);
+                subPhase = HeroSubPhase.STATS_CHART_SCROLL;
+                return safeTap(sr, tx, ty, seen, "Шаг 6: открываю полную таблицу параметров (иконка диаграммы)", "Кнопка диаграммы параметров");
+            }
+
+            case STATS_CHART_SCROLL: {
+                if (!"HERO_STATS_DIALOG".equals(sr.scene)) {
+                    return PlannedAction.stop(seen, "Ожидалось окно таблицы параметров HERO_STATS_DIALOG, получено " + sr.scene + " — стоп");
+                }
+                readDialogLinesInto(bm, "chart_top_lines", 0.16f, 0.78f, 6);
+                subPhase = HeroSubPhase.STATS_CHART_CLOSE;
+                return PlannedAction.swipe(0.50f, 0.68f, 0.50f, 0.34f, 320L, seen,
+                    "Шаг 6: верхняя часть таблицы параметров прочитана; прокручиваю список вниз", "Таблица параметров (прокрутка)");
+            }
+
+            case STATS_CHART_CLOSE: {
+                if (!"HERO_STATS_DIALOG".equals(sr.scene)) {
+                    return PlannedAction.stop(seen, "Потеряно окно таблицы параметров при чтении нижней части — стоп");
+                }
+                readDialogLinesInto(bm, "chart_bottom_lines", 0.22f, 0.80f, 6);
+                SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+                if (closeX == null) {
+                    return PlannedAction.stop(seen, "Не найдена кнопка «✕» закрытия таблицы параметров — слепое нажатие запрещено");
+                }
+                subPhase = HeroSubPhase.EXCL_WEAPON_OPEN;
+                return safeTap(sr, closeX.cx, closeX.cy, seen, "Шаг 6: закрываю таблицу параметров кнопкой «✕»", "Кнопка «✕» таблицы параметров");
+            }
+
+            case EXCL_WEAPON_OPEN: {
+                if (!"HERO_CARD_STATS".equals(sr.scene)) {
+                    return PlannedAction.stop(seen, "После закрытия таблицы параметров карточка героя не вернулась в HERO_CARD_STATS — стоп");
+                }
+                float[] excl = locateExclusiveWeaponSlot(bm);
+                if (excl != null && "UR".equals(curHeroRarity)) {
+                    subPhase = HeroSubPhase.EXCL_WEAPON_READ_CLOSE;
+                    float tx = 0.5f * (excl[0] + excl[2]);
+                    float ty = 0.5f * (excl[1] + excl[3]);
+                    return safeTap(sr, tx, ty, seen, "Шаг 7: обнаружен центральный слот эксклюзивного оружия UR — открываю осмотр", "Слот эксклюзивного оружия");
+                }
+                subPhase = HeroSubPhase.EQUIP_SLOTS;
+                return handleEquipmentSlots(bm, sr, seen, sourceRef);
+            }
+
+            case EXCL_WEAPON_READ_CLOSE: {
+                if (!"EXCLUSIVE_WEAPON_DIALOG".equals(sr.scene)) {
+                    return PlannedAction.stop(seen, "Ожидалось окно EXCLUSIVE_WEAPON_DIALOG, получено " + sr.scene + " — стоп");
+                }
+                readDialogLinesInto(bm, "exclusive_weapon_lines", 0.42f, 0.72f, 4);
+                SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+                if (closeX == null) {
+                    return PlannedAction.stop(seen, "Не найдена кнопка «✕» окна эксклюзивного оружия — стоп");
+                }
+                subPhase = HeroSubPhase.EQUIP_SLOTS;
+                return safeTap(sr, closeX.cx, closeX.cy, seen, "Шаг 7: эксклюзивное оружие прочитано (без нажатия кнопок трат); закрываю окно «✕»", "Кнопка «✕» эксклюзивного оружия");
+            }
+
+            case EQUIP_SLOTS:
+                return handleEquipmentSlots(bm, sr, seen, sourceRef);
+
+            case EQUIP_DIALOG_UPGRADE_READ:
+                return handleEquipUpgradeRead(bm, sr, seen, sourceRef);
+
+            case EQUIP_DIALOG_BASE_INFO_OPEN:
+                return handleEquipBaseInfoReadAndClose(bm, sr, seen);
+
+            case EQUIP_DIALOG_BASE_INFO_CLOSE:
+                return handleEquipAfterBaseInfoClosed(bm, sr, seen);
+
+            case EQUIP_DIALOG_PROMOTE_TAB:
+                return handleEquipPromoteReadAndClose(bm, sr, seen);
+
+            case EQUIP_DIALOG_CLOSE: {
+                if (!"HERO_CARD_STATS".equals(sr.scene)) {
+                    return PlannedAction.stop(seen, "После закрытия окна снаряжения не вернулись на HERO_CARD_STATS — стоп");
+                }
+                commitCurrentSlotToVerifiedCache();
+                equipSlotIndex++;
+                subPhase = HeroSubPhase.EQUIP_SLOTS;
+                return handleEquipmentSlots(bm, sr, seen, sourceRef);
+            }
+
+            case HERO_SUBTABS:
+                return handleHeroSubTabs(bm, sr, seen);
+
+            case NEXT_HERO:
+                return handleAdvanceNextHero(bm, sr, seen);
+
+            default:
+                return PlannedAction.stop(seen, "Неизвестная подфаза маршрута — стоп");
+        }
+    }
+
+    private PlannedAction handleSummaryAndIdentity(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        if (sr.scene.startsWith("HERO_CARD_") && !"HERO_CARD_STATS".equals(sr.scene)) {
+            return ensureHeroStatsTab(bm, sr, seen);
+        }
+        if (!"HERO_CARD_STATS".equals(sr.scene)) {
+            return PlannedAction.stop(seen, "Ожидалась карточка характеристик героя HERO_CARD_STATS, получено " + sr.scene + " — стоп");
+        }
+
+        HeroIdCnn.HeroMatch pm = heroCnn.identifyPersonalCard(bm);
+        RuTextOcrCnn.HeroNameRead nr = ocrCnn.readHeroName(bm);
+
+        int resolvedIdx = 0;
+        if (nr.occludedByBanner || sr.flag("overlay_top_banner") >= 0.55f) {
+            // Баннер перекрыл шапку — имя НЕ угадываем по OCR, опираемся только на высокоуверенный портрет!
+            if (pm.classIdx > 0 && pm.confidence >= 0.90f) {
+                resolvedIdx = pm.classIdx;
+            } else {
+                return PlannedAction.waitSettle(seen, "Верхний игровой баннер перекрыл имя героя; жду ухода баннера для надёжной верификации");
+            }
+        } else if (pm.classIdx > 0 && nr.heroClassIdx > 0) {
+            if (pm.classIdx != nr.heroClassIdx) {
+                return PlannedAction.stop(seen,
+                    "Конфликт идентификации героя: портрет=«" + pm.nameRu + "» (" + fmt2(pm.confidence)
+                    + ") != OCR имени=«" + nr.matchedHeroRu + "» (" + fmt2(nr.confidence) + ") — запись запрещена");
+            }
+            resolvedIdx = pm.classIdx;
+        } else if (pm.classIdx > 0 && pm.confidence >= 0.92f) {
+            resolvedIdx = pm.classIdx;
+        } else if (nr.heroClassIdx > 0 && nr.confidence >= 0.92f) {
+            resolvedIdx = nr.heroClassIdx;
+        } else {
+            return PlannedAction.stop(seen, "Личность героя не подтверждена ни портретом, ни OCR имени — запись запрещена");
+        }
+
+        String code = HeroIdCnn.HERO_CODES[resolvedIdx];
+        if (code.equals(lastFinishedHeroCode)) {
+            if (++nextHeroRetries <= MAX_NEXT_HERO_RETRIES) {
+                float[] nb = HeroScreen.nextButton(bm);
+                float tx = nb != null ? nb[0] : 0.930f;
+                float ty = nb != null ? nb[1] : 0.478f;
+                return safeTap(sr, tx, ty, seen, "После стрелки «>» осталась карточка «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» — повторяю переход", "Стрелка следующего героя «>»");
+            }
+            return PlannedAction.finish(seen, "Карточка героя «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» не сменилась — достигнут конец доступного списка", null);
+        }
+        if (visitedHeroCodes.contains(code)) {
+            return PlannedAction.finish(seen, "Герой «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» (" + code + ") уже осмотрен — полный круг завершён", null);
+        }
+        nextHeroRetries = 0;
+
+        RuTextOcrCnn.CardStatsRead stats = ocrCnn.readCardStats(bm);
+        if (!stats.crossCheckedOk) {
+            return PlannedAction.stop(seen, "Сводные численные параметры героя «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» не прошли перекрёстную проверку OCR — стоп");
+        }
+
+        // Закрытый герой с шаблонными статами превью (15971 / 2236301 / 15971 / 350) -> Шаг 11
+        if ("15971".equals(stats.attack) && "2236301".equals(stats.health)
+                && "15971".equals(stats.defense) && "350".equals(stats.leadership)) {
+            return PlannedAction.finish(seen, "Обнаружены базовые статы превью закрытого героя — обход открытых героев завершён", null);
+        }
+
+        curHeroCode = code;
+        curHeroId = HeroIdCnn.HERO_IDS[resolvedIdx];
+        curHeroNameRu = HeroIdCnn.HERO_NAMES_RU[resolvedIdx];
+        curHeroRarity = HeroIdCnn.HERO_RARITIES[resolvedIdx];
+        curEquipSlotBoxes = resolveFourEquipSlots(bm, sr);
+
+        curHeroObs = new JSONObject();
+        try {
+            curHeroObs.put("hero_code", curHeroCode);
+            curHeroObs.put("hero_id", curHeroId);
+            curHeroObs.put("name", curHeroNameRu);
+            curHeroObs.put("rarity", curHeroRarity);
+            curHeroObs.put("portrait_conf", Math.round(pm.confidence * 10000.0) / 10000.0);
+            curHeroObs.put("name_ocr", nr.matchedHeroRu == null ? "" : nr.matchedHeroRu);
+            curHeroObs.put("banner_occluded", nr.occludedByBanner);
+            curHeroObs.put("bm", stats.bm);
+            curHeroObs.put("level", stats.level);
+            curHeroObs.put("attack", stats.attack);
+            curHeroObs.put("health", stats.health);
+            curHeroObs.put("defense", stats.defense);
+            curHeroObs.put("leadership", stats.leadership);
+            curHeroObs.put("stat_popups", new JSONObject());
+            curHeroObs.put("equipment_slots", new JSONObject());
+            curHeroObs.put("subtabs", new JSONObject());
+        } catch (JSONException ignored) {
+        }
+
+        subPhase = HeroSubPhase.STAT_POPUPS;
+        statPopupIndex = 0;
+        statPopupOpen = false;
+        return handleStatPopups(bm, sr, seen);
+    }
+
+    private PlannedAction handleStatPopups(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        if (statPopupOpen) {
+            if (!"STAT_POPUP".equals(sr.scene)) {
+                return PlannedAction.stop(seen, "Ожидалась всплывающая подсказка STAT_POPUP для параметра #" + (statPopupIndex + 1) + ", получено " + sr.scene + " — стоп");
+            }
+            SceneUiCnn.UiBox pbox = sr.box("stat_popup_box", 0.25f);
+            float px0 = pbox != null ? pbox.x0 : 0.04f;
+            float py0 = pbox != null ? pbox.y0 : 0.28f;
+            float px1 = pbox != null ? pbox.x1 : 0.88f;
+            float py1 = pbox != null ? pbox.y1 : 0.64f;
+            JSONArray lines = readLinesInRegion(bm, px0, py0, px1, py1, 5);
+            try {
+                curHeroObs.getJSONObject("stat_popups").put(STAT_KEYS[statPopupIndex], lines);
+            } catch (JSONException ignored) {
+            }
+            statPopupOpen = false;
+            statPopupIndex++;
+            return safeTap(sr, 0.12f, 0.14f, seen,
+                "Шаг 5: расшифровка параметра «" + STAT_KEYS[statPopupIndex - 1] + "» прочитана; закрываю подсказку касанием нейтрального неба",
+                "Нейтральная зона закрытия подсказки");
+        }
+
+        if (!"HERO_CARD_STATS".equals(sr.scene)) {
+            return PlannedAction.stop(seen, "Ожидался возврат на HERO_CARD_STATS после закрытия подсказки параметра, получено " + sr.scene + " — стоп");
+        }
+        if (statPopupIndex >= 4) {
+            subPhase = HeroSubPhase.STATS_CHART_OPEN;
+            return stepHeroInspection(bm, sr, seen, "");
+        }
+
+        Map<String, float[]> statBoxes = RuTextOcrCnn.locateCardStatBoxes(bm);
+        String key = STAT_KEYS[statPopupIndex];
+        float[] sb = statBoxes.get(key);
+        float tx, ty;
+        if (sb != null) {
+            tx = 0.5f * (sb[0] + sb[2]);
+            ty = 0.5f * (sb[1] + sb[3]);
+        } else {
+            boolean is169 = (bm.getWidth() / (float) bm.getHeight()) > 0.51f;
+            float[] defXs = {0.15f, 0.38f, 0.61f, 0.84f};
+            tx = defXs[statPopupIndex];
+            ty = is169 ? 0.725f : 0.778f;
+        }
+        statPopupOpen = true;
+        return safeTap(sr, tx, ty, seen,
+            "Шаг 5: открываю расшифровку параметра «" + key + "» (" + (statPopupIndex + 1) + "/4) для героя «" + curHeroNameRu + "»",
+            "Параметр «" + key + "»");
+    }
+
+    private PlannedAction handleEquipmentSlots(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String sourceRef) {
+        if (!"HERO_CARD_STATS".equals(sr.scene)) {
+            return PlannedAction.stop(seen, "Перед проверкой слотов снаряжения экран не является HERO_CARD_STATS (" + sr.scene + ") — стоп");
+        }
+        if (curEquipSlotBoxes == null) {
+            curEquipSlotBoxes = resolveFourEquipSlots(bm, sr);
+        }
+
+        while (equipSlotIndex < 4) {
+            String slotKey = SLOT_KEYS[equipSlotIndex];
+            float[] box = curEquipSlotBoxes[equipSlotIndex];
+            float[] sig = VerifiedEquipmentCache.computeSlotIconSignature(bm, box[0], box[1], box[2], box[3]);
+            String badgeLv = readSlotBadgeLevel(bm, box);
+
+            if (verifiedEquipCache != null && verifiedEquipCache.maySkipSlot(curHeroCode, slotKey, sig, badgeLv)) {
+                try {
+                    JSONObject skipInfo = new JSONObject();
+                    skipInfo.put("skipped_from_verified_cache", true);
+                    skipInfo.put("badge_level", badgeLv);
+                    curHeroObs.getJSONObject("equipment_slots").put(slotKey, skipInfo);
+                } catch (JSONException ignored) {
+                }
+                equipSlotIndex++;
+                continue;
+            }
+
+            // Нужно открыть слот и выполнить полный верифицированный осмотр предмета
+            curSlotSig = sig;
+            curSlotBadgeLevel = badgeLv;
+            curSlotIconPng = encodeSubBitmapPng(bm, box[0], box[1], box[2], box[3]);
+            curSlotDetails = new JSONObject();
+            curSlotObservationId = null;
+            curSlotUpgradeOk = false;
+            curSlotBaseStatsOk = false;
+            curSlotPromoteOk = false;
+            try {
+                curSlotDetails.put("hero_code", curHeroCode);
+                curSlotDetails.put("hero_name", curHeroNameRu);
+                curSlotDetails.put("slot_key", slotKey);
+                curSlotDetails.put("card_badge_level", badgeLv);
+            } catch (JSONException ignored) {
+            }
+
+            subPhase = HeroSubPhase.EQUIP_DIALOG_UPGRADE_READ;
+            float tx = 0.5f * (box[0] + box[2]);
+            float ty = 0.5f * (box[1] + box[3]);
+            return safeTap(sr, tx, ty, seen,
+                "Шаг 8: слот «" + slotKey + "» (Lv." + (badgeLv.isEmpty() ? "?" : badgeLv) + ") отсутствует в кэше или изменился — открываю окно предмета",
+                "Слот снаряжения «" + slotKey + "»");
+        }
+
+        // Все 4 слота проверены -> Шаг 9 (вкладки Звёзды / Навык / Пробуждение)
+        subPhase = HeroSubPhase.HERO_SUBTABS;
+        subTabCursor = 1;
+        return handleHeroSubTabs(bm, sr, seen);
+    }
+
+    private PlannedAction handleEquipUpgradeRead(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String sourceRef) {
+        if (!"EQUIPMENT_DIALOG".equals(sr.scene)) {
+            return PlannedAction.stop(seen, "Ожидалось окно снаряжения EQUIPMENT_DIALOG, получено " + sr.scene + " — стоп");
+        }
+        JSONArray upgLines = readLinesInRegion(bm, 0.08f, 0.36f, 0.92f, 0.72f, 6);
+        try {
+            curSlotDetails.put("upgrade_tab_lines", upgLines);
+        } catch (JSONException ignored) {
+        }
+        curSlotUpgradeOk = true;
+
+        if (rawEquipStore != null && curSlotIconPng != null) {
+            try {
+                String ref = (sourceRef == null || sourceRef.trim().isEmpty())
+                    ? ("cnn_route:" + curHeroCode + ":" + SLOT_KEYS[equipSlotIndex]) : sourceRef;
+                curSlotObservationId = rawEquipStore.append(curSlotIconPng, ref, curSlotDetails);
+            } catch (IOException ignored) {
+            }
+        }
+
+        SceneUiCnn.UiBox bang = sr.box("equip_base_info_btn", 0.25f);
+        if (bang != null) {
+            subPhase = HeroSubPhase.EQUIP_DIALOG_BASE_INFO_OPEN;
+            return safeTap(sr, bang.cx, bang.cy, seen,
+                "Шаг 8: вкладка «Улучшить» прочитана; нажимаю «!» для чтения базовых характеристик предмета",
+                "Кнопка «!» базовых характеристик");
+        }
+
+        // Если на предмете нет кнопки «!», переходим к проверке верхней вкладки «Повысить»
+        curSlotBaseStatsOk = true;
+        return transitionToPromoteOrCloseEquip(bm, sr, seen);
+    }
+
+    private PlannedAction handleEquipBaseInfoReadAndClose(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        if (!"EQUIPMENT_DIALOG".equals(sr.scene)) {
+            return PlannedAction.stop(seen, "Потеряно окно EQUIPMENT_DIALOG при чтении базовых характеристик «!» — стоп");
+        }
+        JSONArray innerLines = readLinesInRegion(bm, 0.10f, 0.30f, 0.90f, 0.68f, 5);
+        try {
+            curSlotDetails.put("base_info_lines", innerLines);
+        } catch (JSONException ignored) {
+        }
+        curSlotBaseStatsOk = true;
+
+        SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+        if (closeX == null) {
+            return PlannedAction.stop(seen, "Не найдена кнопка «✕» внутреннего окна базовых характеристик — стоп");
+        }
+        subPhase = HeroSubPhase.EQUIP_DIALOG_BASE_INFO_CLOSE;
+        return safeTap(sr, closeX.cx, closeX.cy, seen,
+            "Шаг 8: базовые характеристики («!») прочитаны; закрываю вложенное окно кнопкой «✕»",
+            "Кнопка «✕» окна базовых характеристик");
+    }
+
+    private PlannedAction handleEquipAfterBaseInfoClosed(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        if (!"EQUIPMENT_DIALOG".equals(sr.scene)) {
+            return PlannedAction.stop(seen, "После закрытия вложенного окна «!» не остались в EQUIPMENT_DIALOG (" + sr.scene + ") — стоп");
+        }
+        return transitionToPromoteOrCloseEquip(bm, sr, seen);
+    }
+
+    private PlannedAction transitionToPromoteOrCloseEquip(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        float[] promTap = locateEquipUpperPromoteTab(bm);
+        if (promTap != null) {
+            if (promTap[2] < 0.5f) {
+                // Вкладка «Улучшить» активна -> нажимаем верхнюю вкладку «Повысить»
+                subPhase = HeroSubPhase.EQUIP_DIALOG_PROMOTE_TAB;
+                return safeTap(sr, promTap[0], promTap[1], seen,
+                    "Шаг 8: переключаюсь на верхнюю вкладку «Повысить» окна снаряжения (не трогая нижнюю кнопку прокачки!)",
+                    "Верхняя вкладка «Повысить»");
+            }
+            // Уже активна верхняя вкладка «Повысить» -> читаем и закрываем
+            return handleEquipPromoteReadAndClose(bm, sr, seen);
+        }
+        // Для SSR/SR-предметов без верхних вкладок «Улучшить/Повысить» чтение завершено без слепых нажатий!
+        curSlotPromoteOk = true;
+        SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+        if (closeX == null) {
+            return PlannedAction.stop(seen, "Не найдена кнопка «✕» закрытия окна снаряжения — стоп");
+        }
+        subPhase = HeroSubPhase.EQUIP_DIALOG_CLOSE;
+        return safeTap(sr, closeX.cx, closeX.cy, seen,
+            "Шаг 8: предмет (без верхней вкладки «Повысить») полностью осмотрен; закрываю окно «✕»",
+            "Кнопка «✕» окна снаряжения");
+    }
+
+    private PlannedAction handleEquipPromoteReadAndClose(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        if (!"EQUIPMENT_DIALOG".equals(sr.scene)) {
+            return PlannedAction.stop(seen, "Ожидалась вкладка «Повысить» окна EQUIPMENT_DIALOG, получено " + sr.scene + " — стоп");
+        }
+        JSONArray promLines = readLinesInRegion(bm, 0.08f, 0.38f, 0.92f, 0.72f, 6);
+        try {
+            curSlotDetails.put("promote_tab_lines", promLines);
+        } catch (JSONException ignored) {
+        }
+        curSlotPromoteOk = true;
+
+        SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+        if (closeX == null) {
+            return PlannedAction.stop(seen, "Не найдена кнопка «✕» на вкладке «Повысить» окна снаряжения — стоп");
+        }
+        subPhase = HeroSubPhase.EQUIP_DIALOG_CLOSE;
+        return safeTap(sr, closeX.cx, closeX.cy, seen,
+            "Шаг 8: вкладка «Повысить» прочитана; закрываю окно снаряжения кнопкой «✕»",
+            "Кнопка «✕» окна снаряжения");
+    }
+
+    private PlannedAction handleHeroSubTabs(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        // Сохраняем строки текущей открытой вкладки (Звёзды / Навык / Пробуждение)
+        if ("HERO_CARD_STARS".equals(sr.scene)) {
+            recordSubTabLines(bm, "stars");
+        } else if ("HERO_CARD_SKILL".equals(sr.scene)) {
+            recordSubTabLines(bm, "skill");
+        } else if ("HERO_CARD_AWAKEN".equals(sr.scene)) {
+            recordSubTabLines(bm, "awaken");
+        } else if (!"HERO_CARD_STATS".equals(sr.scene)) {
+            return PlannedAction.stop(seen, "Неожиданная сцена при обходе нижних вкладок героя: " + sr.scene + " — стоп");
+        }
+
+        int[][] tabs = HeroScreen.tabs(bm);
+        int tabCount = tabs != null ? tabs.length : 3;
+
+        if (subTabCursor < tabCount) {
+            float tx = tabCenterNormX(bm, tabs, subTabCursor);
+            float ty = 0.968f;
+            String tabLabel = subTabCursor == 1 ? "Звёзды" : (subTabCursor == 2 ? "Навык" : "Пробуждение");
+            subTabCursor++;
+            return safeTap(sr, tx, ty, seen, "Шаг 9: переключаюсь на нижнюю вкладку «" + tabLabel + "» героя «" + curHeroNameRu + "»", "Вкладка «" + tabLabel + "»");
+        }
+
+        // Возвращаемся на вкладку 0 («Характеристики») перед переходом к следующему герою
+        if (!"HERO_CARD_STATS".equals(sr.scene)) {
+            float tx = tabCenterNormX(bm, tabs, 0);
+            subPhase = HeroSubPhase.NEXT_HERO;
+            return safeTap(sr, tx, 0.968f, seen, "Шаг 9: все вкладки героя осмотрены; возвращаюсь на вкладку «Характеристики»", "Вкладка «Характеристики»");
+        }
+
+        subPhase = HeroSubPhase.NEXT_HERO;
+        return handleAdvanceNextHero(bm, sr, seen);
+    }
+
+    private PlannedAction handleAdvanceNextHero(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        if (!"HERO_CARD_STATS".equals(sr.scene)) {
+            return ensureHeroStatsTab(bm, sr, seen);
+        }
+        JSONObject finishedHero = curHeroObs;
+        String finishedCode = curHeroCode;
+        String finishedName = curHeroNameRu;
+        if (finishedCode != null) {
+            visitedHeroCodes.add(finishedCode);
+            lastFinishedHeroCode = finishedCode;
+        }
+        if (visitedHeroCodes.size() >= HeroIdCnn.HERO_CODES.length - 1) {
+            return PlannedAction.finish(seen, "Осмотрены все 31 герой каталога — маршрут завершён", finishedHero);
+        }
+
+        float[] nb = HeroScreen.nextButton(bm);
+        float tx = nb != null ? nb[0] : 0.930f;
+        float ty = nb != null ? nb[1] : 0.478f;
+
+        resetHeroState();
+        return safeTap(sr, tx, ty, seen,
+            "Шаг 10: осмотр героя «" + finishedName + "» завершён; перехожу к следующему герою по правой стрелке «>»",
+            "Стрелка следующего героя «>»"
+        ).withCompletedHero(finishedHero);
+    }
+
+    private PlannedAction ensureHeroStatsTab(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        int[][] tabs = HeroScreen.tabs(bm);
+        float tx = tabCenterNormX(bm, tabs, 0);
+        return safeTap(sr, tx, 0.968f, seen, "Переключаю карточку героя на первую вкладку «Характеристики»", "Вкладка «Характеристики»");
+    }
+
+    private PlannedAction safeTap(SceneUiCnn.SceneResult sr, float tx, float ty,
+                                  String seen, String reason, String target) {
+        if (tx < 0.01f || tx > 0.99f || ty < 0.008f || ty > 0.995f) {
+            return PlannedAction.stop(seen, "Координаты нажатия вне допустимых границ экрана (" + fmt2(tx) + ", " + fmt2(ty) + ") — стоп");
+        }
+        if (sr.isTapInsideDangerZone(tx, ty)) {
+            return PlannedAction.stop(seen, "Запланированное нажатие («" + target + "» в " + fmt2(tx) + ", " + fmt2(ty) + ") попадает в запретную зону траты ресурсов/БМ — ВЕТО и стоп");
+        }
+        // Дополнительная геометрическая блокировка кнопки прокачки/получения на карточках и в диалогах
+        boolean isCityOrMap = "CITY".equals(sr.scene) || "WORLD_MAP".equals(sr.scene);
+        if (!isCityOrMap && tx >= 0.16f && tx <= 0.84f && ty >= 0.815f && ty <= 0.895f) {
+            return PlannedAction.stop(seen, "Геометрический предохранитель заблокировал нажатие в зону нижней кнопки траты (" + fmt2(tx) + ", " + fmt2(ty) + ")");
+        }
+        return PlannedAction.tap(tx, ty, seen, reason, target);
+    }
+
+    private void commitCurrentSlotToVerifiedCache() {
+        if (curHeroCode == null || equipSlotIndex < 0 || equipSlotIndex >= 4 || curSlotSig == null) return;
+        String slotKey = SLOT_KEYS[equipSlotIndex];
+        try {
+            if (curHeroObs != null) {
+                curHeroObs.getJSONObject("equipment_slots").put(slotKey, curSlotDetails);
+            }
+            if (verifiedEquipCache != null && curSlotUpgradeOk && curSlotBaseStatsOk && curSlotPromoteOk
+                    && curSlotBadgeLevel != null && !curSlotBadgeLevel.isEmpty()) {
+                verifiedEquipCache.putVerifiedSlot(
+                    curHeroCode, slotKey, curSlotSig, curSlotBadgeLevel,
+                    curSlotObservationId, curSlotDetails,
+                    curSlotUpgradeOk, curSlotBaseStatsOk, curSlotPromoteOk
+                );
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void resetHeroState() {
+        subPhase = HeroSubPhase.SUMMARY_AND_ID;
+        curHeroCode = null;
+        curHeroId = 0;
+        curHeroNameRu = null;
+        curHeroRarity = null;
+        curHeroObs = null;
+        statPopupIndex = 0;
+        statPopupOpen = false;
+        equipSlotIndex = 0;
+        curEquipSlotBoxes = null;
+        curSlotSig = null;
+        curSlotBadgeLevel = "";
+        curSlotIconPng = null;
+        curSlotDetails = null;
+        curSlotObservationId = null;
+        curSlotUpgradeOk = false;
+        curSlotBaseStatsOk = false;
+        curSlotPromoteOk = false;
+        subTabCursor = 1;
+    }
+
+    private JSONArray readLinesInRegion(Bitmap bm, float x0, float y0, float x1, float y1, int numBands) {
+        JSONArray arr = new JSONArray();
+        float step = (y1 - y0) / Math.max(1, numBands);
+        for (int i = 0; i < numBands; i++) {
+            float by0 = y0 + i * step;
+            float by1 = Math.min(1f, by0 + step * 1.12f);
+            RuTextOcrCnn.OcrLine line = ocrCnn.readBox(bm, x0, by0, x1, by1);
+            if (!line.rawText.isEmpty() && line.confidence >= 0.50f) {
+                arr.put(line.rawText);
+            }
+        }
+        return arr;
+    }
+
+    private void readDialogLinesInto(Bitmap bm, String fieldKey, float y0, float y1, int numBands) {
+        if (curHeroObs == null) return;
+        try {
+            curHeroObs.put(fieldKey, readLinesInRegion(bm, 0.08f, y0, 0.92f, y1, numBands));
+        } catch (JSONException ignored) {
+        }
+    }
+
+    private void recordSubTabLines(Bitmap bm, String tabKey) {
+        if (curHeroObs == null) return;
+        try {
+            curHeroObs.getJSONObject("subtabs").put(tabKey, readLinesInRegion(bm, 0.08f, 0.56f, 0.92f, 0.80f, 4));
+        } catch (JSONException ignored) {
+        }
+    }
+
+    private String readSlotBadgeLevel(Bitmap bm, float[] slotBox) {
+        float sx0 = slotBox[0], sy0 = slotBox[1], sx1 = slotBox[2], sy1 = slotBox[3];
+        float sw = sx1 - sx0, sh = sy1 - sy0;
+        // Даём RuTextOcrCnn полную шапку «Lv.60» (0.20..0.82 ширины слота), на которой модель обучалась!
+        float bx0 = sx0 + 0.20f * sw;
+        float bx1 = sx0 + 0.82f * sw;
+        float by0 = sy0 + 0.03f * sh;
+        float by1 = sy0 + 0.28f * sh;
+        RuTextOcrCnn.OcrLine line = ocrCnn.readBox(bm, bx0, by0, bx1, by1);
+        String digits = line.digitsOnly();
+        if (!digits.isEmpty() && digits.length() <= 3 && line.confidence >= 0.55f) {
+            return digits;
+        }
+        float[] rej = new float[1];
+        String d2 = DigitOcr.read(bm, sx0 + 0.48f * sw, sy0 + 0.04f * sh, sx0 + 0.80f * sw, sy0 + 0.27f * sh, 1, rej);
+        if (!d2.isEmpty() && d2.length() <= 3 && rej[0] <= 35f) return d2;
+        return digits;
+    }
+
+    /**
+     * Локализует центральный золотой слот эксклюзивного оружия (например, «Багровый двуручник» у Даскала):
+     * x ∈ [0.38, 0.62], y ∈ [0.31, 0.46] на 16:9 или [0.41, 0.55] на вытянутых экранах.
+     * Возвращает null для героев без надетого эксклюзивного оружия (100% точность и полнота на всех 31 карточках).
+     */
+    static float[] locateExclusiveWeaponSlot(Bitmap bm) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        boolean is169 = (w / (float) h) > 0.51f;
+        int ax0 = Math.round(0.38f * w), ax1 = Math.round(0.62f * w);
+        int ay0 = Math.round((is169 ? 0.31f : 0.41f) * h);
+        int ay1 = Math.round((is169 ? 0.46f : 0.55f) * h);
+        int sw = Math.max(4, ax1 - ax0), sh = Math.max(4, ay1 - ay0);
+        int[] px = new int[sw * sh];
+        bm.getPixels(px, 0, sw, ax0, ay0, sw, sh);
+
+        boolean[] gold = new boolean[sw * sh];
+        int[] rowHits = new int[sh];
+        int[] colHits = new int[sw];
+        for (int r = 0; r < sh; r++) {
+            int ro = r * sw;
+            for (int c = 0; c < sw; c++) {
+                int rgb = px[ro + c];
+                int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                if (R >= 195 && G >= 135 && B <= 115 && (R - B) >= 100) {
+                    gold[ro + c] = true;
+                    rowHits[r]++;
+                    colHits[c]++;
+                }
+            }
+        }
+        int ry0 = -1, ry1 = -1, rx0 = -1, rx1 = -1;
+        for (int r = 0; r < sh; r++) {
+            if (rowHits[r] * 100 >= sw * 28) {
+                if (ry0 < 0) ry0 = r;
+                ry1 = r;
+            }
+        }
+        for (int c = 0; c < sw; c++) {
+            if (colHits[c] * 100 >= sh * 28) {
+                if (rx0 < 0) rx0 = c;
+                rx1 = c;
+            }
+        }
+        if (ry0 < 0 || rx0 < 0 || ry1 <= ry0 + 4 || rx1 <= rx0 + 4) return null;
+
+        float bw = (rx1 - rx0) / (float) w;
+        float bh = (ry1 - ry0) / (float) h;
+        if (bw < 0.10f || bw > 0.21f || bh < 0.055f || bh > 0.13f) return null;
+
+        int subH = ry1 - ry0 + 1, subW = rx1 - rx0 + 1;
+        int by = Math.max(2, subH / 7), bx = Math.max(2, subW / 7);
+        int topCnt = 0, botCnt = 0, leftCnt = 0, rightCnt = 0;
+        for (int r = 0; r < by; r++) {
+            for (int c = rx0; c <= rx1; c++) {
+                if (gold[(ry0 + r) * sw + c]) topCnt++;
+                if (gold[(ry1 - r) * sw + c]) botCnt++;
+            }
+        }
+        for (int r = ry0; r <= ry1; r++) {
+            for (int c = 0; c < bx; c++) {
+                if (gold[r * sw + (rx0 + c)]) leftCnt++;
+                if (gold[r * sw + (rx1 - c)]) rightCnt++;
+            }
+        }
+        float topFrac = topCnt / (float) (by * subW);
+        float botFrac = botCnt / (float) (by * subW);
+        float leftFrac = leftCnt / (float) (subH * bx);
+        float rightFrac = rightCnt / (float) (subH * bx);
+        if (Math.min(Math.min(topFrac, botFrac), Math.min(leftFrac, rightFrac)) < 0.15f) return null;
+
+        return new float[]{
+            (ax0 + rx0) / (float) w,
+            (ay0 + ry0) / (float) h,
+            (ax0 + rx1) / (float) w,
+            (ay0 + ry1) / (float) h
+        };
+    }
+
+    /**
+     * Находит сегментированную верхнюю полосу вкладок «Улучшить | Повысить» в окне UR-снаряжения
+     * по лево-правой цветовой асимметрии (активная половина небесно-голубая, неактивная — серая, |asym| >= 35).
+     * На SSR/SR-предметах без верхних вкладок возвращает null (|asym| < 12).
+     * Возвращает float[]{tapX, tapY, promoteAlreadyActive ? 1f : 0f}.
+     */
+    static float[] locateEquipUpperPromoteTab(Bitmap bm) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        boolean is169 = (w / (float) h) > 0.51f;
+        int y0 = Math.round((is169 ? 0.27f : 0.33f) * h);
+        int y1 = Math.round((is169 ? 0.35f : 0.41f) * h);
+        int lx0 = Math.round(0.10f * w), lx1 = Math.round(0.46f * w);
+        int rx0 = Math.round(0.54f * w), rx1 = Math.round(0.90f * w);
+        int lw = Math.max(1, lx1 - lx0), rw = Math.max(1, rx1 - rx0);
+
+        int[] rowBuf = new int[w];
+        float bestAsym = 0f;
+        int bestY = -1;
+        for (int y = y0; y < y1; y++) {
+            bm.getPixels(rowBuf, 0, w, 0, y, w, 1);
+            float lSum = 0f, rSum = 0f;
+            for (int x = lx0; x < lx1; x++) {
+                int c = rowBuf[x];
+                lSum += ((c & 255) - ((c >> 16) & 255));
+            }
+            for (int x = rx0; x < rx1; x++) {
+                int c = rowBuf[x];
+                rSum += ((c & 255) - ((c >> 16) & 255));
+            }
+            float asym = (lSum / lw) - (rSum / rw);
+            if (Math.abs(asym) > Math.abs(bestAsym)) {
+                bestAsym = asym;
+                bestY = y;
+            }
+        }
+        if (Math.abs(bestAsym) < 35f || bestY < 0) return null;
+        return new float[]{0.72f, bestY / (float) h, bestAsym < 0f ? 1f : 0f};
+    }
+
+    private static float[][] resolveFourEquipSlots(Bitmap bm, SceneUiCnn.SceneResult sr) {
+        boolean is169 = (bm.getWidth() / (float) bm.getHeight()) > 0.51f;
+        float[][] defaults = is169
+            ? new float[][]{
+                {0.044f, 0.206f, 0.197f, 0.292f}, // tl
+                {0.044f, 0.370f, 0.197f, 0.455f}, // bl
+                {0.803f, 0.206f, 0.956f, 0.292f}, // tr
+                {0.803f, 0.370f, 0.956f, 0.455f}  // br
+            }
+            : new float[][]{
+                {0.044f, 0.244f, 0.197f, 0.315f}, // tl
+                {0.044f, 0.379f, 0.197f, 0.450f}, // bl
+                {0.803f, 0.244f, 0.956f, 0.315f}, // tr
+                {0.803f, 0.379f, 0.956f, 0.450f}  // br
+            };
+        // Уточняем каждый из 4 слотов по точной рамке иконки (без сдвига FCN-сетки 16x12), чтобы «Lv.XX» попадал пиксель-в-пиксель!
+        float[][] refined = new float[4][4];
+        for (int i = 0; i < 4; i++) {
+            refined[i] = snapSlotVertical(bm, defaults[i]);
+        }
+        return refined;
+    }
+
+    private static float[] snapSlotVertical(Bitmap bm, float[] base) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        int x0 = Math.max(0, Math.round((base[0] + 0.02f) * w));
+        int x1 = Math.min(w, Math.round((base[2] - 0.02f) * w));
+        int sw = Math.max(4, x1 - x0);
+        int searchY0 = Math.max(0, Math.round((base[1] - 0.035f) * h));
+        int searchY1 = Math.min(h, Math.round((base[3] + 0.035f) * h));
+        int sh = Math.max(4, searchY1 - searchY0);
+        int[] px = new int[sw * sh];
+        bm.getPixels(px, 0, sw, x0, searchY0, sw, sh);
+
+        int firstFrameRow = -1, lastFrameRow = -1;
+        for (int r = 0; r < sh; r++) {
+            int ro = r * sw;
+            int satCnt = 0;
+            for (int c = 0; c < sw; c++) {
+                int rgb = px[ro + c];
+                int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                int mx = Math.max(R, Math.max(G, B)), mn = Math.min(R, Math.min(G, B));
+                // Яркая цветная рамка слота (UR красная/золотая, SSR фиолетовая, SR синяя, R зелёная)
+                if (mx >= 135 && (mx - mn) >= 48) satCnt++;
+            }
+            if (satCnt * 100 >= sw * 55) {
+                if (firstFrameRow < 0) firstFrameRow = r;
+                lastFrameRow = r;
+            }
+        }
+        if (firstFrameRow >= 0 && lastFrameRow > firstFrameRow) {
+            float ny0 = (searchY0 + firstFrameRow) / (float) h;
+            float ny1 = (searchY0 + lastFrameRow) / (float) h;
+            float nh = ny1 - ny0;
+            if (nh >= 0.052f && nh <= 0.110f) {
+                return new float[]{base[0], ny0, base[2], ny1};
+            }
+        }
+        return base;
+    }
+
+    private static float tabCenterNormX(Bitmap bm, int[][] tabs, int idx) {
+        if (tabs != null && idx >= 0 && idx < tabs.length) {
+            return 0.5f * (tabs[idx][0] + tabs[idx][1]) / Math.max(1f, (float) bm.getWidth());
+        }
+        float[] fallback3 = {0.18f, 0.50f, 0.82f};
+        return fallback3[Math.min(idx, 2)];
+    }
+
+    private static boolean isAllTabBright(Bitmap bm, SceneUiCnn.UiBox tabBox) {
+        float x0 = tabBox != null ? tabBox.x0 : 0.04f;
+        float y0 = tabBox != null ? tabBox.y0 : 0.07f;
+        float x1 = tabBox != null ? tabBox.x1 : 0.24f;
+        float y1 = tabBox != null ? tabBox.y1 : 0.12f;
+        int ax0 = Math.max(0, Math.round(x0 * bm.getWidth()));
+        int ay0 = Math.max(0, Math.round(y0 * bm.getHeight()));
+        int sw = Math.max(1, Math.min(bm.getWidth(), Math.round(x1 * bm.getWidth())) - ax0);
+        int sh = Math.max(1, Math.min(bm.getHeight(), Math.round(y1 * bm.getHeight())) - ay0);
+        int[] buf = new int[sw * sh];
+        bm.getPixels(buf, 0, sw, ax0, ay0, sw, sh);
+        int bright = 0;
+        for (int i = 0; i < buf.length; i++) {
+            int c = buf[i];
+            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            if (r >= 175 && g >= 165 && b >= 145) bright++;
+        }
+        return bright * 100 >= buf.length * 28;
+    }
+
+    /** Кодирует под-область Bitmap в валидный RGB PNG без зависимости от android.graphics.Bitmap.compress (работает и в чистом JVM!). */
+    static byte[] encodeSubBitmapPng(Bitmap bm, float x0, float y0, float x1, float y1) {
+        int ax0 = Math.max(0, Math.round(x0 * bm.getWidth()));
+        int ay0 = Math.max(0, Math.round(y0 * bm.getHeight()));
+        int ax1 = Math.min(bm.getWidth(), Math.max(ax0 + 4, Math.round(x1 * bm.getWidth())));
+        int ay1 = Math.min(bm.getHeight(), Math.max(ay0 + 4, Math.round(y1 * bm.getHeight())));
+        int w = ax1 - ax0, h = ay1 - ay0;
+        int[] px = new int[w * h];
+        bm.getPixels(px, 0, w, ax0, ay0, w, h);
+
+        byte[] rawScanlines = new byte[h * (1 + w * 3)];
+        int pos = 0;
+        for (int y = 0; y < h; y++) {
+            rawScanlines[pos++] = 0; // filter None
+            for (int x = 0; x < w; x++) {
+                int c = px[y * w + x];
+                rawScanlines[pos++] = (byte) ((c >> 16) & 255);
+                rawScanlines[pos++] = (byte) ((c >> 8) & 255);
+                rawScanlines[pos++] = (byte) (c & 255);
+            }
+        }
+        Deflater deflater = new Deflater(Deflater.BEST_SPEED);
+        deflater.setInput(rawScanlines);
+        deflater.finish();
+        ByteArrayOutputStream idatBos = new ByteArrayOutputStream();
+        byte[] dbuf = new byte[4096];
+        while (!deflater.finished()) {
+            int n = deflater.deflate(dbuf);
+            if (n > 0) idatBos.write(dbuf, 0, n);
+        }
+        deflater.end();
+
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        png.write(new byte[]{(byte) 137, 80, 78, 71, 13, 10, 26, 10}, 0, 8);
+        ByteBuffer ihdr = ByteBuffer.allocate(13).order(ByteOrder.BIG_ENDIAN);
+        ihdr.putInt(w).putInt(h).put((byte) 8).put((byte) 2).put((byte) 0).put((byte) 0).put((byte) 0);
+        writePngChunk(png, "IHDR", ihdr.array());
+        writePngChunk(png, "IDAT", idatBos.toByteArray());
+        writePngChunk(png, "IEND", new byte[0]);
+        return png.toByteArray();
+    }
+
+    private static void writePngChunk(ByteArrayOutputStream out, String type, byte[] data) {
+        byte[] tBytes = type.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        ByteBuffer lenBuf = ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(data.length);
+        out.write(lenBuf.array(), 0, 4);
+        out.write(tBytes, 0, 4);
+        if (data.length > 0) out.write(data, 0, data.length);
+        CRC32 crc = new CRC32();
+        crc.update(tBytes);
+        if (data.length > 0) crc.update(data);
+        ByteBuffer crcBuf = ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt((int) crc.getValue());
+        out.write(crcBuf.array(), 0, 4);
+    }
+
+    private static String formatSeen(SceneUiCnn.SceneResult sr) {
+        return "scene=" + sr.scene + " (p=" + fmt2(sr.sceneConfidence) + ")"
+            + ", topBanner=" + fmt2(sr.flag("overlay_top_banner"))
+            + ", errModal=" + sr.hasBlockingErrorModal();
+    }
+
+    private static String fmt2(float v) {
+        return String.format(Locale.ROOT, "%.2f", v);
+    }
+}

@@ -67,6 +67,7 @@ public class OverlayService extends Service {
     private AutoRoute.Teacher teacher;
     private AutoRoute.Player player;
     private AutoRoute.HeroSweep heroSweep;
+    private HeroInspectorRunner cnnInspector;
     private int armDelete=-1;
     private boolean reportCaptureBusy;
     /** Дежурство: задания ассистента из GitHub → запуск записанных маршрутов → отчёты (Duty). */
@@ -319,9 +320,33 @@ public class OverlayService extends Service {
         });
         if(heroSweep==null){
             LinearLayout brow=new LinearLayout(this);LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(-1,dp(34));bp2.topMargin=dp(4);box.addView(brow,bp2);
-            Button sweep=button("Обход героев: временно выключен",0xff334155,0xffcbd5e1);addWeighted(brow,sweep,1f);
-            sweep.setOnClickListener(v->Toast.makeText(this,"Новый безопасный обход ещё не готов. Тест хранилища доступен на экране «Скан».",Toast.LENGTH_LONG).show());
-            TextView bs=text("Автообход выключен. Экспериментальный поиск одного значка доступен только в отчёте и может ошибаться; OCR и база вещей не подключены.",9,0xfffcd34d);bs.setPadding(dp(3),dp(3),0,0);box.addView(bs);
+            boolean runningCnn=cnnInspector!=null;
+            Button sweep=button(runningCnn?"⏹ Остановить нейрообход героев":"🧠 Нейрообход героев (CNN, 11 шагов)",
+                runningCnn?0xff7f1d1d:0xff0f766e,runningCnn?0xfff87171:0xff5eead4);
+            addWeighted(brow,sweep,1f);
+            sweep.setOnClickListener(v->{
+                if(cnnInspector!=null){cnnInspector.stopByUser();return;}
+                if(player!=null||teacher!=null){Toast.makeText(this,"Другой режим автопрохода уже запущен",Toast.LENGTH_LONG).show();return;}
+                if(!AutoTapService.enabled()){Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return;}
+                if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
+                if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
+                menu=0;collapsed=true;
+                cnnInspector=new HeroInspectorRunner(this,new HeroInspectorRunner.Callback(){
+                    public void onOverlayHide(){hideForCapture();}
+                    public void onOverlayRestore(){restore();}
+                    public void onStatusChanged(String status){if(instance==OverlayService.this&&root!=null&&root.getVisibility()==View.VISIBLE)render();}
+                    public void onFinished(boolean clean,String msg,int saved){
+                        cnnInspector=null;restore();
+                        Toast.makeText(OverlayService.this,(clean?"✓ ":"⏹ ")+msg+" · героев обновлено: "+saved,Toast.LENGTH_LONG).show();
+                    }
+                });
+                render();
+                if(!cnnInspector.start()){cnnInspector=null;restore();}
+            });
+            TextView bs=text(cnnInspector!=null?cnnInspector.status():
+                "3 компактные CNN (сцена/UI + 31 герой + русский OCR) + кэш верифицированного снаряжения. Любое сомнение или ошибка = стоп без нажатий.",
+                9,0xff99f6e4);
+            bs.setPadding(dp(3),dp(3),0,0);box.addView(bs);
         }
         if(duty!=null){
             LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp1=new LinearLayout.LayoutParams(-1,dp(34));dp1.topMargin=dp(4);box.addView(drow,dp1);
@@ -351,7 +376,7 @@ public class OverlayService extends Service {
     }
     /** hook — кому сообщить итог (дежурство); loud — показывать подсказки о причинах отказа. */
     private boolean play(org.json.JSONArray routes,Duty.Done hook,boolean loud){
-        if(player!=null||teacher!=null||heroSweep!=null)return false;
+        if(player!=null||teacher!=null||heroSweep!=null||cnnInspector!=null)return false;
         if(!AutoTapService.enabled()){if(loud)Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return false;}
         if(!CaptureService.isReady()){if(loud)Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return false;}
         if(CaptureService.isRecording()){if(loud)Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return false;}
@@ -459,7 +484,7 @@ public class OverlayService extends Service {
         if(pass)s.lp.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;else s.lp.flags&=~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;try{s.wm.updateViewLayout(s.root,s.lp);}catch(Exception ignored){}}
     public static void hideForCapture(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.setVisibility(View.INVISIBLE);}
     public static void restore(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.post(()->{if(instance==s){s.root.setVisibility(View.VISIBLE);s.render();}});}
-    @Override public void onDestroy(){if(duty!=null)duty.destroy();if(player!=null)player.stop("Плавающее окно закрыто");if(teacher!=null)teacher.finish(false);running=false;instance=null;if(root!=null)root.removeCallbacks(tick);stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
+    @Override public void onDestroy(){if(duty!=null)duty.destroy();if(cnnInspector!=null)cnnInspector.stopByUser();if(player!=null)player.stop("Плавающее окно закрыто");if(teacher!=null)teacher.finish(false);running=false;instance=null;if(root!=null)root.removeCallbacks(tick);stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
     @Override public int onStartCommand(Intent i,int f,int id){return START_NOT_STICKY;}
     @Override public IBinder onBind(Intent i){return null;}
 }
