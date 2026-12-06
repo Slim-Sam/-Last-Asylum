@@ -20,8 +20,8 @@ import org.json.JSONObject;
 final class DecisionReportStore {
     private static final Object LOCK = new Object();
     private static final int MAX_IMAGE = 4 * 1024 * 1024, MAX_JSON = 128 * 1024;
-    private static final long MAX_STORE = 64L * 1024 * 1024, RESERVE = 64L * 1024 * 1024;
-    private static final int MAX_SESSIONS = 100, MAX_STEPS = 100;
+    private static final long MAX_STORE = 256L * 1024 * 1024, RESERVE = 64L * 1024 * 1024;
+    private static final int MAX_SESSIONS = 500, MAX_STEPS = 1000;
     private final File root;
 
     DecisionReportStore(File filesDir) throws IOException {

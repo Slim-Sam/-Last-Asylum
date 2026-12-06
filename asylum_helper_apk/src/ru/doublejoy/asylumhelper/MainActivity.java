@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
 
     private static MainActivity instance;
     private WebView web;
+    private boolean resumed;
     private final Handler main = new Handler(Looper.getMainLooper());
     private static final Object PROFILE_LOCK = new Object();
     private String reportToExport;
@@ -49,17 +50,26 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) reportToExport = savedInstanceState.getString("reportToExport");
         instance = this;
-        web = new WebView(this);
-        web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setDomStorageEnabled(true);
-        web.getSettings().setAllowFileAccess(false);
-        web.getSettings().setAllowContentAccess(false);
-        web.getSettings().setBlockNetworkLoads(true);
-        web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
-        web.getSettings().setGeolocationEnabled(false);
-        web.getSettings().setAllowFileAccessFromFileURLs(false);
-        web.getSettings().setAllowUniversalAccessFromFileURLs(false);
-        web.setWebViewClient(new WebViewClient() {
+        initWebView();
+
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 41);
+        }
+    }
+
+    private void initWebView() {
+        if (web != null) return;
+        WebView created = new WebView(this);
+        created.getSettings().setJavaScriptEnabled(true);
+        created.getSettings().setDomStorageEnabled(true);
+        created.getSettings().setAllowFileAccess(false);
+        created.getSettings().setAllowContentAccess(false);
+        created.getSettings().setBlockNetworkLoads(true);
+        created.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
+        created.getSettings().setGeolocationEnabled(false);
+        created.getSettings().setAllowFileAccessFromFileURLs(false);
+        created.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        created.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return !isHelperPage(url);
             }
@@ -78,14 +88,43 @@ public class MainActivity extends Activity {
                     view.removeJavascriptInterface("AndroidHost");
                 }
             }
+            @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                boolean crashed = false;
+                if (android.os.Build.VERSION.SDK_INT >= 26 && detail != null) {
+                    crashed = detail.didCrash();
+                }
+                try {
+                    ProfileDb.get(MainActivity.this).addChange(
+                        "WebView renderer завершён системой в фоне (crash=" + crashed + ") — процесс Помощника сохранён"
+                    );
+                } catch (Throwable ignored) {}
+                try {
+                    if (web == view) {
+                        web = null;
+                        setContentView(new android.view.View(MainActivity.this));
+                    }
+                    if (view != null) {
+                        view.removeJavascriptInterface("AndroidHost");
+                        view.destroy();
+                    }
+                } catch (Throwable ignored) {}
+                if (resumed && !isFinishing() && !isDestroyed()) {
+                    main.post(new Runnable() {
+                        @Override public void run() {
+                            if (resumed && !isFinishing() && !isDestroyed() && web == null) {
+                                initWebView();
+                            }
+                        }
+                    });
+                }
+                // Возврат true запрещает Android убивать процесс приложения (OverlayService + CaptureService)!
+                return true;
+            }
         });
-        web.addJavascriptInterface(new Host(), "AndroidHost");
-        setContentView(web);
-        web.loadUrl(HELPER_PAGE);
-
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 41);
-        }
+        created.addJavascriptInterface(new Host(), "AndroidHost");
+        web = created;
+        setContentView(created);
+        created.loadUrl(HELPER_PAGE);
     }
 
     public static MainActivity get() { return instance; }
@@ -266,7 +305,17 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume(){
         super.onResume();
-        if(web!=null)web.evaluateJavascript("window.refreshScans && window.refreshScans();",null);
+        resumed = true;
+        if (web == null) {
+            initWebView();
+        } else {
+            web.evaluateJavascript("window.refreshScans && window.refreshScans();", null);
+        }
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        super.onPause();
     }
 
     private void goToGame() {

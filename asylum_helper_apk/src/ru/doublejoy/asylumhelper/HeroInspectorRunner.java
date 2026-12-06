@@ -3,6 +3,7 @@ package ru.doublejoy.asylumhelper;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
@@ -35,12 +36,15 @@ final class HeroInspectorRunner {
 
     private static final long HIDE_DELAY_MS = 240L;
     private static final long ACTION_SETTLE_MS = 720L;
-    private static final int REPORT_ROLLOVER_STEPS = 92;
+    private static final int REPORT_ROLLOVER_STEPS = 450;
+    private static final int REPORT_JPEG_MAX_W = 640;
 
     private final Context ctx;
     private final Callback cb;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final WindowManager wm;
+    private HandlerThread workerThread;
+    private Handler worker;
 
     private HeroInspectorEngine engine;
     private DecisionReportStore reportStore;
@@ -83,7 +87,10 @@ final class HeroInspectorRunner {
                 this.reportStore = null;
                 ProfileDb.get(ctx).addChange("Предупреждение отчёта CNN: " + e.getMessage());
             }
-        } catch (Exception e) {
+            this.workerThread = new HandlerThread("helper-cnn-worker");
+            this.workerThread.start();
+            this.worker = new Handler(this.workerThread.getLooper());
+        } catch (Throwable e) {
             stopInternal(false, "Не удалось загрузить нейромодели обхода: " + e.getMessage());
             return false;
         }
@@ -91,6 +98,11 @@ final class HeroInspectorRunner {
         updateStatus("Нейрообход запущен");
         requestNextCycle(120L);
         return true;
+    }
+
+    private boolean postWorker(Runnable task) {
+        Handler w = this.worker;
+        return w != null && w.post(task);
     }
 
     void stopByUser() {
@@ -143,12 +155,16 @@ final class HeroInspectorRunner {
                     return;
                 }
                 cb.onOverlayRestore();
-                new Thread(new Runnable() {
+                boolean posted = postWorker(new Runnable() {
                     @Override
                     public void run() {
                         processCapturedFrame(bitmap);
                     }
-                }, "helper-cnn-step").start();
+                });
+                if (!posted) {
+                    bitmap.recycle();
+                    stopInternal(false, "Рабочий поток нейрообхода остановлен");
+                }
             }
         });
         if (!asked) {
@@ -228,11 +244,12 @@ final class HeroInspectorRunner {
                     dispatchActionOnMain(plan, stepNum);
                 }
             });
-        } catch (final Exception | OutOfMemoryError e) {
+        } catch (final Throwable e) {
             main.post(new Runnable() {
                 @Override
                 public void run() {
-                    stopInternal(false, "Внутренняя ошибка нейрообхода: " + e.getMessage());
+                    stopInternal(false, "Внутренняя ошибка нейрообхода: " + e.getClass().getSimpleName()
+                        + (e.getMessage() == null ? "" : (": " + e.getMessage())));
                 }
             });
         } finally {
@@ -339,14 +356,14 @@ final class HeroInspectorRunner {
                                     stopInternal(false, "Не удалось подтвердить экран после действия");
                                     return;
                                 }
-                                new Thread(new Runnable() {
+                                boolean posted = postWorker(new Runnable() {
                                     @Override
                                     public void run() {
                                         try {
                                             byte[] afterJpeg = compressJpeg(afterBm);
                                             finishReportConfirmed(stepNum, afterJpeg, "Переход выполнен: " + plan.targetLabel);
-                                        } catch (Exception e) {
-                                            finishReportUnverified(stepNum, "Ошибка сжатия кадра «после»: " + e.getMessage());
+                                        } catch (Throwable e) {
+                                            finishReportUnverifiedSync(stepNum, "Ошибка сжатия кадра «после»: " + e.getMessage());
                                         } finally {
                                             afterBm.recycle();
                                         }
@@ -357,7 +374,10 @@ final class HeroInspectorRunner {
                                             }
                                         });
                                     }
-                                }, "helper-cnn-confirm").start();
+                                });
+                                if (!posted) {
+                                    afterBm.recycle();
+                                }
                             }
                         });
                         if (!asked) {
@@ -492,7 +512,7 @@ final class HeroInspectorRunner {
 
     private void finishReportNotDispatched(final int stepNum, final String note) {
         if (reportStore == null || stepNum <= 0) return;
-        new Thread(new Runnable() {
+        postWorker(new Runnable() {
             @Override
             public void run() {
                 synchronized (HeroInspectorRunner.this) {
@@ -505,44 +525,71 @@ final class HeroInspectorRunner {
                     }
                 }
             }
-        }, "helper-cnn-abort").start();
+        });
     }
 
-    private void finishReportUnverified(final int stepNum, final String note) {
-        if (reportStore == null || stepNum <= 0) return;
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                synchronized (HeroInspectorRunner.this) {
-                    if (reportStore == null || stepNum <= 0) return;
-                    try {
-                        reportStore.finish(currentSessionId, stepNum, "executed", null, "unverified", note);
-                    } catch (IOException ignored) {
-                    } finally {
-                        if (inFlightStepNum == stepNum) inFlightStepNum = -1;
-                    }
-                }
-            }
-        }, "helper-cnn-unverified").start();
-    }
-
-    private synchronized void finishReportFailed(int stepNum, byte[] afterJpeg, String note) {
+    private synchronized void finishReportUnverifiedSync(int stepNum, String note) {
         if (reportStore == null || stepNum <= 0) return;
         try {
-            reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, "failed", note);
+            reportStore.finish(currentSessionId, stepNum, "executed", null, "unverified", note);
         } catch (IOException ignored) {
-            reportStore = null;
         } finally {
             if (inFlightStepNum == stepNum) inFlightStepNum = -1;
         }
     }
 
+    private void finishReportUnverified(final int stepNum, final String note) {
+        if (reportStore == null || stepNum <= 0) return;
+        postWorker(new Runnable() {
+            @Override
+            public void run() {
+                finishReportUnverifiedSync(stepNum, note);
+            }
+        });
+    }
+
+    private void finishReportFailed(final int stepNum, final byte[] afterJpeg, final String note) {
+        if (reportStore == null || stepNum <= 0) return;
+        postWorker(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (HeroInspectorRunner.this) {
+                    if (reportStore == null || stepNum <= 0) return;
+                    try {
+                        reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, "failed", note);
+                    } catch (IOException ignored) {
+                        reportStore = null;
+                    } finally {
+                        if (inFlightStepNum == stepNum) inFlightStepNum = -1;
+                    }
+                }
+            }
+        });
+    }
+
     private static byte[] compressJpeg(Bitmap bm) throws IOException {
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        if (!bm.compress(Bitmap.CompressFormat.JPEG, 82, bos)) {
-            throw new IOException("Не удалось сжать JPEG кадра");
+        Bitmap target = bm;
+        try {
+            int w = bm.getWidth();
+            int h = bm.getHeight();
+            if (w > REPORT_JPEG_MAX_W && h > 0) {
+                int sw = REPORT_JPEG_MAX_W;
+                int sh = Math.max(1, Math.round(h * ((float) REPORT_JPEG_MAX_W / w)));
+                Bitmap scaled = Bitmap.createScaledBitmap(bm, sw, sh, true);
+                if (scaled != null) {
+                    target = scaled;
+                }
+            }
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            if (!target.compress(Bitmap.CompressFormat.JPEG, 60, bos)) {
+                throw new IOException("Не удалось сжать JPEG кадра");
+            }
+            return bos.toByteArray();
+        } finally {
+            if (target != null && target != bm) {
+                target.recycle();
+            }
         }
-        return bos.toByteArray();
     }
 
     private void updateStatus(String s) {
@@ -558,6 +605,12 @@ final class HeroInspectorRunner {
         final int pendingStep = inFlightStepNum;
         if (pendingStep > 0) {
             finishReportUnverified(pendingStep, "Остановлено: " + msg);
+        }
+        HandlerThread wt = this.workerThread;
+        this.worker = null;
+        this.workerThread = null;
+        if (wt != null) {
+            wt.quitSafely();
         }
         ProfileDb.get(ctx).addChange("Нейрообход CNN завершён (" + (clean ? "успех" : "стоп")
             + ", шагов " + totalLoggedSteps + ", героев " + heroesSaved + "): " + msg);

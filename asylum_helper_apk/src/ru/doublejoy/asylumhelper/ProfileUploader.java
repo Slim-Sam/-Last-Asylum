@@ -200,6 +200,11 @@ public final class ProfileUploader {
         }catch(Throwable ignored){}
         JSONArray dr=readDecisionReportsSummary(c);
         if(dr!=null&&dr.length()>0)pr.put("decision_reports",dr);
+        try{
+            Class<?> diagCls=Class.forName("ru.doublejoy.asylumhelper.CrashDiagnostics");
+            JSONObject diag=(JSONObject)diagCls.getMethod("readJson",Context.class).invoke(null,c);
+            if(diag!=null&&diag.length()>0)pr.put("diagnostics",diag);
+        }catch(Throwable ignored){}
         return pr;
     }
     static JSONArray readDecisionReportsSummary(Context c){

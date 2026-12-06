@@ -421,6 +421,51 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertNotIn("replaceChildren", html)
         self.assertIn("window.triggerGoToGame", html)
 
+    def test_crash_fixes_and_diagnostics(self):
+        """Защита от вылета Помощника во время работы игры и нейрообхода (07.12, логи 59a748b/b9572eb/0c2c391):
+        1) CaptureService.saveMini создаёт независимую уменьшенную копию ДО возврата (нет гонки с src.recycle() в Skia);
+        2) MainActivity.WebViewClient перехватывает onRenderProcessGone и возвращает true (LMKD в фоне не роняет процесс);
+        3) HeroInspectorRunner использует один HandlerThread вместо сотен new Thread(...) и уменьшает кадры отчёта;
+        4) OverlayService.passTouches/hideForCapture переключаются на UI-поток;
+        5) CrashDiagnostics сохраняет стек непойманных исключений и ApplicationExitInfo для журнала."""
+        cap = (SRC / "CaptureService.java").read_text()
+        save_mini = cap[cap.index("public static boolean saveMini("):cap.index("private void frame(FrameDone cb)")]
+        before_post, after_post = save_mini.split("s.worker.post(", 1)
+        self.assertIn("Bitmap.createScaledBitmap(src,", before_post)
+        self.assertIn("src.copy(", before_post)
+        self.assertNotIn("src", after_post, "поток helper-capture не должен обращаться к src после возврата из saveMini")
+        self.assertIn("ownedSmall.recycle()", after_post)
+        self.assertIn("if (!posted) ownedSmall.recycle()", after_post)
+
+        main = (SRC / "MainActivity.java").read_text()
+        self.assertIn("public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail)", main)
+        rpg = main[main.index("public boolean onRenderProcessGone("):main.index("created.addJavascriptInterface(")]
+        self.assertIn("return true;", rpg)
+        self.assertIn("view.destroy()", rpg)
+        self.assertIn("resumed", rpg)
+
+        runner = (SRC / "HeroInspectorRunner.java").read_text()
+        self.assertNotIn("new Thread(", runner, "HeroInspectorRunner не должен порождать новые потоки на каждом шаге")
+        self.assertIn('new HandlerThread("helper-cnn-worker")', runner)
+        self.assertIn("wt.quitSafely()", runner)
+        self.assertIn("REPORT_JPEG_MAX_W = 640", runner)
+
+        store = (SRC / "DecisionReportStore.java").read_text()
+        self.assertIn("MAX_STEPS = 1000", store)
+        self.assertIn("MAX_STORE = 256L * 1024 * 1024", store)
+
+        overlay = (SRC / "OverlayService.java").read_text()
+        pt = overlay[overlay.index("public static void passTouches("):overlay.index("public static void restore(")]
+        self.assertGreaterEqual(pt.count("Looper.myLooper()!=android.os.Looper.getMainLooper()"), 2)
+
+        app = (SRC / "App.java").read_text()
+        diag = (SRC / "CrashDiagnostics.java").read_text()
+        upl = (SRC / "ProfileUploader.java").read_text()
+        self.assertIn("CrashDiagnostics.install(this)", app)
+        self.assertIn("setDefaultUncaughtExceptionHandler", diag)
+        self.assertIn("getHistoricalProcessExitReasons", diag)
+        self.assertIn('pr.put("diagnostics",diag)', upl)
+
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
     def test_java_syntax(self):
         import javalang
