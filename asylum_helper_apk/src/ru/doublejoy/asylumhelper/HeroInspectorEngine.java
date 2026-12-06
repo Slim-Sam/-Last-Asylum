@@ -142,7 +142,15 @@ final class HeroInspectorEngine {
     private int curHeroId = 0;
     private String curHeroNameRu = null;
     private String curHeroRarity = null;
+    private String curHeroBm = null;
+    private String curHeroLevel = null;
     private JSONObject curHeroObs = null;
+    private boolean[] curHeroSlotEquipped = null;
+    private float[][] curHeroSlotSigs = null;
+    private String[] curHeroSlotBadgeLevels = null;
+    private boolean curHeroHasExclWeapon = false;
+    private float[] curHeroExclWeaponSig = null;
+    private boolean curHeroAllEquipSlotsVerified = false;
 
     private int statPopupIndex = 0;
     private boolean statPopupOpen = false;
@@ -294,8 +302,13 @@ final class HeroInspectorEngine {
                 }
                 SceneUiCnn.UiBox chart = sr.box("stats_chart_button", 0.30f);
                 boolean is169 = (bm.getWidth() / (float) bm.getHeight()) > 0.51f;
-                float tx = chart != null ? chart.cx : 0.935f;
-                float ty = chart != null ? chart.cy : (is169 ? 0.032f : 0.080f);
+                // Отсекаем ложные срабатывания верхнего статус-бара Android на вытянутых экранах 20:9 (y=0.032 вместо 0.081)
+                boolean chartBoxValid = chart != null
+                    && chart.cx >= 0.86f && chart.cx <= 0.985f
+                    && (is169 ? (chart.cy >= 0.012f && chart.cy <= 0.062f)
+                              : (chart.cy >= 0.056f && chart.cy <= 0.118f));
+                float tx = chartBoxValid ? chart.cx : (is169 ? 0.934f : 0.936f);
+                float ty = chartBoxValid ? chart.cy : (is169 ? 0.034f : 0.081f);
                 chartScrollCount = 0;
                 chartScrollDown = true;
                 chartRewoundFromMiddle = false;
@@ -577,7 +590,65 @@ final class HeroInspectorEngine {
         curHeroId = HeroIdCnn.HERO_IDS[resolvedIdx];
         curHeroNameRu = HeroIdCnn.HERO_NAMES_RU[resolvedIdx];
         curHeroRarity = HeroIdCnn.HERO_RARITIES[resolvedIdx];
+        curHeroBm = stats.bm;
+        curHeroLevel = stats.level;
         curEquipSlotBoxes = resolveFourEquipSlots(bm, sr);
+        curHeroSlotEquipped = new boolean[4];
+        curHeroSlotSigs = new float[4][];
+        curHeroSlotBadgeLevels = new String[4];
+        for (int i = 0; i < 4; i++) {
+            float[] box = curEquipSlotBoxes[i];
+            curHeroSlotSigs[i] = VerifiedEquipmentCache.computeSlotIconSignature(bm, box[0], box[1], box[2], box[3]);
+            curHeroSlotBadgeLevels[i] = readSlotBadgeLevel(bm, box);
+            curHeroSlotEquipped[i] = isSlotEquipped(bm, box, curHeroSlotBadgeLevels[i]);
+        }
+        float[] exclBox = locateExclusiveWeaponSlot(bm);
+        curHeroHasExclWeapon = (exclBox != null);
+        curHeroExclWeaponSig = exclBox != null
+            ? VerifiedEquipmentCache.computeSlotIconSignature(bm, exclBox[0], exclBox[1], exclBox[2], exclBox[3])
+            : null;
+        curHeroAllEquipSlotsVerified = false;
+
+        // Новое условие: если герой ранее полностью осмотрен, и его БМ + все доспехи совпадают с локальной базой —
+        // сразу переходим к следующему герою по правой стрелке «>».
+        if (verifiedEquipCache != null && verifiedEquipCache.maySkipHero(
+                curHeroCode, stats.bm, curHeroSlotEquipped, curHeroSlotSigs,
+                curHeroSlotBadgeLevels, curHeroHasExclWeapon, curHeroExclWeaponSig)) {
+            JSONObject cachedSnap = verifiedEquipCache.getVerifiedHeroSnapshot(curHeroCode);
+            JSONObject fastHero = cachedSnap != null ? cachedSnap : new JSONObject();
+            try {
+                fastHero.put("hero_code", curHeroCode);
+                fastHero.put("hero_id", curHeroId);
+                fastHero.put("name", curHeroNameRu);
+                fastHero.put("rarity", curHeroRarity);
+                fastHero.put("bm", stats.bm);
+                fastHero.put("level", stats.level);
+                fastHero.put("attack", stats.attack);
+                fastHero.put("health", stats.health);
+                fastHero.put("defense", stats.defense);
+                fastHero.put("leadership", stats.leadership);
+                fastHero.put("inspection_complete", true);
+                fastHero.put("skipped_unchanged_hero", true);
+            } catch (JSONException ignored) {
+            }
+            String finishedName = curHeroNameRu;
+            visitedHeroCodes.add(curHeroCode);
+            lastFinishedHeroCode = curHeroCode;
+            if (visitedHeroCodes.size() >= HeroIdCnn.HERO_CODES.length - 1) {
+                resetHeroState();
+                return PlannedAction.finish(seen,
+                    "У героя «" + finishedName + "» БМ (" + stats.bm + ") и доспехи совпадают с базой; осмотрены все 31 герой каталога — маршрут завершён",
+                    fastHero);
+            }
+            float[] nb = HeroScreen.nextButton(bm);
+            float tx = nb != null ? nb[0] : 0.930f;
+            float ty = nb != null ? nb[1] : 0.478f;
+            resetHeroState();
+            return safeTap(sr, tx, ty, seen,
+                "Шаг 4: у героя «" + finishedName + "» БМ (" + stats.bm + ") и доспехи совпадают с базой — перехожу к следующему герою по стрелке «>»",
+                "Стрелка следующего героя «>»"
+            ).withCompletedHero(fastHero);
+        }
 
         curHeroObs = new JSONObject();
         try {
@@ -594,6 +665,7 @@ final class HeroInspectorEngine {
             curHeroObs.put("health", stats.health);
             curHeroObs.put("defense", stats.defense);
             curHeroObs.put("leadership", stats.leadership);
+            curHeroObs.put("inspection_complete", false);
             curHeroObs.put("stat_popups", new JSONObject());
             curHeroObs.put("equipment_slots", new JSONObject());
             curHeroObs.put("subtabs", new JSONObject());
@@ -745,12 +817,34 @@ final class HeroInspectorEngine {
         if (curEquipSlotBoxes == null) {
             curEquipSlotBoxes = resolveFourEquipSlots(bm, sr);
         }
+        if (curHeroSlotEquipped == null || curHeroSlotSigs == null || curHeroSlotBadgeLevels == null) {
+            curHeroSlotEquipped = new boolean[4];
+            curHeroSlotSigs = new float[4][];
+            curHeroSlotBadgeLevels = new String[4];
+        }
 
         while (equipSlotIndex < 4) {
             String slotKey = SLOT_KEYS[equipSlotIndex];
             float[] box = curEquipSlotBoxes[equipSlotIndex];
             float[] sig = VerifiedEquipmentCache.computeSlotIconSignature(bm, box[0], box[1], box[2], box[3]);
             String badgeLv = readSlotBadgeLevel(bm, box);
+            boolean equipped = isSlotEquipped(bm, box, badgeLv);
+
+            curHeroSlotSigs[equipSlotIndex] = sig;
+            curHeroSlotBadgeLevels[equipSlotIndex] = badgeLv;
+            curHeroSlotEquipped[equipSlotIndex] = equipped;
+
+            if (!equipped) {
+                try {
+                    JSONObject emptyInfo = new JSONObject();
+                    emptyInfo.put("slot_key", slotKey);
+                    emptyInfo.put("equipped", false);
+                    curHeroObs.getJSONObject("equipment_slots").put(slotKey, emptyInfo);
+                } catch (JSONException ignored) {
+                }
+                equipSlotIndex++;
+                continue;
+            }
 
             if (verifiedEquipCache != null && verifiedEquipCache.maySkipSlot(curHeroCode, slotKey, sig, badgeLv)) {
                 try {
@@ -790,6 +884,7 @@ final class HeroInspectorEngine {
         }
 
         // Все 4 слота проверены -> Шаг 9 (вкладки Звёзды / Навык / Пробуждение)
+        curHeroAllEquipSlotsVerified = true;
         subPhase = HeroSubPhase.HERO_SUBTABS;
         subTabCursor = 1;
         return handleHeroSubTabs(bm, sr, seen);
@@ -940,6 +1035,14 @@ final class HeroInspectorEngine {
         if (!"HERO_CARD_STATS".equals(sr.scene)) {
             return ensureHeroStatsTab(bm, sr, seen);
         }
+        if (curHeroObs != null) {
+            try {
+                curHeroObs.put("inspection_complete", true);
+            } catch (JSONException ignored) {
+            }
+        }
+        persistCompletedHeroInCache();
+
         JSONObject finishedHero = curHeroObs;
         String finishedCode = curHeroCode;
         String finishedName = curHeroNameRu;
@@ -948,6 +1051,7 @@ final class HeroInspectorEngine {
             lastFinishedHeroCode = finishedCode;
         }
         if (visitedHeroCodes.size() >= HeroIdCnn.HERO_CODES.length - 1) {
+            resetHeroState();
             return PlannedAction.finish(seen, "Осмотрены все 31 герой каталога — маршрут завершён", finishedHero);
         }
 
@@ -960,6 +1064,22 @@ final class HeroInspectorEngine {
             "Шаг 10: осмотр героя «" + finishedName + "» завершён; перехожу к следующему герою по правой стрелке «>»",
             "Стрелка следующего героя «>»"
         ).withCompletedHero(finishedHero);
+    }
+
+    private void persistCompletedHeroInCache() {
+        if (verifiedEquipCache == null || !curHeroAllEquipSlotsVerified
+                || curHeroCode == null || curHeroBm == null || curHeroBm.isEmpty()
+                || curHeroSlotEquipped == null || curHeroSlotSigs == null || curHeroSlotBadgeLevels == null) {
+            return;
+        }
+        try {
+            verifiedEquipCache.putVerifiedHero(
+                curHeroCode, curHeroBm, curHeroLevel,
+                curHeroSlotEquipped, curHeroSlotSigs, curHeroSlotBadgeLevels,
+                curHeroHasExclWeapon, curHeroExclWeaponSig, curHeroObs
+            );
+        } catch (Exception ignored) {
+        }
     }
 
     private PlannedAction ensureHeroStatsTab(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
@@ -991,10 +1111,16 @@ final class HeroInspectorEngine {
             if (curHeroObs != null) {
                 curHeroObs.getJSONObject("equipment_slots").put(slotKey, curSlotDetails);
             }
+            String normLv = VerifiedEquipmentCache.normalizeBadgeLevel(curSlotBadgeLevel);
+            if (curHeroSlotEquipped != null && curHeroSlotSigs != null && curHeroSlotBadgeLevels != null) {
+                curHeroSlotEquipped[equipSlotIndex] = true;
+                curHeroSlotSigs[equipSlotIndex] = curSlotSig;
+                curHeroSlotBadgeLevels[equipSlotIndex] = normLv;
+            }
             if (verifiedEquipCache != null && curSlotUpgradeOk && curSlotBaseStatsOk && curSlotPromoteOk
-                    && curSlotBadgeLevel != null && !curSlotBadgeLevel.isEmpty()) {
+                    && !normLv.isEmpty()) {
                 verifiedEquipCache.putVerifiedSlot(
-                    curHeroCode, slotKey, curSlotSig, curSlotBadgeLevel,
+                    curHeroCode, slotKey, curSlotSig, normLv,
                     curSlotObservationId, curSlotDetails,
                     curSlotUpgradeOk, curSlotBaseStatsOk, curSlotPromoteOk
                 );
@@ -1013,7 +1139,15 @@ final class HeroInspectorEngine {
         curHeroId = 0;
         curHeroNameRu = null;
         curHeroRarity = null;
+        curHeroBm = null;
+        curHeroLevel = null;
         curHeroObs = null;
+        curHeroSlotEquipped = null;
+        curHeroSlotSigs = null;
+        curHeroSlotBadgeLevels = null;
+        curHeroHasExclWeapon = false;
+        curHeroExclWeaponSig = null;
+        curHeroAllEquipSlotsVerified = false;
         statPopupIndex = 0;
         statPopupOpen = false;
         statPopupCloseRetries = 0;
@@ -1509,14 +1643,63 @@ final class HeroInspectorEngine {
         float by0 = sy0 + 0.03f * sh;
         float by1 = sy0 + 0.28f * sh;
         RuTextOcrCnn.OcrLine line = ocrCnn.readBox(bm, bx0, by0, bx1, by1);
-        String digits = line.digitsOnly();
-        if (!digits.isEmpty() && digits.length() <= 3 && line.confidence >= 0.55f) {
-            return digits;
+        String norm = VerifiedEquipmentCache.normalizeBadgeLevel(line.rawText);
+        if (!norm.isEmpty() && line.confidence >= 0.52f) {
+            return norm;
         }
         float[] rej = new float[1];
         String d2 = DigitOcr.read(bm, sx0 + 0.48f * sw, sy0 + 0.04f * sh, sx0 + 0.80f * sw, sy0 + 0.27f * sh, 1, rej);
-        if (!d2.isEmpty() && d2.length() <= 3 && rej[0] <= 35f) return d2;
-        return digits;
+        String norm2 = VerifiedEquipmentCache.normalizeBadgeLevel(d2);
+        if (!norm2.isEmpty() && rej[0] <= 35f) return norm2;
+        if (!norm.isEmpty()) return norm;
+        return VerifiedEquipmentCache.normalizeBadgeLevel(line.digitsOnly());
+    }
+
+    /**
+     * Определяет, надет ли предмет в слот экипировки открытого героя:
+     * любой надетый предмет (даже Lv.0) имеет белую надпись «Lv.N» сверху и цветной фон редкости (std >= 34),
+     * тогда как пустой слот имеет 0 белых пикселей в зоне бейджа и однотонный серо-голубой силуэт (std < 30).
+     */
+    private static boolean isSlotEquipped(Bitmap bm, float[] slotBox, String badgeLv) {
+        if (badgeLv != null && !badgeLv.isEmpty()) return true;
+        int w = bm.getWidth(), h = bm.getHeight();
+        float sx0 = slotBox[0], sy0 = slotBox[1], sx1 = slotBox[2], sy1 = slotBox[3];
+        float sw = sx1 - sx0, sh = sy1 - sy0;
+
+        int bx0 = Math.max(0, Math.round((sx0 + 0.18f * sw) * w));
+        int bx1 = Math.min(w, Math.round((sx0 + 0.82f * sw) * w));
+        int by0 = Math.max(0, Math.round((sy0 + 0.03f * sh) * h));
+        int by1 = Math.min(h, Math.round((sy0 + 0.28f * sh) * h));
+        int bw = Math.max(1, bx1 - bx0), bh = Math.max(1, by1 - by0);
+        int[] bpx = new int[bw * bh];
+        bm.getPixels(bpx, 0, bw, bx0, by0, bw, bh);
+        int whiteCnt = 0;
+        for (int i = 0; i < bpx.length; i++) {
+            int c = bpx[i];
+            int r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
+            if (r > 200 && g > 200 && b > 200) whiteCnt++;
+        }
+        float badgeWhiteFrac = whiteCnt / (float) Math.max(1, bpx.length);
+        if (badgeWhiteFrac >= 0.008f) return true;
+
+        int cx0 = Math.max(0, Math.round((sx0 + 0.20f * sw) * w));
+        int cx1 = Math.min(w, Math.round((sx0 + 0.80f * sw) * w));
+        int cy0 = Math.max(0, Math.round((sy0 + 0.24f * sh) * h));
+        int cy1 = Math.min(h, Math.round((sy0 + 0.80f * sh) * h));
+        int cw = Math.max(1, cx1 - cx0), ch = Math.max(1, cy1 - cy0);
+        int[] cpx = new int[cw * ch];
+        bm.getPixels(cpx, 0, cw, cx0, cy0, cw, ch);
+        double sum = 0.0, sumSq = 0.0;
+        int n = Math.max(1, cpx.length * 3);
+        for (int i = 0; i < cpx.length; i++) {
+            int c = cpx[i];
+            int r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
+            sum += r + g + b;
+            sumSq += r * r + g * g + b * b;
+        }
+        double mean = sum / n;
+        double std = Math.sqrt(Math.max(0.0, (sumSq / n) - mean * mean));
+        return std >= 31.5;
     }
 
     /**

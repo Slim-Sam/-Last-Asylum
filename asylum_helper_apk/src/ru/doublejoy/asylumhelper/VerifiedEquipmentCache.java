@@ -14,17 +14,26 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 /**
- * Верифицированный локальный кэш экипировки поверх сырого журнала EquipmentObservationStore.
- * Запись попадает сюда ТОЛЬКО после реального полного осмотра предмета в EQUIPMENT_DIALOG
- * (вкладка «Улучшить» + окно «!» базовых характеристик + верхняя вкладка «Повысить» при наличии).
- * Пропуск повторного открытия слота разрешается только при одновременном совпадении:
- *   1) кода героя и ключа слота (tl / bl / tr / br),
- *   2) уровня предмета на бейдже слота (Lv.N),
- *   3) косинусной близости (>= 0.994) перцептивного RGB-вектора внутренней иконки слота,
- *   4) всех флагов полноты осмотра (upgradeComplete && baseStatsComplete && promoteComplete).
+ * Верифицированный локальный кэш героев и экипировки поверх сырого журнала EquipmentObservationStore.
+ *
+ * 1) Слот доспеха попадает сюда ТОЛЬКО после полного осмотра предмета в EQUIPMENT_DIALOG
+ *    (вкладка «Улучшить» + окно «!» базовых характеристик + верхняя вкладка «Повысить» при наличии).
+ *    Пропуск повторного открытия слота разрешается только при одновременном совпадении:
+ *      - кода героя и ключа слота (tl / bl / tr / br),
+ *      - нормализованного уровня предмета на бейдже слота (Lv.N),
+ *      - косинусной близости (>= 0.994) перцептивного RGB-вектора внутренней иконки слота,
+ *      - всех флагов полноты осмотра (upgradeComplete && baseStatsComplete && promoteComplete).
+ *
+ * 2) Быстрый пропуск карточки героя целиком (переход сразу к следующему «>») разрешается ТОЛЬКО если:
+ *      - герой ранее прошёл ПОЛНЫЙ цикл осмотра до конца (inspection_complete == true),
+ *      - текущий БМ карточки точно совпадает с сохранённым БМ героя,
+ *      - состояние и иконка центрального слота эксклюзивного оружия совпадают,
+ *      - все 4 слота доспехов (tl / bl / tr / br) совпадают с верифицированным кэшем.
  */
 final class VerifiedEquipmentCache {
     static final float MIN_ICON_COSINE = 0.994f;
+    static final float MIN_EMPTY_SLOT_COSINE = 0.990f;
+    private static final String[] SLOT_KEYS = {"tl", "bl", "tr", "br"};
     private static final int ICON_GRID = 4; // 4x4x3 = 48 floats
     private final File file;
     private JSONObject rootJson;
@@ -57,9 +66,65 @@ final class VerifiedEquipmentCache {
         return dot;
     }
 
+    /**
+     * Каноническая очистка уровня вещи с плашки «Lv.XX» на слоте:
+     * отсекает префикс до последней точки/буквы v (чтобы «2.47» от «Lv.47» не превращалось в «247»)
+     * и исправляет старый 3-значный артефакт вида «247»/«227» -> «47»/«27».
+     */
+    static String normalizeBadgeLevel(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        String tail = raw;
+        int sep = -1;
+        for (int i = 0; i < tail.length(); i++) {
+            char ch = tail.charAt(i);
+            if (ch == '.' || ch == ',' || ch == 'v' || ch == 'V' || ch == 'у' || ch == 'У') {
+                sep = i;
+            }
+        }
+        if (sep >= 0 && sep + 1 < tail.length()) {
+            tail = tail.substring(sep + 1);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < tail.length(); i++) {
+            char ch = tail.charAt(i);
+            if (ch >= '0' && ch <= '9') sb.append(ch);
+        }
+        String digits = sb.toString();
+        if (digits.isEmpty() || digits.length() > 3) return "";
+        try {
+            int val = Integer.parseInt(digits);
+            if (digits.length() == 3 && val > 100 && (digits.charAt(0) == '2' || digits.charAt(0) == '1')) {
+                val = Integer.parseInt(digits.substring(1));
+            }
+            if (val < 0 || val > 100) return "";
+            return Integer.toString(val);
+        } catch (NumberFormatException e) {
+            return "";
+        }
+    }
+
+    private static float[] jsonToSig(org.json.JSONArray sigArr, int expectedLen) {
+        if (sigArr == null || sigArr.length() != expectedLen) return null;
+        float[] out = new float[expectedLen];
+        for (int i = 0; i < expectedLen; i++) {
+            out[i] = (float) sigArr.optDouble(i, 0.0);
+        }
+        return out;
+    }
+
+    private static org.json.JSONArray sigToJson(float[] sig) throws JSONException {
+        org.json.JSONArray arr = new org.json.JSONArray();
+        if (sig != null) {
+            for (int i = 0; i < sig.length; i++) {
+                arr.put(Math.round(sig[i] * 100000.0) / 100000.0);
+            }
+        }
+        return arr;
+    }
+
     synchronized boolean maySkipSlot(String heroCode, String slotKey, float[] currentSig, String currentBadgeLevel) {
-        if (heroCode == null || slotKey == null || currentSig == null
-                || currentBadgeLevel == null || currentBadgeLevel.isEmpty()) {
+        String curLv = normalizeBadgeLevel(currentBadgeLevel);
+        if (heroCode == null || slotKey == null || currentSig == null || curLv.isEmpty()) {
             return false;
         }
         JSONObject slots = rootJson.optJSONObject("slots");
@@ -71,16 +136,12 @@ final class VerifiedEquipmentCache {
                 || !entry.optBoolean("promote_complete", false)) {
             return false;
         }
-        if (!currentBadgeLevel.equals(entry.optString("badge_level", ""))) {
+        String savedLv = normalizeBadgeLevel(entry.optString("badge_level", ""));
+        if (savedLv.isEmpty() || !curLv.equals(savedLv)) {
             return false;
         }
-        org.json.JSONArray sigArr = entry.optJSONArray("icon_sig");
-        if (sigArr == null || sigArr.length() != currentSig.length) return false;
-        float[] savedSig = new float[currentSig.length];
-        for (int i = 0; i < savedSig.length; i++) {
-            savedSig[i] = (float) sigArr.optDouble(i, 0.0);
-        }
-        return cosineSimilarity(savedSig, currentSig) >= MIN_ICON_COSINE;
+        float[] savedSig = jsonToSig(entry.optJSONArray("icon_sig"), currentSig.length);
+        return savedSig != null && cosineSimilarity(savedSig, currentSig) >= MIN_ICON_COSINE;
     }
 
     synchronized void putVerifiedSlot(
@@ -93,7 +154,8 @@ final class VerifiedEquipmentCache {
             boolean upgradeComplete,
             boolean baseStatsComplete,
             boolean promoteComplete) throws IOException {
-        if (heroCode == null || slotKey == null || iconSig == null || badgeLevel == null) {
+        String normLv = normalizeBadgeLevel(badgeLevel);
+        if (heroCode == null || slotKey == null || iconSig == null || normLv.isEmpty()) {
             throw new IOException("Неполные ключи для записи кэша экипировки");
         }
         try {
@@ -102,15 +164,11 @@ final class VerifiedEquipmentCache {
                 slots = new JSONObject();
                 rootJson.put("slots", slots);
             }
-            org.json.JSONArray sigArr = new org.json.JSONArray();
-            for (int i = 0; i < iconSig.length; i++) {
-                sigArr.put(Math.round(iconSig[i] * 100000.0) / 100000.0);
-            }
             JSONObject rec = new JSONObject();
             rec.put("hero_code", heroCode);
             rec.put("slot_key", slotKey);
-            rec.put("badge_level", badgeLevel);
-            rec.put("icon_sig", sigArr);
+            rec.put("badge_level", normLv);
+            rec.put("icon_sig", sigToJson(iconSig));
             rec.put("observation_id", observationId == null ? "" : observationId);
             rec.put("upgrade_complete", upgradeComplete);
             rec.put("base_stats_complete", baseStatsComplete);
@@ -123,6 +181,140 @@ final class VerifiedEquipmentCache {
             saveAtomically();
         } catch (JSONException e) {
             throw new IOException("Ошибка сериализации кэша экипировки", e);
+        }
+    }
+
+    /**
+     * Проверяет, можно ли сразу перейти к следующему герою («>») при открытии карточки:
+     * герой должен быть ранее осмотрен ДО КОНЦА, его БМ обязан точно совпадать,
+     * центральный слот эксклюзивного оружия должен совпадать, а все 4 слота доспехов
+     * (tl, bl, tr, br) обязаны совпадать с локальной базой верифицированной экипировки.
+     */
+    synchronized boolean maySkipHero(
+            String heroCode,
+            String currentBm,
+            boolean[] currentEquipped,
+            float[][] currentSlotSigs,
+            String[] currentBadgeLevels,
+            boolean currentHasExclWeapon,
+            float[] currentExclWeaponSig) {
+        if (heroCode == null || heroCode.isEmpty() || currentBm == null || currentBm.trim().isEmpty()) {
+            return false;
+        }
+        if (currentEquipped == null || currentSlotSigs == null || currentBadgeLevels == null
+                || currentEquipped.length < 4 || currentSlotSigs.length < 4 || currentBadgeLevels.length < 4) {
+            return false;
+        }
+        JSONObject heroes = rootJson.optJSONObject("heroes");
+        if (heroes == null) return false;
+        JSONObject h = heroes.optJSONObject(heroCode);
+        if (h == null || !h.optBoolean("inspection_complete", false)) {
+            return false;
+        }
+        if (!currentBm.trim().equals(h.optString("bm", "").trim())) {
+            return false;
+        }
+        if (currentHasExclWeapon != h.optBoolean("has_exclusive_weapon", false)) {
+            return false;
+        }
+        if (currentHasExclWeapon) {
+            if (currentExclWeaponSig == null) return false;
+            float[] savedExclSig = jsonToSig(h.optJSONArray("exclusive_weapon_sig"), currentExclWeaponSig.length);
+            if (savedExclSig == null || cosineSimilarity(savedExclSig, currentExclWeaponSig) < MIN_ICON_COSINE) {
+                return false;
+            }
+        }
+        JSONObject slotStates = h.optJSONObject("slot_states");
+        if (slotStates == null) return false;
+        for (int i = 0; i < 4; i++) {
+            String slotKey = SLOT_KEYS[i];
+            JSONObject st = slotStates.optJSONObject(slotKey);
+            if (st == null) return false;
+            boolean wasEquipped = st.optBoolean("equipped", true);
+            if (currentEquipped[i] != wasEquipped) {
+                return false;
+            }
+            if (currentEquipped[i]) {
+                if (!maySkipSlot(heroCode, slotKey, currentSlotSigs[i], currentBadgeLevels[i])) {
+                    return false;
+                }
+            } else {
+                if (currentSlotSigs[i] == null) return false;
+                float[] savedEmptySig = jsonToSig(st.optJSONArray("icon_sig"), currentSlotSigs[i].length);
+                if (savedEmptySig == null || cosineSimilarity(savedEmptySig, currentSlotSigs[i]) < MIN_EMPTY_SLOT_COSINE) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Записывает верифицированный эталон героя ТОЛЬКО после полного успешного осмотра всех его вкладок и слотов.
+     */
+    synchronized void putVerifiedHero(
+            String heroCode,
+            String bm,
+            String level,
+            boolean[] slotEquipped,
+            float[][] slotSigs,
+            String[] slotBadgeLevels,
+            boolean hasExclWeapon,
+            float[] exclWeaponSig,
+            JSONObject completedHeroObs) throws IOException {
+        if (heroCode == null || heroCode.isEmpty() || bm == null || bm.trim().isEmpty()
+                || slotEquipped == null || slotSigs == null || slotBadgeLevels == null) {
+            throw new IOException("Неполные данные для сохранения верифицированного героя");
+        }
+        try {
+            JSONObject heroes = rootJson.optJSONObject("heroes");
+            if (heroes == null) {
+                heroes = new JSONObject();
+                rootJson.put("heroes", heroes);
+            }
+            JSONObject slotStates = new JSONObject();
+            for (int i = 0; i < 4; i++) {
+                JSONObject st = new JSONObject();
+                st.put("equipped", slotEquipped[i]);
+                st.put("badge_level", normalizeBadgeLevel(slotBadgeLevels[i]));
+                if (slotSigs[i] != null) {
+                    st.put("icon_sig", sigToJson(slotSigs[i]));
+                }
+                slotStates.put(SLOT_KEYS[i], st);
+            }
+            JSONObject rec = new JSONObject();
+            rec.put("hero_code", heroCode);
+            rec.put("bm", bm.trim());
+            rec.put("level", level == null ? "" : level.trim());
+            rec.put("inspection_complete", true);
+            rec.put("has_exclusive_weapon", hasExclWeapon);
+            if (hasExclWeapon && exclWeaponSig != null) {
+                rec.put("exclusive_weapon_sig", sigToJson(exclWeaponSig));
+            }
+            rec.put("slot_states", slotStates);
+            rec.put("updated_ms", System.currentTimeMillis());
+            if (completedHeroObs != null) {
+                rec.put("hero_snapshot", new JSONObject(completedHeroObs.toString()));
+            }
+            heroes.put(heroCode, rec);
+            saveAtomically();
+        } catch (JSONException e) {
+            throw new IOException("Ошибка сериализации верифицированного героя", e);
+        }
+    }
+
+    synchronized JSONObject getVerifiedHeroSnapshot(String heroCode) {
+        if (heroCode == null || heroCode.isEmpty()) return null;
+        JSONObject heroes = rootJson.optJSONObject("heroes");
+        if (heroes == null) return null;
+        JSONObject h = heroes.optJSONObject(heroCode);
+        if (h == null) return null;
+        JSONObject snap = h.optJSONObject("hero_snapshot");
+        if (snap == null) return null;
+        try {
+            return new JSONObject(snap.toString());
+        } catch (JSONException e) {
+            return null;
         }
     }
 

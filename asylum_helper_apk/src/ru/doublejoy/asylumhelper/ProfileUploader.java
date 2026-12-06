@@ -194,6 +194,10 @@ public final class ProfileUploader {
         JSONObject pr=new JSONObject();
         ProfileDb db=ProfileDb.get(c);
         pr.put("changes",db.recentChanges(30));pr.put("heroes",db.heroSummary());pr.put("taps",db.recentTaps());pr.put("steps",db.recentSteps());
+        try{
+            JSONArray cnn=(JSONArray)db.getClass().getMethod("cnnVerifiedSummary").invoke(db);
+            if(cnn!=null&&cnn.length()>0)pr.put("cnn_heroes",cnn);
+        }catch(Throwable ignored){}
         JSONArray dr=readDecisionReportsSummary(c);
         if(dr!=null&&dr.length()>0)pr.put("decision_reports",dr);
         return pr;

@@ -464,23 +464,33 @@ public class RouteE2ETestMain {
         HeroInspectorEngine.PlannedAction dkExclClose = eng.step(fExclDlg, "dk_s7_close");
         checkSafeTap(dkExclClose, scene.analyze(fExclDlg));
 
-        // --- Pass 2: Warm VerifiedEquipmentCache Check on Marlena ---
+        // --- Pass 2: Fast Hero Skip when BOTH BM and all 4 armor slots match VerifiedEquipmentCache ---
         HeroInspectorEngine engWarm = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
         engWarm.step(fListAll, "w_s3");
-        for (int p = 0; p < 4; p++) {
-            engWarm.step(fMarlena, "w_p" + p);
-            engWarm.step(fPopup, "w_pc" + p);
-        }
-        engWarm.step(fMarlena, "w_s6o");
-        engWarm.step(fStatsDlg, "w_s6s");
-        engWarm.step(fStatsDlg, "w_s6c");
-        // Now Step 8 on warm cache MUST skip all 4 equipment slots and jump directly to Step 9 (Stars tab)!
-        HeroInspectorEngine.PlannedAction warmAfterStats = engWarm.step(fMarlena, "w_s8_skip_all");
-        checkSafeTap(warmAfterStats, scene.analyze(fMarlena));
-        check(warmAfterStats.decisionReason.contains("Шаг 9"),
-            "Warm VerifiedEquipmentCache must skip all 4 unchanged slots and proceed to Step 9, got: " + warmAfterStats.decisionReason);
+        HeroInspectorEngine.PlannedAction fastSkipMarlena = engWarm.step(fMarlena, "w_fast_skip_marlena");
+        checkSafeTap(fastSkipMarlena, scene.analyze(fMarlena));
+        check(fastSkipMarlena.targetLabel.contains("Стрелка следующего героя")
+            && fastSkipMarlena.decisionReason.contains("БМ (4454638) и доспехи совпадают")
+            && fastSkipMarlena.completedHeroRecord != null
+            && fastSkipMarlena.completedHeroRecord.optBoolean("skipped_unchanged_hero", false),
+            "Unchanged BM + unchanged 4 armor slots must immediately skip to next hero '>', got: " + fastSkipMarlena.decisionReason);
 
-        // Verify cache invalidation if badge level changes (e.g., Lv.60 -> Lv.61):
+        // Daskal was NOT completed through Step 10 yet in Pass 1 -> MUST NOT be skipped!
+        HeroInspectorEngine.PlannedAction daskalNotComplete = engWarm.step(fDaskal, "w_daskal_must_inspect");
+        checkSafeTap(daskalNotComplete, scene.analyze(fDaskal));
+        check(daskalNotComplete.decisionReason.contains("Шаг 5"),
+            "Hero whose previous inspection stopped mid-card must NOT be skipped, got: " + daskalNotComplete.decisionReason);
+
+        // Verify badge level normalization ('2.47'/'247' -> '47', '227' -> '27', 'Lv.5'/'2.5' -> '5', 'Lv.0' -> '0')
+        check("47".equals(VerifiedEquipmentCache.normalizeBadgeLevel("2.47"))
+            && "47".equals(VerifiedEquipmentCache.normalizeBadgeLevel("247"))
+            && "27".equals(VerifiedEquipmentCache.normalizeBadgeLevel("227"))
+            && "5".equals(VerifiedEquipmentCache.normalizeBadgeLevel("Lv.5"))
+            && "5".equals(VerifiedEquipmentCache.normalizeBadgeLevel("2.5"))
+            && "0".equals(VerifiedEquipmentCache.normalizeBadgeLevel("Lv.0")),
+            "normalizeBadgeLevel must strip Lv./2. prefix artifacts cleanly");
+
+        // Verify cache invalidation if badge level changes (e.g., Lv.60 -> Lv.99):
         float[] dummySig = new float[48];
         check(!eqCache.maySkipSlot("H01", "tl", dummySig, "99"), "Modified badge level must invalidate cache skip");
 
@@ -505,6 +515,14 @@ public class RouteE2ETestMain {
             check(srP.box("stat_popup_box", 0.25f) != null, "20:9 stat popup #" + i + " must have stat_popup_box");
         }
 
+        // Simulate BM change (e.g., stored BM was 4400000, now 4454638 on card, while all 4 armor slots remain Lv.60):
+        // Hero MUST NOT be fast-skipped when BM changed, even though all 4 armor slots still match!
+        eqCache.putVerifiedHero("H01", "4400000", "149",
+            new boolean[]{true, true, true, true},
+            new float[][]{new float[48], new float[48], new float[48], new float[48]},
+            new String[]{"60", "60", "60", "60"},
+            false, null, hRec);
+
         HeroInspectorEngine eng209 = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
         eng209.step(fListAll, "209_enter");
         for (int i = 0; i < 4; i++) {
@@ -526,7 +544,8 @@ public class RouteE2ETestMain {
         }
         HeroInspectorEngine.PlannedAction after4 = eng209.step(fCard209, "209_step6");
         checkSafeTap(after4, scene.analyze(fCard209));
-        check(after4.targetLabel.contains("диаграммы"), "After closing all 4 stat popups on 20:9, must advance to Step 6 chart");
+        check(after4.targetLabel.contains("диаграммы") && after4.y0 >= 0.056f && after4.y0 <= 0.118f,
+            "After closing all 4 stat popups on 20:9, must tap chart icon below status bar (y in 0.056..0.118), got y=" + after4.y0);
         JSONObject sp209 = eng209.currentPartialHeroRecord().getJSONObject("stat_popups");
         check(sp209.getJSONObject("attack").getLong("total") == 98691L
             && sp209.getJSONObject("health").getJSONArray("rows").length() == 10
@@ -582,8 +601,29 @@ public class RouteE2ETestMain {
             && eng209.currentPartialHeroRecord().getJSONArray("chart_pages").length() == 4,
             "Hero #2 chart must read all 4 pages bottom->top and close via X at top");
 
+        // Verify 20:9 fast-skip after H01 (BM=4454638) was completed on eng209, AND verify armor-change invalidation!
+        HeroInspectorEngine eng209Skip = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        eng209Skip.step(fListAll, "209_skip_enter");
+        HeroInspectorEngine.PlannedAction skip209 = eng209Skip.step(fCard209, "209_skip_h1");
+        checkSafeTap(skip209, scene.analyze(fCard209));
+        check(skip209.targetLabel.contains("Стрелка следующего героя")
+            && skip209.decisionReason.contains("БМ (4454638) и доспехи совпадают"),
+            "20:9 Marlena with unchanged BM=4454638 and unchanged armor must skip immediately to '>', got: " + skip209.decisionReason);
+
+        // Now change 1 armor slot in eqCache (e.g., tl level 60 -> 59 while BM stays 4454645) -> MUST NOT skip hero!
+        eqCache.putVerifiedSlot("H01", "tl", new float[48], "59", "obs_changed", null, true, true, true);
+        HeroInspectorEngine eng209ArmorChanged = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        eng209ArmorChanged.step(fListAll, "209_armchg_enter");
+        HeroInspectorEngine.PlannedAction noSkipArmor = eng209ArmorChanged.step(fCard209, "209_armchg_h1");
+        checkSafeTap(noSkipArmor, scene.analyze(fCard209));
+        check(noSkipArmor.decisionReason.contains("Шаг 5"),
+            "Even with matching BM, a changed armor slot MUST prevent hero skip and start full inspection, got: " + noSkipArmor.decisionReason);
+
         // Also verify Hero #1 starting with chart previously left IN THE MIDDLE (p2 -> p1 -> p0 -> p0 rewinds, then sweeps p0..p3)!
-        HeroInspectorEngine engMid = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        File midCacheDir = new File(storeRoot, "mid_cache");
+        midCacheDir.mkdirs();
+        VerifiedEquipmentCache midCache = new VerifiedEquipmentCache(midCacheDir);
+        HeroInspectorEngine engMid = new HeroInspectorEngine(scene, hero, ocr, eqStore, midCache);
         engMid.step(fListAll, "mid_enter");
         for (int p = 0; p < 4; p++) {
             engMid.step(fCard209, "mid_p" + p);

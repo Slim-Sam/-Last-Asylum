@@ -481,7 +481,12 @@ final class ProfileDb {
             if (def != null && !def.isEmpty()) target.put("def", def);
             if (lead != null && !lead.isEmpty()) target.put("lead", lead);
             if (verifiedExtra != null) {
-                target.put("cnn_verified", new JSONObject(verifiedExtra.toString()));
+                JSONObject prevCnn = target.optJSONObject("cnn_verified");
+                boolean prevComplete = prevCnn != null && prevCnn.optBoolean("inspection_complete", false);
+                boolean nextComplete = verifiedExtra.optBoolean("inspection_complete", false);
+                if (!prevComplete || nextComplete) {
+                    target.put("cnn_verified", new JSONObject(verifiedExtra.toString()));
+                }
             }
             target.put("seed", false);
             target.put("updated", now());
@@ -490,5 +495,18 @@ final class ProfileDb {
         } catch (Exception e) {
             return target;
         }
+    }
+
+    /** Возвращает все локально накопленные верифицированные CNN-карточки героев для журнала выгрузки. */
+    public synchronized JSONArray cnnVerifiedSummary() {
+        JSONArray out = new JSONArray();
+        JSONArray hs = arr(db, "heroes");
+        for (int i = 0; i < hs.length(); i++) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h == null) continue;
+            JSONObject cv = h.optJSONObject("cnn_verified");
+            if (cv != null) out.put(cv);
+        }
+        return out;
     }
 }
