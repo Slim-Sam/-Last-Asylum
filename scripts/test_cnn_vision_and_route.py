@@ -128,7 +128,18 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                     [ffmpeg_exe, "-loglevel", "error", "-i", str(vid_extract / mp4_rel), "-vf", "fps=1", str(out_p / "%03d.jpg")],
                     check=True,
                 )
-            write_raw_rgb(Image.open(vid_extract / "v0/001.jpg"), frames_dir / "world_map.raw")
+            wm_im = Image.open(vid_extract / "v0/001.jpg").convert("RGB")
+            write_raw_rgb(wm_im, frames_dir / "world_map.raw")
+            # Season 2 snowy World Map: replace middle grass terrain [0.13H..0.87H] with snowy ice while keeping real HUD
+            wm_snow = np.asarray(wm_im, dtype=np.uint8).copy()
+            sh, sw = wm_snow.shape[:2]
+            wm_snow[int(0.13 * sh):int(0.87 * sh), :] = np.array([194, 206, 224], dtype=np.uint8)
+            write_raw_rgb(Image.fromarray(wm_snow), frames_dir / "world_map_snowy.raw")
+            # Fullscreen steel-header window («Война альянсов»): steel top bar + light body, no HUD Hero/Shop buttons
+            aw_arr = np.full((sh, sw, 3), [198, 209, 222], dtype=np.uint8)
+            aw_arr[:int(0.11 * sh), :] = np.array([62, 80, 99], dtype=np.uint8)
+            aw_arr[int(0.92 * sh):, :] = np.array([60, 77, 96], dtype=np.uint8)
+            write_raw_rgb(Image.fromarray(aw_arr), frames_dir / "alliance_war_fake.raw")
             write_raw_rgb(Image.open(vid_extract / "v0/003.jpg"), frames_dir / "hero_list_all.raw")
             eq_upg_im = Image.open(vid_extract / "v0/025.jpg").convert("RGB")
             write_raw_rgb(eq_upg_im, frames_dir / "equip_upgrade.raw")
@@ -294,14 +305,33 @@ public class AssetManager {
 """,
                 encoding="utf-8",
             )
+            (stubs / "android/util").mkdir(parents=True, exist_ok=True)
+            (stubs / "android/util/AtomicFile.java").write_text(
+                """package android.util;
+import java.io.*;
+public class AtomicFile {
+    private final File base;
+    public AtomicFile(File base) { this.base = base; }
+    public FileInputStream openRead() throws FileNotFoundException { return new FileInputStream(base); }
+    public FileOutputStream startWrite() throws IOException { return new FileOutputStream(base); }
+    public void finishWrite(FileOutputStream str) throws IOException { if (str != null) str.close(); }
+    public void failWrite(FileOutputStream str) { try { if (str != null) str.close(); } catch (Exception ignored) {} }
+}
+""",
+                encoding="utf-8",
+            )
             (stubs / "android/content/Context.java").write_text(
                 """package android.content;
 import android.content.res.AssetManager;
 import java.io.File;
 public class Context {
     private final AssetManager am;
-    public Context(File assetsDir) { this.am = new AssetManager(assetsDir); }
+    private final File filesDir;
+    public Context(File assetsDir) { this(assetsDir, assetsDir); }
+    public Context(File assetsDir, File filesDir) { this.am = new AssetManager(assetsDir); this.filesDir = filesDir; }
+    public Context getApplicationContext() { return this; }
     public AssetManager getAssets() { return am; }
+    public File getFilesDir() { return filesDir; }
 }
 """,
                 encoding="utf-8",
@@ -822,6 +852,68 @@ public class RouteE2ETestMain {
             "After verifying the 1 uncertain slot, remaining 3 clear icons + Бонус снаряжения must skip opening bl/tr/br! Got: "
             + skipRestToStars.targetLabel);
 
+        // --- v1.0.29 Regressions: Snowy Season 2 WORLD_MAP, Alliance War rejection, Schema v2 & ProfileDb healing ---
+        Bitmap fSnowMap = loadRaw(new File(framesDir, "world_map_snowy.raw"));
+        SceneUiCnn.SceneResult srSnow = scene.analyze(fSnowMap);
+        check(("WORLD_MAP".equals(srSnow.scene) || "CITY".equals(srSnow.scene)) && srSnow.sceneConfidence >= 0.90f,
+            "Snowy Season 2 World Map must be recognized with >=0.90 conf, got " + srSnow.scene + " (" + srSnow.sceneConfidence + ")");
+        HeroInspectorEngine engSnow = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        HeroInspectorEngine.PlannedAction aSnow = engSnow.step(fSnowMap, "snow_map_1");
+        checkSafeTap(aSnow, srSnow);
+        check(aSnow.y0 > 0.88f && aSnow.x0 < 0.20f, "Snowy World Map must tap bottom-left Hero button");
+
+        Bitmap fAwFake = loadRaw(new File(framesDir, "alliance_war_fake.raw"));
+        SceneUiCnn.SceneResult srAwFake = scene.analyze(fAwFake);
+        check(!"WORLD_MAP".equals(srAwFake.scene) && !"CITY".equals(srAwFake.scene),
+            "Fullscreen steel-header window (Alliance War) must NEVER be classified as WORLD_MAP/CITY!");
+        HeroInspectorEngine engAwFake = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        for (int k = 0; k < 5; k++) {
+            HeroInspectorEngine.PlannedAction aAw = engAwFake.step(fAwFake, "aw_" + k);
+            check(!HeroInspectorEngine.ACT_TAP.equals(aAw.kind) && !HeroInspectorEngine.ACT_SWIPE.equals(aAw.kind),
+                "Alliance War must never trigger TAP/SWIPE");
+        }
+
+        // Schema v1 cache invalidation -> v2
+        File v1CacheDir = new File(storeRoot, "v1_poisoned_cache");
+        v1CacheDir.mkdirs();
+        JSONObject v1Root = new JSONObject();
+        v1Root.put("schema", 1);
+        v1Root.put("heroes", new JSONObject().put("H03", new JSONObject().put("bm", "3730361").put("slots", new JSONObject())));
+        FileOutputStream v1Fos = new FileOutputStream(new File(v1CacheDir, "verified_equipment_cache.json"));
+        v1Fos.write(v1Root.toString().getBytes("UTF-8"));
+        v1Fos.close();
+        VerifiedEquipmentCache upgradedCache = new VerifiedEquipmentCache(v1CacheDir);
+        check(upgradedCache.getVerifiedHeroSnapshot("H03") == null, "Schema v1 cache must be invalidated on upgrade to v2");
+
+        // ProfileDb auto-healing (Arthur 1633 -> 71633, '?' 8888888 purge, partial BM change & verifiedHeroesUiJson)
+        File pdbDir = new File(storeRoot, "pdb_files");
+        pdbDir.mkdirs();
+        JSONObject eq4 = new JSONObject()
+            .put("tl", new JSONObject().put("equipped", true).put("rarity", "UR").put("level", 44))
+            .put("bl", new JSONObject().put("equipped", true).put("rarity", "UR").put("level", 44))
+            .put("tr", new JSONObject().put("equipped", true).put("rarity", "UR").put("level", 52))
+            .put("br", new JSONObject().put("equipped", true).put("rarity", "UR").put("level", 52));
+        JSONObject arthurCv = new JSONObject()
+            .put("hero_code", "H03").put("name", "Артур").put("rarity", "UR").put("bm", "3730361").put("level", "130")
+            .put("defense", "1633").put("inspection_complete", true)
+            .put("stat_popups", new JSONObject().put("defense", new JSONObject().put("total", 71633L)))
+            .put("equipment_slots", eq4);
+        JSONObject seedDbObj = new JSONObject()
+            .put("heroes", new org.json.JSONArray()
+                .put(new JSONObject().put("name", "?").put("power", "8888888").put("slots", new JSONObject()))
+                .put(new JSONObject().put("name", "Артур").put("power", "3730361").put("def", "1633").put("slots", new JSONObject()).put("cnn_verified", arthurCv)))
+            .put("changes", new org.json.JSONArray());
+        FileOutputStream pdbFos = new FileOutputStream(new File(pdbDir, "profile_db.json"));
+        pdbFos.write(seedDbObj.toString().getBytes("UTF-8"));
+        pdbFos.close();
+        ProfileDb pdb = ProfileDb.get(new Context(assetsDir, pdbDir));
+        JSONObject uiJson = pdb.verifiedHeroesUiJson();
+        check(uiJson.getBoolean("ok") && uiJson.getInt("cnn_count") == 1 && uiJson.getInt("total_count") == 1,
+            "ProfileDb must purge '?' 8888888 and expose 1 verified hero, got: " + uiJson);
+        JSONObject uiArthur = uiJson.getJSONArray("heroes").getJSONObject(0);
+        check("71633".equals(uiArthur.getString("defense")) && uiArthur.getJSONArray("slots").length() == 4,
+            "ProfileDb must heal Arthur defense 1633 -> 71633 and expose 4 equipment slots, got: " + uiArthur);
+
         System.out.println("PASS: Full 11-step CNN route, warm cache skip, invalidation & 4 safety gates verified!");
     }
 }
@@ -838,6 +930,7 @@ public class RouteE2ETestMain {
                 str(stubs / "android/graphics/Bitmap.java"),
                 str(stubs / "android/content/res/AssetManager.java"),
                 str(stubs / "android/content/Context.java"),
+                str(stubs / "android/util/AtomicFile.java"),
                 str(JAVA_SRC / "ErrorPlate.java"),
                 str(JAVA_SRC / "HeroScreen.java"),
                 str(JAVA_SRC / "DigitOcr.java"),
@@ -849,6 +942,7 @@ public class RouteE2ETestMain {
                 str(JAVA_SRC / "VerifiedEquipmentCache.java"),
                 str(JAVA_SRC / "EquipmentTable.java"),
                 str(JAVA_SRC / "HeroInspectorEngine.java"),
+                str(JAVA_SRC / "ProfileDb.java"),
                 str(stubs / "ru/doublejoy/asylumhelper/RouteE2ETestMain.java"),
             ]
             subprocess.run(compile_cmd, check=True)

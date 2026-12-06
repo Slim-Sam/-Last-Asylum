@@ -237,6 +237,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getVerifiedHeroes() {
+            try {
+                return ProfileDb.get(MainActivity.this).verifiedHeroesUiJson().toString();
+            } catch (Exception e) {
+                return "{\"ok\":false,\"cnn_count\":0,\"total_count\":0,\"heroes\":[]}";
+            }
+        }
+
+        @JavascriptInterface
         public boolean makeScan() {
             return makeScanFor("scan");
         }
@@ -341,7 +350,7 @@ public class MainActivity extends Activity {
         if (web == null) {
             initWebView();
         } else {
-            web.evaluateJavascript("window.refreshScans && window.refreshScans();", null);
+            web.evaluateJavascript("window.refreshScans && window.refreshScans(); window.refreshVerifiedHeroes && window.refreshVerifiedHeroes();", null);
         }
         AppUpdater.resumeIfPermitted(this);
     }

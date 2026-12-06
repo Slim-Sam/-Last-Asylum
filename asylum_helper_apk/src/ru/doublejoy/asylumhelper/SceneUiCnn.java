@@ -400,7 +400,141 @@ final class SceneUiCnn {
                 );
             }
         }
+        // На заснеженной карте мира Сезона 2 (WORLD_MAP) базовая CNN делит вероятность между WORLD_MAP и CITY
+        // (p ≈ 0.44..0.54 < 0.55), хотя нижняя панель навигации идентична обоим экранам.
+        // Подтверждаем незатемнённый главный HUD (золотая колода «Герой» слева внизу + нижний чат +
+        // ярко-оранжевая кнопка магазина вверху справа + отсутствие стальной шапки полноэкранного окна).
+        float mapOrCityMass = base.sceneProbs[1] + base.sceneProbs[2];
+        if ("UNKNOWN".equals(base.scene) || "WORLD_MAP".equals(base.scene) || "CITY".equals(base.scene)
+                || mapOrCityMass >= 0.15f || base.sceneConfidence < 0.72f) {
+            UiBox hudHeroBtn = locateMainHudHeroButton(bm);
+            if (hudHeroBtn != null) {
+                boolean isMap = base.sceneProbs[2] >= base.sceneProbs[1];
+                int scIdx = isMap ? 2 : 1;
+                String scName = isMap ? "WORLD_MAP" : "CITY";
+                Map<String, List<UiBox>> merged = new HashMap<String, List<UiBox>>(base.boxesByClass);
+                List<UiBox> navList = new ArrayList<UiBox>();
+                navList.add(hudHeroBtn);
+                merged.put("nav_hero_button", navList);
+                float conf = Math.min(0.99f, Math.max(base.sceneConfidence, Math.max(0.93f, mapOrCityMass)));
+                return new SceneResult(
+                    scIdx, scName, conf, Math.min(0.07f, base.runnerUpConfidence),
+                    base.sceneProbs, base.flagProbs, base.errorPlateDetected, base.helperOverlayDetected, merged
+                );
+            }
+        }
         return base;
+    }
+
+    /**
+     * Геометрическая верификация незатемнённого главного HUD города / карты мира (CITY / WORLD_MAP)
+     * и точная локализация золотой кнопки «Герой» в левом нижнем углу (20:9 и 16:9).
+     * Отбраковывает полноэкранные окна («Война альянсов», «Герой») и затемнённый фон под модалками.
+     */
+    static UiBox locateMainHudHeroButton(Bitmap bm) {
+        if (bm == null) return null;
+        int w = bm.getWidth();
+        int h = bm.getHeight();
+        if (w < 64 || h < 64) return null;
+        boolean is169 = (w / (float) h) > 0.51f;
+
+        // 1) Золотая колода карт «Герой» в левом нижнем углу (незатемнённая: R>=205, G>=150, B<=105, R-B>=90)
+        int gx0 = Math.max(0, Math.round(0.025f * w));
+        int gx1 = Math.min(w, Math.max(gx0 + 4, Math.round(0.145f * w)));
+        int gy0 = Math.max(0, Math.round((is169 ? 0.865f : 0.892f) * h));
+        int gy1 = Math.min(h, Math.max(gy0 + 4, Math.round(0.962f * h)));
+        int gw = gx1 - gx0, gh = gy1 - gy0;
+        int[] gPx = new int[gw * gh];
+        bm.getPixels(gPx, 0, gw, gx0, gy0, gw, gh);
+        int goldCnt = 0;
+        int minX = gw, maxX = -1, minY = gh, maxY = -1;
+        for (int r = 0; r < gh; r++) {
+            int ro = r * gw;
+            for (int c = 0; c < gw; c++) {
+                int rgb = gPx[ro + c];
+                int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                if (R >= 205 && G >= 150 && B <= 105 && (R - B) >= 90) {
+                    goldCnt++;
+                    if (c < minX) minX = c;
+                    if (c > maxX) maxX = c;
+                    if (r < minY) minY = r;
+                    if (r > maxY) maxY = r;
+                }
+            }
+        }
+        if (goldCnt < Math.round(0.12f * gPx.length) || maxX <= minX || maxY <= minY) {
+            return null;
+        }
+        float fx0 = (gx0 + minX) / (float) w;
+        float fy0 = (gy0 + minY) / (float) h;
+        float fx1 = (gx0 + maxX + 1) / (float) w;
+        float fy1 = (gy0 + maxY + 1) / (float) h;
+        if ((fx1 - fx0) < 0.045f || (fy1 - fy0) < 0.022f) {
+            return null;
+        }
+
+        // 2) Ярко-оранжевая кнопка магазина в правом верхнем углу (при любом открытом поверх модальном окне
+        // фон затемняется на ~60% и оранжевые пиксели R>=215 исчезают полностью -> 0.000)
+        int ox0 = Math.max(0, Math.round(0.785f * w));
+        int ox1 = Math.min(w, Math.max(ox0 + 4, Math.round(0.900f * w)));
+        int oy0 = Math.max(0, Math.round((is169 ? 0.005f : 0.045f) * h));
+        int oy1 = Math.min(h, Math.max(oy0 + 4, Math.round((is169 ? 0.072f : 0.105f) * h)));
+        int ow = ox1 - ox0, oh = oy1 - oy0;
+        int[] oPx = new int[ow * oh];
+        bm.getPixels(oPx, 0, ow, ox0, oy0, ow, oh);
+        int orangeCnt = 0;
+        for (int i = 0; i < oPx.length; i++) {
+            int rgb = oPx[i];
+            int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+            if (R >= 215 && G >= 115 && G <= 205 && B <= 95 && (R - B) >= 115) {
+                orangeCnt++;
+            }
+        }
+        if (orangeCnt < Math.round(0.14f * oPx.length)) {
+            return null;
+        }
+
+        // 3) Нижняя стальная панель чата между «Герой» и «Территория/Мир»
+        int cx0 = Math.max(0, Math.round(0.25f * w));
+        int cx1 = Math.min(w, Math.max(cx0 + 4, Math.round(0.72f * w)));
+        int cy0 = Math.max(0, Math.round((is169 ? 0.895f : 0.915f) * h));
+        int cy1 = Math.min(h, Math.max(cy0 + 4, Math.round(0.985f * h)));
+        int cw = cx1 - cx0, ch = cy1 - cy0;
+        int[] cPx = new int[cw * ch];
+        bm.getPixels(cPx, 0, cw, cx0, cy0, cw, ch);
+        int slateCnt = 0;
+        for (int i = 0; i < cPx.length; i++) {
+            int rgb = cPx[i];
+            int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+            if (R >= 65 && R <= 155 && G >= 75 && G <= 170 && B >= 88 && B <= 185 && (B - R) >= 6) {
+                slateCnt++;
+            }
+        }
+        if (slateCnt < Math.round(0.35f * cPx.length)) {
+            return null;
+        }
+
+        // 4) Защита от полноэкранных разделов со сплошной стальной шапкой («← Война альянсов», «← Герой»)
+        int tx0 = Math.max(0, Math.round(0.22f * w));
+        int tx1 = Math.min(w, Math.max(tx0 + 4, Math.round(0.76f * w)));
+        int ty0 = Math.max(0, Math.round((is169 ? 0.005f : 0.045f) * h));
+        int ty1 = Math.min(h, Math.max(ty0 + 4, Math.round((is169 ? 0.068f : 0.098f) * h)));
+        int tw = tx1 - tx0, th = ty1 - ty0;
+        int[] tPx = new int[tw * th];
+        bm.getPixels(tPx, 0, tw, tx0, ty0, tw, th);
+        int topSteelCnt = 0;
+        for (int i = 0; i < tPx.length; i++) {
+            int rgb = tPx[i];
+            int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+            if (R >= 42 && R <= 82 && G >= 58 && G <= 98 && B >= 75 && B <= 118 && (B - R) >= 16) {
+                topSteelCnt++;
+            }
+        }
+        if (topSteelCnt >= Math.round(0.48f * tPx.length)) {
+            return null;
+        }
+
+        return new UiBox("nav_hero_button", 0.96f, fx0, fy0, fx1, fy1);
     }
 
     /**

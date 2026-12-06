@@ -33,6 +33,7 @@ import java.util.UUID;
 final class VerifiedEquipmentCache {
     static final float MIN_ICON_COSINE = 0.994f;
     static final float MIN_EMPTY_SLOT_COSINE = 0.990f;
+    private static final int CACHE_SCHEMA = 2;
     private static final String[] SLOT_KEYS = {"tl", "bl", "tr", "br"};
     private static final int ICON_GRID = 4; // 4x4x3 = 48 floats
     private final File file;
@@ -361,7 +362,7 @@ final class VerifiedEquipmentCache {
                     int n;
                     while ((n = in.read(buf)) >= 0) bos.write(buf, 0, n);
                     JSONObject obj = new JSONObject(new String(bos.toByteArray(), StandardCharsets.UTF_8));
-                    if (obj.optInt("schema", -1) == 1) return obj;
+                    if (obj.optInt("schema", -1) == CACHE_SCHEMA) return obj;
                 } finally {
                     in.close();
                 }
@@ -370,7 +371,7 @@ final class VerifiedEquipmentCache {
         }
         JSONObject fresh = new JSONObject();
         try {
-            fresh.put("schema", 1);
+            fresh.put("schema", CACHE_SCHEMA);
             fresh.put("slots", new JSONObject());
         } catch (JSONException ignored) {
         }

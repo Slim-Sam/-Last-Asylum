@@ -223,7 +223,7 @@ details[open] summary::after{content:"▲"}
 <body>
 <header>
   <span class="brand-mark">LA</span>
-  <h1>Помощник Last Asylum <small id="ver">v1.0.28</small></h1>
+  <h1>Помощник Last Asylum <small id="ver">v1.0.29</small></h1>
   <button class="act warn" id="updbtn" onclick="window.triggerUpdateApk && window.triggerUpdateApk()">🔄 Обновить</button>
   <button class="act" id="ovbtn" onclick="window.triggerGoToGame && window.triggerGoToGame()">🎮 В игру</button>
 </header>
@@ -283,6 +283,11 @@ details[open] summary::after{content:"▲"}
 </section>
 
 <section id="s-prof">
+  <div class="card"><h2>🦸 Собранные герои (автообход)</h2>
+    <div class="muted" id="cnn-heroes-meta">Герои, их БМ, проверенные статы и надетые доспехи из локальной базы нейрообхода.</div>
+    <div style="margin-top:6px"><button class="act gray" onclick="window.refreshVerifiedHeroes && window.refreshVerifiedHeroes()">🔄 Обновить список героев</button></div>
+    <div id="cnn-heroes-list" style="margin-top:8px"></div>
+  </div>
   <div class="card"><h2>👤 Профиль аккаунта</h2>
     <div class="muted">Данные профиля сохраняются на устройстве. Снимки отправляются отдельно одним архивом после подтверждения.</div>
     <h3>🏰 Здания (имя = уровень)</h3><div id="pb"></div>
@@ -304,7 +309,8 @@ details[open] summary::after{content:"▲"}
 
 <section id="s-scan" class="on">
   <div class="card"><h2>🧠 Нейрообход героев (3 CNN)</h2>
-    <div class="muted">В меню «Авто» плавающего окна доступен безопасный 11-шаговый нейрообход (сцена/UI + все 31 герой + русский OCR + верифицированный кэш снаряжения). Любое сомнение, баннер или системная плашка останавливают обход без нажатий. Ниже также доступна локальная самопроверка хранилища вещей.</div>
+    <div class="muted">В меню «Авто» плавающего окна доступен безопасный 11-шаговый нейрообход (старт с Карты мира / Города / Списка героев + все 31 герой + таблица 524 уровней доспехов + верифицированный кэш). Любое сомнение, баннер или системная плашка останавливают обход без нажатий.</div>
+    <div id="cnn-scan-summary" class="list-item" style="margin:8px 0;display:none"></div>
     <button class="act gray" onclick="testEquipmentStorage()">🧪 Проверить хранилище (тестовые данные)</button>
     <div id="equipment-test-result" class="muted" role="status"></div>
   </div>
@@ -338,6 +344,7 @@ details[open] summary::after{content:"▲"}
 const AH = (typeof AndroidHost !== 'undefined') ? AndroidHost : {
   loadData(){ try { const x=new XMLHttpRequest(); x.open('GET','helper_data.json',false); x.send(); return x.responseText||'{}'; } catch(e){ return '{}'; } },
   saveProfile(){ return false; }, loadProfile(){ return ''; }, getScans(){ return '[]'; },
+  getVerifiedHeroes(){ return JSON.stringify({ok:true,cnn_count:0,total_count:0,heroes:[]}); },
   testEquipmentStorage(){ return 'Проверка доступна только в приложении.'; },
   reportSessions(){ return JSON.stringify({ok:true,sessions:[]}); }, reportSteps(){ return JSON.stringify({ok:false}); }, reportImage(){ return ''; }, exportDecisionReport(){},
   makeScan(){ return false; }, makeScanFor(){ return false; }, pickScreenshot(){ return false; }, pickFor(){ return false; },
@@ -449,6 +456,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   b.classList.add('on');
   document.getElementById('s-'+b.dataset.t).classList.add('on');
   if (b.dataset.t==='scan') renderScans();
+  if (b.dataset.t==='prof' && window.refreshVerifiedHeroes) window.refreshVerifiedHeroes();
 });
 
 /* ---------- справочник ---------- */
@@ -532,26 +540,36 @@ renderT();
 // босс-класс → [класс с +50% от события, класс, от которого босс получает −20% (HeroCamp)]
 const COUNTER = {"Воин":["Рейнджер","Колдун"],"Рейнджер":["Колдун","Воин"],"Колдун":["Воин","Рейнджер"]};
 const S2PRI = ["Зоя","Эш","Красная Леди","Джокер"]; // дамаг по монстрам сезона (вики, 30.11.2026)
+let VERIFIED_DB = {ok:false, cnn_count:0, total_count:0, heroes:[]};
 function optRun(){
   const dk = document.getElementById('dktype').value;
   const good = (COUNTER[dk]||[])[0]||'—';
   const avoid = (COUNTER[dk]||[])[1]||'—';
   const prof = loadP();
-  const heroes = prof.heroes||[];
+  const manualHeroes = prof.heroes||[];
+  const dbHeroes = (VERIFIED_DB && Array.isArray(VERIFIED_DB.heroes)) ? VERIFIED_DB.heroes : [];
+  const allNames = manualHeroes.map(h=>typeof h==='string' ? h.split(' = ')[0] : (h.k||''))
+    .concat(dbHeroes.map(h=>h.name||'')).join(' ').toLowerCase();
   let mine = '';
-  if (heroes.length){
-    const names = heroes.map(h=>typeof h==='string' ? h.split(' = ')[0] : (h.k||'')).join(' ').toLowerCase();
-    const picks = S2PRI.filter(n=>names.includes(n.toLowerCase()));
+  if (allNames.trim().length){
+    const picks = S2PRI.filter(n=>allNames.includes(n.toLowerCase()));
     mine = picks.length
-      ? `<div class="list-item">Из твоего профиля приоритет сезона: <b>${picks.join(', ')}</b></div>`
-      : `<div class="list-item">В профиле нет сезонных дамагеров — добавь их во вкладке Профиль.</div>`;
+      ? `<div class="list-item">Из твоего аккаунта приоритет сезона: <b>${picks.join(', ')}</b></div>`
+      : `<div class="list-item">Среди сохранённых героев пока нет сезонных дамагеров (${S2PRI.join(', ')}).</div>`;
   } else {
-    mine = `<div class="list-item muted">Заполни героев в Профиле — подставлю твоих.</div>`;
+    mine = `<div class="list-item muted">Запусти нейрообход героев или заполни Профиль — подставлю твоих героев.</div>`;
+  }
+  let topCnn = '';
+  const cnnList = dbHeroes.filter(h=>h.cnn_inspected && h.bm);
+  if (cnnList.length){
+    const top5 = cnnList.slice(0,5).map(h=>`${esc(h.name)} (${fmtInt(h.bm)})`).join(' · ');
+    topCnn = `<div class="list-item">Топ по БМ (нейрообход): <b>${top5}</b></div>`;
   }
   document.getElementById('optout').innerHTML =
     `<div class="list-item">Босс: <b>${esc(dk)}</b> → главные — <b>${esc(good)}</b> (+50% урона от события); <b>${esc(avoid)}</b> — хуже всех (по правилам классов −20%; для короля не проверено)</div>`+
     `<div class="list-item">Сезонные дамагеры по монстрам: <b>${S2PRI.filter(isOwned).join(', ')||'нет среди открытых'}</b></div>`+
     mine+
+    topCnn+
     `<div class="list-item muted">Реликвии (брошь, перо, амулет…) действуют на всех героев сразу — перекидывать их не нужно. Перед боем: облик «Зелень» (атака +10%, здоровье +5% на 3 дня), пожертвования боссу альянса.</div>`;
 }
 
@@ -751,6 +769,146 @@ window.onScanForKey = (k, fname)=>{
   saveCL(); renderCl();
   setStatus('✅ '+clKeyLabel(k)+(/\.mp4$/i.test(fname)?' — видео сохранено':' — скрин сохранён'), true);
 };
+function fmtInt(v){
+  const s = String(v===undefined||v===null?'':v).replace(/\s+/g,'');
+  if (!/^\d+$/.test(s)) return s;
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+}
+window.refreshVerifiedHeroes = function(){
+  const listEl = document.getElementById('cnn-heroes-list');
+  const metaEl = document.getElementById('cnn-heroes-meta');
+  const scanSum = document.getElementById('cnn-scan-summary');
+  try {
+    const raw = AH.getVerifiedHeroes ? AH.getVerifiedHeroes() : '';
+    const data = JSON.parse(raw || '{}');
+    if (data && data.ok && Array.isArray(data.heroes)) {
+      VERIFIED_DB = data;
+    }
+  } catch(e) {}
+  const hs = Array.isArray(VERIFIED_DB.heroes) ? VERIFIED_DB.heroes : [];
+  const cnnCount = VERIFIED_DB.cnn_count || 0;
+  const totalCount = VERIFIED_DB.total_count || hs.length;
+  if (scanSum) {
+    if (cnnCount > 0 || totalCount > 0) {
+      scanSum.style.display = '';
+      scanSum.textContent = '✅ Сохранено героев в базе Помощника: ' + cnnCount + ' проверено нейрообходом (всего открытых героев: ' + totalCount + '). Полные карточки со статами и доспехами — во вкладке «Профиль».';
+    } else {
+      scanSum.style.display = 'none';
+    }
+  }
+  if (!listEl) return;
+  listEl.textContent = '';
+  if (!hs.length) {
+    if (metaEl) metaEl.textContent = 'Пока нет сохранённых карточек из нейрообхода. Запусти «Авто -> Обход героев» поверх игры.';
+    return;
+  }
+  if (metaEl) {
+    metaEl.textContent = 'Проверено нейрообходом: ' + cnnCount + ' · всего открытых героев в базе: ' + totalCount;
+  }
+  const cnnOnly = hs.filter(function(h){ return !!h.cnn_inspected; });
+  const restOnly = hs.filter(function(h){ return !h.cnn_inspected; });
+  cnnOnly.forEach(function(h){
+    const rar = (h.rarity||'').toUpperCase();
+    const qcls = rar==='UR'?'ur':(rar==='SSR'?'ssr':'');
+    const card = document.createElement('div');
+    card.className = 'hero ' + qcls;
+
+    const top = document.createElement('div');
+    const b = document.createElement('b');
+    b.textContent = h.name || '?';
+    top.appendChild(b);
+    if (rar) {
+      const rt = document.createElement('span');
+      rt.className = 'tag ' + qcls;
+      rt.textContent = rar;
+      top.appendChild(rt);
+    }
+    if (h.level) {
+      const lt = document.createElement('span');
+      lt.className = 'tag';
+      lt.textContent = 'Ур. ' + h.level;
+      top.appendChild(lt);
+    }
+    if (h.bm) {
+      const bmt = document.createElement('span');
+      bmt.className = 'pill o';
+      bmt.style.marginLeft = '6px';
+      bmt.textContent = 'БМ ' + fmtInt(h.bm);
+      top.appendChild(bmt);
+    }
+    const stTag = document.createElement('span');
+    stTag.className = h.inspection_complete ? 'pill g' : 'pill b';
+    stTag.textContent = h.inspection_complete ? '✔ Проверен' : '⏳ Обновлён';
+    top.appendChild(stTag);
+    card.appendChild(top);
+
+    const statsParts = [];
+    if (h.attack) statsParts.push('⚔️ Атк ' + fmtInt(h.attack));
+    if (h.health) statsParts.push('❤️ ОЗ ' + fmtInt(h.health));
+    if (h.defense) statsParts.push('🛡 Защ ' + fmtInt(h.defense));
+    if (h.leadership) statsParts.push('👑 Лид ' + fmtInt(h.leadership));
+    if (statsParts.length) {
+      const sline = document.createElement('div');
+      sline.className = 'muted';
+      sline.style.marginTop = '4px';
+      sline.textContent = statsParts.join(' · ');
+      card.appendChild(sline);
+    }
+    if (Array.isArray(h.equip_bonus) && h.equip_bonus.length === 3) {
+      const ebLine = document.createElement('div');
+      ebLine.className = 'muted';
+      ebLine.textContent = '🎽 Бонус доспехов: +' + fmtInt(h.equip_bonus[0]) + ' Атк / +' + fmtInt(h.equip_bonus[1]) + ' ОЗ / +' + fmtInt(h.equip_bonus[2]) + ' Защ';
+      card.appendChild(ebLine);
+    }
+    if (Array.isArray(h.slots) && h.slots.length) {
+      const srow = document.createElement('div');
+      srow.className = 'dmg';
+      h.slots.forEach(function(sl){
+        const sp = document.createElement('span');
+        if (!sl.equipped) {
+          sp.className = 'pill';
+          sp.textContent = (sl.slot_name_ru || sl.slot_key) + ': пусто';
+        } else {
+          const srar = (sl.rarity||'').toUpperCase();
+          sp.className = srar === 'UR' ? 'pill o' : (srar === 'SSR' ? 'pill b' : 'pill');
+          let txt = (sl.slot_name_ru || sl.slot_key);
+          if (srar) txt += ' ' + srar;
+          if (sl.level !== undefined && sl.level >= 0) txt += ' Ур.' + sl.level;
+          if (sl.star_label) txt += ' ' + sl.star_label;
+          sp.textContent = txt;
+        }
+        srow.appendChild(sp);
+      });
+      if (h.has_exclusive_weapon) {
+        const ew = document.createElement('span');
+        ew.className = 'pill g';
+        ew.textContent = '⚡ Экскл. оружие';
+        srow.appendChild(ew);
+      }
+      card.appendChild(srow);
+    }
+    listEl.appendChild(card);
+  });
+  if (restOnly.length) {
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    const sb = document.createElement('b');
+    sb.textContent = 'Остальные открытые герои в базе (' + restOnly.length + ')';
+    sum.appendChild(sb);
+    det.appendChild(sum);
+    const wrap = document.createElement('div');
+    wrap.style.marginTop = '6px';
+    restOnly.forEach(function(h){
+      const sp = document.createElement('span');
+      sp.className = 'pill';
+      sp.textContent = h.name + (h.bm ? ' · БМ ' + fmtInt(h.bm) : '') + (h.level ? ' · Ур.' + h.level : '');
+      wrap.appendChild(sp);
+    });
+    det.appendChild(wrap);
+    listEl.appendChild(det);
+  }
+};
+
 window.refreshScans = ()=>{
   try {
     const names=JSON.parse(AH.getScans());
@@ -759,6 +917,7 @@ window.refreshScans = ()=>{
   } catch(e) { /* Не менять учёт, если список недоступен. */ }
   try { renderCl(); } catch(e) {}
   try { refreshDecisionReports(); } catch(e) {}
+  try { window.refreshVerifiedHeroes(); } catch(e) {}
 };
 function renderScans(){ window.refreshScans(); }
 window.refreshScans();

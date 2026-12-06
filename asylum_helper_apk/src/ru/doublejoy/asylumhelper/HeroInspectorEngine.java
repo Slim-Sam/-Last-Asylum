@@ -696,11 +696,16 @@ final class HeroInspectorEngine {
         curHeroSlotEquipped = new boolean[4];
         curHeroSlotSigs = new float[4][];
         curHeroSlotBadgeLevels = new String[4];
+        boolean topBannerOccludedOnCard = sr.flag("overlay_top_banner") >= 0.45f;
         for (int i = 0; i < 4; i++) {
             float[] box = curEquipSlotBoxes[i];
             curHeroSlotSigs[i] = VerifiedEquipmentCache.computeSlotIconSignature(bm, box[0], box[1], box[2], box[3]);
-            curHeroSlotBadgeLevels[i] = readSlotBadgeLevel(bm, box);
-            curHeroSlotEquipped[i] = isSlotEquipped(bm, box, curHeroSlotBadgeLevels[i]);
+            EquipmentTable.IconRead ir = EquipmentTable.analyzeSlotIcon(bm, i, box, topBannerOccludedOnCard);
+            String badgeLv = (!ir.badgeLevel.isEmpty() && ir.levelReject <= 22.5f)
+                ? VerifiedEquipmentCache.normalizeBadgeLevel(ir.badgeLevel)
+                : readSlotBadgeLevel(bm, box);
+            curHeroSlotBadgeLevels[i] = badgeLv;
+            curHeroSlotEquipped[i] = ir.definitelyEmpty ? false : isSlotEquipped(bm, box, badgeLv);
         }
         float[] exclBox = locateExclusiveWeaponSlot(bm);
         curHeroHasExclWeapon = (exclBox != null);
@@ -717,16 +722,17 @@ final class HeroInspectorEngine {
             JSONObject cachedSnap = verifiedEquipCache.getVerifiedHeroSnapshot(curHeroCode);
             JSONObject fastHero = cachedSnap != null ? cachedSnap : new JSONObject();
             try {
+                JSONObject cachedPopups = fastHero.optJSONObject("stat_popups");
                 fastHero.put("hero_code", curHeroCode);
                 fastHero.put("hero_id", curHeroId);
                 fastHero.put("name", curHeroNameRu);
                 fastHero.put("rarity", curHeroRarity);
                 fastHero.put("bm", stats.bm);
                 fastHero.put("level", stats.level);
-                fastHero.put("attack", stats.attack);
-                fastHero.put("health", stats.health);
-                fastHero.put("defense", stats.defense);
-                fastHero.put("leadership", stats.leadership);
+                fastHero.put("attack", popupTotalOrFallback(cachedPopups, "attack", stats.attack));
+                fastHero.put("health", popupTotalOrFallback(cachedPopups, "health", stats.health));
+                fastHero.put("defense", popupTotalOrFallback(cachedPopups, "defense", stats.defense));
+                fastHero.put("leadership", popupTotalOrFallback(cachedPopups, "leadership", stats.leadership));
                 fastHero.put("inspection_complete", true);
                 fastHero.put("skipped_unchanged_hero", true);
             } catch (JSONException ignored) {
@@ -828,6 +834,10 @@ final class HeroInspectorEngine {
 
             try {
                 curHeroObs.getJSONObject("stat_popups").put(STAT_KEYS[statPopupIndex], popupData);
+                long verifiedTotal = popupData.optLong("total", -1L);
+                if (verifiedTotal > 0L) {
+                    curHeroObs.put(STAT_KEYS[statPopupIndex], Long.toString(verifiedTotal));
+                }
             } catch (JSONException ignored) {
             }
             int closedIdx = statPopupIndex;
@@ -1059,6 +1069,17 @@ final class HeroInspectorEngine {
         }
 
         return finishAllEquipmentSlots(bm, sr, seen);
+    }
+
+    private static String popupTotalOrFallback(JSONObject popups, String statKey, String fallback) {
+        if (popups != null) {
+            JSONObject p = popups.optJSONObject(statKey);
+            if (p != null) {
+                long t = p.optLong("total", -1L);
+                if (t > 0L) return Long.toString(t);
+            }
+        }
+        return fallback == null ? "" : fallback;
     }
 
     private PlannedAction finishAllEquipmentSlots(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {

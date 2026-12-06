@@ -40,6 +40,9 @@ final class ProfileDb {
                 byte[] buf = new byte[8192]; int n;
                 while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
                 db = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
+                if (healLoadedDb()) {
+                    save();
+                }
                 return;
             } catch (Exception e) { throw new IllegalStateException("Не удалось прочитать профиль; файл сохранён, работа остановлена", e); }
         }
@@ -484,16 +487,147 @@ final class ProfileDb {
                 JSONObject prevCnn = target.optJSONObject("cnn_verified");
                 boolean prevComplete = prevCnn != null && prevCnn.optBoolean("inspection_complete", false);
                 boolean nextComplete = verifiedExtra.optBoolean("inspection_complete", false);
-                if (!prevComplete || nextComplete) {
+                String prevBm = prevCnn != null ? prevCnn.optString("bm", "").trim() : "";
+                String nextBm = verifiedExtra.optString("bm", "").trim();
+                boolean bmChanged = !nextBm.isEmpty() && !nextBm.equals(prevBm);
+                if (!prevComplete || nextComplete || bmChanged) {
                     target.put("cnn_verified", new JSONObject(verifiedExtra.toString()));
                 }
             }
+            reconcileHeroFromCnn(target);
             target.put("seed", false);
             target.put("updated", now());
             save();
             return target;
         } catch (Exception e) {
             return target;
+        }
+    }
+
+    /**
+     * Самолечение локальной базы при старте и обновлении:
+     *   1) удаляет старые сбойные «?»-записи с фантомным БМ из восьмёрок (88888 / 888888 / 8888888);
+     *   2) синхронизирует статы карточки (attack/health/defense/leadership) с математически сверенным
+     *      итогом окон STAT_POPUP (исправляет обрезку вроде «1633» -> «71633» у Артура);
+     *   3) синхронизирует счётчик надетых доспехов target.slots из cnn_verified.equipment_slots.
+     */
+    private boolean healLoadedDb() {
+        if (db == null) return false;
+        boolean dirty = false;
+        JSONArray hs = arr(db, "heroes");
+        for (int i = hs.length() - 1; i >= 0; i--) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h == null) continue;
+            String nm = h.optString("name", "").trim();
+            String pw = h.optString("power", "").trim();
+            if ("?".equals(nm) && pw.length() >= 4 && pw.matches("8+")) {
+                hs.remove(i);
+                dirty = true;
+                continue;
+            }
+            if (reconcileHeroFromCnn(h)) {
+                dirty = true;
+            }
+        }
+        return dirty;
+    }
+
+    private static boolean reconcileHeroFromCnn(JSONObject h) {
+        if (h == null) return false;
+        JSONObject cv = h.optJSONObject("cnn_verified");
+        if (cv == null) return false;
+        boolean changed = false;
+        try {
+            String cvBm = cv.optString("bm", "").trim();
+            if (!cvBm.isEmpty() && !cvBm.equals(h.optString("power", "").trim())) {
+                h.put("power", cvBm);
+                changed = true;
+            }
+            String cvLv = cv.optString("level", "").trim();
+            if (!cvLv.isEmpty() && !cvLv.equals(h.optString("level", "").trim())) {
+                h.put("level", cvLv);
+                changed = true;
+            }
+            JSONObject popups = cv.optJSONObject("stat_popups");
+            String[][] map = {
+                {"attack", "atk"},
+                {"health", "hp"},
+                {"defense", "def"},
+                {"leadership", "lead"}
+            };
+            for (int i = 0; i < map.length; i++) {
+                String cKey = map[i][0];
+                String hKey = map[i][1];
+                String bestVal = cv.optString(cKey, "").trim();
+                if (popups != null) {
+                    JSONObject p = popups.optJSONObject(cKey);
+                    if (p != null) {
+                        long t = p.optLong("total", -1L);
+                        if (t > 0L) bestVal = Long.toString(t);
+                    }
+                }
+                if (!bestVal.isEmpty()) {
+                    if (!bestVal.equals(cv.optString(cKey, "").trim())) {
+                        cv.put(cKey, bestVal);
+                        changed = true;
+                    }
+                    if (!bestVal.equals(h.optString(hKey, "").trim())) {
+                        h.put(hKey, bestVal);
+                        changed = true;
+                    }
+                }
+            }
+            JSONObject eqSlots = cv.optJSONObject("equipment_slots");
+            if (eqSlots != null && eqSlots.length() > 0) {
+                JSONObject hSlots = h.optJSONObject("slots");
+                if (hSlots == null) {
+                    hSlots = new JSONObject();
+                    h.put("slots", hSlots);
+                }
+                String[] sks = {"tl", "bl", "tr", "br"};
+                for (int i = 0; i < sks.length; i++) {
+                    String sk = sks[i];
+                    JSONObject es = eqSlots.optJSONObject(sk);
+                    if (es == null) continue;
+                    boolean equipped = es.optBoolean("equipped", !"EMPTY".equals(es.optString("rarity", "")));
+                    if (!equipped) {
+                        if (hSlots.has(sk)) {
+                            hSlots.remove(sk);
+                            changed = true;
+                        }
+                        continue;
+                    }
+                    String rar = es.optString("rarity", "");
+                    int lv = es.has("level") ? es.optInt("level", -1)
+                        : parseBadgeInt(es.optString("badge_level", es.optString("card_badge_level", "")));
+                    int stars = es.optInt("stars", 0);
+                    JSONObject prevS = hSlots.optJSONObject(sk);
+                    if (prevS == null
+                            || !rar.equals(prevS.optString("rarity", ""))
+                            || lv != prevS.optInt("lvl", -1)) {
+                        JSONObject ns = new JSONObject();
+                        ns.put("gear", "cnn:" + sk);
+                        ns.put("rarity", rar);
+                        ns.put("stars", stars);
+                        if (lv >= 0) ns.put("lvl", lv);
+                        hSlots.put(sk, ns);
+                        changed = true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return changed;
+    }
+
+    private static int parseBadgeInt(String s) {
+        if (s == null || s.isEmpty()) return -1;
+        String norm = VerifiedEquipmentCache.normalizeBadgeLevel(s);
+        if (norm.isEmpty()) return -1;
+        try {
+            return Integer.parseInt(norm);
+        } catch (NumberFormatException e) {
+            return -1;
         }
     }
 
@@ -508,5 +642,111 @@ final class ProfileDb {
             if (cv != null) out.put(cv);
         }
         return out;
+    }
+
+    /**
+     * Полная сводка героев из ProfileDb для отображения в главном окне Помощника (вкладка «Профиль» и «Босс»):
+     * сортирует героев по убыванию БМ и отдаёт как CNN-осмотренных героев (со статами, бонусом снаряжения и 4 слотами),
+     * так и остальных открытых героев аккаунта.
+     */
+    public synchronized JSONObject verifiedHeroesUiJson() {
+        JSONObject res = new JSONObject();
+        try {
+            JSONArray hs = arr(db, "heroes");
+            java.util.List<JSONObject> items = new java.util.ArrayList<JSONObject>();
+            int cnnCount = 0;
+            String[] slotOrder = {"tl", "bl", "tr", "br"};
+            String[] slotNamesRu = {"Меч", "Наручи", "Броня", "Сапоги"};
+
+            for (int i = 0; i < hs.length(); i++) {
+                JSONObject h = hs.optJSONObject(i);
+                if (h == null) continue;
+                String name = h.optString("name", "").trim();
+                if (name.isEmpty() || "?".equals(name)) continue;
+
+                JSONObject cv = h.optJSONObject("cnn_verified");
+                boolean hasCnn = (cv != null);
+                if (hasCnn) cnnCount++;
+
+                JSONObject card = new JSONObject();
+                card.put("name", name);
+                card.put("hero_code", cv != null ? cv.optString("hero_code", h.optString("hero_code", "")) : h.optString("hero_code", ""));
+                card.put("rarity", cv != null ? cv.optString("rarity", h.optString("rarity", "")) : h.optString("rarity", ""));
+                card.put("squad", h.optString("squad", ""));
+                card.put("level", cv != null ? cv.optString("level", h.optString("level", "")) : h.optString("level", ""));
+                String bm = cv != null && !cv.optString("bm", "").isEmpty()
+                    ? cv.optString("bm", "") : h.optString("power", "");
+                card.put("bm", bm);
+                card.put("attack", h.optString("atk", cv != null ? cv.optString("attack", "") : ""));
+                card.put("health", h.optString("hp", cv != null ? cv.optString("health", "") : ""));
+                card.put("defense", h.optString("def", cv != null ? cv.optString("defense", "") : ""));
+                card.put("leadership", h.optString("lead", cv != null ? cv.optString("leadership", "") : ""));
+                card.put("awaken", h.optString("awaken", ""));
+                card.put("updated", h.optString("updated", ""));
+                card.put("cnn_inspected", hasCnn);
+                card.put("inspection_complete", cv != null && cv.optBoolean("inspection_complete", false));
+
+                if (cv != null) {
+                    long[] eqBonus = EquipmentTable.extractPopupEquipmentBonus(cv);
+                    if (eqBonus != null) {
+                        JSONArray eb = new JSONArray();
+                        eb.put(eqBonus[0]);
+                        eb.put(eqBonus[1]);
+                        eb.put(eqBonus[2]);
+                        card.put("equip_bonus", eb);
+                    }
+                    card.put("has_exclusive_weapon", cv.has("exclusive_weapon_lines"));
+                    JSONObject eqObj = cv.optJSONObject("equipment_slots");
+                    JSONArray slotsArr = new JSONArray();
+                    if (eqObj != null) {
+                        for (int s = 0; s < slotOrder.length; s++) {
+                            String sk = slotOrder[s];
+                            JSONObject rawSlot = eqObj.optJSONObject(sk);
+                            if (rawSlot == null) continue;
+                            JSONObject sj = new JSONObject();
+                            sj.put("slot_key", sk);
+                            sj.put("slot_name_ru", rawSlot.optString("slot_name_ru", slotNamesRu[s]));
+                            boolean eq = rawSlot.optBoolean("equipped", !"EMPTY".equals(rawSlot.optString("rarity", "")));
+                            sj.put("equipped", eq);
+                            sj.put("table_verified", rawSlot.optBoolean("table_verified", false));
+                            sj.put("rarity", rawSlot.optString("rarity", ""));
+                            int slv = rawSlot.has("level") ? rawSlot.optInt("level", -1)
+                                : parseBadgeInt(rawSlot.optString("badge_level", rawSlot.optString("card_badge_level", "")));
+                            if (slv >= 0) sj.put("level", slv);
+                            sj.put("star_label", rawSlot.optString("star_label", ""));
+                            if (rawSlot.has("bm")) sj.put("bm", rawSlot.optLong("bm", 0L));
+                            sj.put("item_name_ru", rawSlot.optString("item_name_ru", ""));
+                            slotsArr.put(sj);
+                        }
+                    }
+                    card.put("slots", slotsArr);
+                }
+                items.add(card);
+            }
+
+            java.util.Collections.sort(items, new java.util.Comparator<JSONObject>() {
+                @Override
+                public int compare(JSONObject a, JSONObject b) {
+                    long pa = parseNum(a.optString("bm", ""));
+                    long pb = parseNum(b.optString("bm", ""));
+                    return Long.compare(pb, pa);
+                }
+            });
+
+            JSONArray outArr = new JSONArray();
+            for (int i = 0; i < items.size(); i++) {
+                outArr.put(items.get(i));
+            }
+            res.put("ok", true);
+            res.put("cnn_count", cnnCount);
+            res.put("total_count", outArr.length());
+            res.put("heroes", outArr);
+        } catch (Exception e) {
+            try {
+                res.put("ok", false);
+            } catch (Exception ignored) {
+            }
+        }
+        return res;
     }
 }
