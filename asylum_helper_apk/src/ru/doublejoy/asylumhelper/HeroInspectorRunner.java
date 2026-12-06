@@ -109,9 +109,9 @@ final class HeroInspectorRunner {
             cb.onOverlayRestore();
             return;
         }
-        boolean asked = CaptureService.grabFrame(new CaptureService.FrameCallback() {
+        boolean asked = CaptureService.grabFrame(new CaptureService.FrameDone() {
             @Override
-            public void onFrame(final Bitmap bitmap) {
+            public void done(final Bitmap bitmap) {
                 if (stopped) {
                     if (bitmap != null) bitmap.recycle();
                     cb.onOverlayRestore();
@@ -270,9 +270,9 @@ final class HeroInspectorRunner {
                 main.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        CaptureService.grabFrame(new CaptureService.FrameCallback() {
+                        CaptureService.grabFrame(new CaptureService.FrameDone() {
                             @Override
-                            public void onFrame(final Bitmap afterBm) {
+                            public void done(final Bitmap afterBm) {
                                 cb.onOverlayRestore();
                                 if (afterBm == null) {
                                     finishReportFailed(stepNum, null, "Не получен кадр «после» действия");
