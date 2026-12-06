@@ -34,7 +34,8 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 <header>
   <span class="brand-mark">LA</span>
   <h1>Помощник Last Asylum <small id="ver">v1.0.27</small></h1>
-  <button class="act gray" id="ovbtn" style="margin:0" onclick="window.triggerGoToGame && window.triggerGoToGame()">🎮 В игру</button>
+  <button class="act warn" id="updbtn" style="margin:0;padding:8px 10px" onclick="window.triggerUpdateApk && window.triggerUpdateApk()">🔄 Обновить</button>
+  <button class="act gray" id="ovbtn" style="margin:0;padding:8px 10px" onclick="window.triggerGoToGame && window.triggerGoToGame()">🎮 В игру</button>
 </header>
 <main>
 <section id="s-guide">
@@ -150,7 +151,7 @@ const AH = (typeof AndroidHost !== 'undefined') ? AndroidHost : {
   testEquipmentStorage(){ return 'Проверка доступна только в приложении.'; },
   reportSessions(){ return JSON.stringify({ok:true,sessions:[]}); }, reportSteps(){ return JSON.stringify({ok:false}); }, reportImage(){ return ''; }, exportDecisionReport(){},
   makeScan(){ return false; }, makeScanFor(){ return false; }, pickScreenshot(){ return false; }, pickFor(){ return false; },
-  toggleOverlay(){ return false; }, overlayRunning(){ return false; }, uploadToGithub(){}, uploadSettings(){}, exportScans(){}, toast(s){ console.log(s); }
+  toggleOverlay(){ return false; }, overlayRunning(){ return false; }, uploadToGithub(){}, uploadSettings(){}, exportScans(){}, updateApk(){ return false; }, toast(s){ console.log(s); }
 };
 let D = {};
 try { D = JSON.parse(AH.loadData()); } catch(e) { D = {}; }
@@ -161,6 +162,19 @@ window.triggerGoToGame = function(){
     const btn = document.getElementById('ovbtn');
     if (btn) btn.textContent = '🎮 В игру';
   }, 300);
+};
+
+window.triggerUpdateApk = function(){
+  if (AH.updateApk) AH.updateApk();
+};
+
+window.onUpdateStatus = function(text, busy, err){
+  const btn = document.getElementById('updbtn');
+  if (btn) {
+    btn.disabled = !!busy;
+    btn.textContent = busy ? (text && text.indexOf('⬇') === 0 ? text.split('(')[0].trim() : '⏳ Проверка…') : '🔄 Обновить';
+  }
+  if (typeof setStatus === 'function' && text) setStatus(text, !err);
 };
 
 function testEquipmentStorage(){

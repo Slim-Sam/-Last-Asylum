@@ -365,6 +365,10 @@ public class OverlayService extends Service {
             dbtn.setOnClickListener(v->{duty.setOn(!duty.isOn());render();});rbtn.setOnClickListener(v->{duty.sendReport("по кнопке игрока");Toast.makeText(this,"Отчёт отправляется ассистенту",Toast.LENGTH_SHORT).show();});
             TextView ds=text(duty.status(),10,0xffddd6fe);ds.setPadding(dp(3),dp(3),0,0);box.addView(ds);
         }
+        LinearLayout urow=new LinearLayout(this);LinearLayout.LayoutParams up1=new LinearLayout.LayoutParams(-1,dp(34));up1.topMargin=dp(4);box.addView(urow,up1);
+        Button ubtn=button(AppUpdater.isRunning()?"⏳ Проверка / загрузка APK…":"🔄 Проверить и обновить APK Помощника",0xff065f46,0xff34d399);
+        urow.addView(ubtn,new LinearLayout.LayoutParams(-1,-1));
+        ubtn.setOnClickListener(v->{AppUpdater.start(OverlayService.this,new AppUpdater.Listener(){public void onStatus(String m,boolean b,boolean e){if(instance==OverlayService.this&&menu==5)render();}});render();});
         final org.json.JSONArray routes=AutoRoute.load(this);
         if(routes.length()==0){TextView t=text("Маршрутов нет. Открой в игре стартовый экран (например, город), выбери путь в Помощнике и нажми «Научить»: пройди путь сам, в нужных местах жми «📷 Снимок», в конце вернись на стартовый экран «◀ Назад» и «✔ Сохранить».",10,0xffcbd5e1);t.setPadding(dp(3),dp(4),0,0);box.addView(t);return;}
         ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);

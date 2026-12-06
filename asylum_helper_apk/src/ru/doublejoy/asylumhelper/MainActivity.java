@@ -293,9 +293,35 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean updateApk() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    AppUpdater.start(MainActivity.this, null);
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
         public void toast(String s) {
             Toast.makeText(MainActivity.this, s, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    public void notifyUpdateStatus(final String text, final boolean busy, final boolean error) {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                if (web != null) {
+                    String safe = JSONObject.quote(text == null ? "" : text);
+                    web.evaluateJavascript(
+                        "window.onUpdateStatus && window.onUpdateStatus(" + safe + "," + busy + "," + error + ");",
+                        null
+                    );
+                }
+            }
+        });
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -311,6 +337,7 @@ public class MainActivity extends Activity {
         } else {
             web.evaluateJavascript("window.refreshScans && window.refreshScans();", null);
         }
+        AppUpdater.resumeIfPermitted(this);
     }
 
     @Override protected void onPause() {

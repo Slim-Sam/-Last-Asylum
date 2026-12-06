@@ -466,6 +466,39 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn("getHistoricalProcessExitReasons", diag)
         self.assertIn('pr.put("diagnostics",diag)', upl)
 
+    def test_self_updater_safety(self):
+        """Самообновление APK из приватного репозитория (AppUpdater + UpdateInstallReceiver):
+        - REQUEST_INSTALL_PACKAGES и неэкспортируемый UpdateInstallReceiver в AndroidManifest.xml;
+        - проверка приватности репозитория, редирект 302 на CDN без утечки Authorization, проверка SHA-256 и пакета;
+        - явный PendingIntent с FLAG_MUTABLE для PackageInstaller на Android 14 (targetSdk 34);
+        - кнопки обновления в шапке helper.html и в меню «Авто ▼» OverlayService (вне captureReport)."""
+        manifest = (ROOT / "asylum_helper_apk/AndroidManifest.xml").read_text()
+        self.assertIn("android.permission.REQUEST_INSTALL_PACKAGES", manifest)
+        self.assertIn('android:name=".UpdateInstallReceiver"', manifest)
+        self.assertIn('android:exported="false"', manifest)
+
+        upd = (SRC / "AppUpdater.java").read_text()
+        recv = (SRC / "UpdateInstallReceiver.java").read_text()
+        self.assertIn("checkPrivateRepo(token)", upd)
+        self.assertIn('setInstanceFollowRedirects(false)', upd)
+        self.assertIn("MessageDigest.getInstance(\"SHA-256\")", upd)
+        self.assertIn("getPackageArchiveInfo(", upd)
+        self.assertIn("PendingIntent.FLAG_MUTABLE", upd)
+        self.assertIn("new Intent(app, UpdateInstallReceiver.class)", upd)
+        self.assertIn("PackageInstaller.STATUS_PENDING_USER_ACTION", recv)
+
+        html = HTML.read_text()
+        self.assertIn('id="updbtn"', html)
+        self.assertIn("window.triggerUpdateApk", html)
+        self.assertIn("window.onUpdateStatus", html)
+
+        main = (SRC / "MainActivity.java").read_text()
+        self.assertIn("public boolean updateApk()", main)
+        self.assertIn("AppUpdater.resumeIfPermitted(this)", main)
+
+        overlay = (SRC / "OverlayService.java").read_text()
+        self.assertIn("AppUpdater.start(OverlayService.this", overlay)
+
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
     def test_java_syntax(self):
         import javalang
