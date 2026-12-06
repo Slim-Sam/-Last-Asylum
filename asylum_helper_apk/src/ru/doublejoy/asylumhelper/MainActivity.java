@@ -272,14 +272,25 @@ public class MainActivity extends Activity {
     private void goToGame() {
         if(!android.provider.Settings.canDrawOverlays(this)){
             toast("Разреши отображение поверх других приложений, затем нажми «В игру» снова");
-            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName())));
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName())));
+            } catch (Exception e1) {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+                } catch (Exception e2) {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+getPackageName())));
+                    } catch (Exception ignored) {}
+                }
+            }
             return;
         }
         if(OverlayService.running && CaptureService.isReady()){launchGame();return;}
         try{
             MediaProjectionManager pm=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
+            if (pm == null) { toast("Служба захвата экрана недоступна на этом устройстве"); return; }
             startActivityForResult(pm.createScreenCaptureIntent(),77);
-        }catch(Exception e){toast("Не удалось запросить разрешение захвата");}
+        }catch(Exception e){toast("Не удалось запросить разрешение захвата: "+e.getClass().getSimpleName());}
     }
     private void launchGame() {
         Intent game=getPackageManager().getLaunchIntentForPackage("com.phs.global");

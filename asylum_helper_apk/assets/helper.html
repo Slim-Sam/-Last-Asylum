@@ -34,7 +34,7 @@ button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.
 <header>
   <span class="brand-mark">LA</span>
   <h1>Помощник Last Asylum <small id="ver">v1.0.24</small></h1>
-  <button class="act gray" id="ovbtn" style="margin:0">🎮 В игру</button>
+  <button class="act gray" id="ovbtn" style="margin:0" onclick="window.triggerGoToGame && window.triggerGoToGame()">🎮 В игру</button>
 </header>
 <main>
 <section id="s-guide">
@@ -155,17 +155,26 @@ const AH = (typeof AndroidHost !== 'undefined') ? AndroidHost : {
 let D = {};
 try { D = JSON.parse(AH.loadData()); } catch(e) { D = {}; }
 
+window.triggerGoToGame = function(){
+  AH.toggleOverlay();
+  setTimeout(function(){
+    const btn = document.getElementById('ovbtn');
+    if (btn) btn.textContent = '🎮 В игру';
+  }, 300);
+};
+
 function testEquipmentStorage(){
   const out=document.getElementById('equipment-test-result');
   try { out.textContent=AH.testEquipmentStorage(); }
   catch(e) { out.textContent='Не удалось запустить проверку хранилища.'; }
 }
 
-// Отчёты считываются только из локального хранилища приложения. Весь текст — textContent.
+// Отчёты считываются только из локального хранилища приложения. Весь текст — textContent (совместимо со старым WebView Android 9-11 / BlueStacks < 86).
 function refreshDecisionReports(){
   const list=document.getElementById('decision-report-list');
   const content=document.getElementById('decision-report-content');
-  list.replaceChildren(); content.replaceChildren();
+  if(!list || !content) return;
+  list.textContent=''; content.textContent='';
   try {
     const data=JSON.parse(AH.reportSessions());
     if(!data.ok || !Array.isArray(data.sessions)) throw new Error();
@@ -184,7 +193,9 @@ function reportLine(parent,label,value){
   p.appendChild(b);p.appendChild(document.createTextNode(String(value)));parent.appendChild(p);
 }
 function showDecisionReport(id){
-  const content=document.getElementById('decision-report-content');content.replaceChildren();
+  const content=document.getElementById('decision-report-content');
+  if(!content) return;
+  content.textContent='';
   try {
     const data=JSON.parse(AH.reportSteps(id));if(!data.ok || !Array.isArray(data.steps))throw new Error();
     if(!data.steps.length){content.textContent='Отчёт создан, но в нём нет завершённого шага.';return;}
@@ -202,7 +213,7 @@ function showDecisionReport(id){
             const src=AH.reportImage(id,step.number,after);
             if(typeof src!=='string' || !src.startsWith('data:image/jpeg;base64,')) throw new Error();
             const img=document.createElement('img');img.alt=label;img.src=src;img.style.maxWidth='100%';
-            holder.replaceChildren(img);
+            holder.textContent='';holder.appendChild(img);
           } catch(e) { holder.textContent='Снимок недоступен или повреждён'; }
         };
         holder.appendChild(button);box.appendChild(holder);
@@ -540,16 +551,16 @@ window.refreshScans = ()=>{
     if (!Array.isArray(names)) throw new Error('Список снимков недоступен');
     PENDING_SCANS=new Set(names);
   } catch(e) { /* Не менять учёт, если список недоступен. */ }
-  renderCl();
-  refreshDecisionReports();
+  try { renderCl(); } catch(e) {}
+  try { refreshDecisionReports(); } catch(e) {}
 };
 function renderScans(){ window.refreshScans(); }
 window.refreshScans();
 
 /* ---------- оверлей ---------- */
 const ov = document.getElementById('ovbtn');
-function ovSync(){ ov.textContent = '🎮 В игру'; }
-ov.onclick = ()=>{ AH.toggleOverlay(); setTimeout(ovSync, 300); };
+function ovSync(){ if (ov) ov.textContent = '🎮 В игру'; }
+if (ov) ov.onclick = window.triggerGoToGame;
 ovSync();
 
 restoreProfile();

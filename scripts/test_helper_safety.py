@@ -416,6 +416,10 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn(f'<small id="ver">v{ver}</small>', html)
         all_vers = re.findall(r'(?<!\d)1\.0\.\d+(?!\d)', html)
         self.assertEqual(all_vers, [ver], f"Лишние или устаревшие номера версий в helper.html: {all_vers}")
+        # Совместимость со встроенным WebView Android 9-11 / BlueStacks 5 (Chromium 74-83 < 86):
+        # метод Element.replaceChildren() отсутствует в Chromium < 86 и ломал инициализацию кнопки «В игру».
+        self.assertNotIn("replaceChildren", html)
+        self.assertIn("window.triggerGoToGame", html)
 
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
     def test_java_syntax(self):
