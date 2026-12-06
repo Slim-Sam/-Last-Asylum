@@ -48,6 +48,23 @@ jobs:
             [ "$status" -eq 0 ] || exit "$status"
           fi
           ls "$SDK/platforms/android-34/android.jar" "$SDK/build-tools/34.0.0/apksigner"
+      - name: Проверить компиляцию APK (aapt2 + javac + d8 + zipalign)
+        env:
+          HELPER_GITHUB_PAT: 'compile_check_placeholder'
+          HELPER_UNSIGNED_ONLY: '1'
+          ANDROID_BUILD_TOOLS: '34.0.0'
+          HELPER_OUTPUT_APK: ${{ runner.temp }}/asylum-helper-check.apk
+        run: |
+          set -uo pipefail
+          trap 'rm -f "$RUNNER_TEMP/asylum-helper-check.apk"' EXIT
+          if ! bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1; then
+            cat "$RUNNER_TEMP/build.log"
+            echo "::error::$(grep -n -m8 -iE 'error|exception|warning: |Caused' "$RUNNER_TEMP/build.log" | cut -c1-300 | tr '\n' ' ' | sed 's/%/%25/g')"
+            echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/build.log"
+          echo "::notice::Компиляция Android SDK 34 успешна (aapt2 + javac + d8 + zipalign): $(stat -c %s "$RUNNER_TEMP/asylum-helper-check.apk") байт"
       - name: Проверить наличие секретов сборки
         env:
           HELPER_GITHUB_PAT: ${{ secrets.HELPER_GITHUB_PAT }}
