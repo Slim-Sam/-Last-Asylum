@@ -1,0 +1,437 @@
+package ru.doublejoy.asylumhelper;
+
+import android.content.Context;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Существующая локальная база профиля. Старые отпечатки вещей и имён —
+ * эвристические признаки, а не доказательство личности или полноты данных.
+ * Новые наблюдения о снаряжении хранятся отдельно в EquipmentObservationStore;
+ * этот отдельный компонент ещё не подключён к маршруту в приложении.
+ */
+final class ProfileDb {
+    static final int NAME_FP_DIFF = 55;     // отпечаток имени: тот же герой ≤38 между сессиями, разные ≥100 (замер 05.12)
+    static final int NAME_FP_LOOSE = 40;    // свободный порог: дополнительно требует совпадения ширины имени ±20%
+    static final int GEAR_FP_DIFF = 350;    // иконка вещи: та же вещь, если разница меньше (та же ~ ≤160, другая ≥ ~500)
+    private static final String FILE = "profile_db.json";
+    private static ProfileDb instance;
+
+    private final Context c;
+    private JSONObject db;
+
+    private ProfileDb(Context c) { this.c = c.getApplicationContext(); }
+
+    static synchronized ProfileDb get(Context c) {
+        if (instance == null) { ProfileDb loaded = new ProfileDb(c); loaded.load(); instance = loaded; }
+        return instance;
+    }
+
+    private void load() {
+        File f = new File(c.getFilesDir(), FILE);
+        android.util.AtomicFile atomic = new android.util.AtomicFile(f);
+        // Никогда не заменять пустой базой существующий файл, который не удалось прочесть.
+        if (f.exists() || new File(f.getPath() + ".bak").exists()) {
+            try (FileInputStream in = atomic.openRead(); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                db = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
+                return;
+            } catch (Exception e) { throw new IllegalStateException("Не удалось прочитать профиль; файл сохранён, работа остановлена", e); }
+        }
+        try (java.io.InputStream in = c.getAssets().open("profile_seed.json"); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192]; int n;
+            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            db = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
+            JSONArray hs = arr(db, "heroes");
+            for (int i = 0; i < hs.length(); i++) { JSONObject h = hs.optJSONObject(i); if (h != null) { h.put("seed", true); h.put("slots", h.optJSONObject("slots") == null ? new JSONObject() : h.optJSONObject("slots")); } }
+            save();
+        } catch (Exception e) { throw new IllegalStateException("Не удалось создать профиль; работа остановлена", e); }
+    }
+
+    private synchronized void save() {
+        android.util.AtomicFile atomic = new android.util.AtomicFile(new File(c.getFilesDir(), FILE));
+        FileOutputStream out = null;
+        try {
+            out = atomic.startWrite();
+            out.write(db.toString().getBytes(StandardCharsets.UTF_8));
+            atomic.finishWrite(out);
+        } catch (Exception e) {
+            if (out != null) atomic.failWrite(out);
+            throw new IllegalStateException("Не удалось сохранить профиль; прежний файл сохранён", e);
+        }
+    }
+
+    private static JSONArray arr(JSONObject o, String key) {
+        JSONArray a = o.optJSONArray(key);
+        if (a == null) { a = new JSONArray(); try { o.put(key, a); } catch (Exception ignored) {} }
+        return a;
+    }
+
+    /** Отпечаток (эскиз) в компактный массив чисел для JSON. */
+    static String fpToJson(int[] fp) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < fp.length; i++) { if (i > 0) sb.append(','); sb.append(fp[i]); }
+        return sb.append(']').toString();
+    }
+
+    static int fpL1(JSONArray a, int[] b) {
+        if (a == null || a.length() != b.length) return Integer.MAX_VALUE;
+        int s = 0;
+        for (int i = 0; i < b.length; i++) s += Math.abs(a.optInt(i) - b[i]);
+        return s;
+    }
+
+    private static String now() { return new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.ROOT).format(new java.util.Date()); }
+
+    // ---------- журнал ----------
+    public synchronized void addChange(String what) {
+        JSONArray ch = arr(db, "changes");
+        JSONObject o = new JSONObject();
+        try { o.put("t", now()); o.put("what", what); } catch (Exception ignored) {}
+        ch.put(o);
+        while (ch.length() > 200) { JSONArray b = new JSONArray(); for (int i = 1; i < ch.length(); i++) b.put(ch.opt(i)); ch = b; try { db.put("changes", ch); } catch (Exception ignored) {} }
+        save();
+    }
+
+    // ---------- герои ----------
+    /** Поиск по отпечатку имени — не OCR и не доказательство личности героя.
+     * Не выбираем запись при нескольких кандидатах или совпадении с «?». */
+    public synchronized JSONObject heroByFp(int[] avFp, int nameCols) {
+        JSONArray hs = arr(db, "heroes");
+        JSONObject best = null;
+        for (int i = 0; i < hs.length(); i++) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h == null) continue;
+            int d = fpL1(h.optJSONArray("avFp"), avFp);
+            if (d > NAME_FP_DIFF) continue;
+            if (d > NAME_FP_LOOSE && nameCols > 0) {
+                int sc = h.optInt("nameCols", 0);
+                if (sc <= 0 || Math.abs(sc - nameCols) > 0.20 * Math.max(sc, nameCols)) continue;
+            }
+            // Даже «?» учитывается как возможный конфликт: нельзя молча выбирать
+            // другую запись или связывать неопознанную с именованной.
+            String name = h.optString("name", "").trim();
+            if (name.isEmpty() || "?".equals(name) || best != null) return null;
+            best = h;
+        }
+        return best;
+    }
+
+    /** Миграция со старого отпечатка-портрета (запрос 50): БМ ±5% + атака ±8% + HP ±8% + ширина
+     *  имени ±20% — дрейф между обходами много меньше, а разные герои (даже с близким БМ, как
+     *  Анни/Клэр) различаются статами. Порядок в карусели НЕ используется: у seed-записей он из
+     *  дампа (90/91/…) и не совпадает с позицией карусели. */
+    public synchronized JSONObject heroForMigration(String power, String atk, String hp, int nameCols) {
+        JSONArray hs = arr(db, "heroes");
+        long cur = parseNum(power), ca = parseNum(atk), chp = parseNum(hp);
+        if (cur <= 0 || ca <= 0 || chp <= 0) return null;
+        for (int i = 0; i < hs.length(); i++) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h == null) continue;
+            long p = parseNum(h.optString("power", "")), a = parseNum(h.optString("atk", "")), b = parseNum(h.optString("hp", ""));
+            if (p <= 0 || a <= 0 || b <= 0) continue;
+            if (Math.abs(cur - p) > 0.05 * p) continue;
+            if (Math.abs(ca - a) > 0.08 * a) continue;
+            if (Math.abs(chp - b) > 0.08 * b) continue;
+            int sc = h.optInt("nameCols", 0);
+            if (sc > 0 && nameCols > 0 && Math.abs(sc - nameCols) > 0.20 * Math.max(sc, nameCols)) continue;
+            return h;
+        }
+        return null;
+    }
+
+    /** Loose-миграция (07.12): когда статы не прочитаны (панель прокручена, полоса не нашлась).
+     *  БМ ±3% + отряд совпадает + ширина имени ±20% (у seed ширины нет — не требуем).
+     *  Только для записей без отпечатка имени (seed или старый портрет); Анни/Клэр (БМ в 1,9%)
+     *  различаются отрядом (3 против 1). */
+    public synchronized JSONObject heroForMigrationLoose(String power, int nameCols, String squad) {
+        JSONArray hs = arr(db, "heroes");
+        long cur = parseNum(power);
+        if (cur <= 0) return null;
+        JSONObject best = null; double bestScore = Double.MAX_VALUE, second = Double.MAX_VALUE;
+        for (int i = 0; i < hs.length(); i++) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h == null) continue;
+            JSONArray a = h.optJSONArray("avFp");
+            if (a != null && a.length() > 0 && a.length() < 300) continue;   // уже с отпечатком имени — не мигрируем повторно
+            long p = parseNum(h.optString("power", ""));
+            if (p <= 0 || Math.abs(cur - p) > 0.03 * p) continue;
+            int sc = h.optInt("nameCols", 0);
+            if (sc > 0 && nameCols > 0 && Math.abs(sc - nameCols) > 0.20 * Math.max(sc, nameCols)) continue;
+            double score = Math.abs(cur - p) / (double) p / 0.03;
+            String oldSquad = h.optString("squad", "");
+            if (!oldSquad.isEmpty() && squad != null && !squad.isEmpty()) {
+                if (!oldSquad.equals(squad)) continue;   // отряд другой — не он
+            }
+            if (score < bestScore) { second = bestScore; bestScore = score; best = h; }
+            else if (score < second) { second = score; }
+        }
+        //adopt только при уверенности: единственный близкий кандидат (Хастар/Селия в 0,8% БМ и одном отряде — двусмысленны)
+        if (best == null || bestScore > 1.0 || second - bestScore < 0.3) return null;
+        return best;
+    }
+
+    // ---------- телеметрия тапов (в памяти; уходит в manifest каждой посылки снимков) ----------
+    private final JSONArray taps = new JSONArray();
+    private static final int TAPS_CAP = 80;
+
+    /** Запись телеметрии автотапа/свайпа: что и куда. На диск не пишется — кольцевой буфер. */
+    public synchronized void addTap(String what) {
+        JSONObject o = new JSONObject();
+        try { o.put("t", now()); o.put("what", what); } catch (Exception ignored) {}
+        taps.put(o);
+        while (taps.length() > TAPS_CAP) taps.remove(0);
+    }
+
+    /** Последние тапы для manifest (копия). */
+    public synchronized JSONArray recentTaps() {
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < taps.length(); i++) out.put(taps.opt(i));
+        return out;
+    }
+
+    // ---------- шаг-отчёты протокола решений (в памяти; в manifest посылки) ----------
+    private final JSONArray stepsArr = new JSONArray();
+    private static final int STEPS_CAP = 400;
+
+    /** Шаг протокола: скрин(файл)+что нашёл+вывод+куда тап. */
+    public synchronized void addStep(JSONObject o) {
+        stepsArr.put(o);
+        while (stepsArr.length() > STEPS_CAP) stepsArr.remove(0);
+    }
+
+    /** Последние шаги для manifest (копия). */
+    public synchronized JSONArray recentSteps() {
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < stepsArr.length(); i++) out.put(stepsArr.opt(i));
+        return out;
+    }
+
+    /** Удалить конкретного героя (07.12: «?»-дубли сбоев удаляются по объекту, не по БМ —
+     *  БМ дубля отличается от seed на 2–3%, дедап по БМ ±0.5% их не ловит). */
+    public synchronized void removeHero(JSONObject h) {
+        JSONArray hs = arr(db, "heroes");
+        for (int i = 0; i < hs.length(); i++) {
+            if (hs.opt(i) == h) { hs.remove(i); save(); return; }
+        }
+    }
+
+    /** Последние записи журнала — уходят в manifest посылки снимков (07.12: дежурство-отчёты
+     *  до ассистента не доходят, журнал видим только через веб-панель на телефоне). */
+    public synchronized JSONArray recentChanges(int max) {
+        JSONArray ch = arr(db, "changes");
+        JSONArray out = new JSONArray();
+        for (int i = Math.max(0, ch.length() - max); i < ch.length(); i++) out.put(ch.opt(i));
+        return out;
+    }
+
+    /** Сводка героев для manifest: имя, БМ, отряд, число вещей — состояние базы в посылке. */
+    public synchronized JSONArray heroSummary() {
+        JSONArray hs = arr(db, "heroes");
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < hs.length(); i++) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h == null) continue;
+            try {
+                JSONObject o = new JSONObject();
+                o.put("name", h.optString("name", "?"));
+                o.put("power", h.optString("power", ""));
+                o.put("squad", h.optString("squad", ""));
+                o.put("slots", h.optJSONObject("slots") == null ? 0 : h.optJSONObject("slots").length());
+                o.put("fp", h.optJSONArray("avFp") == null ? 0 : h.optJSONArray("avFp").length());
+                out.put(o);
+            } catch (Exception ignored) {}
+        }
+        return out;
+    }
+
+    /** Зафиксировать отпечаток имени у героя после миграции; заодно убрать «?»-дубли
+     *  с тем же БМ (07.12: сбой 04.12 наделал дубль-«?» со слотами Марлены). */
+    public synchronized void adoptNameFp(JSONObject h, int[] fp, int nameCols) {
+        try {
+            h.put("avFp", new JSONArray(fpToJson(fp)));
+            if (nameCols > 0) h.put("nameCols", nameCols);
+            h.put("seed", false);
+            h.put("updated", now());
+            long p = parseNum(h.optString("power", ""));
+            JSONArray hs = arr(db, "heroes");
+            for (int i = hs.length() - 1; i >= 0; i--) {
+                JSONObject o = hs.optJSONObject(i);
+                if (o == null || o == h) continue;
+                if (!"?".equals(o.optString("name", ""))) continue;
+                long op = parseNum(o.optString("power", ""));
+                if (p > 0 && op > 0 && Math.abs(op - p) <= 0.005 * p) {
+                    hs.remove(i);
+                    addChange("Убрал пустого героя-дубль: БМ " + o.optString("power", "?"));
+                }
+            }
+        } catch (Exception ignored) {}
+        save();
+    }
+
+    private static long parseNum(String s) {
+        try { return Long.parseLong(s.replaceAll("[^0-9]", "")); } catch (Exception e) { return -1; }
+    }
+
+    public synchronized int heroCount() { return arr(db, "heroes").length(); }
+
+    public synchronized JSONObject heroAt(int i) { return arr(db, "heroes").optJSONObject(i); }
+
+    /** Новый герой: порядок в списке = последний + 1. Если БМ совпал с начальной записью из seed — герой опознаётся по ней. */
+    public synchronized JSONObject newHero(int[] avFp, int nameCols, String power, String atk, String hp, String def, String lead) {
+        if (power != null && !power.isEmpty()) {
+            for (int i = 0; i < heroCount(); i++) {
+                JSONObject s = heroAt(i);
+                if (s.optBoolean("seed") && power.equals(s.optString("power", ""))) {
+                    try {
+                        s.put("avFp", new JSONArray(fpToJson(avFp)));
+                        if (nameCols > 0) s.put("nameCols", nameCols);
+                        if (atk != null && !atk.isEmpty()) s.put("atk", atk);
+                        if (hp != null && !hp.isEmpty()) s.put("hp", hp);
+                        if (def != null && !def.isEmpty()) s.put("def", def);
+                        if (lead != null && !lead.isEmpty()) s.put("lead", lead);
+                        s.put("seed", false);
+                        s.put("updated", now());
+                    } catch (Exception ignored) {}
+                    save();
+                    return s;
+                }
+            }
+        }
+        int order = 0;
+        for (int i = 0; i < heroCount(); i++) order = Math.max(order, heroAt(i).optInt("order", 0) + 1);
+        JSONObject h = new JSONObject();
+        try {
+            h.put("name", "?");
+            h.put("order", order);
+            h.put("avFp", new JSONArray(fpToJson(avFp)));
+            if (nameCols > 0) h.put("nameCols", nameCols);
+            h.put("slots", new JSONObject());
+            h.put("power", power == null ? "" : power);
+            h.put("atk", atk == null ? "" : atk);
+            h.put("hp", hp == null ? "" : hp);
+            h.put("def", def == null ? "" : def);
+            h.put("lead", lead == null ? "" : lead);
+            h.put("added", now());
+            arr(db, "heroes").put(h);
+        } catch (Exception ignored) {}
+        save();
+        return h;
+    }
+
+    /** Обновить статы героя (после распознавания карточки). */
+    public synchronized void updateStats(JSONObject hero, String power, String atk, String hp, String def, String lead) {
+        try {
+            if (power != null && !power.isEmpty()) hero.put("power", power);
+            if (atk != null && !atk.isEmpty()) hero.put("atk", atk);
+            if (hp != null && !hp.isEmpty()) hero.put("hp", hp);
+            if (def != null && !def.isEmpty()) hero.put("def", def);
+            if (lead != null && !lead.isEmpty()) hero.put("lead", lead);
+            hero.put("updated", now());
+            save();
+        } catch (Exception ignored) {}
+    }
+
+    /** Переименовать героя (имя разбирается ассистентом по снимкам). */
+    public synchronized void rename(JSONObject hero, String name) {
+        try { if (name != null && !name.isEmpty()) { hero.put("name", name); save(); } } catch (Exception ignored) {}
+    }
+
+    /** Обновить слот героя (отпечаток вещи в слоте). lvl — уровень вещи с бейджа, −1 = не распознан. */
+    public synchronized void setHeroSlot(JSONObject hero, String slot, String gearFp, String rarity, int stars, int lvl) {
+        try {
+            JSONObject slots = hero.optJSONObject("slots");
+            if (slots == null) { slots = new JSONObject(); hero.put("slots", slots); }
+            JSONObject s = new JSONObject();
+            s.put("gear", gearFp == null ? "" : gearFp);
+            s.put("rarity", rarity == null ? "" : rarity);
+            s.put("stars", stars);
+            if (lvl >= 0) s.put("lvl", lvl);
+            slots.put(slot, s);
+            hero.put("updated", now());
+            save();
+        } catch (Exception ignored) {}
+    }
+
+    // ---------- снаряжение ----------
+    /** Только кандидат по отпечатку, НЕ доказательство личности вещи, состояния или переноса.
+     * При нескольких похожих записях ничего не выбираем; поиск не меняет журнал. */
+    public synchronized JSONObject gearByFp(int[] fp, String owner) {
+        if (fp == null || fp.length == 0) return null;
+        JSONArray gs = arr(db, "gear");
+        JSONObject candidate = null;
+        for (int i = 0; i < gs.length(); i++) {
+            JSONObject g = gs.optJSONObject(i);
+            if (g == null || fpL1(g.optJSONArray("fp"), fp) > GEAR_FP_DIFF) continue;
+            if (candidate != null) return null;
+            candidate = g;
+        }
+        return candidate;
+    }
+
+    /** Внести вещь. owner может быть "" — вещь без известного владельца; lvl — уровень с бейджа, −1 = неизвестен. */
+    public synchronized JSONObject addGear(int[] fp, String rarity, int stars, int lvl, String owner, String slot) {
+        JSONObject g = new JSONObject();
+        try {
+            g.put("fp", new JSONArray(fpToJson(fp)));
+            g.put("rarity", rarity == null ? "" : rarity);
+            g.put("stars", stars);
+            if (lvl >= 0) g.put("lvl", lvl);
+            if (owner != null) g.put("owner", owner);
+            if (slot != null && !slot.isEmpty()) g.put("slot", slot);
+            g.put("added", now());
+            arr(db, "gear").put(g);
+            addChange("Новая вещь: " + (rarity == null ? "" : rarity) + " " + stars + "★"
+                    + (lvl >= 0 ? " ур." + lvl : "") + " у " + (owner == null ? "?" : owner) + ", слот " + slot);
+        } catch (Exception ignored) {}
+        save();
+        return g;
+    }
+
+    /** Записать уровень вещи (с бейджа слота или со снимка всплывашки). */
+    public synchronized void setGearLvl(JSONObject g, int lvl) {
+        if (g == null || lvl < 0) return;
+        try { g.put("lvl", lvl); save(); } catch (Exception ignored) {}
+    }
+
+    /** Записать фактическую звёздность вещи (заполненные клетки полосы слота). */
+    public synchronized void setGearStars(JSONObject g, int stars) {
+        if (g == null || stars < 0) return;
+        try { g.put("stars", stars); save(); } catch (Exception ignored) {}
+    }
+
+    /** Записать уровень пробуждения героя (с панели «Пробуждение»; изменение — в журнал). */
+    public synchronized void setAwaken(JSONObject hero, String lvl) {
+        if (hero == null || lvl == null || lvl.isEmpty()) return;
+        try {
+            String old = hero.optString("awaken", "");
+            if (!old.equals(lvl)) addChange("Пробуждение «" + hero.optString("name", "?") + "»: "
+                    + (old.isEmpty() ? "?" : old) + " → " + lvl);
+            hero.put("awaken", lvl);
+            hero.put("updated", now());
+            save();
+        } catch (Exception ignored) {}
+    }
+
+    /** Отряд героя (цифра в правом верхнем углу карточки); null = вне отрядов. */
+    public synchronized void setSquad(JSONObject hero, String squad) {
+        if (hero == null) return;
+        try {
+            if (squad == null || squad.isEmpty()) hero.put("squad", ""); else hero.put("squad", squad);
+            hero.put("updated", now());
+            save();
+        } catch (Exception ignored) {}
+    }
+
+    public synchronized int gearCount() { return arr(db, "gear").length(); }
+
+    /** Краткая сводка для плашки и отчётов. */
+    public synchronized String summary() {
+        return "героев " + arr(db, "heroes").length() + ", вещей " + arr(db, "gear").length() + ", правок " + arr(db, "changes").length();
+    }
+}

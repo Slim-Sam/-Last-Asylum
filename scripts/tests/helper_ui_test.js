@@ -1,0 +1,63 @@
+// NODE_PATH must include jsdom, e.g. npm install --prefix /tmp/helper-js-test jsdom@26.1.0
+// NODE_PATH=/tmp/helper-js-test/node_modules node scripts/tests/helper_ui_test.js
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const {JSDOM} = require('jsdom');
+
+const html = fs.readFileSync(path.join(__dirname, '../../asylum_helper_apk/assets/helper.html'), 'utf8');
+const data = fs.readFileSync(path.join(__dirname, '../../asylum_helper_apk/assets/helper_data.json'), 'utf8');
+let saved = '';
+const dom = new JSDOM(html, {
+  url: 'https://helper.test/', runScripts: 'dangerously',
+  beforeParse(window) {
+    window.AndroidHost = {
+      loadData: () => data, loadProfile: () => saved, saveProfile: s => { saved = s; return true; },
+      getScans: () => '[]', toggleOverlay: () => false, toast: () => {}, testEquipmentStorage: () => 'Тест пройден',
+      exportDecisionReport: id => { window.exportedDecisionReport = id; },
+      reportSessions: () => JSON.stringify({ok:true,sessions:[{id:'abc',created_ms:1700000000000}]}),
+      reportSteps: () => JSON.stringify({ok:true,steps:[{number:1,seen:'<img onerror=bad>',decision:'не распознано',planned_action:'none',target:'нет',outcome:{actual:'none',verification:'not_applicable',explanation:'остановлено'}}]}),
+      reportImage: () => 'data:image/jpeg;base64,/9j/AA=='
+    };
+  }
+});
+const w = dom.window, doc = w.document;
+doc.querySelector('[onclick="testEquipmentStorage()"]').click();
+assert.strictEqual(doc.getElementById('equipment-test-result').textContent, 'Тест пройден');
+assert.match(doc.querySelector('#s-scan').textContent, /автообход героев выключен/i);
+w.refreshDecisionReports();
+doc.querySelector('#decision-report-list button').click();
+assert.match(doc.querySelector('#decision-report-content').textContent,/Действий в игре не было/);
+assert.match(doc.querySelector('#decision-report-content').textContent,/<img onerror=bad>/);
+const reportButtons=[...doc.querySelectorAll('#decision-report-content button')];
+reportButtons.find(b=>b.textContent.includes('Сохранить этот отчёт')).click();
+assert.strictEqual(w.exportedDecisionReport,'abc');
+reportButtons.find(b=>b.textContent.includes('Показать снимок до')).click();
+assert.strictEqual(doc.querySelectorAll('#decision-report-content img').length,1);
+assert.strictEqual(doc.querySelector('#decision-report-content img').getAttribute('onerror'),null);
+doc.querySelectorAll('#ph .row').forEach(row => row.remove());
+const name = `Эш "<герой>" & O'Neil`;
+w.addRow('ph', name, '50 ★');
+assert.strictEqual(doc.querySelectorAll('#ph .row').length, 1);
+const inputs = doc.querySelectorAll('#ph .row input');
+assert.strictEqual(inputs.length, 2);
+assert.strictEqual(inputs[0].value, name);
+assert.strictEqual(inputs[1].value, '50 ★');
+w.saveProfile(false);
+assert.deepStrictEqual(JSON.parse(saved).heroes, [name + ' = 50 ★']);
+doc.querySelectorAll('#ph .row').forEach(row => row.remove());
+w.restoreProfile();
+assert.strictEqual(doc.querySelector('#ph .row input').value, name);
+w.optRun();
+assert.match(doc.getElementById('optout').textContent, /Из твоего профиля приоритет сезона: Эш/);
+const custom = `O'Neil "<x>"`;
+doc.getElementById('custhero').value = custom;
+w.addCustHero();
+let roster = [...doc.querySelectorAll('[data-roster]')].find(el => el.dataset.roster === custom);
+assert(roster && roster.textContent.includes(custom));
+assert.strictEqual(roster.querySelector('x'), null);
+roster.click();
+roster = [...doc.querySelectorAll('[data-roster]')].find(el => el.dataset.roster === custom);
+assert(roster.textContent.startsWith('✕'), 'quoted name must toggle correctly');
+dom.window.close();
+console.log('OK: profile rows round-trip, optimizer names, escaping and quoted roster names');

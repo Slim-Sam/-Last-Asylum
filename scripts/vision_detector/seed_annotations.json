@@ -1,0 +1,183 @@
+{
+  "classes": [
+    "stats_button",
+    "hero_stats_dialog",
+    "city_heroes_button",
+    "heroes_all_tab_active",
+    "heroes_all_tab_inactive"
+  ],
+  "samples": [
+    {
+      "image": "shot-01.jpg",
+      "sha256": "191f1ef200e7c1d25e9e808dad3e977cba5063444e6e6bb9eb090a7b77cdf557",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "stats_button",
+          "xyxy": [
+            0.897,
+            0.062,
+            0.977,
+            0.101
+          ]
+        }
+      ]
+    },
+    {
+      "image": "shot-02.jpg",
+      "sha256": "1173979d072194806ab4cf50e8e2146b180a53b2e7c02d286a06e812da190cc2",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "hero_stats_dialog",
+          "xyxy": [
+            0.025,
+            0.223,
+            0.975,
+            0.83
+          ]
+        }
+      ]
+    },
+    {
+      "image": "shot-03.jpg",
+      "sha256": "b58f30b7b93b0382657ebe18c76ff8d96b08a4ed4f4aacabbd0e9c708db55eb3",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "hero_stats_dialog",
+          "xyxy": [
+            0.025,
+            0.223,
+            0.975,
+            0.83
+          ]
+        }
+      ]
+    },
+    {
+      "image": "shot-04.jpg",
+      "sha256": "f9b2cd93b73b5dcf8df2f48718bd4eeac62ff627e0c5f158a67b44b33ae9ffee",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "hero_stats_dialog",
+          "xyxy": [
+            0.025,
+            0.223,
+            0.975,
+            0.83
+          ]
+        }
+      ]
+    },
+    {
+      "image": "video-1-01.jpg",
+      "sha256": "bcebd5fd73bbeec3b9b557ea3c3d925d42c46aec498e54a70c00386085b79d85",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "city_heroes_button",
+          "xyxy": [
+            0.0,
+            0.9,
+            0.245,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "image": "video-1-03.jpg",
+      "sha256": "223e9434c0ddfc4197916fe361a95b3edcf7b31f2e9acc855619fbe64c347f4d",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "heroes_all_tab_active",
+          "xyxy": [
+            0.033,
+            0.128,
+            0.256,
+            0.18
+          ]
+        }
+      ]
+    },
+    {
+      "image": "video-1-05.jpg",
+      "sha256": "155a097bce6833f620526f08e3e4f4b526a7c1d6accc4856a51d62e13f12347b",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "stats_button",
+          "xyxy": [
+            0.897,
+            0.062,
+            0.977,
+            0.101
+          ]
+        }
+      ]
+    },
+    {
+      "image": "video-1-09.jpg",
+      "sha256": "09696af5e73f14e2da1bd0e996d2102744f4d5b3d8305e07802690940506f2c1",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "hero_stats_dialog",
+          "xyxy": [
+            0.025,
+            0.223,
+            0.975,
+            0.83
+          ]
+        }
+      ]
+    },
+    {
+      "image": "video-2-01.jpg",
+      "sha256": "202c8d3430c2b151899ce67cc2fa2f61712d2b76fc9ac135b133ed72870d884c",
+      "group": "session-1756",
+      "boxes": []
+    },
+    {
+      "image": "video-2-03.jpg",
+      "sha256": "67b033a371c1b51184094ebed9f9864453a5783c6e2d7aee6bf2386e7112c194",
+      "group": "session-1756",
+      "boxes": []
+    },
+    {
+      "image": "video-2-13.jpg",
+      "sha256": "d6faa0b999b60b1b5f7591b7f0e4f0ae99c3912fa2783456e9615a69fb8fdaf2",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "stats_button",
+          "xyxy": [
+            0.897,
+            0.062,
+            0.977,
+            0.101
+          ]
+        }
+      ]
+    },
+    {
+      "image": "video-2-15.jpg",
+      "sha256": "acc2faf21794a3e9ea69980cd3f95520f4ba4753028d455cef3efe18498a87ae",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "hero_stats_dialog",
+          "xyxy": [
+            0.025,
+            0.223,
+            0.975,
+            0.83
+          ]
+        }
+      ]
+    }
+  ]
+}

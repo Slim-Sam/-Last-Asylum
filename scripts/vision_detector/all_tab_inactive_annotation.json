@@ -1,0 +1,27 @@
+{
+  "classes": [
+    "stats_button",
+    "hero_stats_dialog",
+    "city_heroes_button",
+    "heroes_all_tab_active",
+    "heroes_all_tab_inactive"
+  ],
+  "samples": [
+    {
+      "image": "Screenshot_2026-12-05-19-12-44-282_com.phs.global.jpg",
+      "sha256": "949c550e1c2c3be7f77088fc96bcabaa4fd6d00e8287bae1f9e09dabb9908bf7",
+      "group": "session-1756",
+      "boxes": [
+        {
+          "class": "heroes_all_tab_inactive",
+          "xyxy": [
+            0.033,
+            0.132,
+            0.256,
+            0.179
+          ]
+        }
+      ]
+    }
+  ]
+}
