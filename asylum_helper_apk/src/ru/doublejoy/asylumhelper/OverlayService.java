@@ -104,9 +104,23 @@ public class OverlayService extends Service {
         "почта → отчёты боёв целиком (урон, потери)",
         "что делаешь каждый день: сбор, помощь альянсу, бесплатные награды, задания"};
     private int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
-    private GradientDrawable bg(int color,int stroke,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));g.setStroke(dp(1),stroke);return g;}
-    private TextView text(String value,int size,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);return t;}
-    private Button button(String value,int fill,int border){Button b=new Button(this);b.setText(value);b.setTextSize(11);b.setAllCaps(false);b.setTextColor(0xfff8fafc);b.setTypeface(Typeface.DEFAULT_BOLD);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(4),0,dp(4),0);b.setBackground(bg(fill,border,7));return b;}
+    private static int shade(int argb,float mul){
+        int a=(argb>>>24)&255,r=Math.min(255,Math.max(0,Math.round(((argb>>>16)&255)*mul))),
+            g=Math.min(255,Math.max(0,Math.round(((argb>>>8)&255)*mul))),
+            b=Math.min(255,Math.max(0,Math.round((argb&255)*mul)));
+        return (a<<24)|(r<<16)|(g<<8)|b;
+    }
+    private GradientDrawable bg(int color,int stroke,int radius){
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{shade(color,1.16f),shade(color,0.86f)});
+        g.setCornerRadius(dp(radius));g.setStroke(dp(1.5f),stroke);return g;
+    }
+    private TextView text(String value,int size,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setShadowLayer(2f,0f,1.2f,0xd00d151e);return t;}
+    private Button button(String value,int fill,int border){
+        Button b=new Button(this);b.setText(value);b.setTextSize(11);b.setAllCaps(false);b.setTextColor(0xfff8fbff);
+        b.setTypeface(Typeface.DEFAULT_BOLD);b.setShadowLayer(2.5f,0f,1.5f,0xe00e1722);
+        b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(5),0,dp(5),0);
+        b.setBackground(bg(fill,border,8));return b;
+    }
     private void add(LinearLayout row,View v,int width,int height){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,dp(height));p.leftMargin=dp(3);row.addView(v,p);}
     @Override public void onCreate(){
         super.onCreate();instance=this;running=true;wm=(WindowManager)getSystemService(WINDOW_SERVICE);
@@ -178,44 +192,45 @@ public class OverlayService extends Service {
         }
         if(collapsed){
             root.setPadding(0,0,0,0);root.setBackground(null);
-            ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.ic_launcher);icon.setPadding(dp(4),dp(4),dp(4),dp(4));icon.setBackground(bg(0xf20b1324,0xffd97706,24));
+            ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.ic_launcher);icon.setPadding(dp(4),dp(4),dp(4),dp(4));icon.setBackground(bg(0xf4233244,0xfff7c64b,24));
             root.addView(icon,new LinearLayout.LayoutParams(dp(48),dp(48)));attachDrag(icon,true);
         }else{
             int panelWidth=Math.min(dp(390),getResources().getDisplayMetrics().widthPixels-dp(12));
-            root.setPadding(dp(5),dp(5),dp(5),dp(5));root.setBackground(bg(0xee0b1324,0xff475569,12));
+            root.setPadding(dp(6),dp(6),dp(6),dp(6));root.setBackground(bg(0xf4223142,0xff59718a,13));
             LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);root.addView(card,new LinearLayout.LayoutParams(panelWidth, -2));
             LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
-            TextView title=text("☰  ПОМОЩНИК",12,0xfff8fafc);title.setTypeface(null,Typeface.BOLD);header.addView(title,new LinearLayout.LayoutParams(0,dp(32),1));attachDrag(title,false);
-            Button auto=button(menu==5?"Авто ▲":"Авто ▼",0xffb45309,0xfffcd34d);add(header,auto,dp(64),32);auto.setOnClickListener(v->{menu=menu==5?0:5;armDelete=-1;render();});
-            Button main=button("↗",0xff1e3a8a,0xff60a5fa),min=button("−",0xff334155,0xff94a3b8),close=button("×",0xff7f1d1d,0xfff87171);
-            add(header,main,dp(36),32);add(header,min,dp(36),32);add(header,close,dp(36),32);card.addView(header);
+            header.setBackground(bg(0xff46586c,0xff243241,9));header.setPadding(dp(7),dp(3),dp(4),dp(3));
+            TextView title=text("⚔  ПОМОЩНИК LAST ASYLUM",11,0xffffcf5c);title.setTypeface(null,Typeface.BOLD);header.addView(title,new LinearLayout.LayoutParams(0,dp(30),1));attachDrag(title,false);
+            Button auto=button(menu==5?"Авто ▲":"Авто ▼",0xffda8b16,0xfffde68a);add(header,auto,dp(64),30);auto.setOnClickListener(v->{menu=menu==5?0:5;armDelete=-1;render();});
+            Button main=button("↗",0xff3980d4,0xff93c5fd),min=button("−",0xff42556a,0xff9cb4cc),close=button("×",0xffa62438,0xfffca5a5);
+            add(header,main,dp(34),30);add(header,min,dp(34),30);add(header,close,dp(34),30);card.addView(header);
             main.setOnClickListener(v->openMain());min.setOnClickListener(v->{collapsed=true;menu=0;render();});close.setOnClickListener(v->stopSelf());
-            LinearLayout actions=new LinearLayout(this);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(36));ap.topMargin=dp(4);card.addView(actions,ap);
-            Button cats=button(label(selected)+(menu==1?" ▲":" ▼"),0xff171f30,0xff64748b);
-            Button capture=button("Снимок",0xff0284c7,0xff7dd3fc),video=button("● Видео",0xff9f1239,0xfffda4af),gallery=button("Галерея",0xff1e3a8a,0xff60a5fa),send=button("Отправить",0xff059669,0xff6ee7b7);
+            LinearLayout actions=new LinearLayout(this);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(36));ap.topMargin=dp(5);card.addView(actions,ap);
+            Button cats=button(label(selected)+(menu==1?" ▲":" ▼"),0xff35475b,0xff67809a);
+            Button capture=button("Снимок",0xff3980d4,0xff93c5fd),video=button("● Видео",0xffa62438,0xfffda4af),gallery=button("Галерея",0xff42556a,0xff9cb4cc),send=button("Отправить",0xff2c8f48,0xff86efac);
             actions.addView(cats,new LinearLayout.LayoutParams(0,-1,1.15f));addWeighted(actions,capture,.95f);addWeighted(actions,video,.95f);addWeighted(actions,gallery,.9f);addWeighted(actions,send,1.05f);
             cats.setOnClickListener(v->{menu=menu==1?0:1;render();});capture.setOnClickListener(v->{if(needLesson())return;if(!CaptureService.takeScreenshot(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});
             video.setOnClickListener(v->{if(needLesson())return;menu=0;if(!CaptureService.startVideo(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});gallery.setOnClickListener(v->launch("gallery"));send.setOnClickListener(v->launch("upload"));
             LinearLayout reportRow=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(34));rp.topMargin=dp(4);card.addView(reportRow,rp);
-            Button report=button("📋 Зафиксировать экран в отчёте",0xff334155,0xff94a3b8);
+            Button report=button("📋 Зафиксировать экран в отчёте",0xff3d5066,0xff748ea8);
             reportRow.addView(report,new LinearLayout.LayoutParams(-1,-1));
             report.setOnClickListener(v->captureReport());
             boolean heroPath="heroes".equals(selected)&&hero!=null,subPath=hasSub();
             if(heroPath){
                 LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
-                Button heroBtn=button("Герой: "+hero+(menu==2?" ▲":" ▼"),0xff171f30,0xff64748b),catBtn=button(catLabel(heroCat)+(menu==3?" ▲":" ▼"),0xff171f30,0xff64748b);
+                Button heroBtn=button("Герой: "+hero+(menu==2?" ▲":" ▼"),0xff314356,0xff647d97),catBtn=button(catLabel(heroCat)+(menu==3?" ▲":" ▼"),0xff314356,0xff647d97);
                 pick.addView(heroBtn,new LinearLayout.LayoutParams(0,-1,1f));addWeighted(pick,catBtn,1f);
                 heroBtn.setOnClickListener(v->{menu=menu==2?0:2;render();});catBtn.setOnClickListener(v->{menu=menu==3?0:3;render();});
             }
             if(subPath){
                 LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
-                Button subBtn=button(("research".equals(selected)?"Ветка: ":"Вкладка: ")+subLabel()+(menu==4?" ▲":" ▼"),0xff171f30,0xff64748b);
+                Button subBtn=button(("research".equals(selected)?"Ветка: ":"Вкладка: ")+subLabel()+(menu==4?" ▲":" ▼"),0xff314356,0xff647d97);
                 pick.addView(subBtn,new LinearLayout.LayoutParams(0,-1,1f));subBtn.setOnClickListener(v->{menu=menu==4?0:4;render();});
             }
             boolean lessonPath="lessons".equals(selected);
             if(lessonPath&&!customLesson){
                 LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
-                Button lb=button("Урок: "+(lesson==null?"выбери из списка":lesson)+(menu==6?" ▲":" ▼"),0xff171f30,0xff64748b);
+                Button lb=button("Урок: "+(lesson==null?"выбери из списка":lesson)+(menu==6?" ▲":" ▼"),0xff314356,0xff647d97);
                 pick.addView(lb,new LinearLayout.LayoutParams(0,-1,1f));lb.setOnClickListener(v->{menu=menu==6?0:6;render();});
             }
             if(lessonPath&&customLesson){

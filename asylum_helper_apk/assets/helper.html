@@ -6,36 +6,226 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Помощник Last Asylum</title>
 <style>
-:root{--bg:#0f1420;--card:#171f30;--card2:#1e2940;--acc:#3b82f6;--acc2:#fbbf24;--txt:#eef2ff;--dim:#9aa8c7;--ok:#10b981;--bad:#f87171;--border:#2c3a57}
+:root{
+  --bg:#18222e;--bg-top:#2b3f54;
+  --card:#233243;--card2:#2b3d52;--card-done:#1c3829;
+  --hdr-hi:#54687e;--hdr-lo:#364658;
+  --acc:#4a93e4;--acc2:#f8c246;--gold:#ffcf5c;
+  --txt:#edf4fb;--dim:#a5bacf;
+  --ok:#4ade80;--bad:#fb7185;
+  --border:#4d637a;--border-dark:#151e28
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:radial-gradient(circle at 50% 0%,#1a243b 0%,var(--bg) 70%);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:86px;min-height:100vh}
-header{position:sticky;top:0;z-index:5;background:rgba(23,31,48,.97);padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
-.brand-mark{flex:none;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ef4444,#8b5cf6);display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:16px;box-shadow:0 4px 12px #ef444440}
-header h1{font-size:16px;line-height:1.2;margin:0;flex:1}header h1 small{display:block;color:var(--dim);font-size:11px;font-weight:400;margin-top:3px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b101b;border-top:1px solid var(--border);z-index:5;padding:4px 4px max(5px,env(safe-area-inset-bottom))}
-nav button{flex:1;background:none;border:none;color:var(--dim);font-size:11px;padding:6px 1px;border-radius:9px}
-nav button b{display:block;font-size:18px;margin-bottom:2px}nav button.on{color:#bfdbfe;background:#1e3a5f}
-main{padding:14px 12px;max-width:900px;margin:0 auto}section{display:none}section.on{display:block}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 8px 22px #0002}
-.card h2{font-size:16px;margin:0 0 9px;color:#eef2ff}.card h3{font-size:14px;margin:14px 0 7px;color:#fbbf24}
-.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:20px;padding:3px 9px;margin:2px;font-size:13px}.pill.g{color:#6ee7b7}.pill.o{color:#fcd34d}.pill.b{color:#93c5fd}
-input,select,textarea{background:#101726;border:1px solid var(--border);color:var(--txt);border-radius:8px;padding:10px;font-size:14px;width:100%}input:focus,select:focus,textarea:focus{outline:none;border-color:#60a5fa}
-button.act{background:#2563eb;color:#fff;border:1px solid #60a5fa;border-radius:8px;padding:10px 13px;font-weight:700;font-size:13px;margin:4px 4px 4px 0;width:auto}
-button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.act.warn{background:#047857;border-color:#34d399;color:#fff}
-.row{display:flex;gap:8px;align-items:center;margin-bottom:6px}.row input{flex:1;min-width:0}.row .del{background:none;border:none;color:var(--bad);font-size:16px;padding:4px}
-.muted{color:var(--dim);font-size:12.5px}.list-item{background:var(--card2);border:1px solid #2c3a57;border-radius:9px;padding:8px 10px;margin-bottom:6px}
-.tag{display:inline-block;font-size:11px;border-radius:5px;padding:2px 6px;margin-left:4px;background:#102341;color:#a8ccff}
-.kv{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding:6px 0;font-size:13.5px}.kv span:first-child{color:var(--dim)}
-.timer{font-variant-numeric:tabular-nums;color:var(--acc2);font-weight:700}#status{font-size:13px;min-height:18px;color:var(--dim)}.ok{color:var(--ok)}.bad{color:var(--bad)}
-.search{margin-bottom:8px}.cnt{color:var(--dim);font-size:12px}.hero{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px}.hero b{font-size:15px}.dmg{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+body{
+  margin:0;
+  background:
+    radial-gradient(120% 45% at 50% 0%,rgba(122,182,232,.20) 0%,rgba(43,63,84,0) 68%),
+    linear-gradient(180deg,#233345 0%,var(--bg) 42%,#141d27 100%);
+  box-shadow:inset 0 0 38px rgba(138,195,242,.08);
+  color:var(--txt);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:92px;
+  min-height:100vh
+}
+header{
+  position:sticky;top:0;z-index:10;
+  background:linear-gradient(180deg,#54687e 0%,#3d4f63 54%,#314052 100%);
+  padding:9px 10px;
+  display:flex;align-items:center;gap:8px;
+  border-bottom:3px solid #18222d;
+  box-shadow:inset 0 2px 0 rgba(224,240,255,.34),inset 0 -1px 0 rgba(182,208,232,.20),0 5px 14px rgba(0,0,0,.52)
+}
+.brand-mark{
+  flex:none;width:36px;height:36px;
+  border-radius:8px 8px 12px 12px;
+  background:linear-gradient(180deg,#dc2626 0%,#991b1b 60%,#5c1111 100%);
+  border:2px solid #f7c64b;
+  display:flex;align-items:center;justify-content:center;
+  color:#fff7d6;font-weight:900;font-size:14px;letter-spacing:.4px;
+  text-shadow:0 2px 0 #3f0b0b,0 0 4px rgba(0,0,0,.85);
+  box-shadow:inset 0 2px 0 rgba(255,236,179,.45),0 3px 0 #573307,0 4px 10px rgba(0,0,0,.45)
+}
+header h1{
+  font-size:14.5px;font-weight:800;line-height:1.2;margin:0;flex:1;min-width:0;
+  color:var(--gold);
+  text-shadow:0 2px 0 #16202b,0 0 6px rgba(10,16,24,.85)
+}
+header h1 small{
+  display:inline-block;margin-top:2px;padding:1px 6px;border-radius:5px;
+  background:rgba(19,29,40,.62);border:1px solid rgba(173,202,228,.30);
+  color:#cbe0f4;font-size:10.5px;font-weight:700;text-shadow:none;vertical-align:middle
+}
+header button.act{flex:none;white-space:nowrap;font-size:12px;padding:7px 9px;margin:0}
+main{padding:14px 11px;max-width:900px;margin:0 auto}
+section{display:none}section.on{display:block}
+
+/* Окна-панели в стиле модальных окон Last Asylum («Характеристики героя») */
+.card{
+  background:linear-gradient(180deg,#263749 0%,#1f2d3c 100%);
+  border:2px solid var(--border);
+  border-radius:13px;
+  padding:13px;
+  margin-bottom:14px;
+  box-shadow:inset 0 1px 0 rgba(220,238,255,.16),0 5px 0 var(--border-dark),0 10px 22px rgba(0,0,0,.46);
+  overflow:hidden
+}
+.card h2{
+  font-size:15.5px;font-weight:800;letter-spacing:.2px;
+  margin:-13px -13px 12px;
+  padding:9px 13px;
+  color:#f8fbff;
+  background:linear-gradient(180deg,var(--hdr-hi) 0%,#3e5064 56%,var(--hdr-lo) 100%);
+  border-bottom:2px solid #1d2835;
+  text-shadow:0 2px 0 #17212c,0 0 5px rgba(0,0,0,.65);
+  box-shadow:inset 0 1.5px 0 rgba(226,241,255,.32),inset 0 -1px 0 rgba(182,208,232,.18)
+}
+.card h3{
+  display:flex;align-items:center;gap:8px;
+  font-size:13.5px;font-weight:800;margin:14px 0 8px;
+  color:var(--gold);
+  text-shadow:0 1.5px 0 #141e28
+}
+.card h3::before,.card h3::after{
+  content:"◆";font-size:9px;color:#8cb0d0;opacity:.85;
+  flex:1;display:flex;align-items:center
+}
+.card h3::before{justify-content:flex-end;background:linear-gradient(90deg,transparent,#5a748f);height:1px;padding-right:4px}
+.card h3::after{justify-content:flex-start;background:linear-gradient(270deg,transparent,#5a748f);height:1px;padding-left:4px}
+
+/* Объёмные игровые 3D-кнопки («Получить героя» / «Повысить») */
+button.act{
+  background:linear-gradient(180deg,#6eb6fa 0%,#448be0 54%,#3373c4 100%);
+  color:#fff;
+  border:1.5px solid #1b3f6e;
+  border-radius:10px;
+  padding:9px 13px;
+  font-weight:800;font-size:13px;
+  margin:4px 4px 6px 0;width:auto;cursor:pointer;
+  text-shadow:0 1.5px 0 #15345c,0 0 4px rgba(12,28,52,.85);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.44),0 4px 0 #1e4b82,0 6px 10px rgba(0,0,0,.40);
+  transition:transform .06s ease,box-shadow .06s ease
+}
+button.act:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 0 #1e4b82,0 3px 5px rgba(0,0,0,.35)}
+button.act.gray{
+  background:linear-gradient(180deg,#566c82 0%,#3e5064 56%,#334355 100%);
+  border-color:#1e2a36;color:#eef5fc;
+  text-shadow:0 1.5px 0 #17212b;
+  box-shadow:inset 0 1.5px 0 rgba(220,236,252,.30),0 4px 0 #1d2733,0 5px 9px rgba(0,0,0,.38)
+}
+button.act.gray:active{box-shadow:inset 0 1px 0 rgba(220,236,252,.22),0 2px 0 #1d2733}
+button.act.warn{
+  background:linear-gradient(180deg,#fbd361 0%,#eca027 55%,#d48113 100%);
+  border-color:#693c06;color:#fff;
+  text-shadow:0 1.5px 0 #5c3305,0 0 4px rgba(68,36,4,.90);
+  box-shadow:inset 0 2px 0 rgba(255,250,214,.58),0 4px 0 #874d09,0 6px 10px rgba(0,0,0,.42)
+}
+button.act.warn:active{box-shadow:inset 0 1px 0 rgba(255,250,214,.42),0 2px 0 #874d09}
+button.act:disabled{opacity:.68;cursor:default;transform:none}
+
+/* Нижняя панель вкладок 1-в-1 как «Характеристики | Звезды | Навык | Пробуждение» */
+nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:10;
+  display:flex;align-items:flex-end;gap:4px;
+  background:linear-gradient(180deg,rgba(21,30,41,.92) 0%,#131c26 100%);
+  border-top:2px solid #41566c;
+  padding:6px 6px max(5px,env(safe-area-inset-bottom));
+  box-shadow:0 -6px 18px rgba(0,0,0,.55)
+}
+nav button{
+  flex:1;cursor:pointer;
+  background:linear-gradient(180deg,#3d4f63 0%,#2d3b4b 100%);
+  border:1.5px solid #52687f;border-bottom-color:#23303e;
+  color:#b9cde0;
+  font-size:11px;font-weight:700;
+  padding:6px 2px 6px;
+  border-radius:10px 10px 4px 4px;
+  text-shadow:0 1px 1px rgba(0,0,0,.65);
+  box-shadow:inset 0 1px 0 rgba(214,232,250,.20)
+}
+nav button b{display:block;font-size:17px;margin-bottom:1px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+nav button.on{
+  background:linear-gradient(180deg,#eaf2f9 0%,#cedce9 65%,#bccddd 100%);
+  border-color:#f7fbff;border-bottom-color:#a8bdd1;
+  color:#1d2d3d;font-weight:900;
+  transform:translateY(-4px);
+  text-shadow:0 1px 0 rgba(255,255,255,.65);
+  box-shadow:inset 0 2px 0 #fff,0 4px 10px rgba(0,0,0,.45)
+}
+
+/* Поля ввода, плашки, строки и карточки героев UR / SSR */
+.pill{
+  display:inline-block;
+  background:linear-gradient(180deg,#32465c 0%,#273749 100%);
+  border:1px solid #516982;border-radius:18px;
+  padding:4px 10px;margin:2px;font-size:13px;font-weight:600;
+  box-shadow:inset 0 1px 0 rgba(220,238,255,.14),0 2px 0 #17212c
+}
+.pill.g{background:linear-gradient(180deg,#276744 0%,#1d4f33 100%);border-color:#56d388;color:#d1fae5}
+.pill.o{background:linear-gradient(180deg,#6b4b16 0%,#4f360e 100%);border-color:#f6be42;color:#fef08a}
+.pill.b{background:linear-gradient(180deg,#254c78 0%,#1c3a5e 100%);border-color:#74b4f7;color:#dbeafe}
+input,select,textarea{
+  background:#16212d;border:1.5px solid #445a71;color:var(--txt);
+  border-radius:9px;padding:10px 11px;font-size:14px;width:100%;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.45)
+}
+input::placeholder,textarea::placeholder{color:#7c95ae}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#72b6fa;box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 0 0 2px rgba(96,165,250,.22)}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:6px}.row input{flex:1;min-width:0}
+.row .del{background:rgba(159,18,57,.28);border:1px solid rgba(251,113,133,.45);border-radius:7px;color:#fda4af;font-size:14px;font-weight:800;padding:5px 8px;cursor:pointer}
+.muted{color:var(--dim);font-size:12.5px}
+.list-item{
+  background:linear-gradient(180deg,#2c3f54 0%,#253648 100%);
+  border:1px solid #486079;border-radius:10px;
+  padding:9px 11px;margin-bottom:7px;
+  box-shadow:inset 0 1px 0 rgba(220,238,255,.12),0 2px 0 #17222d
+}
+.tag{
+  display:inline-block;font-size:11px;font-weight:800;border-radius:5px;
+  padding:2px 6px;margin-left:4px;
+  background:#1c3858;border:1px solid #4b7bb0;color:#cbe4ff
+}
+.tag.ur{background:linear-gradient(180deg,#f7c348,#d98212);border-color:#fde68a;color:#2b1502;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.tag.ssr{background:linear-gradient(180deg,#a855f7,#7e22ce);border-color:#e9d5ff;color:#fff;text-shadow:0 1px 0 #3b0764}
+.kv{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed rgba(132,162,190,.28);padding:6px 2px;font-size:13.5px}
+.kv span:first-child{color:var(--dim)}.kv span:last-child{font-weight:700;color:#eef6ff;text-align:right}
+.timer{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:800}
+#status,.status-line{font-size:13px;min-height:18px;margin-top:4px;color:var(--dim);font-weight:600}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.search{margin-bottom:8px}.cnt{color:#bcd2e8;font-size:12px;font-weight:700}
+.hero{
+  background:linear-gradient(180deg,#2c3f54 0%,#243446 100%);
+  border:1.5px solid #4d657e;border-left:4px solid #60a5fa;
+  border-radius:10px;padding:10px 11px;margin-bottom:8px;
+  box-shadow:inset 0 1px 0 rgba(220,238,255,.12),0 3px 0 #16202b
+}
+.hero.ur{border-color:#b7791f;border-left:5px solid #fbbf24;background:linear-gradient(90deg,rgba(245,158,11,.16) 0%,#263749 45%)}
+.hero.ssr{border-color:#7e22ce;border-left:5px solid #c084fc;background:linear-gradient(90deg,rgba(168,85,247,.16) 0%,#263749 45%)}
+.hero b{font-size:15px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65)}
+.dmg{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+details{
+  background:rgba(23,34,46,.55);border:1.5px solid #445b73;border-radius:10px;
+  padding:7px 9px;margin-bottom:8px
+}
+details summary{
+  cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;
+  padding:4px 4px;color:#f1f7fd;font-size:14px;text-shadow:0 1px 1px rgba(0,0,0,.6)
+}
+details summary::-webkit-details-marker{display:none}
+details summary::after{
+  content:"▼";font-size:10px;font-weight:900;color:#fff;
+  background:linear-gradient(180deg,#64aef7,#397dd0);
+  border:1px solid #1e4b85;border-radius:5px;padding:2px 6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 0 #1b4275
+}
+details[open] summary::after{content:"▲"}
 </style>
 </head>
 <body>
 <header>
   <span class="brand-mark">LA</span>
   <h1>Помощник Last Asylum <small id="ver">v1.0.28</small></h1>
-  <button class="act warn" id="updbtn" style="margin:0;padding:8px 10px" onclick="window.triggerUpdateApk && window.triggerUpdateApk()">🔄 Обновить</button>
-  <button class="act gray" id="ovbtn" style="margin:0;padding:8px 10px" onclick="window.triggerGoToGame && window.triggerGoToGame()">🎮 В игру</button>
+  <button class="act warn" id="updbtn" onclick="window.triggerUpdateApk && window.triggerUpdateApk()">🔄 Обновить</button>
+  <button class="act" id="ovbtn" onclick="window.triggerGoToGame && window.triggerGoToGame()">🎮 В игру</button>
 </header>
 <main>
 <section id="s-guide">
@@ -281,8 +471,9 @@ function heroCats(n){
 }
 document.getElementById('heroes').innerHTML = (D.heroes||[]).filter(h=>isOwned(h.n)).map(h=>{
   const cls = CLS[h.c]||'?';
+  const qcls = h.q==='UR'?'ur':(h.q==='SSR'?'ssr':'');
   const tags = h.s2?`<span class="tag">${esc(h.s2)}</span>`:'';
-  return `<div class="hero"><b>${esc(h.n)}</b> <span class="tag">${esc(h.q)}</span> <span class="tag">${esc(cls)}</span>${tags}</div>`;
+  return `<div class="hero ${qcls}"><b>${esc(h.n)}</b> <span class="tag ${qcls}">${esc(h.q)}</span> <span class="tag">${esc(cls)}</span>${tags}</div>`;
 }).join('');
 document.getElementById('gear').innerHTML = (D.gear_slots||[]).map(s=>`<span class="pill">${esc(s.name)}</span>`).join('');
 document.getElementById('dks').innerHTML = (D.demon_kings||[]).map(d=>
@@ -427,8 +618,9 @@ function restoreProfile(){
   if (!(p.troops||[]).length) addRow('pt','T5','');
 }
 function setStatus(t, ok){
-  const el = document.getElementById('status');
-  el.textContent = t; el.className = ok?'ok':'bad';
+  document.querySelectorAll('#status').forEach(el=>{
+    el.textContent = t; el.className = ok?'status-line ok':'status-line bad';
+  });
 }
 function doUpload(){
   setStatus('Открываем подтверждение отправки…');
@@ -533,7 +725,7 @@ function renderCl(){
 }
 function clItemRow(k, label, shots){
   const done = shots>0;
-  return `<div class="row" style="background:${done?'#16281c':'var(--card2)'};border-radius:9px;padding:6px 8px">
+  return `<div class="row" style="background:${done?'var(--card-done)':'var(--card2)'};border:1px solid ${done?'#48b878':'#455c74'};border-radius:9px;padding:6px 8px">
     <span style="flex:1;font-size:13.5px">${done?'✅ ':'⬜ '}${esc(label)}${done?` <span class="cnt">(${shots} скр.)</span>`:''}</span>
     <button class="act" style="margin:0;padding:7px 10px" onclick="AH.makeScanFor('${k}')">📸</button>
     <button class="act gray" style="margin:0;padding:7px 10px" onclick="AH.pickFor('${k}')">🖼</button>

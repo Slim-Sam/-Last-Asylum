@@ -33,8 +33,9 @@ public class ScanActivity extends Activity {
         status = new TextView(this);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         status.setPadding(pad, pad, pad, pad);
-        status.setTextColor(0xfff8fafc);
-        status.setBackgroundColor(0xff14242b);
+        status.setTextColor(0xffedf4fb);
+        status.setTextSize(15);
+        status.setBackgroundColor(0xe618222e);
         status.setText("Подготовка…");
         setContentView(status);
         if (state != null) {
@@ -119,10 +120,65 @@ public class ScanActivity extends Activity {
         status.setText(job.message);
         if (job.done && !showingResult) {
             showingResult = true;
-            new AlertDialog.Builder(this).setTitle(job.ok ? "Готово" : "Операция не завершена")
-                    .setMessage(job.message).setPositiveButton("Закрыть", (d, w) -> finishAndRestore())
-                    .setOnCancelListener(d -> finishAndRestore()).show();
+            showGameDialog(job.ok ? "Готово" : "Операция не завершена", job.message);
         }
+    }
+    private void showGameDialog(String titleText, String bodyText) {
+        float d = getResources().getDisplayMetrics().density;
+        int p14 = Math.round(14 * d), p12 = Math.round(12 * d), p10 = Math.round(10 * d);
+        android.widget.LinearLayout card = new android.widget.LinearLayout(this);
+        card.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xff27384b, 0xff1e2c3b});
+        cardBg.setCornerRadius(13 * d);
+        cardBg.setStroke(Math.round(2 * d), 0xff546a82);
+        card.setBackground(cardBg);
+
+        TextView hdr = new TextView(this);
+        hdr.setText(titleText);
+        hdr.setTextSize(17);
+        hdr.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        hdr.setTextColor(job != null && job.ok ? 0xffffcf5c : 0xfffda4af);
+        hdr.setShadowLayer(3f, 0f, 2f, 0xe0121a24);
+        hdr.setPadding(p14, p12, p14, p12);
+        android.graphics.drawable.GradientDrawable hdrBg = new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xff53677d, 0xff364658});
+        hdrBg.setCornerRadii(new float[]{12 * d, 12 * d, 12 * d, 12 * d, 0, 0, 0, 0});
+        hdr.setBackground(hdrBg);
+        card.addView(hdr, new android.widget.LinearLayout.LayoutParams(-1, -2));
+
+        TextView msg = new TextView(this);
+        msg.setText(bodyText);
+        msg.setTextSize(14.5f);
+        msg.setTextColor(0xffedf4fb);
+        msg.setPadding(p14, p14, p14, p12);
+        card.addView(msg, new android.widget.LinearLayout.LayoutParams(-1, -2));
+
+        android.widget.Button btn = new android.widget.Button(this);
+        btn.setText("Закрыть");
+        btn.setAllCaps(false);
+        btn.setTextSize(14);
+        btn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        btn.setTextColor(0xffffffff);
+        btn.setShadowLayer(2.5f, 0f, 1.5f, 0xe0102846);
+        android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xff6db5fa, 0xff3575c6});
+        btnBg.setCornerRadius(10 * d);
+        btnBg.setStroke(Math.round(1.5f * d), 0xff1b3f6e);
+        btn.setBackground(btnBg);
+        android.widget.LinearLayout.LayoutParams bp = new android.widget.LinearLayout.LayoutParams(-1, Math.round(44 * d));
+        bp.setMargins(p14, p10 / 2, p14, p14);
+        card.addView(btn, bp);
+
+        final AlertDialog dlg = new AlertDialog.Builder(this)
+            .setView(card)
+            .setOnCancelListener(di -> finishAndRestore())
+            .create();
+        btn.setOnClickListener(v -> { dlg.dismiss(); finishAndRestore(); });
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+        }
+        dlg.show();
     }
     @Override protected void onActivityResult(int req, int result, Intent data) {
         super.onActivityResult(req, result, data);

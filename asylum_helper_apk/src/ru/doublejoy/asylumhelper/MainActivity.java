@@ -50,6 +50,11 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) reportToExport = savedInstanceState.getString("reportToExport");
         instance = this;
+        try {
+            getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xff18222e));
+            getWindow().setStatusBarColor(0xff314052);
+            getWindow().setNavigationBarColor(0xff131c26);
+        } catch (Throwable ignored) {}
         initWebView();
 
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -60,6 +65,7 @@ public class MainActivity extends Activity {
     private void initWebView() {
         if (web != null) return;
         WebView created = new WebView(this);
+        created.setBackgroundColor(0xff18222e);
         created.getSettings().setJavaScriptEnabled(true);
         created.getSettings().setDomStorageEnabled(true);
         created.getSettings().setAllowFileAccess(false);
