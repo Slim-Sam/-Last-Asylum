@@ -152,6 +152,9 @@ final class HeroInspectorEngine {
     private float lastStatTapX = 0f;
     private float lastStatTapY = 0f;
 
+    private Boolean lastChartClosedAtBottom = null;
+    private boolean chartScrollDown = true;
+    private boolean chartRewoundFromMiddle = false;
     private int chartScrollCount = 0;
     private float[] prevChartBottomFp = null;
     private static final int MAX_CHART_SCROLLS = 10;
@@ -294,6 +297,8 @@ final class HeroInspectorEngine {
                 float tx = chart != null ? chart.cx : 0.935f;
                 float ty = chart != null ? chart.cy : (is169 ? 0.032f : 0.080f);
                 chartScrollCount = 0;
+                chartScrollDown = true;
+                chartRewoundFromMiddle = false;
                 prevChartBottomFp = null;
                 if (curHeroObs != null) {
                     try {
@@ -309,16 +314,52 @@ final class HeroInspectorEngine {
                 if (!"HERO_STATS_DIALOG".equals(sr.scene)) {
                     return PlannedAction.stop(seen, "Ожидалось окно диаграммы характеристик HERO_STATS_DIALOG, получено " + sr.scene + " — стоп");
                 }
+                if (prevChartBottomFp == null && chartScrollCount == 0) {
+                    // Игра запоминает последнюю позицию прокрутки диаграммы между героями!
+                    // Если виден заголовок «Базовые характеристики» вверху — идём сверху вниз, иначе снизу вверх.
+                    chartScrollDown = isChartAtVeryTop(bm);
+                    if (curHeroObs != null) {
+                        try {
+                            curHeroObs.put("chart_scroll_direction", chartScrollDown ? "top_to_bottom" : "bottom_to_top");
+                        } catch (JSONException ignored) {
+                        }
+                    }
+                }
+
                 float[] curFp = computeChartViewportFingerprint(bm);
                 if (prevChartBottomFp != null) {
                     float diff = meanAbsDiff(curFp, prevChartBottomFp);
                     if (diff < 2.3f || chartScrollCount >= MAX_CHART_SCROLLS) {
-                        JSONArray bottomRows = readChartPageRowsInverted(bm);
+                        // Если на самом первом герое игрок ранее оставил диаграмму посередине (< 5 шагов до верха),
+                        // то после подъёма к «Базовые характеристики» проходим её целиком сверху вниз.
+                        if (lastChartClosedAtBottom == null && !chartScrollDown && !chartRewoundFromMiddle && chartScrollCount < 5) {
+                            chartRewoundFromMiddle = true;
+                            chartScrollDown = true;
+                            chartScrollCount = 0;
+                            JSONArray topRows = readChartPageRowsInverted(bm);
+                            if (curHeroObs != null) {
+                                try {
+                                    JSONArray freshPages = new JSONArray();
+                                    freshPages.put(topRows);
+                                    curHeroObs.put("chart_pages", freshPages);
+                                    curHeroObs.put("chart_top_lines", topRows);
+                                    curHeroObs.put("chart_scroll_direction", "rewound_top_to_bottom");
+                                } catch (JSONException ignored) {
+                                }
+                            }
+                            prevChartBottomFp = curFp;
+                            chartScrollCount = 1;
+                            return PlannedAction.swipe(0.50f, 0.76f, 0.50f, 0.29f, 320L, seen,
+                                "Шаг 6: диаграмма доведена до самого верха из средней позиции; теперь читаю целиком сверху вниз (1)",
+                                "Таблица параметров (прокрутка вниз 1)");
+                        }
+
+                        JSONArray endRows = readChartPageRowsInverted(bm);
                         if (curHeroObs != null) {
                             try {
-                                curHeroObs.put("chart_bottom_lines", bottomRows);
+                                curHeroObs.put(chartScrollDown ? "chart_bottom_lines" : "chart_top_lines", endRows);
                                 if (diff >= 2.3f) {
-                                    curHeroObs.optJSONArray("chart_pages").put(bottomRows);
+                                    curHeroObs.optJSONArray("chart_pages").put(endRows);
                                 }
                             } catch (JSONException ignored) {
                             }
@@ -327,10 +368,12 @@ final class HeroInspectorEngine {
                         if (closeX == null) {
                             return PlannedAction.stop(seen, "Не найдена кнопка «✕» закрытия диаграммы характеристик — слепое нажатие запрещено");
                         }
+                        lastChartClosedAtBottom = Boolean.valueOf(chartScrollDown);
                         prevChartBottomFp = null;
                         subPhase = HeroSubPhase.EXCL_WEAPON_OPEN;
+                        String dirRu = chartScrollDown ? "сверху вниз до самого конца" : "снизу вверх до самого начала";
                         return safeTap(sr, closeX.cx, closeX.cy, seen,
-                            "Шаг 6: диаграмма характеристик прокручена до самого конца (шагов прокрутки: " + chartScrollCount + "); закрываю кнопкой «✕»",
+                            "Шаг 6: диаграмма характеристик прокручена " + dirRu + " (шагов: " + chartScrollCount + "); закрываю кнопкой «✕»",
                             "Кнопка «✕» таблицы параметров");
                     }
                 }
@@ -339,7 +382,7 @@ final class HeroInspectorEngine {
                 if (curHeroObs != null) {
                     try {
                         if (chartScrollCount == 0) {
-                            curHeroObs.put("chart_top_lines", pageRows);
+                            curHeroObs.put(chartScrollDown ? "chart_top_lines" : "chart_bottom_lines", pageRows);
                         }
                         JSONArray pages = curHeroObs.optJSONArray("chart_pages");
                         if (pages == null) {
@@ -352,9 +395,15 @@ final class HeroInspectorEngine {
                 }
                 prevChartBottomFp = curFp;
                 chartScrollCount++;
-                return PlannedAction.swipe(0.50f, 0.76f, 0.50f, 0.29f, 320L, seen,
-                    "Шаг 6: страница " + chartScrollCount + " диаграммы характеристик прочитана; прокручиваю ниже до конца списка",
-                    "Таблица параметров (прокрутка " + chartScrollCount + ")");
+                if (chartScrollDown) {
+                    return PlannedAction.swipe(0.50f, 0.76f, 0.50f, 0.29f, 320L, seen,
+                        "Шаг 6: страница " + chartScrollCount + " диаграммы характеристик прочитана; прокручиваю вниз до конца списка",
+                        "Таблица параметров (прокрутка вниз " + chartScrollCount + ")");
+                } else {
+                    return PlannedAction.swipe(0.50f, 0.29f, 0.50f, 0.76f, 320L, seen,
+                        "Шаг 6: страница " + chartScrollCount + " диаграммы прочитана (открылась снизу); прокручиваю вверх до начала списка",
+                        "Таблица параметров (прокрутка вверх " + chartScrollCount + ")");
+                }
             }
 
             case STATS_CHART_CLOSE: {
@@ -973,6 +1022,8 @@ final class HeroInspectorEngine {
         lastStatTapX = 0f;
         lastStatTapY = 0f;
         chartScrollCount = 0;
+        chartScrollDown = true;
+        chartRewoundFromMiddle = false;
         prevChartBottomFp = null;
         exclWeaponCloseRetries = 0;
         equipSlotIndex = 0;
@@ -1001,12 +1052,63 @@ final class HeroInspectorEngine {
         return false;
     }
 
-    /** Компактный отпечаток (24x16 ячеек яркости) нижней части прокручиваемой области HERO_STATS_DIALOG. */
+    /**
+     * Проверяет, находится ли окно HERO_STATS_DIALOG в самом начале («───◊ Базовые характеристики ◊───»):
+     * только на самом верху под тёмной шапкой идёт центрированный разделитель без правых чисел [0.70..0.91]
+     * и без синих кнопок сворачивания «▼» (rightFrac < 0.025, тогда как на любой прокрученной странице >= 0.042).
+     */
+    static boolean isChartAtVeryTop(Bitmap bm) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        int scanY0 = Math.max(0, Math.round(0.16f * h));
+        int scanY1 = Math.min(h, Math.max(scanY0 + 8, Math.round(0.34f * h)));
+        int sx0 = Math.max(0, Math.round(0.25f * w));
+        int sw = Math.max(4, Math.min(w - sx0, Math.round(0.50f * w)));
+        int[] rowBuf = new int[sw];
+        int bodyTopY = Math.round(0.276f * h);
+        for (int y = scanY0; y < scanY1; y++) {
+            bm.getPixels(rowBuf, 0, sw, sx0, y, sw, 1);
+            long lumaSum = 0L;
+            for (int i = 0; i < sw; i++) {
+                int c = rowBuf[i];
+                lumaSum += (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
+            }
+            if (lumaSum / sw >= 180) {
+                bodyTopY = y;
+                break;
+            }
+        }
+
+        int y0 = Math.min(h - 4, bodyTopY + Math.max(3, Math.round(0.005f * h)));
+        int y1 = Math.min(h, bodyTopY + Math.max(14, Math.round(0.048f * h)));
+        int bh = Math.max(1, y1 - y0);
+        int[] fullBand = new int[w * bh];
+        bm.getPixels(fullBand, 0, w, 0, y0, w, bh);
+
+        int rx0 = Math.round(0.70f * w), rx1 = Math.max(rx0 + 2, Math.round(0.91f * w));
+        int bx0 = Math.round(0.84f * w), bx1 = Math.max(bx0 + 2, Math.round(0.92f * w));
+        int rightDark = 0, rightBlue = 0;
+        for (int r = 0; r < bh; r++) {
+            int ro = r * w;
+            for (int x = rx0; x < rx1; x++) {
+                int c = fullBand[ro + x];
+                if ((299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000 < 140) rightDark++;
+            }
+            for (int x = bx0; x < bx1; x++) {
+                int c = fullBand[ro + x];
+                if ((c & 255) - ((c >> 16) & 255) > 45) rightBlue++;
+            }
+        }
+        float rightFrac = rightDark / (float) (bh * (rx1 - rx0));
+        float blueFrac = rightBlue / (float) (bh * (bx1 - bx0));
+        return rightFrac < 0.025f && blueFrac < 0.025f;
+    }
+
+    /** Компактный отпечаток (24x16 ячеек яркости) прокручиваемой области HERO_STATS_DIALOG (и вверх, и вниз). */
     static float[] computeChartViewportFingerprint(Bitmap bm) {
         int w = bm.getWidth(), h = bm.getHeight();
         int ax0 = Math.max(0, Math.round(0.08f * w));
         int ax1 = Math.min(w, Math.max(ax0 + 16, Math.round(0.84f * w)));
-        int ay0 = Math.max(0, Math.round(0.48f * h));
+        int ay0 = Math.max(0, Math.round(0.32f * h));
         int ay1 = Math.min(h, Math.max(ay0 + 24, Math.round(0.78f * h)));
         int sw = ax1 - ax0, sh = ay1 - ay0;
         int[] px = new int[sw * sh];

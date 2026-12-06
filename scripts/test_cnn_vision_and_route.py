@@ -541,19 +541,71 @@ public class RouteE2ETestMain {
             loadRaw(new File(framesDir, "stats_dialog_p2.raw")),
             loadRaw(new File(framesDir, "stats_dialog_p3.raw"))
         };
+        check(HeroInspectorEngine.isChartAtVeryTop(chartPages[0])
+            && !HeroInspectorEngine.isChartAtVeryTop(chartPages[2])
+            && !HeroInspectorEngine.isChartAtVeryTop(chartPages[3]),
+            "isChartAtVeryTop must distinguish top page from middle/bottom pages");
         for (int cp = 0; cp < chartPages.length; cp++) {
             HeroInspectorEngine.PlannedAction swAct = eng209.step(chartPages[cp], "209_chart_sw_" + cp);
-            check(HeroInspectorEngine.ACT_SWIPE.equals(swAct.kind),
-                "Moving chart page #" + cp + " must keep SWIPING down, got: " + swAct.kind);
+            check(HeroInspectorEngine.ACT_SWIPE.equals(swAct.kind) && swAct.y0 > swAct.y1,
+                "Moving chart page #" + cp + " from top must SWIPE down (y0>y1), got: " + swAct.kind);
         }
         HeroInspectorEngine.PlannedAction closeAtBottom = eng209.step(chartPages[3], "209_chart_bottom_close");
         checkSafeTap(closeAtBottom, scene.analyze(chartPages[3]));
-        check(closeAtBottom.decisionReason.contains("до самого конца")
+        check(closeAtBottom.decisionReason.contains("сверху вниз до самого конца")
             && eng209.currentPartialHeroRecord().getJSONArray("chart_pages").length() == 4,
-            "Chart must record all 4 distinct pages and close via X at bottom");
+            "Chart must record all 4 distinct pages top->bottom and close via X at bottom");
+
+        // Complete Hero #1 on eng209 (warm eqCache skips 4 slots -> subtabs -> '>' to Hero #2 Daskal),
+        // then verify Hero #2 opens HERO_STATS_DIALOG AT THE BOTTOM (remembered by game!) and scrolls BOTTOM->TOP!
+        eng209.step(fCard209, "209_h1_s9_stars");
+        eng209.step(fStars, "209_h1_s9_skill");
+        eng209.step(fSkill, "209_h1_s9_awk");
+        eng209.step(fAwaken, "209_h1_s9_back");
+        eng209.step(fCard209, "209_h1_s10_next");
+        Bitmap fDaskal209 = loadRaw(new File(framesDir, "daskal_card_209.raw"));
+        for (int p = 0; p < 4; p++) {
+            eng209.step(fDaskal209, "209_dk_p" + p);
+            eng209.step(p209[p], "209_dk_pc" + p);
+        }
+        eng209.step(fDaskal209, "209_dk_chart_open");
+        // Game opens Hero #2's chart at the bottom (chartPages[3] -> [2] -> [1] -> [0] -> [0])!
+        for (int cp = 3; cp >= 0; cp--) {
+            HeroInspectorEngine.PlannedAction swUp = eng209.step(chartPages[cp], "209_dk_chart_up_" + cp);
+            check(HeroInspectorEngine.ACT_SWIPE.equals(swUp.kind) && swUp.y0 < swUp.y1,
+                "Hero #2 chart opened at bottom must SWIPE back up (y0<y1), got: " + swUp.kind + " y0=" + swUp.y0 + " y1=" + swUp.y1);
+        }
+        HeroInspectorEngine.PlannedAction closeAtTop = eng209.step(chartPages[0], "209_dk_chart_top_close");
+        checkSafeTap(closeAtTop, scene.analyze(chartPages[0]));
+        check(closeAtTop.decisionReason.contains("снизу вверх до самого начала")
+            && "bottom_to_top".equals(eng209.currentPartialHeroRecord().getString("chart_scroll_direction"))
+            && eng209.currentPartialHeroRecord().getJSONArray("chart_pages").length() == 4,
+            "Hero #2 chart must read all 4 pages bottom->top and close via X at top");
+
+        // Also verify Hero #1 starting with chart previously left IN THE MIDDLE (p2 -> p1 -> p0 -> p0 rewinds, then sweeps p0..p3)!
+        HeroInspectorEngine engMid = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        engMid.step(fListAll, "mid_enter");
+        for (int p = 0; p < 4; p++) {
+            engMid.step(fCard209, "mid_p" + p);
+            engMid.step(p209[p], "mid_pc" + p);
+        }
+        engMid.step(fCard209, "mid_chart_open");
+        check(engMid.step(chartPages[2], "mid_up_2").y0 < 0.5f, "Middle-start chart must first scroll up");
+        check(engMid.step(chartPages[1], "mid_up_1").y0 < 0.5f, "Middle-start chart continues up");
+        check(engMid.step(chartPages[0], "mid_up_0").y0 < 0.5f, "Middle-start chart reaches top");
+        // Now chartPages[0] repeats (< 5 upward swipes on Hero #1) -> automatically flips to full top->bottom sweep!
+        HeroInspectorEngine.PlannedAction rewFlip = engMid.step(chartPages[0], "mid_rewind_flip");
+        check(HeroInspectorEngine.ACT_SWIPE.equals(rewFlip.kind) && rewFlip.y0 > rewFlip.y1,
+            "After rewinding from middle to top on Hero #1, must sweep top->bottom");
+        for (int cp = 1; cp <= 3; cp++) {
+            check(engMid.step(chartPages[cp], "mid_down_" + cp).y0 > 0.5f, "Full top->bottom sweep after rewind");
+        }
+        HeroInspectorEngine.PlannedAction midDone = engMid.step(chartPages[3], "mid_done_close");
+        checkSafeTap(midDone, scene.analyze(chartPages[3]));
+        check(engMid.currentPartialHeroRecord().getJSONArray("chart_pages").length() == 4,
+            "Rewound middle-start chart must capture all 4 full pages top->bottom");
 
         // 13. 20:9 Daskal card BM & 1080x2340 EXCLUSIVE_WEAPON_DIALOG close X with top alliance banner!
-        Bitmap fDaskal209 = loadRaw(new File(framesDir, "daskal_card_209.raw"));
         Bitmap fExcl209 = loadRaw(new File(framesDir, "excl_dialog_209.raw"));
         Bitmap fExclBanner2340 = loadRaw(new File(framesDir, "excl_dialog_banner_2340.raw"));
         RuTextOcrCnn.CardStatsRead dkStats = ocr.readCardStats(fDaskal209);
