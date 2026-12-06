@@ -146,6 +146,11 @@ final class HeroInspectorEngine {
     private int statPopupIndex = 0;
     private boolean statPopupOpen = false;
     private int statPopupCloseRetries = 0;
+    private int statPopupOpenWaitRetries = 0;
+    private int statPopupOcclusionRetries = 0;
+
+    private static final String[] STAT_NAMES_RU = {"Атака", "Здоровье", "Защита", "Лидерство"};
+    private static final int MAX_POPUP_OCCLUSION_RETRIES = 3;
 
     private int equipSlotIndex = 0;
     private float[][] curEquipSlotBoxes = null; // 4 x [x0, y0, x1, y1]
@@ -226,7 +231,7 @@ final class HeroInspectorEngine {
             return PlannedAction.back(seen, "Шаг 1: закрываю диалоговое окно системным «Назад»", "Системное «Назад»");
         }
         if ("STAT_POPUP".equals(sr.scene)) {
-            return safeTap(sr, 0.26f, 0.16f, seen, "Шаг 1: закрываю всплывающую подсказку параметра касанием нейтральной зоны", "Нейтральная зона неба");
+            return safeTap(sr, 0.27f, 0.17f, seen, "Шаг 1: закрываю всплывающую подсказку параметра касанием пустой зоны неба", "Пустое место закрытия подсказки");
         }
 
         // Если старт на открытой карточке героя — выходим к списку героев системным «Назад», чтобы проверить вкладку «Все»
@@ -460,46 +465,91 @@ final class HeroInspectorEngine {
         subPhase = HeroSubPhase.STAT_POPUPS;
         statPopupIndex = 0;
         statPopupOpen = false;
+        statPopupCloseRetries = 0;
+        statPopupOpenWaitRetries = 0;
+        statPopupOcclusionRetries = 0;
         return handleStatPopups(bm, sr, seen);
     }
 
     private PlannedAction handleStatPopups(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         if (statPopupOpen) {
-            if (!"STAT_POPUP".equals(sr.scene)) {
-                return PlannedAction.stop(seen, "Ожидалась всплывающая подсказка STAT_POPUP для параметра #" + (statPopupIndex + 1) + ", получено " + sr.scene + " — стоп");
+            // Если кадр захвачен в первые миллисекунды анимации появления окна — даём до 2 коротких ожиданий без касаний
+            if ("HERO_CARD_STATS".equals(sr.scene) && statPopupOpenWaitRetries < 2) {
+                statPopupOpenWaitRetries++;
+                return PlannedAction.waitSettle(seen,
+                    "Шаг 5: жду появления всплывающего окна «" + STAT_NAMES_RU[statPopupIndex] + "» (" + statPopupOpenWaitRetries + "/2)");
             }
+            if (!"STAT_POPUP".equals(sr.scene)) {
+                return PlannedAction.stop(seen,
+                    "Ожидалось всплывающее окно показателя «" + STAT_NAMES_RU[statPopupIndex] + "» (STAT_POPUP), получено " + sr.scene + " — стоп без записи");
+            }
+            statPopupOpenWaitRetries = 0;
+
             SceneUiCnn.UiBox pbox = sr.box("stat_popup_box", 0.25f);
-            float px0 = pbox != null ? pbox.x0 : 0.04f;
-            float py0 = pbox != null ? pbox.y0 : 0.28f;
-            float px1 = pbox != null ? pbox.x1 : 0.88f;
-            float py1 = pbox != null ? pbox.y1 : 0.64f;
-            JSONArray lines = readLinesInRegion(bm, px0, py0, px1, py1, 5);
+            if (pbox == null) {
+                if (++statPopupOcclusionRetries <= MAX_POPUP_OCCLUSION_RETRIES) {
+                    return PlannedAction.waitSettle(seen,
+                        "Шаг 5: границы всплывающего окна «" + STAT_NAMES_RU[statPopupIndex] + "» ещё не стабилизировались — жду (" + statPopupOcclusionRetries + "/" + MAX_POPUP_OCCLUSION_RETRIES + ")");
+                }
+                return PlannedAction.stop(seen,
+                    "Границы всплывающего окна «" + STAT_NAMES_RU[statPopupIndex] + "» не подтверждены — стоп без недостоверных данных");
+            }
+
+            if (isStatPopupOccluded(bm, pbox)) {
+                if (++statPopupOcclusionRetries <= MAX_POPUP_OCCLUSION_RETRIES) {
+                    return PlannedAction.waitSettle(seen,
+                        "Шаг 5: системное перекрытие (громкость/уведомление) закрывает окно «" + STAT_NAMES_RU[statPopupIndex]
+                        + "» — жду исчезновения (" + statPopupOcclusionRetries + "/" + MAX_POPUP_OCCLUSION_RETRIES + ")");
+                }
+                return PlannedAction.stop(seen,
+                    "Окно показателя «" + STAT_NAMES_RU[statPopupIndex] + "» остаётся перекрытым системной панелью — стоп без принятия неполных данных");
+            }
+
+            JSONObject popupData = readVerifiedStatPopup(bm, pbox, STAT_KEYS[statPopupIndex]);
+            if (popupData == null) {
+                if (++statPopupOcclusionRetries <= MAX_POPUP_OCCLUSION_RETRIES) {
+                    return PlannedAction.waitSettle(seen,
+                        "Шаг 5: числа в окне «" + STAT_NAMES_RU[statPopupIndex] + "» не прошли полную сверку суммы — повторная съёмка ("
+                        + statPopupOcclusionRetries + "/" + MAX_POPUP_OCCLUSION_RETRIES + ")");
+                }
+                return PlannedAction.stop(seen,
+                    "Числа в окне «" + STAT_NAMES_RU[statPopupIndex] + "» не прошли перекрёстную проверку (возможно перекрытие) — стоп без записи");
+            }
+
             try {
-                curHeroObs.getJSONObject("stat_popups").put(STAT_KEYS[statPopupIndex], lines);
+                curHeroObs.getJSONObject("stat_popups").put(STAT_KEYS[statPopupIndex], popupData);
             } catch (JSONException ignored) {
             }
+            String closedStatRu = STAT_NAMES_RU[statPopupIndex];
             statPopupOpen = false;
             statPopupCloseRetries = 0;
+            statPopupOcclusionRetries = 0;
             statPopupIndex++;
-            // (0.26, 0.16) — чистый фон между значком UR/SSR (x <= 0.19) и короной героя (x >= 0.36), выше слота оружия (y >= 0.24)
-            return safeTap(sr, 0.26f, 0.16f, seen,
-                "Шаг 5: расшифровка параметра «" + STAT_KEYS[statPopupIndex - 1] + "» прочитана; закрываю подсказку касанием нейтрального неба",
-                "Нейтральная зона закрытия подсказки");
+            // (0.27, 0.17) — проверенное пустое место неба вне значка UR/SSR, вне значков фракции/класса, выше слотов и всех 4 окон показателей
+            return safeTap(sr, 0.27f, 0.17f, seen,
+                "Шаг 5: окно «" + closedStatRu + "» прочитано и сверено; закрываю окно нажатием на пустое место",
+                "Пустое место закрытия «" + closedStatRu + "»");
         }
 
-        if ("STAT_POPUP".equals(sr.scene) && statPopupCloseRetries < 2) {
+        if ("STAT_POPUP".equals(sr.scene) && statPopupCloseRetries < 3) {
             statPopupCloseRetries++;
-            float retryX = statPopupCloseRetries == 1 ? 0.74f : 0.26f;
-            float retryY = statPopupCloseRetries == 1 ? 0.20f : 0.16f;
+            float retryX = statPopupCloseRetries == 1 ? 0.50f : (statPopupCloseRetries == 2 ? 0.73f : 0.27f);
+            float retryY = statPopupCloseRetries == 1 ? 0.23f : 0.17f;
             return safeTap(sr, retryX, retryY, seen,
-                "Шаг 5: подсказка параметра ещё открыта на кадре — повторяю закрытие в свободной зоне неба (" + statPopupCloseRetries + "/2)",
-                "Повторное закрытие подсказки параметра");
+                "Шаг 5: всплывающее окно показателя ещё на экране — повторяю нажатие на пустое место (" + statPopupCloseRetries + "/3)",
+                "Повторное закрытие окна показателя");
         }
 
         if (!"HERO_CARD_STATS".equals(sr.scene)) {
-            return PlannedAction.stop(seen, "Ожидался возврат на HERO_CARD_STATS после закрытия подсказки параметра, получено " + sr.scene + " — стоп");
+            return PlannedAction.stop(seen, "Ожидался возврат на карточку героя HERO_CARD_STATS после закрытия окна показателя, получено " + sr.scene + " — стоп");
         }
         statPopupCloseRetries = 0;
+
+        // После закрытия каждого окна подтверждаем, что окно исчезло и перед нами та же карточка нужного героя
+        if (statPopupIndex > 0 && !verifySameHeroOnCard(bm)) {
+            return PlannedAction.stop(seen, "После закрытия окна показателя не подтверждена карточка героя «" + curHeroNameRu + "» — стоп");
+        }
+
         if (statPopupIndex >= 4) {
             subPhase = HeroSubPhase.STATS_CHART_OPEN;
             return stepHeroInspection(bm, sr, seen, "");
@@ -507,21 +557,24 @@ final class HeroInspectorEngine {
 
         Map<String, float[]> statBoxes = RuTextOcrCnn.locateCardStatBoxes(bm);
         String key = STAT_KEYS[statPopupIndex];
+        String nameRu = STAT_NAMES_RU[statPopupIndex];
         float[] sb = statBoxes.get(key);
         float tx, ty;
         if (sb != null) {
             tx = 0.5f * (sb[0] + sb[2]);
-            ty = 0.5f * (sb[1] + sb[3]);
+            ty = Math.max(0.68f, 0.5f * (sb[1] + sb[3]) - 0.015f);
         } else {
             boolean is169 = (bm.getWidth() / (float) bm.getHeight()) > 0.51f;
-            float[] defXs = {0.15f, 0.38f, 0.61f, 0.84f};
+            float[] defXs = {0.155f, 0.385f, 0.615f, 0.840f};
             tx = defXs[statPopupIndex];
             ty = is169 ? 0.725f : 0.778f;
         }
         statPopupOpen = true;
+        statPopupOpenWaitRetries = 0;
+        statPopupOcclusionRetries = 0;
         return safeTap(sr, tx, ty, seen,
-            "Шаг 5: открываю расшифровку параметра «" + key + "» (" + (statPopupIndex + 1) + "/4) для героя «" + curHeroNameRu + "»",
-            "Параметр «" + key + "»");
+            "Шаг 5: открываю окно показателя «" + nameRu + "» (" + (statPopupIndex + 1) + "/4) для героя «" + curHeroNameRu + "»",
+            "Параметр «" + nameRu + "» (" + key + ")");
     }
 
     private PlannedAction handleEquipmentSlots(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String sourceRef) {
@@ -803,6 +856,8 @@ final class HeroInspectorEngine {
         statPopupIndex = 0;
         statPopupOpen = false;
         statPopupCloseRetries = 0;
+        statPopupOpenWaitRetries = 0;
+        statPopupOcclusionRetries = 0;
         equipSlotIndex = 0;
         curEquipSlotBoxes = null;
         curSlotSig = null;
@@ -814,6 +869,233 @@ final class HeroInspectorEngine {
         curSlotBaseStatsOk = false;
         curSlotPromoteOk = false;
         subTabCursor = 1;
+    }
+
+    private boolean verifySameHeroOnCard(Bitmap bm) {
+        if (curHeroCode == null) return false;
+        HeroIdCnn.HeroMatch pm = heroCnn.identifyPersonalCard(bm);
+        if (pm.classIdx > 0 && pm.confidence >= 0.85f) {
+            return curHeroCode.equals(HeroIdCnn.HERO_CODES[pm.classIdx]);
+        }
+        RuTextOcrCnn.HeroNameRead nr = ocrCnn.readHeroName(bm);
+        if (!nr.occludedByBanner && nr.heroClassIdx > 0 && nr.confidence >= 0.85f) {
+            return curHeroCode.equals(HeroIdCnn.HERO_CODES[nr.heroClassIdx]);
+        }
+        return false;
+    }
+
+    static boolean isStatPopupOccluded(Bitmap bm, SceneUiCnn.UiBox pbox) {
+        if (bm == null || pbox == null) return true;
+        int w = bm.getWidth(), h = bm.getHeight();
+        float bw = pbox.x1 - pbox.x0, bh = pbox.y1 - pbox.y0;
+        int x0 = Math.max(0, Math.round((pbox.x0 + 0.02f * bw) * w));
+        int x1 = Math.min(w, Math.max(x0 + 4, Math.round((pbox.x1 - 0.02f * bw) * w)));
+        int y0 = Math.max(0, Math.round((pbox.y0 + 0.02f * bh) * h));
+        int y1 = Math.min(h, Math.max(y0 + 4, Math.round((pbox.y1 - 0.02f * bh) * h)));
+        int rw = x1 - x0, rh = y1 - y0;
+        int[] px = new int[rw * rh];
+        bm.getPixels(px, 0, rw, x0, y0, rw, rh);
+
+        int satCnt = 0, nearBlackCnt = 0;
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            int mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b));
+            if (mx - mn > 58) satCnt++;
+            int luma = (299 * r + 587 * g + 114 * b) / 1000;
+            if (luma < 44) nearBlackCnt++;
+        }
+        if (satCnt * 100 > px.length * 4 || nearBlackCnt * 100 > px.length * 3) {
+            return true;
+        }
+
+        // Проверяем правую колонку чисел на плотную системную плашку громкости / тоста
+        int numColStart = Math.max(0, Math.round(0.60f * rw));
+        int numColW = Math.max(1, rw - numColStart);
+        int winH = Math.max(4, Math.round(0.22f * rh));
+        for (int wy = 0; wy + winH <= rh; wy += Math.max(2, winH / 2)) {
+            int dark = 0, veryDark = 0;
+            int total = winH * numColW;
+            for (int y = wy; y < wy + winH; y++) {
+                int ro = y * rw;
+                for (int x = numColStart; x < rw; x++) {
+                    int c = px[ro + x];
+                    int luma = (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
+                    if (luma < 105) dark++;
+                    if (luma < 48) veryDark++;
+                }
+            }
+            if (dark * 100 >= total * 45 || veryDark * 100 >= total * 10) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String[] canonicalPopupLabels(String statKey, int rowCount) {
+        if ("leadership".equals(statKey) || rowCount <= 6) {
+            return new String[]{
+                "Лидерство",
+                "Бонус уровня",
+                "Бонус зданий",
+                "Выживший",
+                "Бонус технологий"
+            };
+        }
+        String hdr = "Общая Атака героя";
+        if ("health".equals(statKey)) hdr = "Общее Здоровье героя";
+        else if ("defense".equals(statKey)) hdr = "Общая Защита героя";
+        return new String[]{
+            hdr,
+            "Бонус уровня",
+            "Бонус звездного уровня",
+            "Бонус снаряжения",
+            "Бонус зданий",
+            "Бонус Ворона",
+            "Звездная система",
+            "Пробуждение героя",
+            "Эксклюзивное оружие",
+            "Выживший"
+        };
+    }
+
+    private JSONObject readVerifiedStatPopup(Bitmap bm, SceneUiCnn.UiBox pbox, String statKey) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        float bw = pbox.x1 - pbox.x0;
+        int x0 = Math.max(0, Math.round((pbox.x0 + 0.02f * bw) * w));
+        int x1 = Math.min(w, Math.max(x0 + 4, Math.round((pbox.x1 - 0.02f * bw) * w)));
+        int y0 = Math.max(0, Math.round(pbox.y0 * h));
+        int y1 = Math.min(h, Math.max(y0 + 8, Math.round(pbox.y1 * h)));
+        int rw = x1 - x0, rh = y1 - y0;
+        int[] px = new int[rw * rh];
+        bm.getPixels(px, 0, rw, x0, y0, rw, rh);
+
+        List<float[]> rows = new ArrayList<float[]>();
+        int inStart = -1;
+        int minDarkPerRow = Math.max(3, Math.round(0.025f * rw));
+        int minRowH = Math.max(5, Math.round(0.006f * h));
+        int padY = Math.max(2, Math.round(0.003f * h));
+        for (int ry = 0; ry < rh; ry++) {
+            int ro = ry * rw;
+            int dark = 0;
+            for (int cx = 0; cx < rw; cx++) {
+                int c = px[ro + cx];
+                int luma = (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
+                if (luma < 158) dark++;
+            }
+            if (dark >= minDarkPerRow) {
+                if (inStart < 0) inStart = ry;
+            } else if (inStart >= 0) {
+                if (ry - inStart >= minRowH) {
+                    rows.add(new float[]{
+                        Math.max(y0, y0 + inStart - padY) / (float) h,
+                        Math.min(y1, y0 + ry + padY) / (float) h
+                    });
+                }
+                inStart = -1;
+            }
+        }
+        if (inStart >= 0 && rh - inStart >= minRowH) {
+            rows.add(new float[]{
+                Math.max(y0, y0 + inStart - padY) / (float) h,
+                y1 / (float) h
+            });
+        }
+        if (rows.size() < 4 || rows.size() > 12) {
+            return null;
+        }
+
+        String[] labels = canonicalPopupLabels(statKey, rows.size());
+        JSONArray items = new JSONArray();
+        JSONArray formattedLines = new JSONArray();
+        long totalVal = -1L;
+        long bonusSum = 0L;
+        float minConf = 1f;
+
+        for (int i = 0; i < rows.size(); i++) {
+            float[] ry = rows.get(i);
+            float[] rx = tightPopupRightNumberSpan(bm, pbox.x0, pbox.x1, ry[0], ry[1]);
+            RuTextOcrCnn.OcrLine numLine = ocrCnn.readBoxInverted(bm, rx[0], ry[0], rx[1], ry[1]);
+            String digits = numLine.digitsOnly();
+            if (digits.isEmpty() || digits.length() > 10 || numLine.confidence < 0.58f) {
+                return null;
+            }
+            long val;
+            try {
+                val = Long.parseLong(digits);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+            if (i == 0) {
+                totalVal = val;
+            } else {
+                bonusSum += val;
+            }
+            minConf = Math.min(minConf, numLine.confidence);
+            String lbl = i < labels.length ? labels[i] : ("Строка #" + (i + 1));
+            try {
+                JSONObject rowObj = new JSONObject();
+                rowObj.put("label", lbl);
+                rowObj.put("value", val);
+                rowObj.put("conf", Math.round(numLine.confidence * 1000.0) / 1000.0);
+                items.put(rowObj);
+                formattedLines.put(lbl + ": " + val);
+            } catch (JSONException ignored) {
+            }
+        }
+
+        if (totalVal < 0L) return null;
+        long tol = Math.max(15L, Math.round(totalVal * 0.004));
+        if (Math.abs(bonusSum - totalVal) > tol) {
+            return null;
+        }
+
+        JSONObject out = new JSONObject();
+        try {
+            out.put("total", totalVal);
+            out.put("bonus_sum", bonusSum);
+            out.put("min_conf", Math.round(minConf * 1000.0) / 1000.0);
+            out.put("rows", items);
+            out.put("lines", formattedLines);
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
+    private static float[] tightPopupRightNumberSpan(Bitmap bm, float px0, float px1, float ry0, float ry1) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        float bw = px1 - px0;
+        int minX = Math.max(0, Math.round((px0 + 0.50f * bw) * w));
+        int maxX = Math.min(w, Math.max(minX + 4, Math.round((px1 - 0.012f * bw) * w)));
+        int sy0 = Math.max(0, Math.round(ry0 * h));
+        int sy1 = Math.min(h, Math.max(sy0 + 2, Math.round(ry1 * h)));
+        int sw = maxX - minX, sh = sy1 - sy0;
+        int[] px = new int[sw * sh];
+        bm.getPixels(px, 0, sw, minX, sy0, sw, sh);
+
+        int maxGap = Math.max(3, Math.round(0.018f * bw * w));
+        int lastX = -1, firstX = -1, gap = 0;
+        for (int cx = sw - 1; cx >= 0; cx--) {
+            int dark = 0;
+            for (int y = 0; y < sh; y++) {
+                int c = px[y * sw + cx];
+                int luma = (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
+                if (luma < 158) dark++;
+            }
+            if (dark >= 2) {
+                if (lastX < 0) lastX = minX + cx;
+                firstX = minX + cx;
+                gap = 0;
+            } else if (lastX >= 0) {
+                gap++;
+                if (gap > maxGap) break;
+            }
+        }
+        if (lastX < 0) {
+            return new float[]{px0 + 0.65f * bw, px1 - 0.015f * bw};
+        }
+        int pad = Math.max(3, Math.round(0.010f * w));
+        return new float[]{Math.max(0, firstX - pad) / (float) w, Math.min(w, lastX + pad) / (float) w};
     }
 
     private JSONArray readLinesInRegion(Bitmap bm, float x0, float y0, float x1, float y1, int numBands) {

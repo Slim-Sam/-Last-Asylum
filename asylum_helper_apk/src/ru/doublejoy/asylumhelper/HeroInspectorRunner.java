@@ -64,6 +64,10 @@ final class HeroInspectorRunner {
         return lastStatus;
     }
 
+    boolean running() {
+        return !stopped;
+    }
+
     boolean start() {
         try {
             SceneUiCnn sceneCnn = SceneUiCnn.get(ctx);
@@ -268,21 +272,41 @@ final class HeroInspectorRunner {
         ProfileDb.get(ctx).addTap(String.format(Locale.ROOT, "CNN %s (%.3f, %.3f) · %s",
             plan.kind.toUpperCase(Locale.ROOT), plan.x0, plan.y0, plan.targetLabel));
 
-        boolean sent = AutoTapService.gesture(px0, py0, px1, py1, plan.durationMs, new AutoTapService.Done() {
+        // Критично: включаем FLAG_NOT_TOUCHABLE у плавающего окна Помощника на время жеста,
+        // чтобы касание гарантированно прошло в игру, даже если плашка перекрывает точку (x, y).
+        OverlayService.passTouches(true);
+        main.postDelayed(new Runnable() {
             @Override
-            public void done(boolean ok) {
-                if (!ok) {
-                    finishReportNotDispatched(stepNum, "Жест отменён системой Android");
-                    stopInternal(false, "Жест автопрохода был отменён системой");
+            public void run() {
+                if (stopped) {
+                    OverlayService.passTouches(false);
+                    finishReportNotDispatched(stepNum, "Обход остановлен перед отправкой жеста");
                     return;
                 }
-                confirmAfterFrame(stepNum, plan);
+                if (!checkEnvironmentSafe()) {
+                    OverlayService.passTouches(false);
+                    finishReportNotDispatched(stepNum, "Среда изменилась перед отправкой жеста — действие отменено");
+                    return;
+                }
+                boolean sent = AutoTapService.gesture(px0, py0, px1, py1, plan.durationMs, new AutoTapService.Done() {
+                    @Override
+                    public void done(boolean ok) {
+                        OverlayService.passTouches(false);
+                        if (!ok) {
+                            finishReportNotDispatched(stepNum, "Жест отменён системой Android");
+                            stopInternal(false, "Жест автопрохода был отменён системой");
+                            return;
+                        }
+                        confirmAfterFrame(stepNum, plan);
+                    }
+                });
+                if (!sent) {
+                    OverlayService.passTouches(false);
+                    finishReportNotDispatched(stepNum, "AutoTapService отклонил отправку жеста");
+                    stopInternal(false, "Не удалось отправить жест в игру");
+                }
             }
-        });
-        if (!sent) {
-            finishReportNotDispatched(stepNum, "AutoTapService отклонил отправку жеста");
-            stopInternal(false, "Не удалось отправить жест в игру");
-        }
+        }, 60L);
     }
 
     private void confirmAfterFrame(final int stepNum, final HeroInspectorEngine.PlannedAction plan) {
@@ -529,6 +553,7 @@ final class HeroInspectorRunner {
     private void stopInternal(boolean clean, String msg) {
         if (stopped) return;
         stopped = true;
+        OverlayService.passTouches(false);
         lastStatus = msg;
         final int pendingStep = inFlightStepNum;
         if (pendingStep > 0) {

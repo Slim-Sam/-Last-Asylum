@@ -397,6 +397,15 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('ProfileUploader.REPO + "/contents/" + REPORT_DIR', duty)
         self.assertIn('REPORT_DIR = "helper_data/reports"', duty)
 
+    def test_cnn_runner_overlay_passthrough(self):
+        """Нейрообход CNN обязан включать OverlayService.passTouches(true) на время жеста и показывать компактную плашку Стоп."""
+        runner = (SRC / "HeroInspectorRunner.java").read_text()
+        overlay = (SRC / "OverlayService.java").read_text()
+        self.assertIn("OverlayService.passTouches(true);", runner)
+        self.assertGreaterEqual(runner.count("OverlayService.passTouches(false);"), 4)
+        self.assertIn("if(cnnInspector!=null&&cnnInspector.running())", overlay)
+        self.assertIn("cnnInspector.stopByUser()", overlay)
+
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
     def test_java_syntax(self):
         import javalang

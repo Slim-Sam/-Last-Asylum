@@ -156,6 +156,46 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             write_raw_rgb(Image.open(vid03 / "3280/013.jpg"), frames_dir / "excl_dialog.raw")
             write_raw_rgb(Image.open(vid03 / "3710/017.jpg"), frames_dir / "hero_list_inactive.raw")
 
+            # Extract all 4 real stat popups (attack, defense, leadership, health) at 5 fps from 2597 (471a6df7.mp4)
+            # and synthesize 20:9 (720x1560) counterparts + volume-bar occluded defense popup!
+            od5 = vid03 / "2597_5fps"
+            od5.mkdir()
+            subprocess.run(
+                [ffmpeg_exe, "-loglevel", "error", "-i", str(vid03 / "screens/lesson_heroes_1796302842597_471a6df7.mp4"), "-vf", "fps=5", str(od5 / "%03d.jpg")],
+                check=True,
+            )
+            p_atk_169 = Image.open(od5 / "012.jpg").convert("RGB")
+            p_def_169 = Image.open(od5 / "029.jpg").convert("RGB")
+            p_ldr_169 = Image.open(od5 / "037.jpg").convert("RGB")
+            p_hp_169 = Image.open(od5 / "045.jpg").convert("RGB")
+            write_raw_rgb(p_def_169, frames_dir / "stat_popup_def_169.raw")
+            write_raw_rgb(p_ldr_169, frames_dir / "stat_popup_ldr_169.raw")
+            write_raw_rgb(p_hp_169, frames_dir / "stat_popup_hp_169.raw")
+
+            base_209 = Image.open(vid_extract / "v1/015.jpg").convert("RGB").resize((720, 1560), Image.Resampling.BILINEAR)
+            write_raw_rgb(base_209, frames_dir / "card_marlena_720x1560.raw")
+            bw16, bh16 = p_atk_169.size
+            popup_crops_209 = [
+                ("stat_popup_atk_209.raw", p_atk_169.crop((int(0.012*bw16), int(0.345*bh16), int(0.533*bw16), int(0.646*bh16))), (0.012, 0.462, 0.535, 0.706)),
+                ("stat_popup_hp_209.raw",  p_hp_169.crop((int(0.118*bw16), int(0.352*bh16), int(0.644*bw16), int(0.650*bh16))),  (0.120, 0.463, 0.646, 0.706)),
+                ("stat_popup_def_209.raw", p_def_169.crop((int(0.354*bw16), int(0.374*bh16), int(0.874*bw16), int(0.647*bh16))), (0.350, 0.483, 0.876, 0.706)),
+                ("stat_popup_ldr_209.raw", p_ldr_169.crop((int(0.463*bw16), int(0.465*bh16), int(0.988*bw16), int(0.650*bh16))), (0.463, 0.558, 0.988, 0.706)),
+            ]
+            from PIL import ImageDraw
+            def_209_im = None
+            for out_nm, crop_src, (x0, y0, x1, y1) in popup_crops_209:
+                im209 = base_209.copy()
+                tw, th = int((x1 - x0) * 720), int((y1 - y0) * 1560)
+                im209.paste(crop_src.resize((tw, th), Image.Resampling.BILINEAR), (int(x0 * 720), int(y0 * 1560)))
+                write_raw_rgb(im209, frames_dir / out_nm)
+                if out_nm == "stat_popup_def_209.raw":
+                    def_209_im = im209
+            # Thin system volume bar overlapping the top-right total number on defense_209
+            occ_im = def_209_im.copy()
+            dr = ImageDraw.Draw(occ_im)
+            dr.rounded_rectangle([int(0.79 * 720), int(0.47 * 1560), int(0.86 * 720), int(0.55 * 1560)], radius=14, fill=(28, 30, 36))
+            write_raw_rgb(occ_im, frames_dir / "stat_popup_def_occ.raw")
+
             # Write minimal Android stubs + Java E2E test runner
             stubs = tdir / "stubs"
             (stubs / "android/graphics").mkdir(parents=True)
@@ -425,6 +465,49 @@ public class RouteE2ETestMain {
         HeroInspectorEngine.PlannedAction s11 = eng.step(fLocked, "s11_locked");
         check(HeroInspectorEngine.ACT_FINISH.equals(s11.kind),
             "Locked hero card must cleanly FINISH without tapping 'Получить', got: " + s11.kind);
+
+        // --- All 4 Stat Popups (Attack, Health, Defense, Leadership) on 16:9 + 20:9 + Occlusion Guard ---
+        Bitmap fCard209 = loadRaw(new File(framesDir, "card_marlena_720x1560.raw"));
+        Bitmap[] p209 = {
+            loadRaw(new File(framesDir, "stat_popup_atk_209.raw")),
+            loadRaw(new File(framesDir, "stat_popup_hp_209.raw")),
+            loadRaw(new File(framesDir, "stat_popup_def_209.raw")),
+            loadRaw(new File(framesDir, "stat_popup_ldr_209.raw"))
+        };
+        Bitmap fDefOcc = loadRaw(new File(framesDir, "stat_popup_def_occ.raw"));
+        for (int i = 0; i < 4; i++) {
+            SceneUiCnn.SceneResult srP = scene.analyze(p209[i]);
+            check("STAT_POPUP".equals(srP.scene) && srP.sceneConfidence >= 0.90f,
+                "20:9 stat popup #" + i + " must be STAT_POPUP, got " + srP.scene + " (" + srP.sceneConfidence + ")");
+            check(srP.box("stat_popup_box", 0.25f) != null, "20:9 stat popup #" + i + " must have stat_popup_box");
+        }
+
+        HeroInspectorEngine eng209 = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        eng209.step(fListAll, "209_enter");
+        for (int i = 0; i < 4; i++) {
+            HeroInspectorEngine.PlannedAction op = eng209.step(fCard209, "209_open_" + i);
+            checkSafeTap(op, scene.analyze(fCard209));
+            if (i == 2) {
+                HeroInspectorEngine.PlannedAction occWait = eng209.step(fDefOcc, "209_def_occ");
+                check(HeroInspectorEngine.ACT_WAIT.equals(occWait.kind),
+                    "Occluded defense popup must WAIT instead of accepting corrupted total, got: " + occWait.kind);
+            }
+            HeroInspectorEngine.PlannedAction cl = eng209.step(p209[i], "209_close_" + i);
+            checkSafeTap(cl, scene.analyze(p209[i]));
+            if (i == 0) {
+                HeroInspectorEngine.PlannedAction retryCl = eng209.step(p209[i], "209_retry_close_0");
+                checkSafeTap(retryCl, scene.analyze(p209[i]));
+            }
+        }
+        HeroInspectorEngine.PlannedAction after4 = eng209.step(fCard209, "209_step6");
+        checkSafeTap(after4, scene.analyze(fCard209));
+        check(after4.targetLabel.contains("диаграммы"), "After closing all 4 stat popups on 20:9, must advance to Step 6 chart");
+        JSONObject sp209 = eng209.currentPartialHeroRecord().getJSONObject("stat_popups");
+        check(sp209.getJSONObject("attack").getLong("total") == 98691L
+            && sp209.getJSONObject("health").getJSONArray("rows").length() == 10
+            && sp209.getJSONObject("defense").getLong("total") == 74717L
+            && sp209.getJSONObject("leadership").getLong("total") == 454L,
+            "All 4 stat popup totals must be verified on 20:9");
 
         System.out.println("PASS: Full 11-step CNN route, warm cache skip, invalidation & 4 safety gates verified!");
     }

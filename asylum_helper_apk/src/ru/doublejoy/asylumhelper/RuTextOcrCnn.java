@@ -187,6 +187,25 @@ final class RuTextOcrCnn {
         return forwardStrip(strip, tv[0]);
     }
 
+    /** Чтение тёмного текста на светлой плашке (всплывающие окна статов): инвертирует полярность кропа без аллокации Bitmap. */
+    OcrLine readBoxInverted(Bitmap bm, float x0, float y0, float x1, float y1) {
+        float pw = Math.max(1f, (x1 - x0) * bm.getWidth());
+        float ph = Math.max(1f, (y1 - y0) * bm.getHeight());
+        int wScaled = Math.round(pw * STRIP_H / ph);
+        wScaled = Math.max(12, Math.min(STRIP_W, wScaled));
+
+        float[] sub = CnnOps.resizeCropRgb(bm, STRIP_H, wScaled, x0, y0, x1, y1, null);
+        for (int i = 0; i < sub.length; i++) {
+            sub[i] = 1f - sub[i];
+        }
+        float[] canvas = new float[STRIP_H * STRIP_W * 3];
+        for (int y = 0; y < STRIP_H; y++) {
+            System.arraycopy(sub, y * wScaled * 3, canvas, y * STRIP_W * 3, wScaled * 3);
+        }
+        int tValid = Math.min(TIME_STEPS, Math.max(3, (wScaled + 5) / 4));
+        return forwardStrip(canvas, tValid);
+    }
+
     /** Проверка тёмного бегущего мирового баннера поверх шапки имени героя (#052, #055, #058, Кафа/Уильям). */
     static boolean hasTopBannerOcclusion(Bitmap bm) {
         int w = bm.getWidth();

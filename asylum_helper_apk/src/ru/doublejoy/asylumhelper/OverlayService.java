@@ -153,6 +153,16 @@ public class OverlayService extends Service {
             try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
             return;
         }
+        if(cnnInspector!=null&&cnnInspector.running()){
+            root.setPadding(0,0,0,0);root.setBackground(null);
+            String st=cnnInspector.status();if(st!=null&&st.length()>44)st=st.substring(0,44)+"…";
+            TextView pill=text("■ Стоп CNN · "+(st==null?"":st),12,0xffffffff);pill.setTypeface(null,Typeface.BOLD);pill.setGravity(Gravity.CENTER);
+            pill.setPadding(dp(10),0,dp(10),0);pill.setBackground(bg(0xf20f766e,0xff5eead4,18));
+            root.addView(pill,new LinearLayout.LayoutParams(-2,dp(36)));
+            attachDrag(pill,false,()->{if(cnnInspector!=null)cnnInspector.stopByUser();});
+            try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
+            return;
+        }
         if(CaptureService.isVideoMode()){
             // Во время записи (и паузы автопродолжения между частями) — только маленькая красная плашка.
             root.setPadding(0,0,0,0);root.setBackground(null);

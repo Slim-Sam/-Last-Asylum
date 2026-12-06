@@ -337,7 +337,183 @@ final class SceneUiCnn {
     SceneResult analyze(Bitmap bm) {
         boolean errPlate = ErrorPlate.detect(bm);
         boolean helperOv = HeroScreen.helperOverlay(bm);
-        return forwardCoordInput(makeCoordConvInput(bm), errPlate, helperOv);
+        SceneResult base = forwardCoordInput(makeCoordConvInput(bm), errPlate, helperOv);
+        if (base.hasBlockingErrorModal()) {
+            return base;
+        }
+        // На узких 20:9 экранах (720x1560 / 1080x2340) всплывающие окна Здоровья, Защиты и Лидерства
+        // смещены ниже (y=[0.46..0.71]) относительно 16:9. Дополняем CNN геометрической локализацией
+        // ледяной плашки STAT_POPUP при активной нижней вкладке «Характеристики».
+        float cardPlusPopup = base.sceneProbs[4] + base.sceneProbs[9];
+        if (cardPlusPopup >= 0.55f) {
+            UiBox exactPopup = locateStatPopupBox(bm);
+            if (exactPopup != null) {
+                Map<String, List<UiBox>> merged = new HashMap<String, List<UiBox>>(base.boxesByClass);
+                List<UiBox> pList = new ArrayList<UiBox>();
+                pList.add(exactPopup);
+                merged.put("stat_popup_box", pList);
+                float conf = Math.max(base.sceneConfidence, Math.max(0.92f, cardPlusPopup));
+                return new SceneResult(
+                    9, "STAT_POPUP", conf, Math.min(0.08f, base.runnerUpConfidence),
+                    base.sceneProbs, base.flagProbs, base.errorPlateDetected, base.helperOverlayDetected, merged
+                );
+            } else if ("STAT_POPUP".equals(base.scene) && base.box("stat_popup_box", 0.32f) == null && base.sceneProbs[4] >= 0.22f) {
+                float conf = Math.max(0.82f, cardPlusPopup);
+                return new SceneResult(
+                    4, "HERO_CARD_STATS", conf, base.runnerUpConfidence,
+                    base.sceneProbs, base.flagProbs, base.errorPlateDetected, base.helperOverlayDetected, base.boxesByClass
+                );
+            }
+        }
+        return base;
+    }
+
+    /**
+     * Точная локализация светлой всплывающей панели показателя (Атака / Здоровье / Защита / Лидерство)
+     * поверх карточки героя на вкладке «Характеристики» (работает одинаково на 16:9, 19.5:9 и 20:9).
+     */
+    static UiBox locateStatPopupBox(Bitmap bm) {
+        if (bm == null) return null;
+        int w = bm.getWidth();
+        int h = bm.getHeight();
+        if (w < 64 || h < 64) return null;
+
+        // 1. Нижняя левая вкладка «Характеристики» [0.045..0.18, 0.945..0.988] должна быть ярко активна
+        // (отсекает модальные диалоги снаряжения/таблицы статов и вкладки Звёзды/Навык/Пробуждение).
+        int tx0 = Math.max(0, Math.round(0.045f * w));
+        int tx1 = Math.min(w, Math.max(tx0 + 2, Math.round(0.180f * w)));
+        int ty0 = Math.max(0, Math.round(0.945f * h));
+        int ty1 = Math.min(h, Math.max(ty0 + 2, Math.round(0.988f * h)));
+        int tw = tx1 - tx0, th = ty1 - ty0;
+        int[] tabPx = new int[tw * th];
+        bm.getPixels(tabPx, 0, tw, tx0, ty0, tw, th);
+        long lumaSum = 0L;
+        for (int i = 0; i < tabPx.length; i++) {
+            int c = tabPx[i];
+            lumaSum += (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
+        }
+        if ((lumaSum / (float) tabPx.length) < 142f) {
+            return null;
+        }
+
+        // 2. Поиск прямоугольника ледяного фона подсказки (R~185, G~201, B~219; шапка ~209,223,235) в y=[0.24..0.74]
+        int yLo = Math.max(0, Math.round(0.24f * h));
+        int yHi = Math.min(h, Math.round(0.74f * h));
+        int subH = yHi - yLo;
+        if (subH < 20) return null;
+        int[] subPx = new int[w * subH];
+        bm.getPixels(subPx, 0, w, 0, yLo, w, subH);
+
+        int minStrongCols = Math.round(0.34f * w);
+        List<Integer> strongRows = new ArrayList<Integer>();
+        for (int ry = 0; ry < subH; ry++) {
+            int rowOff = ry * w;
+            int cnt = 0;
+            for (int x = 0; x < w; x++) {
+                int c = subPx[rowOff + x];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                if (r >= 170 && g >= 188 && b >= 205 && b >= g && g >= r - 2 && (b - r) >= 16 && (b - r) <= 52) {
+                    cnt++;
+                }
+            }
+            if (cnt >= minStrongCols) {
+                strongRows.add(Integer.valueOf(ry));
+            }
+        }
+        if (strongRows.size() < Math.max(6, Math.round(0.015f * h))) {
+            return null;
+        }
+
+        int maxRowGap = Math.max(8, Math.round(0.048f * h));
+        int segStart = strongRows.get(0).intValue();
+        int prevRow = segStart;
+        List<int[]> segs = new ArrayList<int[]>();
+        for (int i = 1; i < strongRows.size(); i++) {
+            int ry = strongRows.get(i).intValue();
+            if (ry - prevRow <= maxRowGap) {
+                prevRow = ry;
+            } else {
+                segs.add(new int[]{segStart, prevRow});
+                segStart = ry;
+                prevRow = ry;
+            }
+        }
+        segs.add(new int[]{segStart, prevRow});
+
+        for (int s = 0; s < segs.size(); s++) {
+            int s0 = segs.get(s)[0];
+            int s1 = segs.get(s)[1];
+            int segRows = s1 - s0 + 1;
+            float bh = segRows / (float) h;
+            if (bh < 0.11f || bh > 0.42f) continue;
+
+            int minColHits = Math.round(0.38f * segRows);
+            List<Integer> cols = new ArrayList<Integer>();
+            for (int x = 0; x < w; x++) {
+                int hits = 0;
+                for (int ry = s0; ry <= s1; ry++) {
+                    int c = subPx[ry * w + x];
+                    int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                    if (r >= 170 && g >= 188 && b >= 205 && b >= g && g >= r - 2 && (b - r) >= 16 && (b - r) <= 52) {
+                        hits++;
+                    }
+                }
+                if (hits >= minColHits) cols.add(Integer.valueOf(x));
+            }
+            if (cols.size() < Math.round(0.40f * w)) continue;
+
+            int maxColGap = Math.max(4, Math.round(0.025f * w));
+            int cStart = cols.get(0).intValue(), cPrev = cStart;
+            int bestX0 = cStart, bestX1 = cPrev;
+            for (int i = 1; i < cols.size(); i++) {
+                int cx = cols.get(i).intValue();
+                if (cx - cPrev <= maxColGap) {
+                    cPrev = cx;
+                } else {
+                    if (cPrev - cStart > bestX1 - bestX0) {
+                        bestX0 = cStart;
+                        bestX1 = cPrev;
+                    }
+                    cStart = cx;
+                    cPrev = cx;
+                }
+            }
+            if (cPrev - cStart > bestX1 - bestX0) {
+                bestX0 = cStart;
+                bestX1 = cPrev;
+            }
+
+            float bw = (bestX1 - bestX0) / (float) w;
+            if (bw < 0.44f || bw > 0.64f) continue;
+
+            int area = Math.max(1, (bestX1 - bestX0 + 1) * segRows);
+            int iceCnt = 0, lowSatCnt = 0;
+            for (int ry = s0; ry <= s1; ry++) {
+                int ro = ry * w;
+                for (int x = bestX0; x <= bestX1; x++) {
+                    int c = subPx[ro + x];
+                    int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                    if (r >= 170 && g >= 188 && b >= 205 && b >= g && g >= r - 2 && (b - r) >= 16 && (b - r) <= 52) {
+                        iceCnt++;
+                    }
+                    int mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b));
+                    if (mx - mn <= 52) lowSatCnt++;
+                }
+            }
+            float iceFrac = iceCnt / (float) area;
+            float lowSatFrac = lowSatCnt / (float) area;
+            if (iceFrac >= 0.55f && lowSatFrac >= 0.90f) {
+                return new UiBox(
+                    "stat_popup_box",
+                    Math.min(0.99f, 0.55f + 0.50f * iceFrac),
+                    clamp(bestX0 / (float) w, 0f, 1f),
+                    clamp((yLo + s0) / (float) h, 0f, 1f),
+                    clamp(bestX1 / (float) w, 0f, 1f),
+                    clamp((yLo + s1) / (float) h, 0f, 1f)
+                );
+            }
+        }
+        return null;
     }
 
     private static float clamp(float v, float lo, float hi) {
