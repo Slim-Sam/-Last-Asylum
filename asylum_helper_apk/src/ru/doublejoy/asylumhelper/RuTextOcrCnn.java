@@ -249,6 +249,71 @@ final class RuTextOcrCnn {
         return new OcrLine(digits, conf, steps, logits);
     }
 
+    /**
+     * Чтение правой колонки значения в окне «Характеристики героя» (HERO_STATS_DIALOG):
+     * инвертированная полярность, CTC-словарь ограничен пробелом, цифрами 0..9 и знаками '.', ',', '%',
+     * чтобы исключить подмену цифр кириллицей («б0», «з0») и чисто читать как целые статы, так и проценты (30.0%, 12.5%).
+     */
+    OcrLine readStatValueInverted(Bitmap bm, float x0, float y0, float x1, float y1) {
+        OcrLine base = readBoxInverted(bm, x0, y0, x1, y1);
+        float[] logits = base.logits;
+        int steps = Math.min(TIME_STEPS, base.tValid);
+        float[] rowProbs = new float[NUM_CLASSES];
+        StringBuilder raw = new StringBuilder();
+        float confSum = 0f;
+        int confCount = 0;
+        int prevId = 0;
+
+        for (int t = 0; t < steps; t++) {
+            System.arraycopy(logits, t * NUM_CLASSES, rowProbs, 0, NUM_CLASSES);
+            CnnOps.softmaxInPlace(rowProbs);
+            int bestId = 0;
+            float bestP = rowProbs[0];
+            for (int c = 1; c < NUM_CLASSES; c++) {
+                char ch = CHARS.charAt(c - 1);
+                if (ch == ' ' || ch == ',' || ch == '.' || ch == '%' || (ch >= '0' && ch <= '9')) {
+                    if (rowProbs[c] > bestP) {
+                        bestP = rowProbs[c];
+                        bestId = c;
+                    }
+                }
+            }
+            if (bestId != 0 && bestId != prevId) {
+                char ch = CHARS.charAt(bestId - 1);
+                if (ch != ' ') {
+                    raw.append(ch);
+                    confSum += bestP;
+                    confCount++;
+                }
+            }
+            prevId = bestId;
+        }
+        String s = raw.toString();
+        boolean hasPct = s.indexOf('%') >= 0;
+        StringBuilder norm = new StringBuilder();
+        if (hasPct) {
+            // Процентное значение: оставляем цифры, одну десятичную точку перед последней группой и '%' в конце
+            String digitsAndDots = s.replace('%', ' ').trim().replace(',', '.');
+            int lastDot = digitsAndDots.lastIndexOf('.');
+            for (int i = 0; i < digitsAndDots.length(); i++) {
+                char ch = digitsAndDots.charAt(i);
+                if (ch >= '0' && ch <= '9') norm.append(ch);
+                else if (ch == '.' && i == lastDot && norm.length() > 0) norm.append('.');
+            }
+            if (norm.length() > 0) {
+                if (norm.charAt(norm.length() - 1) == '.') norm.deleteCharAt(norm.length() - 1);
+                norm.append('%');
+            }
+        } else {
+            for (int i = 0; i < s.length(); i++) {
+                char ch = s.charAt(i);
+                if (ch >= '0' && ch <= '9') norm.append(ch);
+            }
+        }
+        float conf = confCount > 0 ? (confSum / confCount) : 0f;
+        return new OcrLine(norm.toString(), conf, steps, logits);
+    }
+
     /** Проверка тёмного бегущего мирового баннера поверх шапки имени героя (#052, #055, #058, Кафа/Уильям). */
     static boolean hasTopBannerOcclusion(Bitmap bm) {
         int w = bm.getWidth();

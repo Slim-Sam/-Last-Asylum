@@ -170,10 +170,15 @@ public class OverlayService extends Service {
         if(cnnInspector!=null&&cnnInspector.running()){
             root.setPadding(0,0,0,0);root.setBackground(null);
             String st=cnnInspector.status();if(st!=null&&st.length()>44)st=st.substring(0,44)+"…";
-            TextView pill=text("■ Стоп CNN · "+(st==null?"":st),12,0xffffffff);pill.setTypeface(null,Typeface.BOLD);pill.setGravity(Gravity.CENTER);
-            pill.setPadding(dp(10),0,dp(10),0);pill.setBackground(bg(0xf20f766e,0xff5eead4,18));
-            root.addView(pill,new LinearLayout.LayoutParams(-2,dp(36)));
-            attachDrag(pill,false,()->{if(cnnInspector!=null)cnnInspector.stopByUser();});
+            LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setPadding(dp(10),dp(4),dp(6),dp(4));bar.setBackground(bg(0xf434465a,0xff8ba6c4,12));
+            TextView lbl=text("Обход · "+(st==null?"чтение…":st),11,0xfff1f6fc);lbl.setTypeface(null,Typeface.BOLD);
+            bar.addView(lbl,new LinearLayout.LayoutParams(-2,dp(28)));
+            Button stopBtn=button("■ Стоп",0xffb83228,0xfffca5a5);
+            add(bar,stopBtn,dp(64),28);
+            stopBtn.setOnClickListener(v->{if(cnnInspector!=null)cnnInspector.stopByUser();});
+            attachDrag(lbl,false,()->{if(cnnInspector!=null)cnnInspector.stopByUser();});
+            root.addView(bar,new LinearLayout.LayoutParams(-2,-2));
             try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
             return;
         }
@@ -192,29 +197,41 @@ public class OverlayService extends Service {
         }
         if(collapsed){
             root.setPadding(0,0,0,0);root.setBackground(null);
-            ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.ic_launcher);icon.setPadding(dp(4),dp(4),dp(4),dp(4));icon.setBackground(bg(0xf4233244,0xfff7c64b,24));
-            root.addView(icon,new LinearLayout.LayoutParams(dp(48),dp(48)));attachDrag(icon,true);
+            TextView badge=text("LA",15,0xfffac846);badge.setTypeface(null,Typeface.BOLD);badge.setGravity(Gravity.CENTER);
+            badge.setBackground(bg(0xf436485c,0xffefae32,24));
+            root.addView(badge,new LinearLayout.LayoutParams(dp(46),dp(46)));attachDrag(badge,true);
         }else{
-            int panelWidth=Math.min(dp(390),getResources().getDisplayMetrics().widthPixels-dp(12));
-            root.setPadding(dp(6),dp(6),dp(6),dp(6));root.setBackground(bg(0xf4223142,0xff59718a,13));
+            int panelWidth=Math.min(dp(384),getResources().getDisplayMetrics().widthPixels-dp(12));
+            int qCnt=countScans();
+            root.setPadding(dp(6),dp(6),dp(6),dp(6));root.setBackground(bg(0xf5394c61,0xff8ba6c4,14));
             LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);root.addView(card,new LinearLayout.LayoutParams(panelWidth, -2));
             LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
-            header.setBackground(bg(0xff46586c,0xff243241,9));header.setPadding(dp(7),dp(3),dp(4),dp(3));
-            TextView title=text("⚔  ПОМОЩНИК LAST ASYLUM",11,0xffffcf5c);title.setTypeface(null,Typeface.BOLD);header.addView(title,new LinearLayout.LayoutParams(0,dp(30),1));attachDrag(title,false);
-            Button auto=button(menu==5?"Авто ▲":"Авто ▼",0xffda8b16,0xfffde68a);add(header,auto,dp(64),30);auto.setOnClickListener(v->{menu=menu==5?0:5;armDelete=-1;render();});
-            Button main=button("↗",0xff3980d4,0xff93c5fd),min=button("−",0xff42556a,0xff9cb4cc),close=button("×",0xffa62438,0xfffca5a5);
-            add(header,main,dp(34),30);add(header,min,dp(34),30);add(header,close,dp(34),30);card.addView(header);
+            header.setBackground(bg(0xf223303f,0xff4a6078,9));header.setPadding(dp(5),dp(3),dp(4),dp(3));
+            TextView laTag=text("LA",11,0xfffff8e6);laTag.setTypeface(null,Typeface.BOLD);laTag.setGravity(Gravity.CENTER);
+            laTag.setBackground(bg(0xffd68e1c,0xffffdf85,6));
+            header.addView(laTag,new LinearLayout.LayoutParams(dp(26),dp(22)));
+            TextView title=text("  Помощник · Карта профиля",11,0xffedf4fb);title.setTypeface(null,Typeface.BOLD);header.addView(title,new LinearLayout.LayoutParams(0,dp(28),1));attachDrag(title,false);
+            Button auto=button(menu==5?"Ещё ▲":"Ещё ▼",0xff4a5f76,0xff8da8c4);add(header,auto,dp(54),26);auto.setOnClickListener(v->{menu=menu==5?0:5;armDelete=-1;render();});
+            Button main=button("↗",0xff4182d1,0xff93c5fd),min=button("−",0xff4a5f76,0xff9cb4cc),close=button("×",0xffa62c38,0xfffca5a5);
+            add(header,main,dp(30),26);add(header,min,dp(30),26);add(header,close,dp(30),26);card.addView(header);
             main.setOnClickListener(v->openMain());min.setOnClickListener(v->{collapsed=true;menu=0;render();});close.setOnClickListener(v->stopSelf());
+            // Главный однострочный ряд кнопок в стиле Last Asylum: Герои (авто) · Снимок · Видео · Отпр.
             LinearLayout actions=new LinearLayout(this);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(36));ap.topMargin=dp(5);card.addView(actions,ap);
-            Button cats=button(label(selected)+(menu==1?" ▲":" ▼"),0xff35475b,0xff67809a);
-            Button capture=button("Снимок",0xff3980d4,0xff93c5fd),video=button("● Видео",0xffa62438,0xfffda4af),gallery=button("Галерея",0xff42556a,0xff9cb4cc),send=button("Отправить",0xff2c8f48,0xff86efac);
-            actions.addView(cats,new LinearLayout.LayoutParams(0,-1,1.15f));addWeighted(actions,capture,.95f);addWeighted(actions,video,.95f);addWeighted(actions,gallery,.9f);addWeighted(actions,send,1.05f);
-            cats.setOnClickListener(v->{menu=menu==1?0:1;render();});capture.setOnClickListener(v->{if(needLesson())return;if(!CaptureService.takeScreenshot(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});
-            video.setOnClickListener(v->{if(needLesson())return;menu=0;if(!CaptureService.startVideo(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});gallery.setOnClickListener(v->launch("gallery"));send.setOnClickListener(v->launch("upload"));
-            LinearLayout reportRow=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(34));rp.topMargin=dp(4);card.addView(reportRow,rp);
-            Button report=button("📋 Зафиксировать экран в отчёте",0xff3d5066,0xff748ea8);
-            reportRow.addView(report,new LinearLayout.LayoutParams(-1,-1));
-            report.setOnClickListener(v->captureReport());
+            Button sweepQuick=button("Герои (авто)",0xff3f83d4,0xff245596);
+            Button capture=button("Снимок",0xff546b84,0xff34465a),video=button("● Видео",0xff546b84,0xff34465a),send=button(qCnt>0?("Отпр. ("+qCnt+")"):"Отпр.",0xff469c33,0xff28661b);
+            actions.addView(sweepQuick,new LinearLayout.LayoutParams(0,-1,1.30f));addWeighted(actions,capture,.92f);addWeighted(actions,video,.96f);addWeighted(actions,send,1.02f);
+            sweepQuick.setOnClickListener(v->startOrStopCnnSweep());
+            capture.setOnClickListener(v->{if(needLesson())return;if(!CaptureService.takeScreenshot(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});
+            video.setOnClickListener(v->{if(needLesson())return;menu=0;if(!CaptureService.startVideo(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});
+            send.setOnClickListener(v->launch("upload"));
+            // Компактная строка выбора раздела ручного снимка в светло-стальном стиле игры
+            LinearLayout catRow=new LinearLayout(this);catRow.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams crp=new LinearLayout.LayoutParams(-1,dp(28));crp.topMargin=dp(4);card.addView(catRow,crp);
+            TextView catLbl=text("Раздел снимка: ",10,0xffc9d8e8);catRow.addView(catLbl,new LinearLayout.LayoutParams(-2,-2));
+            Button cats=button(label(selected)+(menu==1?" ▲":" ▼"),0xffdce5ef,0xff96aec7);cats.setTextColor(0xff223244);cats.setShadowLayer(0f,0f,0f,0);
+            catRow.addView(cats,new LinearLayout.LayoutParams(0,dp(26),1f));
+            Button gallery=button("Файл",0xff4a5f76,0xff849eb8);add(catRow,gallery,dp(48),26);
+            cats.setOnClickListener(v->{menu=menu==1?0:1;render();});gallery.setOnClickListener(v->launch("gallery"));
             boolean heroPath="heroes".equals(selected)&&hero!=null,subPath=hasSub();
             if(heroPath){
                 LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
@@ -346,32 +363,13 @@ public class OverlayService extends Service {
         if(heroSweep==null){
             LinearLayout brow=new LinearLayout(this);LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(-1,dp(34));bp2.topMargin=dp(4);box.addView(brow,bp2);
             boolean runningCnn=cnnInspector!=null;
-            Button sweep=button(runningCnn?"⏹ Остановить нейрообход героев":"🧠 Нейрообход героев (CNN, 11 шагов)",
-                runningCnn?0xff7f1d1d:0xff0f766e,runningCnn?0xfff87171:0xff5eead4);
-            addWeighted(brow,sweep,1f);
-            sweep.setOnClickListener(v->{
-                if(cnnInspector!=null){cnnInspector.stopByUser();return;}
-                if(player!=null||teacher!=null){Toast.makeText(this,"Другой режим автопрохода уже запущен",Toast.LENGTH_LONG).show();return;}
-                if(!AutoTapService.enabled()){Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return;}
-                if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
-                if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
-                menu=0;collapsed=true;
-                cnnInspector=new HeroInspectorRunner(this,new HeroInspectorRunner.Callback(){
-                    public void onOverlayHide(){hideForCapture();}
-                    public void onOverlayRestore(){restore();}
-                    public void onStatusChanged(String status){if(instance==OverlayService.this&&root!=null&&root.getVisibility()==View.VISIBLE)render();}
-                    public void onFinished(boolean clean,String msg,int saved){
-                        cnnInspector=null;restore();
-                        Toast.makeText(OverlayService.this,(clean?"✓ ":"⏹ ")+msg+" · героев обновлено: "+saved,Toast.LENGTH_LONG).show();
-                    }
-                });
-                render();
-                if(!cnnInspector.start()){cnnInspector=null;restore();}
-            });
-            TextView bs=text(cnnInspector!=null?cnnInspector.status():
-                "3 компактные CNN (сцена/UI + 31 герой + русский OCR) + кэш верифицированного снаряжения. Любое сомнение или ошибка = стоп без нажатий.",
-                9,0xff99f6e4);
-            bs.setPadding(dp(3),dp(3),0,0);box.addView(bs);
+            Button sweep=button(runningCnn?"■ Остановить автообход героев":"Герои (авто, 11 шагов CNN)",
+                runningCnn?0xff7f1d1d:0xff3f83d4,runningCnn?0xfff87171:0xff93c5fd);
+            addWeighted(brow,sweep,1.2f);
+            Button repBtn=button("Кадр в отчёт",0xff4a5f76,0xff8ba6c4);
+            addWeighted(brow,repBtn,0.8f);
+            sweep.setOnClickListener(v->startOrStopCnnSweep());
+            repBtn.setOnClickListener(v->captureReport());
         }
         if(duty!=null){
             LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp1=new LinearLayout.LayoutParams(-1,dp(34));dp1.topMargin=dp(4);box.addView(drow,dp1);
@@ -484,6 +482,25 @@ public class OverlayService extends Service {
     private String subHint(){
         if(!"research".equals(selected))return "";int i=labKeys.indexOf(labSub);return i<0?"":labHints.get(i);}
     /** Ключ подборки = имя файла: heroes_<герой>_<вкладка>, research_<ветка>, crow_drone_<вкладка>, relics_overview; по нему понятно, что на снимке. */
+    private void startOrStopCnnSweep(){
+        if(cnnInspector!=null){cnnInspector.stopByUser();return;}
+        if(player!=null||teacher!=null){Toast.makeText(this,"Другой режим автопрохода уже запущен",Toast.LENGTH_LONG).show();return;}
+        if(!AutoTapService.enabled()){Toast.makeText(this,"Сначала включи службу автопрохода (Ещё ▼ → Включить службу)",Toast.LENGTH_LONG).show();return;}
+        if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
+        if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
+        menu=0;collapsed=true;
+        cnnInspector=new HeroInspectorRunner(this,new HeroInspectorRunner.Callback(){
+            public void onOverlayHide(){hideForCapture();}
+            public void onOverlayRestore(){restore();}
+            public void onStatusChanged(String status){if(instance==OverlayService.this&&root!=null&&root.getVisibility()==View.VISIBLE)render();}
+            public void onFinished(boolean clean,String msg,int saved){
+                cnnInspector=null;restore();
+                Toast.makeText(OverlayService.this,(clean?"✓ ":"⏹ ")+msg+" · героев обновлено: "+saved,Toast.LENGTH_LONG).show();
+            }
+        });
+        render();
+        if(!cnnInspector.start()){cnnInspector=null;restore();}
+    }
     private String captureKey(){
         if("heroes".equals(selected)&&hero!=null)return "heroes_"+translit(hero)+"_"+heroCat;
         if("research".equals(selected)&&hasSub())return "research_"+labSub;

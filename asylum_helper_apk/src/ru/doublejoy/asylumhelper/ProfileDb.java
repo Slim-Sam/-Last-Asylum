@@ -758,6 +758,18 @@ final class ProfileDb {
                         card.put("equip_bonus", eb);
                     }
                     card.put("has_exclusive_weapon", cv.has("exclusive_weapon_lines"));
+                    if (cv.has("exclusive_weapon_lines")) {
+                        JSONArray ewl = cv.optJSONArray("exclusive_weapon_lines");
+                        if (ewl != null) card.put("exclusive_weapon_lines", ewl);
+                    }
+                    JSONObject spObj = cv.optJSONObject("stat_popups");
+                    if (spObj != null) {
+                        card.put("stat_popups", normalizeStatPopupsForUi(spObj));
+                    }
+                    JSONArray chartSecs = cv.optJSONArray("chart_sections");
+                    if (chartSecs != null) {
+                        card.put("chart_sections", chartSecs);
+                    }
                     JSONObject eqObj = cv.optJSONObject("equipment_slots");
                     JSONArray slotsArr = new JSONArray();
                     if (eqObj != null) {
@@ -781,6 +793,17 @@ final class ProfileDb {
                             sj.put("star_label", rawSlot.optString("star_label", ""));
                             if (rawSlot.has("bm")) sj.put("bm", rawSlot.optLong("bm", 0L));
                             sj.put("item_name_ru", rawSlot.optString("item_name_ru", rawSlot.optString("item_name", "")));
+                            if (rawSlot.has("hero_bonus_atk_exact")) sj.put("hero_bonus_atk_exact", rawSlot.optDouble("hero_bonus_atk_exact", 0.0));
+                            if (rawSlot.has("hero_bonus_hp_exact")) sj.put("hero_bonus_hp_exact", rawSlot.optDouble("hero_bonus_hp_exact", 0.0));
+                            if (rawSlot.has("hero_bonus_def_exact")) sj.put("hero_bonus_def_exact", rawSlot.optDouble("hero_bonus_def_exact", 0.0));
+                            if (rawSlot.has("card_base_atk")) sj.put("card_base_atk", rawSlot.optLong("card_base_atk", 0L));
+                            if (rawSlot.has("card_base_hp")) sj.put("card_base_hp", rawSlot.optLong("card_base_hp", 0L));
+                            if (rawSlot.has("card_base_def")) sj.put("card_base_def", rawSlot.optLong("card_base_def", 0L));
+                            if (!rawSlot.optString("base_stats_summary", "").isEmpty()) {
+                                sj.put("base_stats_summary", rawSlot.optString("base_stats_summary", ""));
+                            }
+                            JSONArray ms = rawSlot.optJSONArray("milestone_bonuses");
+                            if (ms != null) sj.put("milestone_bonuses", ms);
                             slotsArr.put(sj);
                         }
                     }
@@ -813,5 +836,29 @@ final class ProfileDb {
             }
         }
         return res;
+    }
+
+    /** Автолечение 11-строчной всплывашки «Здоровье» из старых обходов, где строка 7 — «Бонус Зала чести». */
+    private static JSONObject normalizeStatPopupsForUi(JSONObject spObj) {
+        try {
+            JSONObject copy = new JSONObject(spObj.toString());
+            JSONObject hp = copy.optJSONObject("health");
+            if (hp != null) {
+                JSONArray rows = hp.optJSONArray("rows");
+                if (rows != null && rows.length() >= 11) {
+                    JSONObject r10 = rows.optJSONObject(10);
+                    if (r10 != null && r10.optString("label", "").startsWith("Строка")) {
+                        String[] tail = {"Бонус Зала чести", "Пробуждение героя", "Эксклюзивное оружие", "Выживший"};
+                        for (int k = 0; k < tail.length && (7 + k) < rows.length(); k++) {
+                            JSONObject rk = rows.optJSONObject(7 + k);
+                            if (rk != null) rk.put("label", tail[k]);
+                        }
+                    }
+                }
+            }
+            return copy;
+        } catch (Exception e) {
+            return spObj;
+        }
     }
 }

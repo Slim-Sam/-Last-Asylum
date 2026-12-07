@@ -392,11 +392,15 @@ final class HeroInspectorEngine {
                             chartScrollDown = true;
                             chartScrollCount = 0;
                             JSONArray topRows = readChartPageRowsInverted(bm);
+                            JSONArray topStruct = readChartPageStructured(bm);
                             if (curHeroObs != null) {
                                 try {
                                     JSONArray freshPages = new JSONArray();
                                     freshPages.put(topRows);
                                     curHeroObs.put("chart_pages", freshPages);
+                                    JSONArray freshStruct = new JSONArray();
+                                    freshStruct.put(topStruct);
+                                    curHeroObs.put("chart_section_pages", freshStruct);
                                     curHeroObs.put("chart_top_lines", topRows);
                                     curHeroObs.put("chart_scroll_direction", "rewound_top_to_bottom");
                                 } catch (JSONException ignored) {
@@ -410,11 +414,20 @@ final class HeroInspectorEngine {
                         }
 
                         JSONArray endRows = readChartPageRowsInverted(bm);
+                        JSONArray endStruct = readChartPageStructured(bm);
                         if (curHeroObs != null) {
                             try {
                                 curHeroObs.put(chartScrollDown ? "chart_bottom_lines" : "chart_top_lines", endRows);
                                 if (diff >= 2.3f) {
-                                    curHeroObs.optJSONArray("chart_pages").put(endRows);
+                                    JSONArray cp = curHeroObs.optJSONArray("chart_pages");
+                                    if (cp != null) cp.put(endRows);
+                                    JSONArray sp = curHeroObs.optJSONArray("chart_section_pages");
+                                    if (sp != null) sp.put(endStruct);
+                                }
+                                JSONArray spAll = curHeroObs.optJSONArray("chart_section_pages");
+                                if (spAll != null) {
+                                    curHeroObs.put("chart_sections", mergeChartSectionPagesForClass(spAll, chartScrollDown, heroClassGenitiveRu(curHeroNameRu)));
+                                    curHeroObs.remove("chart_section_pages");
                                 }
                             } catch (JSONException ignored) {
                             }
@@ -435,6 +448,7 @@ final class HeroInspectorEngine {
                 }
 
                 JSONArray pageRows = readChartPageRowsInverted(bm);
+                JSONArray pageStruct = readChartPageStructured(bm);
                 if (curHeroObs != null) {
                     try {
                         if (chartScrollCount == 0) {
@@ -446,6 +460,12 @@ final class HeroInspectorEngine {
                             curHeroObs.put("chart_pages", pages);
                         }
                         pages.put(pageRows);
+                        JSONArray spages = curHeroObs.optJSONArray("chart_section_pages");
+                        if (spages == null) {
+                            spages = new JSONArray();
+                            curHeroObs.put("chart_section_pages", spages);
+                        }
+                        spages.put(pageStruct);
                     } catch (JSONException ignored) {
                     }
                 }
@@ -1661,7 +1681,7 @@ final class HeroInspectorEngine {
                 if (B - R > 45) blue++;
             }
             if (blue >= 2) {
-                maxRight = Math.max(0.72f, ((bx0 + cx) / (float) w) - 0.012f);
+                maxRight = Math.max(0.72f, ((bx0 + cx) / (float) w) - 0.0075f);
                 break;
             }
         }
@@ -1694,6 +1714,523 @@ final class HeroInspectorEngine {
             Math.max(0.58f, (firstX - pad) / (float) w),
             Math.min(maxRight, (lastX + pad) / (float) w)
         };
+    }
+
+    private static final String[] CHART_CANONICAL_HEADERS = {
+        "Общая Атака героя",
+        "Общее Здоровье героя",
+        "Общая Защита героя",
+        "Лидерство",
+        "Атака героя-воина ↑",
+        "Атака героя-рейнджера ↑",
+        "Атака героя-колдуна ↑",
+        "Здоровье героя-воина ↑",
+        "Здоровье героя-рейнджера ↑",
+        "Здоровье героя-колдуна ↑",
+        "Защита героя-воина ↑",
+        "Защита героя-рейнджера ↑",
+        "Защита героя-колдуна ↑",
+        "Шанс крита ↑",
+        "Урон крита ↑",
+        "Скорость перезарядки навыков",
+        "Урон героя-воина ↑",
+        "Урон героя-рейнджера ↑",
+        "Урон героя-колдуна ↑",
+        "Урон монстрам ↑",
+        "Урон контратаки ↑",
+        "Общая Атака героя ↑",
+        "Общее Здоровье героя ↑",
+        "Общая Защита героя ↑",
+        "Получаемый шанс крита ↓",
+        "Получаемый урон крита ↓",
+        "Получаемый от монстра урон ↓",
+        "Сопротивление физич. урону",
+        "Сопротивление энерг. урону",
+        "Урон героя-воина ↓",
+        "Урон героя-рейнджера ↓",
+        "Урон героя-колдуна ↓",
+        "Получаемый от контратаки урон ↓",
+        "Получаемый героем физич. урон ↓",
+        "Получаемый героем энерг. урон ↓"
+    };
+
+    private static final String[] CHART_CANONICAL_SOURCES = {
+        "Бонус уровня",
+        "Бонус звездного уровня",
+        "Бонус снаряжения",
+        "Снаряжение",
+        "Бонус зданий",
+        "Бонус Ворона",
+        "Звездная система",
+        "Бонус Зала чести",
+        "Пробуждение героя",
+        "Эксклюзивное оружие",
+        "Бонус эксклюзивного оружия",
+        "Выживший",
+        "Бонус технологий",
+        "VIP",
+        "Оформление",
+        "Навык",
+        "Официальный",
+        "Месячный пропуск",
+        "Эпоха"
+    };
+
+    /**
+     * Структурированный разбор страницы «Характеристики героя» (HERO_STATS_DIALOG):
+     * отделяет голубые шапки параметров (с кнопкой [▼] справа) от строк источников под ними,
+     * обрезает левую подпись вплотную по чернилам и читает правое число/процент через readStatValueInverted.
+     */
+    JSONArray readChartPageStructured(Bitmap bm) {
+        JSONArray out = new JSONArray();
+        if (bm == null) return out;
+        int w = bm.getWidth(), h = bm.getHeight();
+        boolean is169 = (w / (float) h) > 0.51f;
+        float vx0 = 0.075f, vx1 = 0.855f;
+        float vy0 = is169 ? 0.222f : 0.280f;
+        float vy1 = is169 ? 0.832f : 0.802f;
+        int ax0 = Math.max(0, Math.round(vx0 * w));
+        int ax1 = Math.min(w, Math.max(ax0 + 8, Math.round(vx1 * w)));
+        int ay0 = Math.max(0, Math.round(vy0 * h));
+        int ay1 = Math.min(h, Math.max(ay0 + 8, Math.round(vy1 * h)));
+        int rw = ax1 - ax0, rh = ay1 - ay0;
+        int[] px = new int[rw * rh];
+        bm.getPixels(px, 0, rw, ax0, ay0, rw, rh);
+
+        int minDark = Math.max(5, rw / 72);
+        int minRowH = Math.max(8, Math.round(0.0080f * h));
+        int maxRowH = Math.max(16, Math.round(0.040f * h));
+        int s = -1;
+        for (int r = 0; r <= rh; r++) {
+            int dark = 0;
+            if (r < rh) {
+                int ro = r * rw;
+                for (int c = 0; c < rw; c++) {
+                    int rgb = px[ro + c];
+                    int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                    int luma = (299 * R + 587 * G + 114 * B) / 1000;
+                    if (luma < 148) dark++;
+                }
+            }
+            boolean on = r < rh && dark >= minDark;
+            if (on && s < 0) {
+                s = r;
+            } else if (!on && s >= 0) {
+                int bh = r - s;
+                if (bh >= minRowH && bh <= maxRowH) {
+                    int padY = Math.max(2, Math.round(0.24f * bh));
+                    float ry0 = Math.max(vy0, (ay0 + s - padY) / (float) h);
+                    float ry1 = Math.min(vy1, (ay0 + r + padY) / (float) h);
+                    float[] rSpan = tightChartValueSpan(bm, ry0, ry1);
+                    if (rSpan != null) {
+                        boolean isHdr = isChartHeaderBand(bm, ry0, ry1);
+                        float[] lSpan = tightChartLabelSpan(bm, ry0, ry1, rSpan[0] - 0.015f);
+                        if (lSpan != null) {
+                            RuTextOcrCnn.OcrLine rawLbl = ocrCnn.readBoxInverted(bm, lSpan[0], ry0, lSpan[1], ry1);
+                            RuTextOcrCnn.OcrLine valLine = ocrCnn.readStatValueInverted(bm, rSpan[0], ry0, rSpan[1], ry1);
+                            String valStr = valLine.rawText;
+                            if (!valStr.isEmpty() && !rawLbl.rawText.trim().isEmpty()) {
+                                String canon = matchCanonicalChartLabel(rawLbl.rawText, isHdr, valStr.endsWith("%"));
+                                try {
+                                    JSONObject item = new JSONObject();
+                                    item.put("kind", isHdr ? "header" : "row");
+                                    item.put("label", canon);
+                                    item.put("raw_label", rawLbl.rawText.trim());
+                                    item.put("value", valStr);
+                                    out.put(item);
+                                } catch (JSONException ignored) {
+                                }
+                            }
+                        }
+                    }
+                }
+                s = -1;
+            }
+        }
+        return out;
+    }
+
+    private static boolean isChartHeaderBand(Bitmap bm, float ry0, float ry1) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        int yMid = Math.min(h - 1, Math.max(0, Math.round(0.5f * (ry0 + ry1) * h)));
+        int[] rowPx = new int[w];
+        bm.getPixels(rowPx, 0, w, 0, yMid, w, 1);
+        int bx0 = Math.max(0, Math.round(0.845f * w));
+        int bx1 = Math.min(w, Math.round(0.928f * w));
+        int blueBtn = 0;
+        for (int x = bx0; x < bx1; x++) {
+            int c = rowPx[x];
+            int R = (c >> 16) & 255, B = c & 255;
+            if (B - R > 42) blueBtn++;
+        }
+        int mc = rowPx[Math.min(w - 1, Math.round(0.54f * w))];
+        int mR = (mc >> 16) & 255, mB = mc & 255;
+        return blueBtn >= Math.max(4, Math.round(0.012f * w)) && (mB - mR) >= 20;
+    }
+
+    private static float[] tightChartLabelSpan(Bitmap bm, float ry0, float ry1, float maxRightLimit) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        int sy0 = Math.max(0, Math.round(ry0 * h));
+        int sy1 = Math.min(h, Math.max(sy0 + 2, Math.round(ry1 * h)));
+        int minX = Math.max(0, Math.round(0.075f * w));
+        int maxX = Math.min(w, Math.max(minX + 8, Math.round(Math.min(0.645f, maxRightLimit) * w)));
+        int sw = maxX - minX, sh = sy1 - sy0;
+        int[] px = new int[sw * sh];
+        bm.getPixels(px, 0, sw, minX, sy0, sw, sh);
+        int maxGap = Math.max(6, Math.round(0.036f * w));
+        int firstX = -1, lastX = -1, gap = 0;
+        for (int cx = 0; cx < sw; cx++) {
+            int dark = 0;
+            for (int y = 0; y < sh; y++) {
+                int c = px[y * sw + cx];
+                int luma = (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
+                if (luma < 152) dark++;
+            }
+            if (dark >= 1) {
+                if (firstX < 0) firstX = minX + cx;
+                lastX = minX + cx;
+                gap = 0;
+            } else if (firstX >= 0 && ++gap > maxGap) {
+                break;
+            }
+        }
+        if (firstX < 0) return null;
+        int pad = Math.max(4, Math.round(0.009f * w));
+        return new float[]{
+            Math.max(0.068f, (firstX - pad) / (float) w),
+            Math.min(0.655f, (lastX + pad) / (float) w)
+        };
+    }
+
+    private static String normalizeLabelKey(String s) {
+        if (s == null) return "";
+        String low = s.toLowerCase(Locale.ROOT);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < low.length(); i++) {
+            char c = low.charAt(i);
+            if ((c >= 'а' && c <= 'я') || c == 'ё' || (c >= 'a' && c <= 'z') || c == '↑' || c == '↓') {
+                sb.append(c == 'ё' ? 'е' : c);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static int editDistance(String a, String b) {
+        int n = a.length(), m = b.length();
+        int[] dp = new int[m + 1];
+        for (int j = 0; j <= m; j++) dp[j] = j;
+        for (int i = 1; i <= n; i++) {
+            int prev = dp[0];
+            dp[0] = i;
+            char ca = a.charAt(i - 1);
+            for (int j = 1; j <= m; j++) {
+                int tmp = dp[j];
+                int cost = (ca == b.charAt(j - 1)) ? 0 : 1;
+                dp[j] = Math.min(Math.min(dp[j] + 1, dp[j - 1] + 1), prev + cost);
+                prev = tmp;
+            }
+        }
+        return dp[m];
+    }
+
+    static String matchCanonicalChartLabel(String raw, boolean isHeader, boolean isPct) {
+        String key = normalizeLabelKey(raw);
+        if (key.isEmpty()) return raw == null ? "" : raw.trim();
+        if (!isHeader && (key.equals("vip") || key.equals("vр") || key.equals("viр") || (key.length() <= 4 && key.indexOf('v') >= 0))) {
+            return "VIP";
+        }
+        String[] dict = isHeader ? CHART_CANONICAL_HEADERS : CHART_CANONICAL_SOURCES;
+        String best = null;
+        double bestScore = 999.0;
+        for (int i = 0; i < dict.length; i++) {
+            String cand = dict[i];
+            if (isHeader) {
+                boolean candFlatOnly = cand.equals("Общая Атака героя") || cand.equals("Общее Здоровье героя")
+                    || cand.equals("Общая Защита героя") || cand.equals("Лидерство");
+                if (isPct && candFlatOnly) continue;
+                if (!isPct && !candFlatOnly) continue;
+            }
+            String ck = normalizeLabelKey(cand);
+            int d = editDistance(key, ck);
+            double score = d / (double) Math.max(3, Math.max(key.length(), ck.length()));
+            if (score < bestScore) {
+                bestScore = score;
+                best = cand;
+            }
+        }
+        if (best != null && (isHeader ? bestScore <= 0.62 : bestScore <= 0.50)) {
+            return best;
+        }
+        return raw.trim();
+    }
+
+    private static String[] templateRowsForChartHeader(String hdr) {
+        if (hdr == null) return null;
+        if (hdr.startsWith("Атака героя-") || hdr.startsWith("Здоровье героя-") || hdr.startsWith("Защита героя-")) {
+            return new String[]{
+                "Снаряжение", "Бонус технологий", "VIP", "Оформление",
+                "Навык", "Официальный", "Бонус Ворона", "Бонус эксклюзивного оружия"
+            };
+        }
+        if (hdr.equals("Шанс крита ↑") || hdr.equals("Получаемый шанс крита ↓")) {
+            return new String[]{"Снаряжение", "Бонус Ворона"};
+        }
+        if (hdr.equals("Урон крита ↑")) {
+            return new String[]{"Бонус Ворона", "Бонус зданий"};
+        }
+        if (hdr.equals("Скорость перезарядки навыков")) {
+            return new String[]{"Навык"};
+        }
+        if (hdr.startsWith("Урон героя-") && hdr.endsWith("↑")) {
+            return new String[]{
+                "Бонус технологий", "Бонус Ворона", "Бонус зданий",
+                "Оформление", "Бонус эксклюзивного оружия", "Эпоха"
+            };
+        }
+        if (hdr.equals("Урон монстрам ↑")) {
+            return new String[]{"Бонус зданий", "Оформление"};
+        }
+        if (hdr.equals("Урон контратаки ↑") || hdr.equals("Получаемый урон крита ↓") || hdr.equals("Получаемый от контратаки урон ↓")) {
+            return new String[]{"Снаряжение"};
+        }
+        if (hdr.equals("Общая Атака героя ↑") || hdr.equals("Общее Здоровье героя ↑") || hdr.equals("Общая Защита героя ↑")) {
+            return new String[]{"Звездная система"};
+        }
+        if (hdr.equals("Получаемый от монстра урон ↓")) {
+            return new String[]{"Месячный пропуск"};
+        }
+        if (hdr.equals("Сопротивление физич. урону") || hdr.equals("Сопротивление энерг. урону")) {
+            return new String[]{"Снаряжение", "Пробуждение героя"};
+        }
+        if (hdr.startsWith("Урон героя-") && hdr.endsWith("↓")) {
+            return new String[]{"Бонус зданий", "Бонус технологий"};
+        }
+        if (hdr.equals("Получаемый героем физич. урон ↓") || hdr.equals("Получаемый героем энерг. урон ↓")) {
+            return new String[]{"Бонус технологий", "Бонус эксклюзивного оружия"};
+        }
+        return null;
+    }
+
+    private static String normalizeChartPctValue(String val, boolean expectPct) {
+        if (val == null || val.isEmpty()) return "";
+        if (!expectPct) return val;
+        if (val.endsWith("%")) {
+            String num = val.substring(0, val.length() - 1);
+            if (num.indexOf('.') < 0 && num.length() >= 2) {
+                return num.substring(0, num.length() - 1) + "." + num.substring(num.length() - 1) + "%";
+            }
+            return val;
+        }
+        StringBuilder dg = new StringBuilder();
+        for (int i = 0; i < val.length(); i++) {
+            char ch = val.charAt(i);
+            if (ch >= '0' && ch <= '9') dg.append(ch);
+        }
+        if (dg.length() == 0) return val;
+        if (dg.length() == 1) return dg.toString() + ".0%";
+        return dg.substring(0, dg.length() - 1) + "." + dg.substring(dg.length() - 1) + "%";
+    }
+
+    /** Собирает и дедуплицирует секции параметров HERO_STATS_DIALOG по всем пролистанным страницам. */
+    static JSONArray mergeChartSectionPages(JSONArray pages, boolean scrolledTopToBottom) {
+        return mergeChartSectionPagesForClass(pages, scrolledTopToBottom, "воина");
+    }
+
+    private static String[] orderedChartHeaders(String classGenitive) {
+        String cg = (classGenitive == null || classGenitive.isEmpty()) ? "воина" : classGenitive;
+        return new String[]{
+            "Общая Атака героя",
+            "Общее Здоровье героя",
+            "Общая Защита героя",
+            "Лидерство",
+            "Атака героя-" + cg + " ↑",
+            "Шанс крита ↑",
+            "Урон крита ↑",
+            "Скорость перезарядки навыков",
+            "Урон героя-" + cg + " ↑",
+            "Урон монстрам ↑",
+            "Урон контратаки ↑",
+            "Общая Атака героя ↑",
+            "Здоровье героя-" + cg + " ↑",
+            "Защита героя-" + cg + " ↑",
+            "Получаемый шанс крита ↓",
+            "Получаемый урон крита ↓",
+            "Получаемый от монстра урон ↓",
+            "Сопротивление физич. урону",
+            "Сопротивление энерг. урону",
+            "Урон героя-" + cg + " ↓",
+            "Получаемый от контратаки урон ↓",
+            "Общее Здоровье героя ↑",
+            "Общая Защита героя ↑",
+            "Получаемый героем физич. урон ↓",
+            "Получаемый героем энерг. урон ↓"
+        };
+    }
+
+    static String heroClassGenitiveRu(String nameRu) {
+        if (nameRu == null) return "воина";
+        String n = nameRu.trim();
+        if ("Синтия".equals(n) || "Шэдоу".equals(n) || "Гриффит".equals(n) || "Эш".equals(n)
+                || "Стеллар".equals(n) || "Ульфрид".equals(n) || "Луи".equals(n)
+                || "Бестар".equals(n) || "Кафа".equals(n)) {
+            return "рейнджера";
+        }
+        if ("Анни".equals(n) || "Красная Леди".equals(n) || "Джокер".equals(n)
+                || "Хастар".equals(n) || "Гренвальд".equals(n) || "Билли".equals(n) || "Белл".equals(n)) {
+            return "колдуна";
+        }
+        return "воина";
+    }
+
+    static JSONArray mergeChartSectionPagesForClass(JSONArray pages, boolean scrolledTopToBottom, String classGenitive) {
+        JSONArray out = new JSONArray();
+        if (pages == null || pages.length() == 0) return out;
+        String[] seq = orderedChartHeaders(classGenitive);
+        java.util.List<JSONObject> rawSecs = new java.util.ArrayList<JSONObject>();
+        int n = pages.length();
+        int minAllowedIdx = 0;
+
+        for (int pi = 0; pi < n; pi++) {
+            int idx = scrolledTopToBottom ? pi : (n - 1 - pi);
+            JSONArray page = pages.optJSONArray(idx);
+            if (page == null) continue;
+            JSONObject curSec = null;
+            int pageMinIdx = Math.max(0, minAllowedIdx - 2);
+            for (int ri = 0; ri < page.length(); ri++) {
+                JSONObject item = page.optJSONObject(ri);
+                if (item == null) continue;
+                String kind = item.optString("kind", "");
+                String rawLbl = item.optString("raw_label", item.optString("label", "")).trim();
+                String val = item.optString("value", "").trim();
+                if (rawLbl.isEmpty() || val.isEmpty()) continue;
+
+                if ("header".equals(kind)) {
+                    boolean afterBasic = (minAllowedIdx >= 4);
+                    // Подбираем лучший заголовок в окне допустимого порядка [pageMinIdx .. seq.length-1]
+                    int bestIdx = -1;
+                    double bestScore = 999.0;
+                    String kRaw = normalizeLabelKey(rawLbl);
+                    int winStart = pageMinIdx;
+                    int winEnd = Math.min(seq.length - 1, Math.max(pageMinIdx + 10, minAllowedIdx + 12));
+                    for (int si = winStart; si <= winEnd; si++) {
+                        String cand = seq[si];
+                        boolean candFlat = (si < 4);
+                        if (afterBasic && candFlat) continue;
+                        if (val.endsWith("%") && candFlat) continue;
+                        String ck = normalizeLabelKey(cand);
+                        int d = editDistance(kRaw, ck);
+                        double sc = d / (double) Math.max(4, Math.max(kRaw.length(), ck.length()));
+                        // Небольшой приоритет последовательному шагу вперёд
+                        if (si >= pageMinIdx && si <= pageMinIdx + 2) sc -= 0.08;
+                        if (sc < bestScore) {
+                            bestScore = sc;
+                            bestIdx = si;
+                        }
+                    }
+                    String canonTitle = (bestIdx >= 0 && bestScore <= 0.82) ? seq[bestIdx] : item.optString("label", rawLbl);
+                    if (bestIdx >= 0) {
+                        minAllowedIdx = Math.max(minAllowedIdx, bestIdx);
+                        pageMinIdx = Math.max(pageMinIdx, bestIdx + 1);
+                    }
+                    boolean isPctHdr = (bestIdx >= 4) || val.endsWith("%");
+                    String cleanTotal = normalizeChartPctValue(val, isPctHdr);
+
+                    // Дедупликация при перекрытии соседних кадров скролла
+                    JSONObject existing = null;
+                    for (int ei = rawSecs.size() - 1; ei >= Math.max(0, rawSecs.size() - 5); ei--) {
+                        if (canonTitle.equals(rawSecs.get(ei).optString("title", ""))) {
+                            existing = rawSecs.get(ei);
+                            break;
+                        }
+                    }
+                    if (existing != null) {
+                        curSec = existing;
+                    } else {
+                        try {
+                            curSec = new JSONObject();
+                            curSec.put("title", canonTitle);
+                            curSec.put("total", cleanTotal);
+                            curSec.put("is_percent", isPctHdr);
+                            curSec.put("rows", new JSONArray());
+                            rawSecs.add(curSec);
+                        } catch (JSONException ignored) {
+                            curSec = null;
+                        }
+                    }
+                } else if (curSec != null) {
+                    boolean secPct = curSec.optBoolean("is_percent", false);
+                    String[] tpl = templateRowsForChartHeader(curSec.optString("title", ""));
+                    JSONArray rows = curSec.optJSONArray("rows");
+                    if (rows != null) {
+                        int pos = rows.length();
+                        if (tpl == null || pos < tpl.length) {
+                            String cleanLabel = (tpl != null) ? tpl[pos] : matchCanonicalChartLabel(rawLbl, false, secPct);
+                            String cleanVal = normalizeChartPctValue(val, secPct);
+                            boolean dup = false;
+                            for (int k = 0; k < rows.length(); k++) {
+                                JSONObject ex = rows.optJSONObject(k);
+                                if (ex != null && cleanLabel.equals(ex.optString("label", ""))) {
+                                    dup = true;
+                                    break;
+                                }
+                            }
+                            if (!dup) {
+                                try {
+                                    JSONObject rj = new JSONObject();
+                                    rj.put("label", cleanLabel);
+                                    rj.put("value", cleanVal);
+                                    rows.put(rj);
+                                } catch (JSONException ignored) {
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Перекрёстная сверка итогового процента шапки с полной суммой строк источников (защита от шума у кнопки [▼])
+        for (int i = 0; i < rawSecs.size(); i++) {
+            JSONObject sec = rawSecs.get(i);
+            if (sec.optBoolean("is_percent", false)) {
+                String[] tpl = templateRowsForChartHeader(sec.optString("title", ""));
+                JSONArray rows = sec.optJSONArray("rows");
+                if (tpl != null && rows != null && rows.length() == tpl.length) {
+                    long sum10 = 0L;
+                    boolean allOk = true;
+                    for (int k = 0; k < rows.length(); k++) {
+                        JSONObject rk = rows.optJSONObject(k);
+                        long v10 = parseTenthsPct(rk != null ? rk.optString("value", "") : "");
+                        if (v10 < 0L) { allOk = false; break; }
+                        sum10 += v10;
+                    }
+                    long hdr10 = parseTenthsPct(sec.optString("total", ""));
+                    if (allOk && sum10 >= 0L && sum10 <= 5000L && (hdr10 < 0L || Math.abs(hdr10 - sum10) > 2L)) {
+                        try {
+                            sec.put("total", (sum10 / 10L) + "." + (sum10 % 10L) + "%");
+                        } catch (JSONException ignored) {
+                        }
+                    }
+                }
+            }
+            out.put(sec);
+        }
+        return out;
+    }
+
+    private static long parseTenthsPct(String s) {
+        if (s == null || !s.endsWith("%")) return -1L;
+        String num = s.substring(0, s.length() - 1).trim();
+        int dot = num.indexOf('.');
+        try {
+            if (dot < 0) return Long.parseLong(num) * 10L;
+            long whole = Long.parseLong(num.substring(0, dot));
+            String frac = num.substring(dot + 1);
+            long f = frac.isEmpty() ? 0L : (frac.charAt(0) - '0');
+            return whole * 10L + f;
+        } catch (Exception e) {
+            return -1L;
+        }
     }
 
     static boolean isStatPopupOccluded(Bitmap bm, SceneUiCnn.UiBox pbox) {
@@ -1752,6 +2289,21 @@ final class HeroInspectorEngine {
                 "Бонус зданий",
                 "Выживший",
                 "Бонус технологий"
+            };
+        }
+        if ("health".equals(statKey) && rowCount >= 11) {
+            return new String[]{
+                "Общее Здоровье героя",
+                "Бонус уровня",
+                "Бонус звездного уровня",
+                "Бонус снаряжения",
+                "Бонус зданий",
+                "Бонус Ворона",
+                "Звездная система",
+                "Бонус Зала чести",
+                "Пробуждение героя",
+                "Эксклюзивное оружие",
+                "Выживший"
             };
         }
         String hdr = "Общая Атака героя";
