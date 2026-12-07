@@ -1,0 +1,7142 @@
+{
+  "scope": {
+    "unique_images_screened": 1329,
+    "base_local_scan_images": 952,
+    "raw_OCR_candidate_images": 524,
+    "chart_sets_assembled": 116,
+    "chart_partial_sets_excluded": 252,
+    "visual_false_positive_headers": 5,
+    "visual_popup_frames": 25,
+    "distinct_popup_compositions": 21,
+    "excluded_cut_off_popups": [
+      1048,
+      1127
+    ]
+  },
+  "method": "Raw screenshot pixels, current Java readChartPageStructured, sum ordered rows only with exact template count; no populateVerified/mutable chart totals used. All >=4 OCR flags visually checked; 6 +3 chart cases and 25 popup frames manually transcribed/recomputed.",
+  "limitations": "Not an exhaustive manual review of 1329 images. Scene preselection may miss windows; partial sections were not guessed or joined across uncertain hero boundaries. Non-flagged automatic sums may contain unnoticed OCR errors. No claim that the game can never differ by >=4.",
+  "max_verified_abs_difference": 3,
+  "verified_ge4": [],
+  "chart_candidates": [
+    {
+      "index": 9,
+      "title": "Общая Атака героя",
+      "total": 6854,
+      "sum": 66853,
+      "difference": -59999,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 27947
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 7980
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 760
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638430555_10.jpg",
+      "sha256": "b4b823b67dd7f036e7629fc0d4478fcc12b6664c7a27983456b4cedfd9de2ee7",
+      "size": [
+        360,
+        780
+      ],
+      "visual_header": 66854,
+      "visual_difference": 1,
+      "review": "Header checked visually; raw OCR total/difference above deliberately preserved",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 10,
+      "title": "Общее Здоровье героя",
+      "total": 6714872,
+      "sum": 6714870,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1422751
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 406431
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 206948
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 679281
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 75240
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638433501_11.jpg",
+      "sha256": "bfb72ca76471bdc5f5dca55904de2f85e76c61d2724d7a105b776572e8541fb0",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 11,
+      "title": "Общая Защита героя",
+      "total": 55205,
+      "sum": 55203,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16044
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4581
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 675
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638436404_12.jpg",
+      "sha256": "be3a980c01661623e4f328cb783b72ccb646551ba6901d6effdd779cd4a8089e",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 33,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638494049_34.jpg",
+      "sha256": "6a5ba0bb049d27c6caec67ee9979e5e1f51b04bbc238c7f8bc33c6a0a7474e8b",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 34,
+      "title": "Общая Защита героя",
+      "total": 54408,
+      "sum": 54407,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16687
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4765
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 480
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5934
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638496982_35.jpg",
+      "sha256": "a55a6a0bdbf97ab1cfcbad81cc7c4549b03cc7117213d2504ddb672260434380",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 35,
+      "title": "Общая Атака героя",
+      "total": 63456,
+      "sum": 63455,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 26638
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 7606
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 473
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638499979_36.jpg",
+      "sha256": "6d28487dfe6f6a2955328e3cfffbb81a4cadf88fad0d6b6ab996350c4af0f00e",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 36,
+      "title": "Общая Атака героя",
+      "total": 63456,
+      "sum": 63455,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 26638
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 7606
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 473
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638502909_37.jpg",
+      "sha256": "4b1f4679b444edbc442d89198608d9bbc0b41128ae69e5647801b369b10964df",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 42,
+      "title": "Общая Атака героя",
+      "total": 66682,
+      "sum": 66681,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 27831
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 7445
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 2716
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638518712_44.jpg",
+      "sha256": "783c76b3ffab4f005cfb7206690fcaeb81a3438c4eb2247a7f25a7918fe0f572",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 43,
+      "title": "Общее Здоровье героя",
+      "total": 6912959,
+      "sum": 6912957,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1523723
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 407316
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 378418
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 679281
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638521662_45.jpg",
+      "sha256": "d1223f17fc983cb703dbd1405139059dfeed8e0ae9dc3a7aff75f82e857af843",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 44,
+      "title": "Общая Защита героя",
+      "total": 56636,
+      "sum": 56634,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16957
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4536
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 2715
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638524592_46.jpg",
+      "sha256": "d91118279908a3846981d8f776e72c2cb6935cb696908a2f5ed5b8fe774bceb8",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 66,
+      "title": "Общая Защита героя",
+      "total": 53665,
+      "sum": 53664,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16790
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2971
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638583593_68.jpg",
+      "sha256": "e420f459b65ad214245897db10f0d212c54c31b78feb445a65c6174dd8c13810",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 67,
+      "title": "Общая Атака героя",
+      "total": 45220,
+      "sum": 45220,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 12791
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2263
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638586503_69.jpg",
+      "sha256": "6d97946263344a09107e5c4977888ca0530ca94f6378dfc66a4fe7273a662dae",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 68,
+      "title": "Общая Атака героя",
+      "total": 45220,
+      "sum": 45220,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 12791
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2263
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638589419_70.jpg",
+      "sha256": "72f9c68917c03f87858795cf4a0707eccc477734d070b30de1d3c671b54e6ca0",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 74,
+      "title": "Общая Атака героя",
+      "total": 36652,
+      "sum": 56671,
+      "difference": -20019,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 23057
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 3448
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638605520_77.jpg",
+      "sha256": "eaf4f08e147736011c107a11f01e04eca176fa6ca21035ff9f5bfe01e21aa94e",
+      "size": [
+        360,
+        780
+      ],
+      "visual_header": 56672,
+      "visual_difference": 1,
+      "review": "Header checked visually; raw OCR total/difference above deliberately preserved",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 75,
+      "title": "Общее Здоровье героя",
+      "total": 6291887,
+      "sum": 6291886,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1288903
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 192535
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 206948
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 679281
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638608481_78.jpg",
+      "sha256": "b03e5b5307c4b9039a73fe4be9410a5085a16380bbe87b3a8f5b8a24bddb3045",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 76,
+      "title": "Общая Защита героя",
+      "total": 49954,
+      "sum": 49953,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 13962
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2088
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638611438_79.jpg",
+      "sha256": "59ffd1d9fc41a684e4f6ea4ae9fcbf1249ab7a7f7f219d55d57e4f7e860f3115",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 76,
+      "title": "Лидерство",
+      "total": 444,
+      "sum": 444,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 94
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638611438_79.jpg",
+      "sha256": "59ffd1d9fc41a684e4f6ea4ae9fcbf1249ab7a7f7f219d55d57e4f7e860f3115",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 97,
+      "title": "Лидерство",
+      "total": 444,
+      "sum": 444,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 94
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638667290_100.jpg",
+      "sha256": "a488d706a553dcfc8aaae0e6a2eb2c1c1b0d346f56bf034ed3f0385e8b193efa",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 98,
+      "title": "Общая Защита героя",
+      "total": 49526,
+      "sum": 49524,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 15956
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 0
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1142
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638670239_101.jpg",
+      "sha256": "baf2336c86ebc7fd25a72826a2c26ec503521f061b2f78ce36ba1746e2a955ca",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 99,
+      "title": "Общее Здоровье героя",
+      "total": 7515033,
+      "sum": 7515032,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 2728179
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 0
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 183353
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 679281
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638673192_102.jpg",
+      "sha256": "3fb5540b720cb7da1cb325eaaea2dfb8fac544e27c9d3e8a12b8dc965d5012c6",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 100,
+      "title": "Общая Атака героя",
+      "total": 42311,
+      "sum": 42310,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 12988
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 0
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 633
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638676126_103.jpg",
+      "sha256": "59e21fa0374e4f40dea276aa443eef87126ab92a6bd8fc55044a8ba3a9a554a1",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 101,
+      "title": "Общая Атака героя",
+      "total": 42311,
+      "sum": 42310,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 12988
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 0
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 633
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638679053_104.jpg",
+      "sha256": "cb029947623206403edbc472b7f1e32ac1f9229fecfb4b2350f369efa86f7a7f",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 107,
+      "title": "Общая Атака героя",
+      "total": 41442,
+      "sum": 41441,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9635
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2751
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 317
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638692253_110.jpg",
+      "sha256": "b5fb4e4450c51fa05b2eea31f7e57a9c98df74a11aadbfa1ea07e5c380c0dacc",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 108,
+      "title": "Общее Здоровье героя",
+      "total": 7341287,
+      "sum": 7341286,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 2081729
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 594679
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 44478
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 696181
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638695265_111.jpg",
+      "sha256": "fcec335d8869ff2fa97fc27aba0673f21ed101bc725b002af799729167f0e14d",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 109,
+      "title": "Общая Защита героя",
+      "total": 47995,
+      "sum": 47992,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 11828
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 3377
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 312
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5934
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638698199_112.jpg",
+      "sha256": "7c59d670fb9e8b541c6af9ed1da6ee13528646b3d7bb0a0ae6d6b97067da116f",
+      "size": [
+        360,
+        780
+      ],
+      "review": "All absolute rows visually checked on crop from original image",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 109,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638698199_112.jpg",
+      "sha256": "7c59d670fb9e8b541c6af9ed1da6ee13528646b3d7bb0a0ae6d6b97067da116f",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 130,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638754723_133.jpg",
+      "sha256": "9da7d41ee82756ef2062d468d2603b344c801105c5b43f8d7b2c31454e07903f",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 131,
+      "title": "Общая Защита героя",
+      "total": 48162,
+      "sum": 48160,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 11828
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 3377
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 480
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5934
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638757708_134.jpg",
+      "sha256": "a4e93f521d2e13e9ea7e6369b71fe4701404784f0aaaebc29bbc7843a0fbef8f",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 132,
+      "title": "Общая Атака героя",
+      "total": 41373,
+      "sum": 41372,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9460
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2701
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 473
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638760648_135.jpg",
+      "sha256": "5718bd3ac5745c24c21f63dfc7676a23035ac686ecb0ba4f0343881d56f27448",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 133,
+      "title": "Общая Атака героя",
+      "total": 41373,
+      "sum": 41372,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9460
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2701
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 473
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638763614_136.jpg",
+      "sha256": "6809249d22b769754da84012132637777a4db49b302cfd4557e4f6eaa10394d9",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 134,
+      "title": "Общая Атака героя",
+      "total": 41373,
+      "sum": 41372,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9460
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2701
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 473
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638766642_137.jpg",
+      "sha256": "b4ff95443e95af158c1f2d7d661bd611d9af4006216f5cfee5f870bf1e1321e9",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 140,
+      "title": "Общая Атака героя",
+      "total": 42867,
+      "sum": 42867,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9880
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2821
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638779921_143.jpg",
+      "sha256": "98601fe8c4e1041b99cdff4538d5bc9f025864d974a35ffb8e8a3e2e70977237",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 142,
+      "title": "Общая Защита героя",
+      "total": 49058,
+      "sum": 49056,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 11788
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 3365
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638785884_145.jpg",
+      "sha256": "a2f1ded8d991a2abd6b1e6b8767a7ac9cc5851640aca88dadb03fa82d240db52",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 163,
+      "title": "Лидерство",
+      "total": 444,
+      "sum": 444,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 94
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638842663_166.jpg",
+      "sha256": "9a12cc6ee4a3510856b8cbf5be1125e73776caa43c9aa0e05d5618cac1ce3097",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 164,
+      "title": "Общая Защита героя",
+      "total": 48249,
+      "sum": 48247,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 11445
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 3267
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1109
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638845649_167.jpg",
+      "sha256": "6279294ec4dc1ee243f96013fd4a453e54340e02c47bd0abbdf48ba186d5ab46",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 165,
+      "title": "Общее Здоровье героя",
+      "total": 7145372,
+      "sum": 7145370,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1834471
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 524046
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 183353
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 679281
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638848624_168.jpg",
+      "sha256": "28c28c595af718b5522d3da59840784d108fbd4a7bb5e10d4e5481ccc462faaf",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 166,
+      "title": "Общая Атака героя",
+      "total": 41808,
+      "sum": 41807,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9750
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2783
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 585
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638851596_169.jpg",
+      "sha256": "dec24fb17ecf48f26007d1e89bc3a37046e7b99a241e909c93dfc1c533250d72",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 172,
+      "title": "Общая Атака героя",
+      "total": 47679,
+      "sum": 47678,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 14366
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4101
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 473
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638867871_176.jpg",
+      "sha256": "ea6f375d6b18b8ce012a0e04722db16ece8e983f0849ad9f30b9e0790bcf3e93",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 173,
+      "title": "Общее Здоровье героя",
+      "total": 6214485,
+      "sum": 6214482,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1182800
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 337885
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 73397
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 696181
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638870847_177.jpg",
+      "sha256": "82a0742b9c2c300e23d54767325b400a3470ae76a6b4b35957e140cc3c0baa95",
+      "size": [
+        360,
+        780
+      ],
+      "review": "All absolute rows visually checked on crop from original image",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 174,
+      "title": "Общая Защита героя",
+      "total": 46707,
+      "sum": 46706,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 10646
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 3039
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 546
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5934
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638873800_178.jpg",
+      "sha256": "2e4fcddc016b63b2e057bafc4e3125333e45a887a6e06f3e5af0723ce51059a0",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 174,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638873800_178.jpg",
+      "sha256": "2e4fcddc016b63b2e057bafc4e3125333e45a887a6e06f3e5af0723ce51059a0",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 195,
+      "title": "Лидерство",
+      "total": 444,
+      "sum": 444,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 94
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638931222_199.jpg",
+      "sha256": "cbdf61aa11790de698a04f038e8adef5a2580005e8e0416510e4e5b5cc67b28d",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 196,
+      "title": "Общая Защита героя",
+      "total": 47301,
+      "sum": 47299,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 10421
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2975
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638934270_200.jpg",
+      "sha256": "8841536b93a856e0f002e5633cfd253d1a8be8dd6d8bc3a5c3950722c98f5c07",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 197,
+      "title": "Общая Атака героя",
+      "total": 5103,
+      "sum": 51032,
+      "difference": -45929,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16232
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4634
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638937360_201.jpg",
+      "sha256": "b1d1304fe2debaee0e2b0ba6eefb64639519352cca74ed1bcb5d09a8840767d0",
+      "size": [
+        360,
+        780
+      ],
+      "visual_header": 51033,
+      "visual_difference": 1,
+      "review": "Header checked visually; raw OCR total/difference above deliberately preserved",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 198,
+      "title": "Общая Атака героя",
+      "total": 13,
+      "sum": 51032,
+      "difference": -51019,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16232
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4634
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638940417_202.jpg",
+      "sha256": "b5f98a890d8d2081ec5148298278ab577bce575ceddfa8d519d1c1737a351d7d",
+      "size": [
+        360,
+        780
+      ],
+      "visual_header": 51033,
+      "visual_difference": 1,
+      "review": "Header checked visually; raw OCR total/difference above deliberately preserved",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 204,
+      "title": "Общая Атака героя",
+      "total": 47170,
+      "sum": 47170,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 13717
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 3287
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1477
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638957171_209.jpg",
+      "sha256": "0f55cf642d4c6480618f200ad9b069cbe770727a0f67bef163f6170c2fd158b6",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 205,
+      "title": "Общее Здоровье героя",
+      "total": 6157035,
+      "sum": 6157033,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1162275
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 278697
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 112561
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 679281
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638960272_210.jpg",
+      "sha256": "7cab742fc3b369d204f4b59f861fbcba191c05a3f8173e4a8584a2389a8d8d3a",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 206,
+      "title": "Общая Защита героя",
+      "total": 4068,
+      "sum": 46066,
+      "difference": -41998,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 10218
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2448
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 974
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638963353_211.jpg",
+      "sha256": "331cf118ab96c732dee621248dfe40ccb47875ddbb8ba765dc77ad05bb0b43e5",
+      "size": [
+        360,
+        780
+      ],
+      "visual_header": 46068,
+      "visual_difference": 2,
+      "review": "Header checked visually; raw OCR total/difference above deliberately preserved",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 206,
+      "title": "Лидерство",
+      "total": 444,
+      "sum": 444,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 94
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638963353_211.jpg",
+      "sha256": "331cf118ab96c732dee621248dfe40ccb47875ddbb8ba765dc77ad05bb0b43e5",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 227,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639022264_232.jpg",
+      "sha256": "e33bba45f5cf63b4dfcf4ac8fa5be4aac6e6e958777a69033f6840adb4a5a2e7",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 228,
+      "title": "Общая Защита героя",
+      "total": 44270,
+      "sum": 44269,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9550
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 1830
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 414
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5934
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639025315_233.jpg",
+      "sha256": "391375f89b77b2fd5d0835857ea16a484c142868245a641cefd6a646df5806f6",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 230,
+      "title": "Общая Атака героя",
+      "total": 47351,
+      "sum": 47350,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 15300
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2932
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 380
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639031504_235.jpg",
+      "sha256": "f72998d48126478ac4a68f3f454c13723d5db5cb96ee60a7c9dcb7ff3eff0a22",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 231,
+      "title": "Общая Атака героя",
+      "total": 47351,
+      "sum": 47350,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 15300
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2932
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 380
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639034602_236.jpg",
+      "sha256": "85eed42261b8e7e63b4264a7d86b124dc63b69212e4a500ca018e97c3c09540f",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 237,
+      "title": "Общая Атака героя",
+      "total": 47034,
+      "sum": 47034,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 15463
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2511
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 322
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639048394_242.jpg",
+      "sha256": "07f691893991f4bd7bf0033589a0c8c9d571bd262bd4cd5318d3b2ed1683b615",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 238,
+      "title": "Общее Здоровье героя",
+      "total": 5716503,
+      "sum": 5716502,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 898580
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 145927
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 51595
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 696181
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639051559_243.jpg",
+      "sha256": "c08ed6f15bb21563d02433db30eaa1fbd049542fcab3c3aaf5cc21ba92460fc6",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 239,
+      "title": "Общая Защита героя",
+      "total": 43955,
+      "sum": 43953,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9550
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 1550
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 378
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5934
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639054625_244.jpg",
+      "sha256": "3a29b5358d74d5b69c9cf1d6a1ae1bf6813a039bb1c8b0eb187b8c37500a1c98",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 239,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639054625_244.jpg",
+      "sha256": "3a29b5358d74d5b69c9cf1d6a1ae1bf6813a039bb1c8b0eb187b8c37500a1c98",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 260,
+      "title": "Лидерство",
+      "total": 444,
+      "sum": 444,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 94
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639113955_265.jpg",
+      "sha256": "5dde13703c5c1187f3098dd2f45e88b4fe45049538f5a6fd0a34d2df15c2b7ba",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 261,
+      "title": "Общая Защита героя",
+      "total": 43030,
+      "sum": 43028,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 8687
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 1536
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 379
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639117043_266.jpg",
+      "sha256": "3a81a9ceb6ff9d52aa7b5b2d7d79b82078a12410b4a2405bff75490b3bcfd082",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 262,
+      "title": "Общая Атака героя",
+      "total": 48768,
+      "sum": 48767,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16658
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2947
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 473
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639120121_267.jpg",
+      "sha256": "813f70debd8d26f0bd2e4aea16d433c0e5540f3ad012e839cc8242d7e7ac03f0",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 263,
+      "title": "Общая Атака героя",
+      "total": 48768,
+      "sum": 48767,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16658
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2947
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 473
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639123213_268.jpg",
+      "sha256": "b09cb9b9d50f8985a42d491e1d86c3305eb5cfaac08d20ba4ccefd2be069e63a",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 269,
+      "title": "Общая Атака героя",
+      "total": 47133,
+      "sum": 47132,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 15306
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2820
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 317
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4536
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639140213_275.jpg",
+      "sha256": "3c55bb3f677cb7d48bbe3c813e93e0894fe74de62020778f6f37c2b177515b54",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 270,
+      "title": "Общее Здоровье героя",
+      "total": 5624510,
+      "sum": 5624508,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 824481
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 152049
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 44478
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 679281
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639143351_276.jpg",
+      "sha256": "dd5415ec513f2ae530d3f083ffebc4a2f7ad1af2878874bf7ea0b344d089905b",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 271,
+      "title": "Общая Защита героя",
+      "total": 43735,
+      "sum": 43732,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9284
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 1710
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 312
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639146531_277.jpg",
+      "sha256": "60ac73f3f6d8285674a7f64cb4f5bcd91ad2c49c04f11271a5d81908603da1a4",
+      "size": [
+        360,
+        780
+      ],
+      "review": "All absolute rows visually checked on crop from original image",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 271,
+      "title": "Лидерство",
+      "total": 444,
+      "sum": 444,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 94
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639146531_277.jpg",
+      "sha256": "60ac73f3f6d8285674a7f64cb4f5bcd91ad2c49c04f11271a5d81908603da1a4",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 292,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639205968_298.jpg",
+      "sha256": "1734267d63912c882767c68e26edfc04e229ef5683f91b3a38708e30353deeba",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 293,
+      "title": "Общая Защита героя",
+      "total": 44728,
+      "sum": 44726,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9278
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2648
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 325
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5934
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639209051_299.jpg",
+      "sha256": "27e6d07657dffa61accd7b6a946914e05c99f57fe458fddcf3fc26feceaf4d42",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 295,
+      "title": "Общая Атака героя",
+      "total": 38831,
+      "sum": 38830,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 7604
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2171
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 317
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639215243_301.jpg",
+      "sha256": "67369fba482789cac2304a1305378d466c09597e3220017524733e95b5ffc355",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 296,
+      "title": "Общая Атака героя",
+      "total": 38831,
+      "sum": 38830,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 7604
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2171
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 317
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639218364_302.jpg",
+      "sha256": "49447ec743c7fc3ab8f2324f2b42ec45fd4b3b57295c357bfff24e3dea28b324",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 313,
+      "title": "Общая Атака героя",
+      "total": 38831,
+      "sum": 38830,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 7604
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2171
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 317
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796642331092_15.jpg",
+      "sha256": "0842ca174b9add43f92e94fad5705949e574e7a1f342fef278be4b37200da3ad",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 314,
+      "title": "Общее Здоровье героя",
+      "total": 6775495,
+      "sum": 6775493,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1640614
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 468667
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 45812
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 696181
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796642334271_16.jpg",
+      "sha256": "5643cc47452b1952c80511a4a9f89f5fa79de09f3dbaa69c0ce0847d2833a465",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 315,
+      "title": "Общая Защита героя",
+      "total": 44728,
+      "sum": 44726,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9278
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 2648
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 325
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5934
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796642337425_17.jpg",
+      "sha256": "6f809fcef77d2e42f718069793137d341e7bee70376a07f8092846c746919add",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 315,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796642337425_17.jpg",
+      "sha256": "6f809fcef77d2e42f718069793137d341e7bee70376a07f8092846c746919add",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "index": 343,
+      "title": "Общая Атака героя",
+      "total": 93226,
+      "sum": 93225,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 35108
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 8414
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 20965
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_214953_97a36d50.zip",
+      "member": "screens/cnn_step_1796654909689_16.jpg",
+      "sha256": "b92696f7def37cbd014dbf1ba7b834a6e470a66b0e89043321b945ae39b51120",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "2624759d578ace2d277bd66a06840786ded9d30e"
+    },
+    {
+      "index": 351,
+      "title": "Общая Атака героя",
+      "total": 93226,
+      "sum": 93225,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 35108
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 8414
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 20965
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24123
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_214953_97a36d50.zip",
+      "member": "screens/cnn_step_1796654949604_6.jpg",
+      "sha256": "98bd985dd7e4a63cdf80d3c979e07237dad44d20ebc213fa4e691987a0b08cdc",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "2624759d578ace2d277bd66a06840786ded9d30e"
+    },
+    {
+      "index": 352,
+      "title": "Общее Здоровье героя",
+      "total": 7800852,
+      "sum": 7800849,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1559381
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 373918
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1247150
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 696181
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_214953_97a36d50.zip",
+      "member": "screens/cnn_step_1796654952689_7.jpg",
+      "sha256": "0d6b91f4cc83561b7887784dac9e366a465c06750455a55f985773331c5f7cc0",
+      "size": [
+        360,
+        780
+      ],
+      "review": "All absolute rows visually checked on crop from original image",
+      "archive_git_blob": "2624759d578ace2d277bd66a06840786ded9d30e"
+    },
+    {
+      "index": 353,
+      "title": "Общая Защита героя",
+      "total": 66439,
+      "sum": 66437,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 18022
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4319
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 11621
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5934
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_214953_97a36d50.zip",
+      "member": "screens/cnn_step_1796654955668_8.jpg",
+      "sha256": "1d71b732eb128ef6e7a6e274de038f501bc9b5e939b124286e8676d70d83fb65",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "2624759d578ace2d277bd66a06840786ded9d30e"
+    },
+    {
+      "index": 353,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_214953_97a36d50.zip",
+      "member": "screens/cnn_step_1796654955668_8.jpg",
+      "sha256": "1d71b732eb128ef6e7a6e274de038f501bc9b5e939b124286e8676d70d83fb65",
+      "size": [
+        360,
+        780
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human",
+      "archive_git_blob": "2624759d578ace2d277bd66a06840786ded9d30e"
+    },
+    {
+      "index": 474,
+      "title": "Общая Атака героя",
+      "total": 90347,
+      "sum": 90345,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 31754
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 9067
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 20965
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4579
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 23950
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_151821_9c473553.zip",
+      "member": "screens/heroes_1796113008104.png",
+      "sha256": "dd0efc55e3b70c56cdb38d075dc8172e7d776d0b504336dd3d8034a863f638db",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 475,
+      "title": "Общее Здоровье героя",
+      "total": 8072068,
+      "sum": 8072066,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1757848
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 502158
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1247150
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695299
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3714671
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_151821_9c473553.zip",
+      "member": "screens/heroes_1796113019012.png",
+      "sha256": "77919aa19e656324ed59a975bc3dd104e521d2c52a70abbd0d05513990e938a6",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 476,
+      "title": "Общая Защита героя",
+      "total": 67785,
+      "sum": 67783,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 18630
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 5319
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 11621
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5887
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26296
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_151821_9c473553.zip",
+      "member": "screens/heroes_1796113025606.png",
+      "sha256": "e536da33771bcbb0876d5a244e11b9254bbbf20b888502eb89a1c51720f276fd",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 476,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_151821_9c473553.zip",
+      "member": "screens/heroes_1796113025606.png",
+      "sha256": "e536da33771bcbb0876d5a244e11b9254bbbf20b888502eb89a1c51720f276fd",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 477,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_151821_9c473553.zip",
+      "member": "screens/heroes_1796113028705.png",
+      "sha256": "c78634d1ac9934477343430722b663a4250fe13a57f544b1535c08b5f452b802",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 671,
+      "title": "Общая Атака героя",
+      "total": 69247,
+      "sum": 69245,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 27951
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 7981
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 0
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4580
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 23950
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 4753
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_233505_68e0bf3e.zip",
+      "member": "screens/buildings_1796142565912_85664ff8.png",
+      "sha256": "b2e28d1aa9683a521f3ae2b551949b04a7286ba03d2e3eff29e6f4d3b0081496",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 672,
+      "title": "Общее Здоровье героя",
+      "total": 6935448,
+      "sum": 6935448,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1472933
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 420767
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 0
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3714671
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 476586
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_233505_68e0bf3e.zip",
+      "member": "screens/buildings_1796142569325_7bfb6704.png",
+      "sha256": "bc2fcdbb2a2e2ad71c28ccb9cfe9a12e01449d6e591dff23f04806f1ee8f5a6f",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 673,
+      "title": "Общая Защита героя",
+      "total": 59939,
+      "sum": 59937,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16505
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4713
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 0
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5887
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26296
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 6506
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_233505_68e0bf3e.zip",
+      "member": "screens/buildings_1796142572674_d75b6454.png",
+      "sha256": "dd65d601644a821cbd2f527ee2bc12425492ae4de202556de19b57ff4f8023ab",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 674,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_233505_68e0bf3e.zip",
+      "member": "screens/buildings_1796142575125_8a497826.png",
+      "sha256": "0b9acf6553c60656821e21e02d0f1e513e0e4687806fcaff5e0db5e96218b8d6",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 687,
+      "title": "Общая Атака героя",
+      "total": 98534,
+      "sum": 98532,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 33504
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 9567
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 22148
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4580
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 23950
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 4753
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_233505_68e0bf3e.zip",
+      "member": "screens/buildings_1796142695503_5e5032d8.png",
+      "sha256": "cbf00b713e5c6e68bda9f01217e5d3c97f5978936fe2ff303e797ccdd37798b6",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 688,
+      "title": "Общее Здоровье героя",
+      "total": 8436208,
+      "sum": 8436206,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1644439
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 469760
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1280259
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3714671
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 476586
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_233505_68e0bf3e.zip",
+      "member": "screens/buildings_1796142698874_7acb3888.png",
+      "sha256": "4747d72bfe9136cdcb86a0c0905694074c8346646010867b1195e69187101e88",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 689,
+      "title": "Общая Защита героя",
+      "total": 74504,
+      "sum": 74502,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 18427
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 5262
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 12094
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5887
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26296
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 6506
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_233505_68e0bf3e.zip",
+      "member": "screens/buildings_1796142701753_5a7e650b.png",
+      "sha256": "9e3a7b06d87561a217a09ad0a41bd87ed922ee19740e5643eed3e3f145fc5a8e",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 690,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261201_233535_251c13d3.zip",
+      "member": "screens/buildings_1796142705237_ec78635d.png",
+      "sha256": "09ab0821ffb1cf9fc1135f6d8ec32ff5ac3083063e1538a397373636d8c8f318",
+      "size": [
+        1080,
+        2340
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 927,
+      "title": "Общая Атака героя",
+      "total": 62633,
+      "sum": 62631,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16905
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4827
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6728
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 5456
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_202431_f6475ca7.zip",
+      "member": "screens/heroes_daskal_stats_1796217749322_7c6e5fa6.jpg",
+      "sha256": "fe66dbc1d719145361f0a93fa692ad815097d68fb418083f289b1f01e4b51bce",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 928,
+      "title": "Общая Защита героя",
+      "total": 78863,
+      "sum": 78862,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 23375
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 6675
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 10929
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 5456
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_202431_f6475ca7.zip",
+      "member": "screens/heroes_daskal_stats_1796217751048_145b272a.jpg",
+      "sha256": "e015ce5f403a448796c56e9715b00676e4d86e7d38bc9ee175b1f43a735efb90",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 929,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_202431_f6475ca7.zip",
+      "member": "screens/heroes_daskal_stats_1796217752983_de7bb16f.jpg",
+      "sha256": "07ffd5bebc1b14e0b6907fe060a52e43816c2033fa8ead101b5b2e46d6729382",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 941,
+      "title": "Общая Атака героя",
+      "total": 98689,
+      "sum": 98687,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 33504
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 9567
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 22148
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 4753
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_202431_f6475ca7.zip",
+      "member": "screens/heroes_marlena_stats_1796217390573_eee3f8a8.jpg",
+      "sha256": "b2838a92301b01e4c7da53c9bc9f30d8713fc4f50a13b702731db162e75eb108",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 942,
+      "title": "Общее Здоровье героя",
+      "total": 8470265,
+      "sum": 8470263,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1644439
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 469760
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1280259
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3748728
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 476586
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_202431_f6475ca7.zip",
+      "member": "screens/heroes_marlena_stats_1796217395650_ddf11583.jpg",
+      "sha256": "9b65ab965919b439bf2f1884051612f53853940f9b030c4c42ccdc1f37164b6a",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 943,
+      "title": "Общая Защита героя",
+      "total": 74717,
+      "sum": 74716,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 18427
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 5262
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 12094
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 6506
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_202431_f6475ca7.zip",
+      "member": "screens/heroes_marlena_stats_1796217397029_2cfd6539.jpg",
+      "sha256": "612e14edc7ed64e10a19cdd119bf7bd4e75b792f78dd285d0a7e1e6e171a31f2",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 944,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_202431_f6475ca7.zip",
+      "member": "screens/heroes_marlena_stats_1796217399018_fc24d82b.jpg",
+      "sha256": "d5ea36a50c0411823726bfce06d1d397de6b3706e8ded02a0e010beaa945faaa",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1001,
+      "title": "Общая Атака героя",
+      "total": 57559,
+      "sum": 57557,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 17124
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4890
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6828
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_stats_1796219281569_ccb390f0.jpg",
+      "sha256": "b892bd81096e166e53c367b9d79b484f783d968ac6059214410bd03dd2368687",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1002,
+      "title": "Общая Защита героя",
+      "total": 71617,
+      "sum": 71616,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 22045
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 6295
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 10849
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_stats_1796219283541_8727844f.jpg",
+      "sha256": "dc6cd9798c1a19408c12065a988655c9f1f44e792669aafa6940db92022a3af2",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1003,
+      "title": "Общая Защита героя",
+      "total": 71617,
+      "sum": 71616,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 22045
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 6295
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 10849
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_stats_1796219285761_b21e7268.jpg",
+      "sha256": "23aa6377d5b7fa974beec34801502045eb958784be40efd1ea84c1551152d7d2",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1003,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_stats_1796219285761_b21e7268.jpg",
+      "sha256": "23aa6377d5b7fa974beec34801502045eb958784be40efd1ea84c1551152d7d2",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1004,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_stats_1796219287787_0d9d31f6.jpg",
+      "sha256": "6e5873a3ed6dc9980aaf57d944eab0b1b8f80930fe255352976dc8e9fe20f796",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1049,
+      "title": "Общая Атака героя",
+      "total": 90503,
+      "sum": 90501,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 31754
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 9067
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 20965
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_kler_stats_1796219496387_a79a8be1.jpg",
+      "sha256": "d105ee7c4b1c322406f13b648d7ebf3e370281ee6969f968e4c53804f82cc37f",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1050,
+      "title": "Общее Здоровье героя",
+      "total": 8106377,
+      "sum": 8106375,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1757848
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 502158
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1247150
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3748728
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_kler_stats_1796219499369_27bba4c9.jpg",
+      "sha256": "7c9dcba943fe5fa83233c90df03e4121cf7bb97cf23af3f77d67c7e795330480",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1050,
+      "title": "Общая Защита героя",
+      "total": 67999,
+      "sum": 67997,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 18630
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 5319
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 11621
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_kler_stats_1796219499369_27bba4c9.jpg",
+      "sha256": "7c9dcba943fe5fa83233c90df03e4121cf7bb97cf23af3f77d67c7e795330480",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1051,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_kler_stats_1796219501776_333d910a.jpg",
+      "sha256": "c39489a9b53f19142bd14d8cd53cf6187cca897b12b90743b05937db10e57154",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1090,
+      "title": "Общая Атака героя",
+      "total": 70325,
+      "sum": 70322,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 27132
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 7747
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6728
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221607383_f3efebc2.jpg",
+      "sha256": "4e69ffcd4d39be9c4931df9d55e50ca32a9b2fe4ed53b6cc4a3998b85d8614b9",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "All absolute rows visually checked on crop from original image"
+    },
+    {
+      "index": 1091,
+      "title": "Общее Здоровье героя",
+      "total": 8088267,
+      "sum": 8088264,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1984667
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 566952
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 937426
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3748728
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221609891_6c757365.jpg",
+      "sha256": "c49bc5e47944cdcd9e370e2d7d58afe1a0089f1385a4cb8501d2c6cab53a720c",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "All absolute rows visually checked on crop from original image"
+    },
+    {
+      "index": 1091,
+      "title": "Общая Защита героя",
+      "total": 63620,
+      "sum": 63619,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 19035
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 5435
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6722
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221609891_6c757365.jpg",
+      "sha256": "c49bc5e47944cdcd9e370e2d7d58afe1a0089f1385a4cb8501d2c6cab53a720c",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1092,
+      "title": "Общая Защита героя",
+      "total": 63620,
+      "sum": 63619,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 19035
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 5435
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6722
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221611989_57439f68.jpg",
+      "sha256": "73bd857bb4ca982932c8e88fe0063bcd5c59c36fb42b9d6d111904fb39a0a6d5",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1092,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221611989_57439f68.jpg",
+      "sha256": "73bd857bb4ca982932c8e88fe0063bcd5c59c36fb42b9d6d111904fb39a0a6d5",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1093,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221613893_9930f861.jpg",
+      "sha256": "8d83e6981bd2dea7ce90c43405ac9fe7c2d36df464552c8feaf989798c169bfe",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1326,
+      "title": "Общая Атака героя",
+      "total": 98693,
+      "sum": 98691,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 33504
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 9567
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 22148
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4585
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 4753
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261205_175625_9eac46ae.zip",
+      "member": "screens/lesson_heroes_1796467386975_90ef1709.jpg",
+      "sha256": "1173979d072194806ab4cf50e8e2146b180a53b2e7c02d286a06e812da190cc2",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1327,
+      "title": "Общая Защита героя",
+      "total": 74732,
+      "sum": 74731,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 18427
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 5262
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 12094
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5919
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 6506
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261205_175625_9eac46ae.zip",
+      "member": "screens/lesson_heroes_1796467389026_a1b8c3a2.jpg",
+      "sha256": "b58f30b7b93b0382657ebe18c76ff8d96b08a4ed4f4aacabbd0e9c708db55eb3",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    },
+    {
+      "index": 1328,
+      "title": "Лидерство",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261205_175625_9eac46ae.zip",
+      "member": "screens/lesson_heroes_1796467390711_2d1f6961.jpg",
+      "sha256": "f9b2cd93b73b5dcf8df2f48718bd4eeac62ff627e0c5f158a67b44b33ae9ffee",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "Automatic raw-row arithmetic; not all digits independently reviewed by human"
+    }
+  ],
+  "visual_popup_checks": [
+    {
+      "index": 340,
+      "hero": "Зоя",
+      "stat": "health",
+      "total": 7800852,
+      "sum": 7800849,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1559381
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 373918
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1247150
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 696181
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_214953_97a36d50.zip",
+      "member": "screens/cnn_step_1796654854319_33.jpg",
+      "sha256": "5ba060971fc3d6cbabbe5a97e4f08d8af4785b2debface8bacf208378c5c8b92",
+      "size": [
+        360,
+        780
+      ],
+      "archive_git_blob": "2624759d578ace2d277bd66a06840786ded9d30e"
+    },
+    {
+      "index": 345,
+      "hero": "Зоя",
+      "stat": "health",
+      "total": 7800852,
+      "sum": 7800849,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1559381
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 373918
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1247150
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 696181
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_214953_97a36d50.zip",
+      "member": "screens/cnn_step_1796654920097_22.jpg",
+      "sha256": "a1bc3644b6900e633dfeff09ea3ee9b9103c6062bff232cd639893a5ebab219f",
+      "size": [
+        360,
+        780
+      ],
+      "archive_git_blob": "2624759d578ace2d277bd66a06840786ded9d30e"
+    },
+    {
+      "index": 363,
+      "hero": "Зоя",
+      "stat": "health",
+      "total": 7800852,
+      "sum": 7800849,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1559381
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 373918
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1247150
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 696181
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_214953_97a36d50.zip",
+      "member": "screens/cnn_step_1796654986395_21.jpg",
+      "sha256": "0b7db7e3e4919aaba0265e3e86884ef15d11aa63b8118ed6c8ca82bc933ea1ef",
+      "size": [
+        360,
+        780
+      ],
+      "archive_git_blob": "2624759d578ace2d277bd66a06840786ded9d30e"
+    },
+    {
+      "index": 993,
+      "hero": "Артур",
+      "stat": "attack",
+      "total": 57559,
+      "sum": 57557,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 17124
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4890
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6828
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_gear_1796219365551_80000d70.jpg",
+      "sha256": "d692143ccc8dad25794381dd9f24232b5bbbf65f13fec14e6f92f354aafbc769",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 994,
+      "hero": "Артур",
+      "stat": "health",
+      "total": 11247225,
+      "sum": 11247223,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 3939069
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 1125259
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1583676
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3748728
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_gear_1796219368269_be8e9983.jpg",
+      "sha256": "6eb8c45a72dfa0dfef07f52c7a22e3983e62e04cafe31941b626dae2dbc98f3d",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1012,
+      "hero": "Артур",
+      "stat": "attack",
+      "total": 57559,
+      "sum": 57557,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 17124
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4890
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6828
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_stats_1796219373470_80383e3a.jpg",
+      "sha256": "fd1da6bf7bfcd0511e96046cd1f617f46750e872e843bb7f754190552d56a8d7",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1013,
+      "hero": "Артур",
+      "stat": "health",
+      "total": 11247225,
+      "sum": 11247223,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 3939069
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 1125259
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1583676
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3748728
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_stats_1796219375223_752c519e.jpg",
+      "sha256": "26f9ef12001b16f2d1f2be93c701b9620dfae7f5a433bdfa9389ca5fb6ef39e5",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1014,
+      "hero": "Артур",
+      "stat": "defense",
+      "total": 71617,
+      "sum": 71616,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 22045
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 6295
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 10849
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_stats_1796219381021_2246451e.jpg",
+      "sha256": "89d6cb2cdb31db555209cd6eab1d446eb1f7e821996f08e86b09710e10386017",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1015,
+      "hero": "Артур",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_artur_stats_1796219383520_3d8a9dd9.jpg",
+      "sha256": "fa84201075c1bb2e18517e08b8e0b19d565d32b5a59a0ffffd4c20a3f46731e0",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1017,
+      "hero": "Даскал",
+      "stat": "attack",
+      "total": 62633,
+      "sum": 62631,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 16905
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4827
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6728
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 5456
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_daskal_stats_1796219464440_c03614db.jpg",
+      "sha256": "8834b36745941c3c9e7f4e48b67b9a4d465d9424dcffccb04fd3c4d507fd9dc9",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1019,
+      "hero": "Даскал",
+      "stat": "defense",
+      "total": 78863,
+      "sum": 78862,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 23375
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 6675
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 10929
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 5456
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_daskal_stats_1796219468243_31a17ed9.jpg",
+      "sha256": "5d8100fc6e44ca0f9e308ec2b187136289fa293dfb5fba2e1009969230adf513",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1020,
+      "hero": "Даскал",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_daskal_stats_1796219470255_988f57b1.jpg",
+      "sha256": "183dffa3dab2b3a91cdb0372bd494f64d5390117dfbc74e1b54451508653347c",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1045,
+      "hero": "Клэр",
+      "stat": "attack",
+      "total": 90503,
+      "sum": 90501,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 31754
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 9067
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 20965
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_kler_stats_1796219480621_33d3e10e.jpg",
+      "sha256": "c6d3c534443604e2e03ec86bbd9bfb11cf22e8e58b3072e52a9eda6601cbf021",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1046,
+      "hero": "Клэр",
+      "stat": "health",
+      "total": 8106377,
+      "sum": 8106375,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1757848
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 502158
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1247150
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3748728
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_kler_stats_1796219482420_bdb6bf67.jpg",
+      "sha256": "5df623fd1535cca17c3a842f32ce90092e3087b8e5c1efa70f6662be22b1ba9f",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1047,
+      "hero": "Клэр",
+      "stat": "defense",
+      "total": 67999,
+      "sum": 67997,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 18630
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 5319
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 11621
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_kler_stats_1796219485334_8eda22fe.jpg",
+      "sha256": "fe1ac0b64c91137d37770a11c3b9fb547581ee33b04b9001666505c37b428e52",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1060,
+      "hero": "Марлена",
+      "stat": "attack",
+      "total": 98689,
+      "sum": 98687,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 33504
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 9567
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 22148
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 4753
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_marlena_stats_1796219444060_e1a433db.jpg",
+      "sha256": "8da0dba4f37971d4af1204cf2086898370b82036ddef0e960ac8e43f003c3fc7",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1061,
+      "hero": "Марлена",
+      "stat": "health",
+      "total": 8470265,
+      "sum": 8470263,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1644439
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 469760
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1280259
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3748728
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 476586
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_marlena_stats_1796219445977_89765779.jpg",
+      "sha256": "7d04c46750f668964245c01a2e06749895a6fa2ea1e2ead19cb447734ccd539b",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1062,
+      "hero": "Марлена",
+      "stat": "defense",
+      "total": 74717,
+      "sum": 74716,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 18427
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 5262
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 12094
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 6506
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip",
+      "member": "screens/heroes_marlena_stats_1796219447872_2a8058ac.jpg",
+      "sha256": "af36158517a20627021da339947a25e6efb4e4edc50dd22681cf83a022f49738",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1086,
+      "hero": "Харпер",
+      "stat": "attack",
+      "total": 70325,
+      "sum": 70322,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 27132
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 7747
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6728
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221595488_a4c43ff7.jpg",
+      "sha256": "3f060831a93fb0bb9b7f4efa50ba9ed32c4758ca79be45e99c2e3a215471b64c",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1087,
+      "hero": "Харпер",
+      "stat": "health",
+      "total": 8088267,
+      "sum": 8088264,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1984667
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 566952
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 937426
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3748728
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221597223_6d49f660.jpg",
+      "sha256": "724ff665295feb1ef6e1a5bda972dd498608bfc33d510c2f80f119f507ce2a78",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1088,
+      "hero": "Харпер",
+      "stat": "defense",
+      "total": 63620,
+      "sum": 63619,
+      "difference": 1,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 19035
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 5435
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6722
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5904
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221598836_4abde053.jpg",
+      "sha256": "120d9abab4481bc9db9d863e8445208006d16d4d47995bdb2209432192c910fc",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1089,
+      "hero": "Харпер",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 350
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 102
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        },
+        {
+          "label": "Бонус технологий",
+          "value": 2
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221600469_252e750c.jpg",
+      "sha256": "4657a16864f80ea66db740cd9b0e5224396c01dd18a88f6d72c5d5117ebd65da",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1124,
+      "hero": "Синтия",
+      "stat": "attack",
+      "total": 67668,
+      "sum": 67666,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 27111
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 7741
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 3453
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4532
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 695
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_sintiya_stats_1796221706485_d1a3d020.jpg",
+      "sha256": "858aaecc2c267582620a0f8cdf100e0b66c130435de896383972fd9e9426fd5e",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1125,
+      "hero": "Синтия",
+      "stat": "health",
+      "total": 7155514,
+      "sum": 7155511,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1625305
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 464294
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 399113
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 678651
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3748728
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 84480
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_sintiya_stats_1796221708328_50494d9f.jpg",
+      "sha256": "bccab9b3f193cc86c19519b9a1402ca40a1d8fc1d4bedc169086c64ceaa2cb59",
+      "size": [
+        720,
+        1560
+      ]
+    },
+    {
+      "index": 1126,
+      "hero": "Синтия",
+      "stat": "defense",
+      "total": 58122,
+      "sum": 58120,
+      "difference": 2,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 17144
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 4895
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 3013
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5855
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26493
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 690
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_sintiya_stats_1796221710020_57d6055a.jpg",
+      "sha256": "efa142d84f42b53c69d72a79fc1b5aabfc3af9d579903756b371e0cf84f54bc4",
+      "size": [
+        720,
+        1560
+      ]
+    }
+  ],
+  "visual_chart_plus3": [
+    {
+      "index": 109,
+      "title": "Общая Защита героя",
+      "total": 47995,
+      "sum": 47992,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 11828
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 3377
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 312
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5934
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638698199_112.jpg",
+      "sha256": "7c59d670fb9e8b541c6af9ed1da6ee13528646b3d7bb0a0ae6d6b97067da116f",
+      "size": [
+        360,
+        780
+      ],
+      "review": "All absolute rows visually checked on crop from original image",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0",
+      "hero": "Белла"
+    },
+    {
+      "index": 173,
+      "title": "Общее Здоровье героя",
+      "total": 6214485,
+      "sum": 6214482,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1182800
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 337885
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 73397
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 696181
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796638870847_177.jpg",
+      "sha256": "82a0742b9c2c300e23d54767325b400a3470ae76a6b4b35957e140cc3c0baa95",
+      "size": [
+        360,
+        780
+      ],
+      "review": "All absolute rows visually checked on crop from original image",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0",
+      "hero": "Селия"
+    },
+    {
+      "index": 271,
+      "title": "Общая Защита героя",
+      "total": 43735,
+      "sum": 43732,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 9284
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 1710
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 312
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 5885
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 26511
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639146531_277.jpg",
+      "sha256": "60ac73f3f6d8285674a7f64cb4f5bcd91ad2c49c04f11271a5d81908603da1a4",
+      "size": [
+        360,
+        780
+      ],
+      "review": "All absolute rows visually checked on crop from original image",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0",
+      "hero": "Бестар"
+    },
+    {
+      "index": 352,
+      "title": "Общее Здоровье героя",
+      "total": 7800852,
+      "sum": 7800849,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1559381
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 373918
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 1247150
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 696181
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3751679
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 171040
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261207_214953_97a36d50.zip",
+      "member": "screens/cnn_step_1796654952689_7.jpg",
+      "sha256": "0d6b91f4cc83561b7887784dac9e366a465c06750455a55f985773331c5f7cc0",
+      "size": [
+        360,
+        780
+      ],
+      "review": "All absolute rows visually checked on crop from original image",
+      "archive_git_blob": "2624759d578ace2d277bd66a06840786ded9d30e",
+      "hero": "Зоя"
+    },
+    {
+      "index": 1090,
+      "title": "Общая Атака героя",
+      "total": 70325,
+      "sum": 70322,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 27132
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 7747
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 6728
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 4581
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 24104
+        },
+        {
+          "label": "Звездная система",
+          "value": 30
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        },
+        {
+          "label": "Выживший",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221607383_f3efebc2.jpg",
+      "sha256": "4e69ffcd4d39be9c4931df9d55e50ca32a9b2fe4ed53b6cc4a3998b85d8614b9",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "All absolute rows visually checked on crop from original image",
+      "hero": "Харпер"
+    },
+    {
+      "index": 1091,
+      "title": "Общее Здоровье героя",
+      "total": 8088267,
+      "sum": 8088264,
+      "difference": 3,
+      "rows": [
+        {
+          "label": "Бонус уровня",
+          "value": 1984667
+        },
+        {
+          "label": "Бонус звездного уровня",
+          "value": 566952
+        },
+        {
+          "label": "Бонус снаряжения",
+          "value": 937426
+        },
+        {
+          "label": "Бонус зданий",
+          "value": 695551
+        },
+        {
+          "label": "Бонус Ворона",
+          "value": 3748728
+        },
+        {
+          "label": "Звездная система",
+          "value": 1500
+        },
+        {
+          "label": "Бонус Зала чести",
+          "value": 153440
+        },
+        {
+          "label": "Пробуждение героя",
+          "value": 0
+        },
+        {
+          "label": "Эксклюзивное оружие",
+          "value": 0
+        }
+      ],
+      "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+      "member": "screens/heroes_harper_stats_1796221609891_6c757365.jpg",
+      "sha256": "c49bc5e47944cdcd9e370e2d7d58afe1a0089f1385a4cb8501d2c6cab53a720c",
+      "size": [
+        720,
+        1560
+      ],
+      "review": "All absolute rows visually checked on crop from original image",
+      "hero": "Харпер"
+    }
+  ]
+}
