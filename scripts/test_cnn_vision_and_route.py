@@ -152,6 +152,35 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                     Image.open(io.BytesIO(zf.read("screens/gear_1796114573702.png"))).convert("RGB"),
                     frames_dir / "equip_mr_sword_2340.raw",
                 )
+
+            # 5) Held-out 02.12 native 720x1560 Kler STAT_POPUP (10-row health + 9-row defense) & 10-page HERO_STATS_DIALOG
+            with zipfile.ZipFile(REPO / "helper_data/scans/screens_20261202_205321_e5ce9c9c.zip") as zf:
+                write_raw_rgb(
+                    Image.open(io.BytesIO(zf.read("screens/heroes_kler_stats_1796219482420_bdb6bf67.jpg"))).convert("RGB"),
+                    frames_dir / "kler_hp_popup_720.raw",
+                )
+                kler_def_im = Image.open(io.BytesIO(zf.read("screens/heroes_kler_stats_1796219485334_8eda22fe.jpg"))).convert("RGB")
+                # Synthesize shrunk left label on single-'0' row 7 ("Пробуждение героя: 0"): erase bottom half of left label ink
+                kler_def_arr = np.asarray(kler_def_im, dtype=np.uint8).copy()
+                kler_def_arr[1022:1042, 260:520] = np.array([212, 223, 233], dtype=np.uint8)
+                write_raw_rgb(Image.fromarray(kler_def_arr), frames_dir / "kler_def_shrunk_zero_720.raw")
+                kler_chart_files = [
+                    "screens/heroes_kler_stats_1796219496387_a79a8be1.jpg",
+                    "screens/heroes_kler_stats_1796219499369_27bba4c9.jpg",
+                    "screens/heroes_kler_stats_1796219501776_333d910a.jpg",
+                    "screens/heroes_kler_stats_1796219504387_a8d9cf16.jpg",
+                    "screens/heroes_kler_stats_1796219506819_9a7abb1a.jpg",
+                    "screens/heroes_kler_stats_1796219509634_22957ef8.jpg",
+                    "screens/heroes_kler_stats_1796219512128_fecc0e48.jpg",
+                    "screens/heroes_kler_stats_1796219514427_816dc123.jpg",
+                    "screens/heroes_kler_stats_1796219517058_22a8894c.jpg",
+                    "screens/heroes_kler_stats_1796219519841_b6ffe71c.jpg",
+                ]
+                for ci, cf in enumerate(kler_chart_files):
+                    write_raw_rgb(
+                        Image.open(io.BytesIO(zf.read(cf))).convert("RGB"),
+                        frames_dir / f"kler_chart_{ci:02d}.raw",
+                    )
             blur_arr = np.asarray(marlena_2340, dtype=np.uint8).copy()
             # Occlude ONLY top-left slot (tl) on 1080x2340 Marlena to test "не понял tl -> зашёл только в tl, убедился, вышел"
             blur_arr[int(0.235 * 2340):int(0.320 * 2340), int(0.045 * 1080):int(0.200 * 1080)] = 96
@@ -556,6 +585,22 @@ public class RouteE2ETestMain {
             && fastSkipMarlena.completedHeroRecord.optBoolean("skipped_unchanged_hero", false),
             "Unchanged BM + unchanged 4 armor slots must immediately skip to next hero '>', got: " + fastSkipMarlena.decisionReason);
 
+        // Regression (v1.0.30 Run 1): if game ignores '>' taps and stays on Marlena while '>' arrow is visible,
+        // engine must retry up to 5 times and then ACT_STOP — NEVER emit false ACT_FINISH after 1 hero!
+        HeroInspectorEngine engStuckArrow = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        engStuckArrow.step(fListAll, "sa_s3");
+        HeroInspectorEngine.PlannedAction aSkip0 = engStuckArrow.step(fMarlena, "sa_skip_0");
+        check(HeroInspectorEngine.ACT_TAP.equals(aSkip0.kind) && aSkip0.completedHeroRecord != null,
+            "Warm-cached Marlena must emit fast-skip '>' tap");
+        HeroInspectorEngine.PlannedAction lastRetryAct = null;
+        for (int r = 0; r < 6; r++) {
+            lastRetryAct = engStuckArrow.step(fMarlena, "sa_stuck_" + r);
+            check(!HeroInspectorEngine.ACT_FINISH.equals(lastRetryAct.kind),
+                "Visible '>' arrow after 1 hero must NEVER emit false ACT_FINISH on retry " + r);
+        }
+        check(HeroInspectorEngine.ACT_STOP.equals(lastRetryAct.kind),
+            "After exhausting '>' retries with arrow still visible, engine must ACT_STOP, got: " + lastRetryAct.kind);
+
         // Daskal was NOT completed through Step 10 yet in Pass 1 -> MUST NOT be skipped!
         HeroInspectorEngine.PlannedAction daskalNotComplete = engWarm.step(fDaskal, "w_daskal_must_inspect");
         checkSafeTap(daskalNotComplete, scene.analyze(fDaskal));
@@ -956,6 +1001,98 @@ public class RouteE2ETestMain {
                 .put(new JSONObject().put("label", "Бонус технологий").put("value", 0L)));
         check(HeroInspectorEngine.isClientGlobalBonusDesynced(desyncedLeadPopup, "leadership", "3730361"),
             "Zeroed Building+Tech leadership popup on 3.73M BM hero must be flagged as client network desync");
+
+        // --- Field Report v1.0.30 Regressions (07.12, 21730d1) ---
+        // 1) 10-row Health STAT_POPUP must assign row[7] = "Бонус Зала чести" (never "Выживший")
+        Bitmap fKlerHp = loadRaw(new File(framesDir, "kler_hp_popup_720.raw"));
+        SceneUiCnn.UiBox klerHpBox = scene.analyze(fKlerHp).box("stat_popup_box", 0.25f);
+        JSONObject klerHpOut = eng.readVerifiedStatPopup(fKlerHp, klerHpBox, "health");
+        check(klerHpOut != null && klerHpOut.getLong("total") == 8106377L,
+            "Kler 720p health popup must verify 8106377, got: " + klerHpOut);
+        check("Бонус Зала чести".equals(klerHpOut.getJSONArray("rows").getJSONObject(7).getString("label")),
+            "10-row health popup row[7] must be 'Бонус Зала чести'");
+
+        // 2) Shrunk left label on single-'0' row in 720p Defense STAT_POPUP must NOT bottom-chop '0'
+        Bitmap fKlerDefZero = loadRaw(new File(framesDir, "kler_def_shrunk_zero_720.raw"));
+        SceneUiCnn.UiBox klerDefBox = scene.analyze(fKlerDefZero).box("stat_popup_box", 0.25f);
+        JSONObject klerDefOut = eng.readVerifiedStatPopup(fKlerDefZero, klerDefBox, "defense");
+        check(klerDefOut != null && klerDefOut.getLong("total") == 67999L,
+            "Shrunk-label single-'0' defense popup must still verify 67999, got: " + klerDefOut);
+
+        // 3) 10-page native 720p HERO_STATS_DIALOG merge must recover all 25/25 unique canonical sections in order
+        org.json.JSONArray klerPages = new org.json.JSONArray();
+        for (int ci = 0; ci < 10; ci++) {
+            Bitmap fChart = loadRaw(new File(framesDir, String.format("kler_chart_%02d.raw", ci)));
+            klerPages.put(eng.readChartPageStructured(fChart));
+        }
+        org.json.JSONArray klerMerged = HeroInspectorEngine.mergeChartSectionPagesForClass(
+            klerPages, true, HeroInspectorEngine.heroClassGenitiveRu("Клэр"));
+        check(klerMerged.length() == 25, "Kler 10-page chart must merge all 25 sections, got: " + klerMerged.length());
+        check("Общая Защита героя".equals(klerMerged.getJSONObject(2).getString("title"))
+            && "67999".equals(klerMerged.getJSONObject(2).getString("total")),
+            "Kler chart section[2] must be 'Общая Защита героя' = 67999, got: " + klerMerged.getJSONObject(2));
+
+        // 4) Shield-verified 31-hero classes (Ulfrid = колдуна, Red Lady / Sintiya = рейнджера, Marlena = воина)
+        check("колдуна".equals(HeroInspectorEngine.heroClassGenitiveRu("Ульфрид"))
+            && "колдуна".equals(HeroInspectorEngine.heroClassGenitiveRu("Анни"))
+            && "колдуна".equals(HeroInspectorEngine.heroClassGenitiveRu("Джокер"))
+            && "рейнджера".equals(HeroInspectorEngine.heroClassGenitiveRu("Красная Леди"))
+            && "рейнджера".equals(HeroInspectorEngine.heroClassGenitiveRu("Синтия"))
+            && "воина".equals(HeroInspectorEngine.heroClassGenitiveRu("Марлена")),
+            "31-hero shield class mapping mismatch");
+
+        // 5) Unexpected STAT_POPUP at SUMMARY_AND_ID must safely tap neutral area instead of stopping
+        HeroInspectorEngine engUnexp = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        HeroInspectorEngine.PlannedAction aUnexp = engUnexp.step(fPopup, "unexp_popup");
+        checkSafeTap(aUnexp, scene.analyze(fPopup));
+
+        // 7) VerifiedEquipmentCache schema v2 -> v3 migration preserves verified slots while dropping v1.0.30 hero snapshots
+        File v2CacheDir = new File(storeRoot, "v2_cache");
+        v2CacheDir.mkdirs();
+        JSONObject v2Root = new JSONObject()
+            .put("schema", 2)
+            .put("slots", new JSONObject().put("H01:tl", new JSONObject().put("badge_level", "60")))
+            .put("heroes", new JSONObject().put("H01", new JSONObject().put("hero_snapshot", new JSONObject().put("bm", "4454638"))));
+        FileOutputStream v2Fos = new FileOutputStream(new File(v2CacheDir, "verified_equipment_cache.json"));
+        v2Fos.write(v2Root.toString().getBytes("UTF-8"));
+        v2Fos.close();
+        VerifiedEquipmentCache migratedV3 = new VerifiedEquipmentCache(v2CacheDir);
+        check(migratedV3.getVerifiedHeroSnapshot("H01") == null,
+            "Schema v2 -> v3 migration must drop incomplete v1.0.30 hero snapshot");
+
+        // 8) ProfileDb healCnnHeroRecord heals 10-row health row[7], Ulfrid class headers, duplicates, and 'Бонус эры'
+        org.json.JSONArray ulfHpRows = new org.json.JSONArray();
+        for (int ri = 0; ri < 10; ri++) {
+            ulfHpRows.put(new JSONObject().put("label", ri == 7 ? "Пробуждение героя" : ("L" + ri)).put("value", ri == 0 ? 7511956L : 100L));
+        }
+        org.json.JSONArray ulfChart = new org.json.JSONArray()
+            .put(new JSONObject().put("title", "Атака героя-воина ↑").put("total", "43.0%").put("is_percent", true)
+                .put("rows", new org.json.JSONArray().put(new JSONObject().put("label", "Эпоха").put("value", "5.0%"))))
+            .put(new JSONObject().put("title", "Атака героя-колдуна ↑").put("total", "43.0%").put("is_percent", true)
+                .put("rows", new org.json.JSONArray()));
+        JSONObject ulfCv = new JSONObject()
+            .put("hero_code", "H12").put("name", "Ульфрид").put("rarity", "UR").put("bm", "2148315").put("level", "150")
+            .put("inspection_complete", true)
+            .put("stat_popups", new JSONObject().put("health", new JSONObject().put("total", 7511956L).put("rows", ulfHpRows)))
+            .put("chart_sections", ulfChart);
+        ProfileDb pdbHeal = ProfileDb.get(ctx);
+        pdbHeal.upsertVerifiedHeroByName("H12", 12, "Ульфрид", "UR", "150", "2148315", "40376", "7511956", "55033", "454", ulfCv);
+        org.json.JSONArray uiHeroes = pdbHeal.verifiedHeroesUiJson().getJSONArray("heroes");
+        JSONObject uiUlf = null;
+        for (int hi = 0; hi < uiHeroes.length(); hi++) {
+            if ("Ульфрид".equals(uiHeroes.getJSONObject(hi).optString("name", ""))) {
+                uiUlf = uiHeroes.getJSONObject(hi);
+                break;
+            }
+        }
+        check(uiUlf != null, "Ulfrid must be present in ProfileDb.verifiedHeroesUiJson()");
+        org.json.JSONArray healedSecs = uiUlf.getJSONArray("chart_sections");
+        check(healedSecs.length() == 1 && "Атака героя-колдуна ↑".equals(healedSecs.getJSONObject(0).getString("title")),
+            "ProfileDb must rewrite Ulfrid warrior header to mage and deduplicate, got: " + healedSecs);
+        check("Бонус эры".equals(healedSecs.getJSONObject(0).getJSONArray("rows").getJSONObject(0).getString("label")),
+            "ProfileDb must heal 'Эпоха' -> 'Бонус эры'");
+        check("Бонус Зала чести".equals(uiUlf.getJSONObject("stat_popups").getJSONObject("health").getJSONArray("rows").getJSONObject(7).getString("label")),
+            "ProfileDb must heal 10-row health row[7] -> 'Бонус Зала чести'");
 
         System.out.println("PASS: Full 11-step CNN route, warm cache skip, invalidation & 4 safety gates verified!");
     }

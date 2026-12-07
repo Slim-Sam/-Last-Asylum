@@ -33,7 +33,7 @@ import java.util.UUID;
 final class VerifiedEquipmentCache {
     static final float MIN_ICON_COSINE = 0.994f;
     static final float MIN_EMPTY_SLOT_COSINE = 0.990f;
-    private static final int CACHE_SCHEMA = 2;
+    private static final int CACHE_SCHEMA = 3;
     private static final String[] SLOT_KEYS = {"tl", "bl", "tr", "br"};
     private static final int ICON_GRID = 4; // 4x4x3 = 48 floats
     private final File file;
@@ -362,7 +362,17 @@ final class VerifiedEquipmentCache {
                     int n;
                     while ((n = in.read(buf)) >= 0) bos.write(buf, 0, n);
                     JSONObject obj = new JSONObject(new String(bos.toByteArray(), StandardCharsets.UTF_8));
-                    if (obj.optInt("schema", -1) == CACHE_SCHEMA) return obj;
+                    int sc = obj.optInt("schema", -1);
+                    if (sc == CACHE_SCHEMA) return obj;
+                    if (sc == 2) {
+                        // При переходе со схемы 2 (v1.0.30, где прокрутка диаграммы пропускала средние секции)
+                        // сохраняем верифицированные слоты доспехов, но сбрасываем снимки быстрого пропуска героев
+                        JSONObject migrated = new JSONObject();
+                        migrated.put("schema", CACHE_SCHEMA);
+                        JSONObject oldSlots = obj.optJSONObject("slots");
+                        migrated.put("slots", oldSlots != null ? oldSlots : new JSONObject());
+                        return migrated;
+                    }
                 } finally {
                     in.close();
                 }

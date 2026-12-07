@@ -536,6 +536,12 @@ final class ProfileDb {
     private boolean healLoadedDb() {
         if (db == null) return false;
         boolean dirty = false;
+        JSONArray chs = db.optJSONArray("cnn_heroes");
+        if (chs != null) {
+            for (int i = 0; i < chs.length(); i++) {
+                if (healCnnHeroRecord(chs.optJSONObject(i))) dirty = true;
+            }
+        }
         JSONArray hs = arr(db, "heroes");
         for (int i = hs.length() - 1; i >= 0; i--) {
             JSONObject h = hs.optJSONObject(i);
@@ -554,11 +560,137 @@ final class ProfileDb {
         return dirty;
     }
 
+    /** Исправляет исторические подписи 10-строчного окна Здоровья («Бонус Зала чести») и мусорные секции скролла. */
+    private static boolean healCnnHeroRecord(JSONObject cv) {
+        if (cv == null) return false;
+        boolean changed = false;
+        try {
+            JSONObject popups = cv.optJSONObject("stat_popups");
+            if (popups != null) {
+                JSONObject hpPop = popups.optJSONObject("health");
+                if (hpPop != null) {
+                    JSONArray rows = hpPop.optJSONArray("rows");
+                    if (rows != null && rows.length() == 10) {
+                        JSONObject r7 = rows.optJSONObject(7);
+                        if (r7 != null && !"Бонус Зала чести".equals(r7.optString("label", ""))) {
+                            String[] hpLabels = {
+                                "Общее Здоровье героя", "Бонус уровня", "Бонус звездного уровня",
+                                "Бонус снаряжения", "Бонус зданий", "Бонус Ворона",
+                                "Звездная система", "Бонус Зала чести", "Пробуждение героя", "Эксклюзивное оружие"
+                            };
+                            JSONArray newLines = new JSONArray();
+                            for (int k = 0; k < 10; k++) {
+                                JSONObject rk = rows.optJSONObject(k);
+                                if (rk != null) {
+                                    rk.put("label", hpLabels[k]);
+                                    newLines.put(hpLabels[k] + ": " + rk.optLong("value", 0L));
+                                }
+                            }
+                            hpPop.put("lines", newLines);
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            JSONArray cs = cv.optJSONArray("chart_sections");
+            if (cs != null && cs.length() > 0) {
+                String heroName = cv.optString("name", "").trim();
+                String expGen = expectedHeroClassGenitive(heroName);
+                JSONArray cleaned = new JSONArray();
+                java.util.HashSet<String> seenTitles = new java.util.HashSet<String>();
+                boolean csDirty = false;
+                for (int i = 0; i < cs.length(); i++) {
+                    JSONObject sec = cs.optJSONObject(i);
+                    if (sec == null) continue;
+                    String title = sec.optString("title", "").trim();
+                    if (title.isEmpty()) { csDirty = true; continue; }
+                    char c0 = title.charAt(0);
+                    boolean startsUpperRu = (c0 >= 'А' && c0 <= 'Я') || c0 == 'Ё';
+                    boolean isFlatTitle = "Общая Атака героя".equals(title)
+                        || "Общее Здоровье героя".equals(title)
+                        || "Общая Защита героя".equals(title)
+                        || "Лидерство".equals(title);
+                    if (!startsUpperRu || (i >= 4 && isFlatTitle)) {
+                        csDirty = true;
+                        continue;
+                    }
+                    if (!expGen.isEmpty()) {
+                        String targetSub = "героя-" + expGen;
+                        String rewritten = title
+                            .replace("героя-воина", targetSub)
+                            .replace("героя-рейнджера", targetSub)
+                            .replace("героя-колдуна", targetSub);
+                        if (!rewritten.equals(title)) {
+                            title = rewritten;
+                            sec.put("title", title);
+                            csDirty = true;
+                        }
+                    }
+                    if (!seenTitles.add(title)) {
+                        csDirty = true;
+                        continue;
+                    }
+                    if (("Общая Защита героя ↑".equals(title) || "Общее Здоровье героя ↑".equals(title)
+                            || "Общая Атака героя ↑".equals(title)) && "50.6%".equals(sec.optString("total", ""))) {
+                        sec.put("total", "5.0%");
+                        csDirty = true;
+                    }
+                    JSONArray srows = sec.optJSONArray("rows");
+                    if (srows != null) {
+                        for (int k = 0; k < srows.length(); k++) {
+                            JSONObject rk = srows.optJSONObject(k);
+                            if (rk == null) continue;
+                            if ("Эпоха".equals(rk.optString("label", ""))) {
+                                rk.put("label", "Бонус эры");
+                                csDirty = true;
+                            }
+                            if ("Звездная система".equals(rk.optString("label", ""))
+                                    && "50.6%".equals(rk.optString("value", ""))) {
+                                rk.put("value", "5.0%");
+                                csDirty = true;
+                            }
+                        }
+                    }
+                    cleaned.put(sec);
+                }
+                if (csDirty) {
+                    cv.put("chart_sections", cleaned);
+                    changed = true;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return changed;
+    }
+
+    private static String expectedHeroClassGenitive(String nameRu) {
+        if (nameRu == null || nameRu.trim().isEmpty()) return "";
+        String n = nameRu.trim();
+        if ("Синтия".equals(n) || "Красная Леди".equals(n) || "Шэдоу".equals(n)
+                || "Гриффит".equals(n) || "Эш".equals(n) || "Бестар".equals(n)
+                || "Робин".equals(n) || "Луи".equals(n) || "Белл".equals(n)) {
+            return "рейнджера";
+        }
+        if ("Анни".equals(n) || "Джокер".equals(n) || "Ульфрид".equals(n)
+                || "Хастар".equals(n) || "Стеллар".equals(n) || "Гренвальд".equals(n)
+                || "Кафа".equals(n) || "Билли".equals(n) || "Николь".equals(n)) {
+            return "колдуна";
+        }
+        if ("Марлена".equals(n) || "Даскал".equals(n) || "Артур".equals(n)
+                || "Клэр".equals(n) || "Харпер".equals(n) || "Зоя".equals(n)
+                || "Белла".equals(n) || "Люциус".equals(n) || "Селия".equals(n)
+                || "Кессо".equals(n) || "Сивир".equals(n) || "Дюран".equals(n)
+                || "Уильям".equals(n)) {
+            return "воина";
+        }
+        return "";
+    }
+
     private static boolean reconcileHeroFromCnn(JSONObject h) {
         if (h == null) return false;
         JSONObject cv = h.optJSONObject("cnn_verified");
         if (cv == null) return false;
-        boolean changed = false;
+        boolean changed = healCnnHeroRecord(cv);
         try {
             String cvBm = cv.optString("bm", "").trim();
             if (!cvBm.isEmpty() && !cvBm.equals(h.optString("power", "").trim())) {
@@ -838,14 +970,23 @@ final class ProfileDb {
         return res;
     }
 
-    /** Автолечение 11-строчной всплывашки «Здоровье» из старых обходов, где строка 7 — «Бонус Зала чести». */
+    /** Автолечение 10/11-строчной всплывашки «Здоровье» из старых обходов, где строка 7 — «Бонус Зала чести». */
     private static JSONObject normalizeStatPopupsForUi(JSONObject spObj) {
         try {
             JSONObject copy = new JSONObject(spObj.toString());
             JSONObject hp = copy.optJSONObject("health");
             if (hp != null) {
                 JSONArray rows = hp.optJSONArray("rows");
-                if (rows != null && rows.length() >= 11) {
+                if (rows != null && rows.length() == 10) {
+                    JSONObject r7 = rows.optJSONObject(7);
+                    if (r7 != null && !"Бонус Зала чести".equals(r7.optString("label", ""))) {
+                        String[] tail10 = {"Бонус Зала чести", "Пробуждение героя", "Эксклюзивное оружие"};
+                        for (int k = 0; k < tail10.length; k++) {
+                            JSONObject rk = rows.optJSONObject(7 + k);
+                            if (rk != null) rk.put("label", tail10[k]);
+                        }
+                    }
+                } else if (rows != null && rows.length() >= 11) {
                     JSONObject r10 = rows.optJSONObject(10);
                     if (r10 != null && r10.optString("label", "").startsWith("Строка")) {
                         String[] tail = {"Бонус Зала чести", "Пробуждение героя", "Эксклюзивное оружие", "Выживший"};

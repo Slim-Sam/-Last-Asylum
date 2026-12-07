@@ -45,7 +45,7 @@ final class HeroInspectorEngine {
     static final String ACT_STOP = "stop";
 
     static final int MAX_SETTLE_RETRIES = 3;
-    static final int MAX_NEXT_HERO_RETRIES = 2;
+    static final int MAX_NEXT_HERO_RETRIES = 5;
 
     static final String[] SLOT_KEYS = {"tl", "bl", "tr", "br"};
     static final String[] STAT_KEYS = {"attack", "health", "defense", "leadership"};
@@ -171,12 +171,13 @@ final class HeroInspectorEngine {
     private float lastChartTapX = 0f;
     private float lastChartTapY = 0f;
     private float[] prevChartBottomFp = null;
-    private static final int MAX_CHART_SCROLLS = 10;
+    private static final int MAX_CHART_SCROLLS = 14;
 
     private int exclWeaponOpenWaitRetries = 0;
     private int exclWeaponCloseRetries = 0;
     private int equipDialogOpenWaitRetries = 0;
     private int equipDialogCloseRetries = 0;
+    private int unexpectedPopupDismissRetries = 0;
     private int carouselFadeWaitRetries = 0;
 
     private static final String[] STAT_NAMES_RU = {"Атака", "Здоровье", "Защита", "Лидерство"};
@@ -411,8 +412,8 @@ final class HeroInspectorEngine {
                             }
                             prevChartBottomFp = curFp;
                             chartScrollCount = 1;
-                            return PlannedAction.swipe(0.50f, 0.76f, 0.50f, 0.29f, 320L, seen,
-                                "Шаг 6: диаграмма доведена до самого верха из средней позиции; теперь читаю целиком сверху вниз (1)",
+                            return PlannedAction.swipe(0.50f, 0.68f, 0.50f, 0.34f, 520L, seen,
+                                "Шаг 6: диаграмма доведена до самого верха из средней позиции; теперь плавно читаю целиком сверху вниз (1)",
                                 "Таблица параметров (прокрутка вниз 1)");
                         }
 
@@ -424,9 +425,9 @@ final class HeroInspectorEngine {
                                 if (diff >= 2.3f) {
                                     JSONArray cp = curHeroObs.optJSONArray("chart_pages");
                                     if (cp != null) cp.put(endRows);
-                                    JSONArray sp = curHeroObs.optJSONArray("chart_section_pages");
-                                    if (sp != null) sp.put(endStruct);
                                 }
+                                JSONArray sp = curHeroObs.optJSONArray("chart_section_pages");
+                                if (sp != null && endStruct.length() > 0) sp.put(endStruct);
                                 JSONArray spAll = curHeroObs.optJSONArray("chart_section_pages");
                                 if (spAll != null) {
                                     curHeroObs.put("chart_sections", mergeChartSectionPagesForClass(spAll, chartScrollDown, heroClassGenitiveRu(curHeroNameRu)));
@@ -475,12 +476,12 @@ final class HeroInspectorEngine {
                 prevChartBottomFp = curFp;
                 chartScrollCount++;
                 if (chartScrollDown) {
-                    return PlannedAction.swipe(0.50f, 0.76f, 0.50f, 0.29f, 320L, seen,
-                        "Шаг 6: страница " + chartScrollCount + " диаграммы характеристик прочитана; прокручиваю вниз до конца списка",
+                    return PlannedAction.swipe(0.50f, 0.68f, 0.50f, 0.34f, 520L, seen,
+                        "Шаг 6: страница " + chartScrollCount + " диаграммы характеристик прочитана; плавно прокручиваю вниз с перекрытием",
                         "Таблица параметров (прокрутка вниз " + chartScrollCount + ")");
                 } else {
-                    return PlannedAction.swipe(0.50f, 0.29f, 0.50f, 0.76f, 320L, seen,
-                        "Шаг 6: страница " + chartScrollCount + " диаграммы прочитана (открылась снизу); прокручиваю вверх до начала списка",
+                    return PlannedAction.swipe(0.50f, 0.34f, 0.50f, 0.68f, 520L, seen,
+                        "Шаг 6: страница " + chartScrollCount + " диаграммы прочитана (открылась снизу); плавно прокручиваю вверх с перекрытием",
                         "Таблица параметров (прокрутка вверх " + chartScrollCount + ")");
                 }
             }
@@ -522,10 +523,15 @@ final class HeroInspectorEngine {
                         "Шаг 6: закрываю окно диаграммы характеристик системным «Назад» (2/2)",
                         "Системное «Назад» (таблица параметров)");
                 }
+                if ("STAT_POPUP".equals(sr.scene) && unexpectedPopupDismissRetries < 2) {
+                    unexpectedPopupDismissRetries++;
+                    return dismissUnexpectedStatPopup(sr, seen, "Шаг 6: после закрытия таблицы параметров осталась подсказка стата");
+                }
                 if (!"HERO_CARD_STATS".equals(sr.scene)) {
-                    return PlannedAction.stop(seen, "После закрытия таблицы параметров карточка героя не вернулась в HERO_CARD_STATS — стоп");
+                    return PlannedAction.stop(seen, "После закрытия таблицы параметров карточка героя не вернулась в HERO_CARD_STATS (" + sr.scene + ") — стоп");
                 }
                 chartCloseRetries = 0;
+                unexpectedPopupDismissRetries = 0;
                 float[] excl = locateExclusiveWeaponSlot(bm);
                 if (excl != null && "UR".equals(curHeroRarity)) {
                     exclWeaponOpenWaitRetries = 0;
@@ -573,10 +579,15 @@ final class HeroInspectorEngine {
                         "Шаг 7: закрываю окно эксклюзивного оружия системным действием «Назад» (" + exclWeaponCloseRetries + "/2)",
                         "Системное «Назад» (эксклюзивное оружие)");
                 }
+                if ("STAT_POPUP".equals(sr.scene) && unexpectedPopupDismissRetries < 2) {
+                    unexpectedPopupDismissRetries++;
+                    return dismissUnexpectedStatPopup(sr, seen, "Шаг 7: после закрытия эксклюзивного оружия открыта подсказка стата");
+                }
                 if (!"HERO_CARD_STATS".equals(sr.scene)) {
                     return PlannedAction.stop(seen, "После закрытия эксклюзивного оружия экран не вернулся на HERO_CARD_STATS (" + sr.scene + ") — стоп");
                 }
                 exclWeaponCloseRetries = 0;
+                unexpectedPopupDismissRetries = 0;
                 subPhase = HeroSubPhase.EQUIP_SLOTS;
                 return handleEquipmentSlots(bm, sr, seen, sourceRef);
             }
@@ -611,10 +622,15 @@ final class HeroInspectorEngine {
                         "Шаг 8: закрываю окно снаряжения системным действием «Назад» (" + equipDialogCloseRetries + "/2)",
                         "Системное «Назад» (снаряжение)");
                 }
+                if ("STAT_POPUP".equals(sr.scene) && unexpectedPopupDismissRetries < 2) {
+                    unexpectedPopupDismissRetries++;
+                    return dismissUnexpectedStatPopup(sr, seen, "Шаг 8: после закрытия окна снаряжения открыта подсказка стата");
+                }
                 if (!"HERO_CARD_STATS".equals(sr.scene)) {
                     return PlannedAction.stop(seen, "После закрытия окна снаряжения не вернулись на HERO_CARD_STATS — стоп");
                 }
                 equipDialogCloseRetries = 0;
+                unexpectedPopupDismissRetries = 0;
                 commitCurrentSlotToVerifiedCache();
                 if (curHeroSlotDone != null && equipSlotIndex >= 0 && equipSlotIndex < 4) {
                     curHeroSlotDone[equipSlotIndex] = true;
@@ -635,8 +651,13 @@ final class HeroInspectorEngine {
     }
 
     private PlannedAction handleSummaryAndIdentity(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        if ("STAT_POPUP".equals(sr.scene) && unexpectedPopupDismissRetries < 2) {
+            unexpectedPopupDismissRetries++;
+            return dismissUnexpectedStatPopup(sr, seen, "Шаг 4: закрываю случайную подсказку стата перед чтением карточки");
+        }
         if (sr.scene.startsWith("HERO_CARD_") && !"HERO_CARD_STATS".equals(sr.scene)) {
             firstHeroOpenRetries = 0;
+            unexpectedPopupDismissRetries = 0;
             return ensureHeroStatsTab(bm, sr, seen);
         }
         if (!"HERO_CARD_STATS".equals(sr.scene)) {
@@ -663,6 +684,7 @@ final class HeroInspectorEngine {
             return PlannedAction.stop(seen, "Ожидалась карточка характеристик героя HERO_CARD_STATS, получено " + sr.scene + " — стоп");
         }
         firstHeroOpenRetries = 0;
+        unexpectedPopupDismissRetries = 0;
 
         HeroIdCnn.HeroMatch pm = heroCnn.identifyPersonalCard(bm);
         RuTextOcrCnn.HeroNameRead nr = ocrCnn.readHeroName(bm);
@@ -692,11 +714,31 @@ final class HeroInspectorEngine {
 
         String code = HeroIdCnn.HERO_CODES[resolvedIdx];
         if (code.equals(lastFinishedHeroCode)) {
+            float[] nb = HeroScreen.nextButton(bm);
+            SceneUiCnn.UiBox nextBox = sr.box("nav_next_hero", 0.35f);
+            boolean hasNextArrow = (nb != null || nextBox != null);
+            if (!hasNextArrow && visitedHeroCodes.size() >= 2) {
+                return PlannedAction.finish(seen,
+                    "Правая стрелка «>» отсутствует на карточке «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx]
+                        + "» — достигнут конец доступного списка", null);
+            }
             if (++nextHeroRetries <= MAX_NEXT_HERO_RETRIES) {
-                float[] nb = HeroScreen.nextButton(bm);
-                float tx = nb != null ? nb[0] : 0.930f;
-                float ty = nb != null ? nb[1] : 0.478f;
-                return safeTap(sr, tx, ty, seen, "После стрелки «>» осталась карточка «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» — повторяю переход", "Стрелка следующего героя «>»");
+                if (nextHeroRetries == 2 || nextHeroRetries == 4) {
+                    return PlannedAction.waitSettle(seen,
+                        "Жду завершения переключения с карточки «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx]
+                            + "» (" + nextHeroRetries + "/" + MAX_NEXT_HERO_RETRIES + ")");
+                }
+                float tx = nb != null ? nb[0] : (nextBox != null ? nextBox.cx : 0.930f);
+                float ty = nb != null ? nb[1] : (nextBox != null ? nextBox.cy : 0.478f);
+                return safeTap(sr, tx, ty, seen,
+                    "После стрелки «>» осталась карточка «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx]
+                        + "» — повторяю переход (" + nextHeroRetries + "/" + MAX_NEXT_HERO_RETRIES + ")",
+                    "Стрелка следующего героя «>»");
+            }
+            if (nb != null || visitedHeroCodes.size() <= 1) {
+                return PlannedAction.stop(seen,
+                    "Стрелка «>» остаётся на карточке «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx]
+                        + "», но игра не переключила героя после повторов — стоп (ложное завершение заблокировано)");
             }
             return PlannedAction.finish(seen, "Карточка героя «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» не сменилась — достигнут конец доступного списка", null);
         }
@@ -744,19 +786,19 @@ final class HeroInspectorEngine {
             : null;
         curHeroAllEquipSlotsVerified = false;
 
-        // Новое условие: если герой ранее полностью осмотрен (включая структурные секции chart_sections),
+        // Новое условие: если герой ранее полностью осмотрен (включая полный набор >= 23 секций chart_sections),
         // и его БМ + все доспехи совпадают с локальной базой — сразу переходим к следующему герою по правой стрелке «>».
         JSONObject cachedSnapCandidate = verifiedEquipCache != null
             ? verifiedEquipCache.getVerifiedHeroSnapshot(curHeroCode) : null;
         boolean hasCachedChartSections = cachedSnapCandidate != null
-            && cachedSnapCandidate.optJSONArray("chart_sections") != null
-            && cachedSnapCandidate.optJSONArray("chart_sections").length() > 0;
+            && isCompleteCachedChartSections(cachedSnapCandidate.optJSONArray("chart_sections"));
         if (hasCachedChartSections && verifiedEquipCache.maySkipHero(
                 curHeroCode, stats.bm, curHeroSlotEquipped, curHeroSlotSigs,
                 curHeroSlotBadgeLevels, curHeroHasExclWeapon, curHeroExclWeaponSig)) {
             JSONObject fastHero = cachedSnapCandidate;
             try {
                 JSONObject cachedPopups = fastHero.optJSONObject("stat_popups");
+                healCachedHealthPopupLabels(cachedPopups);
                 fastHero.put("hero_code", curHeroCode);
                 fastHero.put("hero_id", curHeroId);
                 fastHero.put("name", curHeroNameRu);
@@ -969,9 +1011,14 @@ final class HeroInspectorEngine {
     }
 
     private PlannedAction handleEquipmentSlots(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String sourceRef) {
+        if ("STAT_POPUP".equals(sr.scene) && unexpectedPopupDismissRetries < 2) {
+            unexpectedPopupDismissRetries++;
+            return dismissUnexpectedStatPopup(sr, seen, "Шаг 8: закрываю всплывающую подсказку перед проверкой доспехов");
+        }
         if (!"HERO_CARD_STATS".equals(sr.scene)) {
             return PlannedAction.stop(seen, "Перед проверкой слотов снаряжения экран не является HERO_CARD_STATS (" + sr.scene + ") — стоп");
         }
+        unexpectedPopupDismissRetries = 0;
         if (curEquipSlotBoxes == null) {
             curEquipSlotBoxes = resolveFourEquipSlots(bm, sr);
         }
@@ -1398,6 +1445,18 @@ final class HeroInspectorEngine {
         return safeTap(sr, tx, 0.968f, seen, "Переключаю карточку героя на первую вкладку «Характеристики»", "Вкладка «Характеристики»");
     }
 
+    /** Безопасно закрывает случайно оставшееся/открытое окно STAT_POPUP тапом в нейтральный центр портрета (0.50, 0.25). */
+    private PlannedAction dismissUnexpectedStatPopup(SceneUiCnn.SceneResult sr, String seen, String contextMsg) {
+        float tx = 0.50f, ty = 0.25f;
+        if (sr != null && sr.isTapInsideDangerZone(tx, ty)) {
+            tx = 0.28f;
+            ty = 0.18f;
+        }
+        return safeTap(sr, tx, ty, seen,
+            contextMsg + " — закрываю касанием нейтральной области (" + unexpectedPopupDismissRetries + "/2)",
+            "Закрытие подсказки стата (нейтральная область)");
+    }
+
     private PlannedAction safeTap(SceneUiCnn.SceneResult sr, float tx, float ty,
                                   String seen, String reason, String target) {
         if (tx < 0.01f || tx > 0.99f || ty < 0.008f || ty > 0.995f) {
@@ -1478,6 +1537,7 @@ final class HeroInspectorEngine {
         exclWeaponCloseRetries = 0;
         equipDialogOpenWaitRetries = 0;
         equipDialogCloseRetries = 0;
+        unexpectedPopupDismissRetries = 0;
         carouselFadeWaitRetries = 0;
         equipSlotIndex = 0;
         curEquipSlotBoxes = null;
@@ -1693,12 +1753,16 @@ final class HeroInspectorEngine {
         return out;
     }
 
-    /** Находит точные границы правого числа/процента строки таблицы до синей кнопки сворачивания (если она есть). */
+    /**
+     * Находит точные границы [vx0, vx1, vy0, vy1] правого числа/процента строки таблицы
+     * до синей кнопки сворачивания «▼» (x >= 0.842), уточняя вертикаль по чернилам цифр.
+     */
     private static float[] tightChartValueSpan(Bitmap bm, float ry0, float ry1) {
         int w = bm.getWidth(), h = bm.getHeight();
         int sy0 = Math.max(0, Math.round(ry0 * h));
         int sy1 = Math.min(h, Math.max(sy0 + 2, Math.round(ry1 * h)));
-        int bx0 = Math.max(0, Math.round(0.80f * w));
+        // Кнопка «▼» начинается на x ≈ 0.845..0.855 — ищем её строго правее 0.838, не путая с голубым фоном шапки!
+        int bx0 = Math.max(0, Math.round(0.838f * w));
         int bx1 = Math.min(w, Math.max(bx0 + 4, Math.round(0.935f * w)));
         int bw = bx1 - bx0, sh = sy1 - sy0;
         int[] bpx = new int[bw * sh];
@@ -1709,27 +1773,27 @@ final class HeroInspectorEngine {
             for (int y = 0; y < sh; y++) {
                 int c = bpx[y * bw + cx];
                 int R = (c >> 16) & 255, B = c & 255;
-                if (B - R > 45) blue++;
+                if (B - R > 45 && R < 115) blue++;
             }
-            if (blue >= 2) {
-                maxRight = Math.max(0.72f, ((bx0 + cx) / (float) w) - 0.0075f);
+            if (blue >= Math.max(2, sh / 4)) {
+                maxRight = Math.max(0.76f, ((bx0 + cx) / (float) w) - 0.0055f);
                 break;
             }
         }
 
-        int minX = Math.max(0, Math.round(0.60f * w));
+        int minX = Math.max(0, Math.round(0.62f * w));
         int maxX = Math.min(w, Math.max(minX + 4, Math.round(maxRight * w)));
         int sw = maxX - minX;
         int[] px = new int[sw * sh];
         bm.getPixels(px, 0, sw, minX, sy0, sw, sh);
-        int maxGap = Math.max(4, Math.round(0.016f * w));
+        int maxGap = Math.max(5, Math.round(0.022f * w));
         int lastX = -1, firstX = -1, gap = 0;
         for (int cx = sw - 1; cx >= 0; cx--) {
             int dark = 0;
             for (int y = 0; y < sh; y++) {
                 int c = px[y * sw + cx];
                 int luma = (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
-                if (luma < 155) dark++;
+                if (luma < 158) dark++;
             }
             if (dark >= 2) {
                 if (lastX < 0) lastX = minX + cx;
@@ -1740,10 +1804,31 @@ final class HeroInspectorEngine {
             }
         }
         if (lastX < 0) return null;
+
+        int relX0 = Math.max(0, firstX - minX);
+        int relX1 = Math.min(sw, lastX - minX + 1);
+        int topInk = -1, botInk = -1;
+        for (int y = 0; y < sh; y++) {
+            int dark = 0;
+            for (int cx = relX0; cx < relX1; cx++) {
+                int c = px[y * sw + cx];
+                int luma = (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
+                if (luma < 162) dark++;
+            }
+            if (dark >= 1) {
+                if (topInk < 0) topInk = sy0 + y;
+                botInk = sy0 + y;
+            }
+        }
         int pad = Math.max(4, Math.round(0.008f * w));
+        int padY = Math.max(2, Math.round(0.003f * h));
+        float outY0 = topInk >= 0 ? Math.max(sy0, topInk - padY) / (float) h : ry0;
+        float outY1 = botInk >= 0 ? Math.min(sy1, botInk + 1 + padY) / (float) h : ry1;
         return new float[]{
-            Math.max(0.58f, (firstX - pad) / (float) w),
-            Math.min(maxRight, (lastX + pad) / (float) w)
+            Math.max(0.60f, (firstX - pad) / (float) w),
+            Math.min(maxRight, (lastX + pad) / (float) w),
+            outY0,
+            outY1
         };
     }
 
@@ -1804,7 +1889,7 @@ final class HeroInspectorEngine {
         "Навык",
         "Официальный",
         "Месячный пропуск",
-        "Эпоха"
+        "Бонус эры"
     };
 
     /**
@@ -1817,38 +1902,46 @@ final class HeroInspectorEngine {
         if (bm == null) return out;
         int w = bm.getWidth(), h = bm.getHeight();
         boolean is169 = (w / (float) h) > 0.51f;
-        float vx0 = 0.075f, vx1 = 0.855f;
+        // Ограничиваем vx1 = 0.838f строго левее синей кнопки сворачивания «▼» (x >= 0.845f),
+        // чтобы корпус «▼» (luma ~ 117) не склеивал шапку параметра с соседней строкой!
+        float vx0 = 0.075f, vx1 = 0.838f;
         float vy0 = is169 ? 0.222f : 0.280f;
         float vy1 = is169 ? 0.832f : 0.802f;
         int ax0 = Math.max(0, Math.round(vx0 * w));
         int ax1 = Math.min(w, Math.max(ax0 + 8, Math.round(vx1 * w)));
         int ay0 = Math.max(0, Math.round(vy0 * h));
         int ay1 = Math.min(h, Math.max(ay0 + 8, Math.round(vy1 * h)));
-        int rw = ax1 - ax0, rh = ay1 - ay0;
+        int rw = ax1 - ax0, rh = Math.max(1, ay1 - ay0);
         int[] px = new int[rw * rh];
         bm.getPixels(px, 0, rw, ax0, ay0, rw, rh);
 
         int minDark = Math.max(5, rw / 72);
-        int minRowH = Math.max(8, Math.round(0.0080f * h));
+        int rightColStart = Math.round(0.76f * rw);
+        int minRowH = Math.max(5, Math.round(0.0075f * h));
         int maxRowH = Math.max(16, Math.round(0.040f * h));
         int s = -1;
         for (int r = 0; r <= rh; r++) {
-            int dark = 0;
+            int dark = 0, darkRight = 0;
             if (r < rh) {
                 int ro = r * rw;
                 for (int c = 0; c < rw; c++) {
                     int rgb = px[ro + c];
                     int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
                     int luma = (299 * R + 587 * G + 114 * B) / 1000;
-                    if (luma < 148) dark++;
+                    if (luma < 148) {
+                        dark++;
+                        if (c >= rightColStart) darkRight++;
+                    }
                 }
             }
-            boolean on = r < rh && dark >= minDark;
+            boolean on = r < rh && (dark >= minDark || darkRight >= 2);
             if (on && s < 0) {
                 s = r;
             } else if (!on && s >= 0) {
                 int bh = r - s;
-                if (bh >= minRowH && bh <= maxRowH) {
+                // Отсекаем строки, физически разрезанные верхней или нижней маской области прокрутки
+                boolean clippedAtViewportEdge = (s <= 1 || r >= rh - 1);
+                if (!clippedAtViewportEdge && bh >= minRowH && bh <= maxRowH) {
                     int padY = Math.max(2, Math.round(0.24f * bh));
                     float ry0 = Math.max(vy0, (ay0 + s - padY) / (float) h);
                     float ry1 = Math.min(vy1, (ay0 + r + padY) / (float) h);
@@ -1858,7 +1951,7 @@ final class HeroInspectorEngine {
                         float[] lSpan = tightChartLabelSpan(bm, ry0, ry1, rSpan[0] - 0.015f);
                         if (lSpan != null) {
                             RuTextOcrCnn.OcrLine rawLbl = ocrCnn.readBoxInverted(bm, lSpan[0], ry0, lSpan[1], ry1);
-                            RuTextOcrCnn.OcrLine valLine = ocrCnn.readStatValueInverted(bm, rSpan[0], ry0, rSpan[1], ry1);
+                            RuTextOcrCnn.OcrLine valLine = ocrCnn.readStatValueInverted(bm, rSpan[0], rSpan[2], rSpan[1], rSpan[3]);
                             String valStr = valLine.rawText;
                             if (!valStr.isEmpty() && !rawLbl.rawText.trim().isEmpty()) {
                                 String canon = matchCanonicalChartLabel(rawLbl.rawText, isHdr, valStr.endsWith("%"));
@@ -1997,6 +2090,30 @@ final class HeroInspectorEngine {
 
     private static String[] templateRowsForChartHeader(String hdr) {
         if (hdr == null) return null;
+        if (hdr.equals("Общая Атака героя")) {
+            return new String[]{
+                "Бонус уровня", "Бонус звездного уровня", "Бонус снаряжения",
+                "Бонус зданий", "Бонус Ворона", "Звездная система",
+                "Пробуждение героя", "Эксклюзивное оружие", "Выживший"
+            };
+        }
+        if (hdr.equals("Общее Здоровье героя")) {
+            return new String[]{
+                "Бонус уровня", "Бонус звездного уровня", "Бонус снаряжения",
+                "Бонус зданий", "Бонус Ворона", "Звездная система",
+                "Бонус Зала чести", "Пробуждение героя", "Эксклюзивное оружие"
+            };
+        }
+        if (hdr.equals("Общая Защита героя")) {
+            return new String[]{
+                "Бонус уровня", "Бонус звездного уровня", "Бонус снаряжения",
+                "Бонус зданий", "Бонус Ворона", "Звездная система",
+                "Пробуждение героя", "Эксклюзивное оружие"
+            };
+        }
+        if (hdr.equals("Лидерство")) {
+            return new String[]{"Бонус уровня", "Бонус зданий", "Выживший", "Бонус технологий"};
+        }
         if (hdr.startsWith("Атака героя-") || hdr.startsWith("Здоровье героя-") || hdr.startsWith("Защита героя-")) {
             return new String[]{
                 "Снаряжение", "Бонус технологий", "VIP", "Оформление",
@@ -2015,7 +2132,7 @@ final class HeroInspectorEngine {
         if (hdr.startsWith("Урон героя-") && hdr.endsWith("↑")) {
             return new String[]{
                 "Бонус технологий", "Бонус Ворона", "Бонус зданий",
-                "Оформление", "Бонус эксклюзивного оружия", "Эпоха"
+                "Оформление", "Бонус эксклюзивного оружия", "Бонус эры"
             };
         }
         if (hdr.equals("Урон монстрам ↑")) {
@@ -2040,6 +2157,42 @@ final class HeroInspectorEngine {
             return new String[]{"Бонус технологий", "Бонус эксклюзивного оружия"};
         }
         return null;
+    }
+
+    static boolean isCompleteCachedChartSections(JSONArray secs) {
+        if (secs == null || secs.length() == 0) return false;
+        java.util.HashSet<String> seenTitles = new java.util.HashSet<String>();
+        for (int i = 0; i < secs.length(); i++) {
+            JSONObject s = secs.optJSONObject(i);
+            if (s == null) return false;
+            String t = s.optString("title", "").trim();
+            if (t.isEmpty() || !seenTitles.add(t)) return false;
+        }
+        return !seenTitles.isEmpty();
+    }
+
+    static void healCachedHealthPopupLabels(JSONObject statPopups) {
+        if (statPopups == null) return;
+        JSONObject hp = statPopups.optJSONObject("health");
+        if (hp == null) return;
+        JSONArray rows = hp.optJSONArray("rows");
+        if (rows == null || rows.length() != 10) return;
+        String[] canon = canonicalPopupLabels("health", 10);
+        JSONArray lines = new JSONArray();
+        for (int i = 0; i < 10; i++) {
+            JSONObject r = rows.optJSONObject(i);
+            if (r == null) continue;
+            long v = r.optLong("value", 0L);
+            try {
+                r.put("label", canon[i]);
+                lines.put(canon[i] + ": " + v);
+            } catch (JSONException ignored) {
+            }
+        }
+        try {
+            hp.put("lines", lines);
+        } catch (JSONException ignored) {
+        }
     }
 
     private static String normalizeChartPctValue(String val, boolean expectPct) {
@@ -2101,23 +2254,67 @@ final class HeroInspectorEngine {
     static String heroClassGenitiveRu(String nameRu) {
         if (nameRu == null) return "воина";
         String n = nameRu.trim();
-        if ("Синтия".equals(n) || "Шэдоу".equals(n) || "Гриффит".equals(n) || "Эш".equals(n)
-                || "Стеллар".equals(n) || "Ульфрид".equals(n) || "Луи".equals(n)
-                || "Бестар".equals(n) || "Кафа".equals(n)) {
+        if ("Синтия".equals(n) || "Красная Леди".equals(n) || "Шэдоу".equals(n)
+                || "Гриффит".equals(n) || "Эш".equals(n) || "Бестар".equals(n)
+                || "Робин".equals(n) || "Луи".equals(n) || "Белл".equals(n)) {
             return "рейнджера";
         }
-        if ("Анни".equals(n) || "Красная Леди".equals(n) || "Джокер".equals(n)
-                || "Хастар".equals(n) || "Гренвальд".equals(n) || "Билли".equals(n) || "Белл".equals(n)) {
+        if ("Анни".equals(n) || "Джокер".equals(n) || "Ульфрид".equals(n)
+                || "Хастар".equals(n) || "Стеллар".equals(n) || "Гренвальд".equals(n)
+                || "Кафа".equals(n) || "Билли".equals(n) || "Николь".equals(n)) {
             return "колдуна";
         }
         return "воина";
     }
 
+    private static String detectClassGenitiveFromPages(JSONArray pages, String fallbackClassGenitive) {
+        boolean hasExplicitClass = fallbackClassGenitive != null && !fallbackClassGenitive.trim().isEmpty();
+        String fb = hasExplicitClass ? fallbackClassGenitive.trim() : "воина";
+        if (pages == null) return fb;
+        int wVote = 0, rVote = 0, mVote = 0;
+        for (int pi = 0; pi < pages.length(); pi++) {
+            JSONArray page = pages.optJSONArray(pi);
+            if (page == null) continue;
+            for (int ri = 0; ri < page.length(); ri++) {
+                JSONObject item = page.optJSONObject(ri);
+                if (item == null || !"header".equals(item.optString("kind", ""))) continue;
+                String k = normalizeLabelKey(item.optString("raw_label", ""));
+                if (k.contains("рейндж")) rVote++;
+                else if (k.contains("колдун")) mVote++;
+                else if (k.contains("воин")) wVote++;
+            }
+        }
+        int minVotes = hasExplicitClass ? 2 : 1;
+        if (rVote >= minVotes && rVote > wVote && rVote > mVote) return "рейнджера";
+        if (mVote >= minVotes && mVote > wVote && mVote > rVote) return "колдуна";
+        if (wVote >= minVotes && wVote > rVote && wVote > mVote) return "воина";
+        return fb;
+    }
+
+    private static double scoreHeaderAgainstCanonical(String rawLbl, String val, String cand, int si, boolean afterBasic) {
+        boolean candFlat = (si < 4);
+        if (afterBasic && candFlat) return 999.0;
+        if (val.endsWith("%") && candFlat) return 999.0;
+        String kRaw = normalizeLabelKey(rawLbl);
+        String ck = normalizeLabelKey(cand);
+        if (kRaw.isEmpty() || ck.isEmpty()) return 999.0;
+        int d = editDistance(kRaw, ck);
+        double sc = d / (double) Math.max(4, Math.max(kRaw.length(), ck.length()));
+        boolean rawUp = rawLbl.indexOf('↑') >= 0;
+        boolean rawDn = rawLbl.indexOf('↓') >= 0;
+        boolean candUp = cand.indexOf('↑') >= 0;
+        boolean candDn = cand.indexOf('↓') >= 0;
+        if ((rawUp && candDn) || (rawDn && candUp)) sc += 0.45;
+        else if ((rawUp && candUp) || (rawDn && candDn)) sc -= 0.06;
+        return sc;
+    }
+
     static JSONArray mergeChartSectionPagesForClass(JSONArray pages, boolean scrolledTopToBottom, String classGenitive) {
         JSONArray out = new JSONArray();
         if (pages == null || pages.length() == 0) return out;
-        String[] seq = orderedChartHeaders(classGenitive);
-        java.util.List<JSONObject> rawSecs = new java.util.ArrayList<JSONObject>();
+        String resolvedClass = detectClassGenitiveFromPages(pages, classGenitive);
+        String[] seq = orderedChartHeaders(resolvedClass);
+        JSONObject[] byCanonIdx = new JSONObject[seq.length];
         int n = pages.length();
         int minAllowedIdx = 0;
 
@@ -2125,8 +2322,95 @@ final class HeroInspectorEngine {
             int idx = scrolledTopToBottom ? pi : (n - 1 - pi);
             JSONArray page = pages.optJSONArray(idx);
             if (page == null) continue;
+
+            int pageMinIdx = Math.max(0, minAllowedIdx - 7);
+            boolean afterBasic = (minAllowedIdx >= 4 && pageMinIdx >= 4);
+            int winStart = pageMinIdx;
+            int winEnd = Math.min(seq.length - 1, Math.max(pageMinIdx + 12, minAllowedIdx + 12));
+
+            // 1) Монотонное выравнивание всех шапок страницы к канонической последовательности seq[winStart..winEnd]
+            java.util.List<Integer> hdrRows = new java.util.ArrayList<Integer>();
+            for (int ri = 0; ri < page.length(); ri++) {
+                JSONObject it = page.optJSONObject(ri);
+                if (it == null || !"header".equals(it.optString("kind", ""))) continue;
+                String rl = it.optString("raw_label", it.optString("label", "")).trim();
+                String vl = it.optString("value", "").trim();
+                if (!rl.isEmpty() && !vl.isEmpty()) hdrRows.add(Integer.valueOf(ri));
+            }
+
+            int H = hdrRows.size();
+            int[] assignedHeaderSeqIdx = new int[page.length()];
+            java.util.Arrays.fill(assignedHeaderSeqIdx, -1);
+            if (H > 0 && winStart <= winEnd) {
+                int S = seq.length;
+                // state s in [0..S]: s < S означает последняя сопоставленная шапка = s; s == S означает ещё ни одна не сопоставлена
+                double[][] dp = new double[H + 1][S + 1];
+                int[][] backState = new int[H + 1][S + 1];
+                int[][] backPick = new int[H + 1][S + 1];
+                for (int h = 0; h <= H; h++) {
+                    java.util.Arrays.fill(dp[h], 1e9);
+                    java.util.Arrays.fill(backState[h], -1);
+                    java.util.Arrays.fill(backPick[h], -1);
+                }
+                dp[0][S] = 0.0;
+                for (int h = 0; h < H; h++) {
+                    JSONObject it = page.optJSONObject(hdrRows.get(h).intValue());
+                    String rl = it.optString("raw_label", it.optString("label", "")).trim();
+                    String vl = it.optString("value", "").trim();
+                    for (int prev = 0; prev <= S; prev++) {
+                        double curCost = dp[h][prev];
+                        if (curCost >= 1e8) continue;
+                        // Вариант А: пропустить шумную ложную шапку
+                        double skipCost = curCost + 0.78;
+                        if (skipCost < dp[h + 1][prev]) {
+                            dp[h + 1][prev] = skipCost;
+                            backState[h + 1][prev] = prev;
+                            backPick[h + 1][prev] = -1;
+                        }
+                        // Вариант Б: сопоставить шапку с seq[si]
+                        int sFrom = (prev == S) ? winStart : (prev + 1);
+                        int sTo = (prev == S) ? winEnd : Math.min(winEnd, prev + 3);
+                        for (int si = sFrom; si <= sTo; si++) {
+                            double mCost = scoreHeaderAgainstCanonical(rl, vl, seq[si], si, afterBasic);
+                            if (mCost > 0.86) continue;
+                            double stepPen = 0.0;
+                            if (prev == S) {
+                                if (si >= pageMinIdx && si <= minAllowedIdx + 2) stepPen = -0.05;
+                            } else {
+                                int dSi = si - prev;
+                                stepPen = (dSi == 1) ? -0.04 : (dSi == 2 ? 0.22 : 0.48);
+                            }
+                            double nextCost = curCost + mCost + stepPen;
+                            if (nextCost < dp[h + 1][si]) {
+                                dp[h + 1][si] = nextCost;
+                                backState[h + 1][si] = prev;
+                                backPick[h + 1][si] = si;
+                            }
+                        }
+                    }
+                }
+                int bestEndState = S;
+                double bestEndCost = dp[H][S];
+                for (int s = 0; s < S; s++) {
+                    if (dp[H][s] < bestEndCost) {
+                        bestEndCost = dp[H][s];
+                        bestEndState = s;
+                    }
+                }
+                int curSt = bestEndState;
+                for (int h = H; h >= 1; h--) {
+                    int pick = backPick[h][curSt];
+                    if (pick >= 0) {
+                        assignedHeaderSeqIdx[hdrRows.get(h - 1).intValue()] = pick;
+                    }
+                    curSt = backState[h][curSt];
+                    if (curSt < 0) break;
+                }
+            }
+
+            // 2) Собираем секции и их строки источников
             JSONObject curSec = null;
-            int pageMinIdx = Math.max(0, minAllowedIdx - 2);
+            int curSecRowCursor = -1;
             for (int ri = 0; ri < page.length(); ri++) {
                 JSONObject item = page.optJSONObject(ri);
                 if (item == null) continue;
@@ -2136,46 +2420,26 @@ final class HeroInspectorEngine {
                 if (rawLbl.isEmpty() || val.isEmpty()) continue;
 
                 if ("header".equals(kind)) {
-                    boolean afterBasic = (minAllowedIdx >= 4);
-                    // Подбираем лучший заголовок в окне допустимого порядка [pageMinIdx .. seq.length-1]
-                    int bestIdx = -1;
-                    double bestScore = 999.0;
-                    String kRaw = normalizeLabelKey(rawLbl);
-                    int winStart = pageMinIdx;
-                    int winEnd = Math.min(seq.length - 1, Math.max(pageMinIdx + 10, minAllowedIdx + 12));
-                    for (int si = winStart; si <= winEnd; si++) {
-                        String cand = seq[si];
-                        boolean candFlat = (si < 4);
-                        if (afterBasic && candFlat) continue;
-                        if (val.endsWith("%") && candFlat) continue;
-                        String ck = normalizeLabelKey(cand);
-                        int d = editDistance(kRaw, ck);
-                        double sc = d / (double) Math.max(4, Math.max(kRaw.length(), ck.length()));
-                        // Небольшой приоритет последовательному шагу вперёд
-                        if (si >= pageMinIdx && si <= pageMinIdx + 2) sc -= 0.08;
-                        if (sc < bestScore) {
-                            bestScore = sc;
-                            bestIdx = si;
-                        }
+                    int bestIdx = assignedHeaderSeqIdx[ri];
+                    if (bestIdx < 0) {
+                        curSec = null;
+                        curSecRowCursor = -1;
+                        continue;
                     }
-                    String canonTitle = (bestIdx >= 0 && bestScore <= 0.82) ? seq[bestIdx] : item.optString("label", rawLbl);
-                    if (bestIdx >= 0) {
-                        minAllowedIdx = Math.max(minAllowedIdx, bestIdx);
-                        pageMinIdx = Math.max(pageMinIdx, bestIdx + 1);
-                    }
+                    String canonTitle = seq[bestIdx];
+                    minAllowedIdx = Math.max(minAllowedIdx, bestIdx);
                     boolean isPctHdr = (bestIdx >= 4) || val.endsWith("%");
                     String cleanTotal = normalizeChartPctValue(val, isPctHdr);
 
-                    // Дедупликация при перекрытии соседних кадров скролла
-                    JSONObject existing = null;
-                    for (int ei = rawSecs.size() - 1; ei >= Math.max(0, rawSecs.size() - 5); ei--) {
-                        if (canonTitle.equals(rawSecs.get(ei).optString("title", ""))) {
-                            existing = rawSecs.get(ei);
-                            break;
-                        }
-                    }
+                    JSONObject existing = byCanonIdx[bestIdx];
                     if (existing != null) {
                         curSec = existing;
+                        if (isPctHdr && val.endsWith("%") && !existing.optString("total", "").endsWith("%")) {
+                            try {
+                                existing.put("total", cleanTotal);
+                            } catch (JSONException ignored) {
+                            }
+                        }
                     } else {
                         try {
                             curSec = new JSONObject();
@@ -2183,36 +2447,40 @@ final class HeroInspectorEngine {
                             curSec.put("total", cleanTotal);
                             curSec.put("is_percent", isPctHdr);
                             curSec.put("rows", new JSONArray());
-                            rawSecs.add(curSec);
+                            byCanonIdx[bestIdx] = curSec;
                         } catch (JSONException ignored) {
                             curSec = null;
                         }
                     }
-                } else if (curSec != null) {
+                    curSecRowCursor = 0;
+                } else if (curSec != null && curSecRowCursor >= 0) {
                     boolean secPct = curSec.optBoolean("is_percent", false);
                     String[] tpl = templateRowsForChartHeader(curSec.optString("title", ""));
                     JSONArray rows = curSec.optJSONArray("rows");
-                    if (rows != null) {
-                        int pos = rows.length();
-                        if (tpl == null || pos < tpl.length) {
-                            String cleanLabel = (tpl != null) ? tpl[pos] : matchCanonicalChartLabel(rawLbl, false, secPct);
-                            String cleanVal = normalizeChartPctValue(val, secPct);
-                            boolean dup = false;
-                            for (int k = 0; k < rows.length(); k++) {
-                                JSONObject ex = rows.optJSONObject(k);
-                                if (ex != null && cleanLabel.equals(ex.optString("label", ""))) {
-                                    dup = true;
-                                    break;
-                                }
+                    int pos = curSecRowCursor++;
+                    if (rows != null && (tpl == null || pos < tpl.length)) {
+                        String cleanLabel = (tpl != null) ? tpl[pos] : matchCanonicalChartLabel(rawLbl, false, secPct);
+                        String cleanVal = normalizeChartPctValue(val, secPct);
+                        JSONObject dupObj = null;
+                        for (int k = 0; k < rows.length(); k++) {
+                            JSONObject ex = rows.optJSONObject(k);
+                            if (ex != null && cleanLabel.equals(ex.optString("label", ""))) {
+                                dupObj = ex;
+                                break;
                             }
-                            if (!dup) {
-                                try {
-                                    JSONObject rj = new JSONObject();
-                                    rj.put("label", cleanLabel);
-                                    rj.put("value", cleanVal);
-                                    rows.put(rj);
-                                } catch (JSONException ignored) {
-                                }
+                        }
+                        if (dupObj == null) {
+                            try {
+                                JSONObject rj = new JSONObject();
+                                rj.put("label", cleanLabel);
+                                rj.put("value", cleanVal);
+                                rows.put(rj);
+                            } catch (JSONException ignored) {
+                            }
+                        } else if (secPct && val.endsWith("%")) {
+                            try {
+                                dupObj.put("value", cleanVal);
+                            } catch (JSONException ignored) {
                             }
                         }
                     }
@@ -2220,12 +2488,13 @@ final class HeroInspectorEngine {
             }
         }
 
-        // Перекрёстная сверка итогового процента шапки с полной суммой строк источников (защита от шума у кнопки [▼])
-        for (int i = 0; i < rawSecs.size(); i++) {
-            JSONObject sec = rawSecs.get(i);
+        // 3) Канонический порядок 0..24 + перекрёстная сверка шапки с полной суммой строк источников
+        for (int si = 0; si < seq.length; si++) {
+            JSONObject sec = byCanonIdx[si];
+            if (sec == null) continue;
+            String[] tpl = templateRowsForChartHeader(sec.optString("title", ""));
+            JSONArray rows = sec.optJSONArray("rows");
             if (sec.optBoolean("is_percent", false)) {
-                String[] tpl = templateRowsForChartHeader(sec.optString("title", ""));
-                JSONArray rows = sec.optJSONArray("rows");
                 if (tpl != null && rows != null && rows.length() == tpl.length) {
                     long sum10 = 0L;
                     boolean allOk = true;
@@ -2241,6 +2510,31 @@ final class HeroInspectorEngine {
                             sec.put("total", (sum10 / 10L) + "." + (sum10 % 10L) + "%");
                         } catch (JSONException ignored) {
                         }
+                    }
+                }
+            } else if (tpl != null && rows != null && rows.length() == tpl.length) {
+                long sumInt = 0L;
+                boolean allOk = true;
+                for (int k = 0; k < rows.length(); k++) {
+                    JSONObject rk = rows.optJSONObject(k);
+                    try {
+                        long v = Long.parseLong(rk != null ? rk.optString("value", "").trim() : "");
+                        if (v < 0L) { allOk = false; break; }
+                        sumInt += v;
+                    } catch (Exception e) {
+                        allOk = false;
+                        break;
+                    }
+                }
+                long hdrInt = -1L;
+                try {
+                    hdrInt = Long.parseLong(sec.optString("total", "").trim());
+                } catch (Exception ignored) {
+                }
+                if (allOk && sumInt >= 0L && (hdrInt < 0L || Math.abs(hdrInt - sumInt) > 10L)) {
+                    try {
+                        sec.put("total", Long.toString(sumInt));
+                    } catch (JSONException ignored) {
                     }
                 }
             }
@@ -2268,10 +2562,10 @@ final class HeroInspectorEngine {
         if (bm == null || pbox == null) return true;
         int w = bm.getWidth(), h = bm.getHeight();
         float bw = pbox.x1 - pbox.x0, bh = pbox.y1 - pbox.y0;
-        int x0 = Math.max(0, Math.round((pbox.x0 + 0.02f * bw) * w));
-        int x1 = Math.min(w, Math.max(x0 + 4, Math.round((pbox.x1 - 0.02f * bw) * w)));
-        int y0 = Math.max(0, Math.round((pbox.y0 + 0.02f * bh) * h));
-        int y1 = Math.min(h, Math.max(y0 + 4, Math.round((pbox.y1 - 0.02f * bh) * h)));
+        int x0 = Math.max(0, Math.round((pbox.x0 + 0.035f * bw) * w));
+        int x1 = Math.min(w, Math.max(x0 + 4, Math.round((pbox.x1 - 0.035f * bw) * w)));
+        int y0 = Math.max(0, Math.round((pbox.y0 + 0.035f * bh) * h));
+        int y1 = Math.min(h, Math.max(y0 + 4, Math.round((pbox.y1 - 0.035f * bh) * h)));
         int rw = x1 - x0, rh = y1 - y0;
         int[] px = new int[rw * rh];
         bm.getPixels(px, 0, rw, x0, y0, rw, rh);
@@ -2283,13 +2577,14 @@ final class HeroInspectorEngine {
             int mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b));
             if (mx - mn > 58) satCnt++;
             int luma = (299 * r + 587 * g + 114 * b) / 1000;
-            if (luma < 44) nearBlackCnt++;
+            if (luma < 40) nearBlackCnt++;
         }
-        if (satCnt * 100 > px.length * 4 || nearBlackCnt * 100 > px.length * 3) {
+        if (satCnt * 100 > px.length * 5 || nearBlackCnt * 100 > px.length * 5) {
             return true;
         }
 
         // Проверяем правую колонку чисел на плотную системную плашку громкости / тоста
+        // (порог veryDark 22% исключает ложное срабатывание на чётком чёрном шрифте шапки 720x1560)
         int numColStart = Math.max(0, Math.round(0.60f * rw));
         int numColW = Math.max(1, rw - numColStart);
         int winH = Math.max(4, Math.round(0.22f * rh));
@@ -2302,10 +2597,10 @@ final class HeroInspectorEngine {
                     int c = px[ro + x];
                     int luma = (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
                     if (luma < 105) dark++;
-                    if (luma < 48) veryDark++;
+                    if (luma < 44) veryDark++;
                 }
             }
-            if (dark * 100 >= total * 45 || veryDark * 100 >= total * 10) {
+            if (dark * 100 >= total * 48 || veryDark * 100 >= total * 22) {
                 return true;
             }
         }
@@ -2322,7 +2617,22 @@ final class HeroInspectorEngine {
                 "Бонус технологий"
             };
         }
-        if ("health".equals(statKey) && rowCount >= 11) {
+        if ("health".equals(statKey) && rowCount >= 10) {
+            if (rowCount >= 11) {
+                return new String[]{
+                    "Общее Здоровье героя",
+                    "Бонус уровня",
+                    "Бонус звездного уровня",
+                    "Бонус снаряжения",
+                    "Бонус зданий",
+                    "Бонус Ворона",
+                    "Звездная система",
+                    "Бонус Зала чести",
+                    "Пробуждение героя",
+                    "Эксклюзивное оружие",
+                    "Выживший"
+                };
+            }
             return new String[]{
                 "Общее Здоровье героя",
                 "Бонус уровня",
@@ -2333,8 +2643,20 @@ final class HeroInspectorEngine {
                 "Звездная система",
                 "Бонус Зала чести",
                 "Пробуждение героя",
-                "Эксклюзивное оружие",
-                "Выживший"
+                "Эксклюзивное оружие"
+            };
+        }
+        if ("defense".equals(statKey) && rowCount == 9) {
+            return new String[]{
+                "Общая Защита героя",
+                "Бонус уровня",
+                "Бонус звездного уровня",
+                "Бонус снаряжения",
+                "Бонус зданий",
+                "Бонус Ворона",
+                "Звездная система",
+                "Пробуждение героя",
+                "Эксклюзивное оружие"
             };
         }
         String hdr = "Общая Атака героя";
@@ -2403,33 +2725,42 @@ final class HeroInspectorEngine {
 
         List<float[]> rows = new ArrayList<float[]>();
         int inStart = -1;
+        int lastActiveRy = -1;
         int minDarkPerRow = Math.max(3, Math.round(0.025f * rw));
+        // В правой колонке цифр одиночный «0» или «1» на чётком 720x1560 даёт 2..7 тёмных пикселей по строке,
+        // а сжатая подпись слева («Бонус звездного уровня») заканчивается на 5-6px выше низа цифры!
+        int rightNumStart = Math.max(0, Math.round(0.55f * rw));
+        int minRightDark = Math.max(2, Math.round(0.0050f * rw));
+        int maxIntraGap = 1;
         int minRowH = Math.max(5, Math.round(0.006f * h));
         int padY = Math.max(2, Math.round(0.003f * h));
         for (int ry = 0; ry < rh; ry++) {
             int ro = ry * rw;
-            int dark = 0;
+            int dark = 0, darkRight = 0;
             for (int cx = 0; cx < rw; cx++) {
                 int c = px[ro + cx];
                 int luma = (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
                 if (luma < 158) dark++;
+                if (cx >= rightNumStart && luma < 164) darkRight++;
             }
-            if (dark >= minDarkPerRow) {
+            if (dark >= minDarkPerRow || darkRight >= minRightDark) {
                 if (inStart < 0) inStart = ry;
-            } else if (inStart >= 0) {
-                if (ry - inStart >= minRowH) {
+                lastActiveRy = ry;
+            } else if (inStart >= 0 && (ry - lastActiveRy) > maxIntraGap) {
+                int rEnd = lastActiveRy + 1;
+                if (rEnd - inStart >= minRowH) {
                     rows.add(new float[]{
                         Math.max(y0, y0 + inStart - padY) / (float) h,
-                        Math.min(y1, y0 + ry + padY) / (float) h
+                        Math.min(y1, y0 + rEnd + padY) / (float) h
                     });
                 }
                 inStart = -1;
             }
         }
-        if (inStart >= 0 && rh - inStart >= minRowH) {
+        if (inStart >= 0 && (lastActiveRy + 1 - inStart) >= minRowH) {
             rows.add(new float[]{
                 Math.max(y0, y0 + inStart - padY) / (float) h,
-                y1 / (float) h
+                Math.min(y1, y0 + lastActiveRy + 1 + padY) / (float) h
             });
         }
         if (rows.size() < 4 || rows.size() > 12) {
@@ -2441,16 +2772,31 @@ final class HeroInspectorEngine {
         JSONArray formattedLines = new JSONArray();
         long totalVal = -1L;
         long bonusSum = 0L;
+        long[] rowVals = new long[rows.size()];
         float[] rowConfs = new float[rows.size()];
-        float[] row0Rx = null;
+        float[][] rowBoxes = new float[rows.size()][];
 
         for (int i = 0; i < rows.size(); i++) {
             float[] ry = rows.get(i);
-            float[] rx = tightPopupRightNumberSpan(bm, pbox.x0, pbox.x1, ry[0], ry[1]);
-            if (i == 0) row0Rx = rx;
-            RuTextOcrCnn.OcrLine numLine = ocrCnn.readDigitsInverted(bm, rx[0], ry[0], rx[1], ry[1]);
+            float[] nbox = tightPopupRightNumberBox(bm, pbox.x0, pbox.x1, ry[0], ry[1], y0 / (float) h, y1 / (float) h);
+            rowBoxes[i] = nbox;
+            RuTextOcrCnn.OcrLine numLine = ocrCnn.readDigitsInverted(bm, nbox[0], nbox[1], nbox[2], nbox[3]);
             String digits = numLine.digitsOnly();
-            if (digits.isEmpty() || digits.length() > 10 || numLine.confidence < 0.54f) {
+            // Для узких одиночных цифр («0», «1») на чётком 720x1560 проверяем чуть более свободный бокс
+            if (digits.isEmpty() || numLine.confidence < 0.85f) {
+                float wx0 = Math.max(pbox.x0 + 0.48f * bw, nbox[0] - 0.005f);
+                float wy0 = Math.max(y0 / (float) h, nbox[1] - 0.0025f);
+                float wx1 = Math.min(pbox.x1 - 0.006f * bw, nbox[2] + 0.005f);
+                float wy1 = Math.min(y1 / (float) h, nbox[3] + 0.0025f);
+                RuTextOcrCnn.OcrLine alt = ocrCnn.readDigitsInverted(bm, wx0, wy0, wx1, wy1);
+                String altDig = alt.digitsOnly();
+                if (!altDig.isEmpty() && altDig.length() <= 10
+                        && (digits.isEmpty() || alt.confidence > numLine.confidence + 0.02f)) {
+                    numLine = alt;
+                    digits = altDig;
+                }
+            }
+            if (digits.isEmpty() || digits.length() > 10 || numLine.confidence < 0.52f) {
                 return null;
             }
             long val;
@@ -2459,6 +2805,7 @@ final class HeroInspectorEngine {
             } catch (NumberFormatException e) {
                 return null;
             }
+            rowVals[i] = val;
             if (i == 0) {
                 totalVal = val;
             } else {
@@ -2478,24 +2825,24 @@ final class HeroInspectorEngine {
         }
 
         if (totalVal < 0L) return null;
-        long tol = Math.max(15L, Math.round(totalVal * 0.004));
-        if (Math.abs(bonusSum - totalVal) > tol && row0Rx != null) {
-            // На 720x1560 тёмная верхняя кромка плашки может слиться с жирной шапкой r0 («350» -> «3560»):
-            // повторяем чтение шапки с подрезкой верхней кромки без изменения горизонтального бокса.
-            float[] ry0 = rows.get(0);
-            float rSpan = ry0[1] - ry0[0];
-            float trimY0 = ry0[0] + 0.12f * rSpan;
-            float trimY1 = ry0[1] - 0.06f * rSpan;
+        // В игре округление 4..9 слагаемых даёт расхождение 0..3 (теоретический максимум <= 9);
+        // строгий порог 10 блокирует подмену цифр в разряде десятков/сотен (например 15956 -> 15856).
+        final long tol = 10L;
+        if (Math.abs(bonusSum - totalVal) > tol && rowBoxes[0] != null) {
+            // 1) На 720x1560 тёмная верхняя кромка плашки может слиться с жирной шапкой r0 («350» -> «3560»)
+            float[] nb0 = rowBoxes[0];
+            float rSpan = nb0[3] - nb0[1];
+            float trimY0 = nb0[1] + 0.12f * rSpan;
+            float trimY1 = nb0[3] - 0.06f * rSpan;
             if (trimY1 > trimY0 + 0.006f) {
-                RuTextOcrCnn.OcrLine retryLine = ocrCnn.readDigitsInverted(bm, row0Rx[0], trimY0, row0Rx[1], trimY1);
+                RuTextOcrCnn.OcrLine retryLine = ocrCnn.readDigitsInverted(bm, nb0[0], trimY0, nb0[2], trimY1);
                 String retryDigits = retryLine.digitsOnly();
                 if (!retryDigits.isEmpty() && retryDigits.length() <= 10 && retryLine.confidence >= 0.65f) {
                     try {
                         long retryVal = Long.parseLong(retryDigits);
-                        long retryTol = Math.max(15L, Math.round(retryVal * 0.004));
-                        if (Math.abs(bonusSum - retryVal) <= retryTol) {
+                        if (Math.abs(bonusSum - retryVal) <= tol) {
                             totalVal = retryVal;
-                            tol = retryTol;
+                            rowVals[0] = retryVal;
                             rowConfs[0] = retryLine.confidence;
                             String lbl0 = labels.length > 0 ? labels[0] : "Строка #1";
                             JSONObject rowObj0 = new JSONObject();
@@ -2508,6 +2855,45 @@ final class HeroInspectorEngine {
                     } catch (Exception ignored) {
                     }
                 }
+            }
+        }
+        if (Math.abs(bonusSum - totalVal) > tol) {
+            // 2) Если одна из строк бонусов прочитана с пограничным кропом (например «9» -> «8»),
+            // пробуем альтернативный отступ для каждой строки и принимаем, только если сумма сошлась в <= 10!
+            for (int i = 1; i < rows.size(); i++) {
+                float[] nb = rowBoxes[i];
+                if (nb == null) continue;
+                float[][] variants = {
+                    {nb[0] - 0.004f, nb[1] + 0.0015f, nb[2] + 0.004f, nb[3] - 0.0015f},
+                    {nb[0] - 0.006f, nb[1] - 0.0020f, nb[2] + 0.006f, nb[3] + 0.0020f}
+                };
+                boolean fixed = false;
+                for (int v = 0; v < variants.length && !fixed; v++) {
+                    float[] vb = variants[v];
+                    RuTextOcrCnn.OcrLine alt = ocrCnn.readDigitsInverted(bm, vb[0], vb[1], vb[2], vb[3]);
+                    String altDig = alt.digitsOnly();
+                    if (!altDig.isEmpty() && altDig.length() <= 10 && alt.confidence >= 0.65f) {
+                        try {
+                            long altVal = Long.parseLong(altDig);
+                            long candSum = bonusSum - rowVals[i] + altVal;
+                            if (Math.abs(candSum - totalVal) <= tol) {
+                                bonusSum = candSum;
+                                rowVals[i] = altVal;
+                                rowConfs[i] = alt.confidence;
+                                String lbl = i < labels.length ? labels[i] : ("Строка #" + (i + 1));
+                                JSONObject rowObj = new JSONObject();
+                                rowObj.put("label", lbl);
+                                rowObj.put("value", altVal);
+                                rowObj.put("conf", Math.round(alt.confidence * 1000.0) / 1000.0);
+                                items.put(i, rowObj);
+                                formattedLines.put(i, lbl + ": " + altVal);
+                                fixed = true;
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+                if (Math.abs(bonusSum - totalVal) <= tol) break;
             }
         }
         if (Math.abs(bonusSum - totalVal) > tol) {
@@ -2530,18 +2916,26 @@ final class HeroInspectorEngine {
         return out;
     }
 
-    private static float[] tightPopupRightNumberSpan(Bitmap bm, float px0, float px1, float ry0, float ry1) {
+    /**
+     * Выделяет точный прямоугольник [x0, y0, x1, y1] правого числа строки STAT_POPUP
+     * строго внутри полосы строки [ry0 .. ry1] (которая уже включает правую колонку цифр + padY),
+     * не залезая в соседние строки сверху/снизу.
+     */
+    private static float[] tightPopupRightNumberBox(Bitmap bm, float px0, float px1,
+                                                    float ry0, float ry1, float minPopY, float maxPopY) {
         int w = bm.getWidth(), h = bm.getHeight();
         float bw = px1 - px0;
-        int minX = Math.max(0, Math.round((px0 + 0.50f * bw) * w));
+        int minX = Math.max(0, Math.round((px0 + 0.580f * bw) * w));
         int maxX = Math.min(w, Math.max(minX + 4, Math.round((px1 - 0.012f * bw) * w)));
-        int sy0 = Math.max(0, Math.round(ry0 * h));
-        int sy1 = Math.min(h, Math.max(sy0 + 2, Math.round(ry1 * h)));
+        int popY0 = Math.max(0, Math.round(minPopY * h));
+        int popY1 = Math.min(h, Math.round(maxPopY * h));
+        int sy0 = Math.max(popY0, Math.round(ry0 * h));
+        int sy1 = Math.min(popY1, Math.max(sy0 + 2, Math.round(ry1 * h)));
         int sw = maxX - minX, sh = sy1 - sy0;
         int[] px = new int[sw * sh];
         bm.getPixels(px, 0, sw, minX, sy0, sw, sh);
 
-        int maxGap = Math.max(3, Math.round(0.018f * bw * w));
+        int maxGap = Math.max(4, Math.round(0.024f * bw * w));
         int lastX = -1, firstX = -1, gap = 0;
         for (int cx = sw - 1; cx >= 0; cx--) {
             int dark = 0;
@@ -2560,10 +2954,35 @@ final class HeroInspectorEngine {
             }
         }
         if (lastX < 0) {
-            return new float[]{px0 + 0.65f * bw, px1 - 0.015f * bw};
+            return new float[]{px0 + 0.65f * bw, ry0, px1 - 0.015f * bw, ry1};
         }
-        int pad = Math.max(3, Math.round(0.010f * w));
-        return new float[]{Math.max(0, firstX - pad) / (float) w, Math.min(w, lastX + pad) / (float) w};
+
+        // Вертикальные границы чернил самой цифры строго внутри полосы [sy0 .. sy1]
+        int relX0 = Math.max(0, firstX - minX);
+        int relX1 = Math.min(sw, lastX - minX + 1);
+        int topInk = -1, botInk = -1;
+        for (int y = 0; y < sh; y++) {
+            int dark = 0;
+            for (int cx = relX0; cx < relX1; cx++) {
+                int c = px[y * sw + cx];
+                int luma = (299 * ((c >> 16) & 255) + 587 * ((c >> 8) & 255) + 114 * (c & 255)) / 1000;
+                if (luma < 162) dark++;
+            }
+            if (dark >= 1) {
+                if (topInk < 0) topInk = sy0 + y;
+                botInk = sy0 + y;
+            }
+        }
+        int padX = Math.max(3, Math.round(0.010f * w));
+        int padY = Math.max(2, Math.round(0.003f * h));
+        float outY0 = topInk >= 0 ? Math.max(sy0, topInk - padY) / (float) h : ry0;
+        float outY1 = botInk >= 0 ? Math.min(sy1, botInk + 1 + padY) / (float) h : ry1;
+        return new float[]{
+            Math.max(0, firstX - padX) / (float) w,
+            outY0,
+            Math.min(w, lastX + padX) / (float) w,
+            outY1
+        };
     }
 
     private JSONArray readLinesInRegion(Bitmap bm, float x0, float y0, float x1, float y1, int numBands) {

@@ -890,18 +890,25 @@ function parseDigits(v){
   return s ? parseInt(s, 10) : 0;
 }
 
-/* ---------- Точная классификация всех 31 героев (Воин / Рейнджер / Колдун) ---------- */
+/* ---------- Точная классификация всех 31 героев (по иконке щита на карточке: Воин / Рейнджер / Колдун) ---------- */
 const HERO_CLASS_MAP = {
   'Марлена':'Воин','Даскал':'Воин','Артур':'Воин','Клэр':'Воин','Харпер':'Воин','Зоя':'Воин',
-  'Белла':'Воин','Люциус':'Воин','Селия':'Воин','Кессо':'Воин','Сивир':'Воин','Дюран':'Воин',
-  'Уильям':'Воин','Робин':'Воин','Николь':'Воин',
-  'Синтия':'Рейнджер','Шэдоу':'Рейнджер','Гриффит':'Рейнджер','Эш':'Рейнджер','Стеллар':'Рейнджер',
-  'Бестар':'Рейнджер','Кафа':'Рейнджер','Ульфрид':'Рейнджер','Луи':'Рейнджер',
-  'Анни':'Колдун','Красная Леди':'Колдун','Джокер':'Колдун','Хастар':'Колдун','Гренвальд':'Колдун',
-  'Билли':'Колдун','Белл':'Колдун'
+  'Белла':'Воин','Люциус':'Воин','Селия':'Воин','Кессо':'Воин','Сивир':'Воин','Дюран':'Воин','Уильям':'Воин',
+  'Синтия':'Рейнджер','Красная Леди':'Рейнджер','Шэдоу':'Рейнджер','Гриффит':'Рейнджер',
+  'Эш':'Рейнджер','Бестар':'Рейнджер','Робин':'Рейнджер','Луи':'Рейнджер','Белл':'Рейнджер',
+  'Анни':'Колдун','Джокер':'Колдун','Ульфрид':'Колдун','Хастар':'Колдун',
+  'Стеллар':'Колдун','Гренвальд':'Колдун','Кафа':'Колдун','Билли':'Колдун','Николь':'Колдун'
 };
-function heroClassOf(name){
+function heroClassOf(name, chartSections){
   if (HERO_CLASS_MAP[name]) return HERO_CLASS_MAP[name];
+  if (Array.isArray(chartSections)) {
+    for (let i = 0; i < chartSections.length; i++) {
+      const t = String((chartSections[i] && chartSections[i].title) || '');
+      if (t.indexOf('героя-рейнджера') >= 0) return 'Рейнджер';
+      if (t.indexOf('героя-колдуна') >= 0) return 'Колдун';
+      if (t.indexOf('героя-воина') >= 0) return 'Воин';
+    }
+  }
   const found = (D.heroes||[]).find(x=>x.n===name);
   if (found && D.classes && D.classes[found.c]) return D.classes[found.c];
   return 'Воин';
@@ -946,7 +953,7 @@ const SQUADS_DATA = {
   2: {
     id: 2,
     title: 'Отряд 2 · Смешанный UR (Рейнджеры + Колдуны)',
-    factionBonus: '3 Колдуна + 2 Рейнджера: бонус фракции Атака +10%, Здоровье +10%',
+    factionBonus: '3 Рейнджера + 2 Колдуна: бонус фракции Атака +10%, Здоровье +10%',
     snapshotDate: '03.12',
     displayedSquadBmSnap: 0,
     soldierTier: 'T10 Рейнджеры / Колдуны (БМ 1 солдата = 1 116)',
@@ -1542,7 +1549,7 @@ window.refreshVerifiedHeroes = function(){
   // Счётчики классов на кнопках фильтра
   if (hs.length) {
     const cCounts = {'Воин':0,'Рейнджер':0,'Колдун':0};
-    hs.forEach(h=>{ const c=heroClassOf(h.name); cCounts[c]=(cCounts[c]||0)+1; });
+    hs.forEach(h=>{ const c=heroClassOf(h.name, h.chart_sections); cCounts[c]=(cCounts[c]||0)+1; });
     document.querySelectorAll('#hero-cls-filter button').forEach(b=>{
       const c = b.dataset.cls;
       if (c==='all') b.textContent = 'Все (' + hs.length + ')';
@@ -1560,7 +1567,7 @@ window.refreshVerifiedHeroes = function(){
 
   const q = (document.getElementById('hero-search') ? document.getElementById('hero-search').value : '').trim().toLowerCase();
   const filtered = hs.filter(function(h){
-    const cls = heroClassOf(h.name);
+    const cls = heroClassOf(h.name, h.chart_sections);
     if (ACTIVE_HERO_CLS !== 'all' && cls !== ACTIVE_HERO_CLS) return false;
     if (q && String(h.name||'').toLowerCase().indexOf(q) === -1) return false;
     return true;
@@ -1577,7 +1584,7 @@ window.refreshVerifiedHeroes = function(){
   filtered.forEach(function(h, idx){
     const rar = (h.rarity||'').toUpperCase();
     const rarCls = rar === 'UR' ? 'ur' : (rar === 'SSR' ? 'ssr' : '');
-    const cls = heroClassOf(h.name);
+    const cls = heroClassOf(h.name, h.chart_sections);
     const sqNum = squadIndexOfHero(h.name);
     const isOpen = !!OPEN_HERO_NAMES[h.name] || (idx === 0 && Object.keys(OPEN_HERO_NAMES).length === 0);
 
