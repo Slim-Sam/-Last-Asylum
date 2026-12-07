@@ -154,6 +154,7 @@ final class HeroInspectorEngine {
     private boolean curHeroAllEquipSlotsVerified = false;
 
     private int statPopupIndex = 0;
+    private boolean[] statPopupDone = new boolean[4];
     private boolean statPopupOpen = false;
     private int statPopupCloseRetries = 0;
     private int statPopupOpenWaitRetries = 0;
@@ -171,7 +172,7 @@ final class HeroInspectorEngine {
     private float lastChartTapX = 0f;
     private float lastChartTapY = 0f;
     private float[] prevChartBottomFp = null;
-    private static final int MAX_CHART_SCROLLS = 14;
+    private static final int MAX_CHART_SCROLLS = 16;
 
     private int exclWeaponOpenWaitRetries = 0;
     private int exclWeaponCloseRetries = 0;
@@ -419,6 +420,7 @@ final class HeroInspectorEngine {
 
                         JSONArray endRows = readChartPageRowsInverted(bm);
                         JSONArray endStruct = readChartPageStructured(bm);
+                        JSONArray mergedChart = null;
                         if (curHeroObs != null) {
                             try {
                                 curHeroObs.put(chartScrollDown ? "chart_bottom_lines" : "chart_top_lines", endRows);
@@ -430,11 +432,17 @@ final class HeroInspectorEngine {
                                 if (sp != null && endStruct.length() > 0) sp.put(endStruct);
                                 JSONArray spAll = curHeroObs.optJSONArray("chart_section_pages");
                                 if (spAll != null) {
-                                    curHeroObs.put("chart_sections", mergeChartSectionPagesForClass(spAll, chartScrollDown, heroClassGenitiveRu(curHeroNameRu)));
+                                    mergedChart = mergeChartSectionPagesForClass(spAll, chartScrollDown, heroClassGenitiveRu(curHeroNameRu));
+                                    curHeroObs.put("chart_sections", cleanChartSectionsForOutput(mergedChart));
                                     curHeroObs.remove("chart_section_pages");
                                 }
                             } catch (JSONException ignored) {
                             }
+                        }
+                        String desyncReason = populateVerifiedStatPopupsFromChart(mergedChart, seen);
+                        if (desyncReason != null) {
+                            curHeroObs = null;
+                            return PlannedAction.stop(seen, desyncReason);
                         }
                         SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
                         if (closeX == null) {
@@ -443,10 +451,14 @@ final class HeroInspectorEngine {
                         lastChartClosedAtBottom = Boolean.valueOf(chartScrollDown);
                         prevChartBottomFp = null;
                         chartCloseRetries = 0;
-                        subPhase = HeroSubPhase.EXCL_WEAPON_OPEN;
+                        boolean needPopupFallback = !allStatPopupsDone();
+                        subPhase = needPopupFallback ? HeroSubPhase.STAT_POPUPS : HeroSubPhase.EXCL_WEAPON_OPEN;
                         String dirRu = chartScrollDown ? "сверху вниз до самого конца" : "снизу вверх до самого начала";
+                        String popSummary = needPopupFallback
+                            ? " (часть базовых сумм дочитаю точечно)"
+                            : " (все 4 базовых показателя и проценты сверены из диаграммы без лишних кликов)";
                         return safeTap(sr, closeX.cx, closeX.cy, seen,
-                            "Шаг 6: диаграмма характеристик прокручена " + dirRu + " (шагов: " + chartScrollCount + "); закрываю кнопкой «✕»",
+                            "Шаг 5: диаграмма характеристик прокручена " + dirRu + " (шагов: " + chartScrollCount + ")" + popSummary + "; закрываю кнопкой «✕»",
                             "Кнопка «✕» таблицы параметров");
                     }
                 }
@@ -476,12 +488,17 @@ final class HeroInspectorEngine {
                 prevChartBottomFp = curFp;
                 chartScrollCount++;
                 if (chartScrollDown) {
-                    return PlannedAction.swipe(0.50f, 0.68f, 0.50f, 0.34f, 520L, seen,
-                        "Шаг 6: страница " + chartScrollCount + " диаграммы характеристик прочитана; плавно прокручиваю вниз с перекрытием",
+                    // На первых двух шагах от верха идут длинные 9-строчные блоки «Атака/Здоровье/Защита» —
+                    // делаем более короткий сдвиг с перекрытием >50%, чтобы не срезать шапки и строки на стыке.
+                    float sy0 = (chartScrollCount <= 2) ? 0.64f : 0.67f;
+                    float sy1 = (chartScrollCount <= 2) ? 0.39f : 0.35f;
+                    long dur = (chartScrollCount <= 2) ? 600L : 540L;
+                    return PlannedAction.swipe(0.50f, sy0, 0.50f, sy1, dur, seen,
+                        "Шаг 5: страница " + chartScrollCount + " диаграммы характеристик прочитана; плавно прокручиваю вниз с перекрытием",
                         "Таблица параметров (прокрутка вниз " + chartScrollCount + ")");
                 } else {
-                    return PlannedAction.swipe(0.50f, 0.34f, 0.50f, 0.68f, 520L, seen,
-                        "Шаг 6: страница " + chartScrollCount + " диаграммы прочитана (открылась снизу); плавно прокручиваю вверх с перекрытием",
+                    return PlannedAction.swipe(0.50f, 0.36f, 0.50f, 0.65f, 560L, seen,
+                        "Шаг 5: страница " + chartScrollCount + " диаграммы прочитана (открылась снизу); плавно прокручиваю вверх с перекрытием",
                         "Таблица параметров (прокрутка вверх " + chartScrollCount + ")");
                 }
             }
@@ -854,13 +871,17 @@ final class HeroInspectorEngine {
         } catch (JSONException ignored) {
         }
 
-        subPhase = HeroSubPhase.STAT_POPUPS;
         statPopupIndex = 0;
+        java.util.Arrays.fill(statPopupDone, false);
         statPopupOpen = false;
         statPopupCloseRetries = 0;
         statPopupOpenWaitRetries = 0;
         statPopupOcclusionRetries = 0;
-        return handleStatPopups(bm, sr, seen);
+        // Сразу открываем полную диаграмму «Характеристики героя» (без предварительного прокликивания 4 плашек):
+        // первые 4 секции диаграммы дают те же разбивки Атаки/Здоровья/Защиты/Лидерства, а STAT_POPUP
+        // вызывается только точечно как резерв, если какая-то из 4 базовых секций не сошлась при прокрутке.
+        subPhase = HeroSubPhase.STATS_CHART_OPEN;
+        return stepHeroInspection(bm, sr, seen, "");
     }
 
     private PlannedAction handleStatPopups(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
@@ -932,6 +953,7 @@ final class HeroInspectorEngine {
             }
             int closedIdx = statPopupIndex;
             String closedStatRu = STAT_NAMES_RU[closedIdx];
+            statPopupDone[closedIdx] = true;
             statPopupOpen = false;
             statPopupCloseRetries = 0;
             statPopupOcclusionRetries = 0;
@@ -971,9 +993,27 @@ final class HeroInspectorEngine {
                 "Повторное закрытие окна показателя");
         }
 
+        if ("HERO_STATS_DIALOG".equals(sr.scene) && chartCloseRetries < 2) {
+            chartCloseRetries++;
+            if (chartCloseRetries == 1) {
+                return PlannedAction.waitSettle(seen,
+                    "Шаг 5: жду закрытия окна диаграммы характеристик перед точечной проверкой показателя (1/2)");
+            }
+            SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
+            if (closeX != null) {
+                return safeTap(sr, closeX.cx, closeX.cy, seen,
+                    "Шаг 5: диаграмма характеристик ещё открыта — повторяю нажатие «✕» (2/2)",
+                    "Повтор «✕» таблицы параметров");
+            }
+            return PlannedAction.back(seen,
+                "Шаг 5: закрываю окно диаграммы характеристик системным «Назад» (2/2)",
+                "Системное «Назад» (таблица параметров)");
+        }
+
         if (!"HERO_CARD_STATS".equals(sr.scene)) {
             return PlannedAction.stop(seen, "Ожидался возврат на карточку героя HERO_CARD_STATS после закрытия окна показателя, получено " + sr.scene + " — стоп");
         }
+        chartCloseRetries = 0;
         statPopupCloseRetries = 0;
 
         // После закрытия каждого окна подтверждаем, что окно исчезло и перед нами та же карточка нужного героя
@@ -981,8 +1021,12 @@ final class HeroInspectorEngine {
             return PlannedAction.stop(seen, "После закрытия окна показателя не подтверждена карточка героя «" + curHeroNameRu + "» — стоп");
         }
 
+        while (statPopupIndex < 4 && statPopupDone[statPopupIndex]) {
+            statPopupIndex++;
+        }
+
         if (statPopupIndex >= 4) {
-            subPhase = HeroSubPhase.STATS_CHART_OPEN;
+            subPhase = HeroSubPhase.EXCL_WEAPON_OPEN;
             return stepHeroInspection(bm, sr, seen, "");
         }
 
@@ -1518,6 +1562,7 @@ final class HeroInspectorEngine {
         curHeroExclWeaponSig = null;
         curHeroAllEquipSlotsVerified = false;
         statPopupIndex = 0;
+        java.util.Arrays.fill(statPopupDone, false);
         statPopupOpen = false;
         statPopupCloseRetries = 0;
         statPopupOpenWaitRetries = 0;
@@ -2408,6 +2453,123 @@ final class HeroInspectorEngine {
                 }
             }
 
+            // 2а) Приклеиваем верхние строки страницы (до первой голубой шапки) к предыдущей секции seq[firstSeqIdx - 1]
+            int firstHdrRi = -1;
+            int firstSeqIdx = -1;
+            for (int ri = 0; ri < page.length(); ri++) {
+                if (assignedHeaderSeqIdx[ri] >= 0) {
+                    firstHdrRi = ri;
+                    firstSeqIdx = assignedHeaderSeqIdx[ri];
+                    break;
+                }
+            }
+            if (firstHdrRi > 0 && firstSeqIdx > 0) {
+                java.util.List<JSONObject> leadRows = new java.util.ArrayList<JSONObject>();
+                for (int ri = 0; ri < firstHdrRi; ri++) {
+                    JSONObject it = page.optJSONObject(ri);
+                    if (it == null || !"row".equals(it.optString("kind", ""))) continue;
+                    String rl = it.optString("raw_label", it.optString("label", "")).trim();
+                    String vl = it.optString("value", "").trim();
+                    if (!rl.isEmpty() && !vl.isEmpty()) leadRows.add(it);
+                }
+                int prevIdx = firstSeqIdx - 1;
+                String prevTitle = seq[prevIdx];
+                String[] prevTpl = templateRowsForChartHeader(prevTitle);
+                boolean prevPct = (prevIdx >= 4);
+                if (prevTpl != null && !leadRows.isEmpty()) {
+                    int L = prevTpl.length;
+                    JSONObject prevSec = byCanonIdx[prevIdx];
+                    if (prevSec != null) {
+                        JSONArray pRows = prevSec.optJSONArray("rows");
+                        int M = pRows != null ? pRows.length() : 0;
+                        int K = Math.min(leadRows.size(), L);
+                        if (pRows != null && M < L && M + K >= L) {
+                            int startLead = leadRows.size() - K;
+                            // 1) Проверяем перекрытие уже прочитанных верхних строк с началом leadRows
+                            int overlapCount = 0, overlapMatch = 0;
+                            for (int pos = L - K; pos < M; pos++) {
+                                overlapCount++;
+                                String existV = pRows.optJSONObject(pos).optString("value", "").trim();
+                                String candV = normalizeChartPctValue(
+                                    leadRows.get(startLead + (pos - (L - K))).optString("value", "").trim(), prevPct);
+                                if (existV.equals(candV)) overlapMatch++;
+                            }
+                            boolean acceptTail = (overlapCount > 0 && overlapMatch * 2 >= overlapCount);
+                            // 2) Если перекрытия строк нет (стык ровно между строкой M-1 и M), проверяем сходимость суммы с шапкой!
+                            if (!acceptTail && !prevPct) {
+                                try {
+                                    long hdrV = Long.parseLong(prevSec.optString("raw_total", prevSec.optString("total", "")).trim());
+                                    long sumAll = 0L;
+                                    for (int pos = 0; pos < M; pos++) {
+                                        sumAll += Long.parseLong(pRows.optJSONObject(pos).optString("value", "0").trim());
+                                    }
+                                    for (int pos = M; pos < L; pos++) {
+                                        String cv = leadRows.get(startLead + (pos - (L - K))).optString("value", "").trim();
+                                        sumAll += Long.parseLong(cv);
+                                    }
+                                    if (hdrV > 0L && Math.abs(hdrV - sumAll) <= 10L) acceptTail = true;
+                                } catch (Exception ignored) {
+                                }
+                            } else if (!acceptTail && prevPct) {
+                                long hdr10 = parseTenthsPct(prevSec.optString("raw_total", prevSec.optString("total", "")));
+                                long sum10 = 0L;
+                                boolean ok10 = hdr10 >= 0L;
+                                for (int pos = 0; pos < M && ok10; pos++) {
+                                    long v10 = parseTenthsPct(pRows.optJSONObject(pos).optString("value", ""));
+                                    if (v10 < 0L) ok10 = false; else sum10 += v10;
+                                }
+                                for (int pos = M; pos < L && ok10; pos++) {
+                                    String cv = normalizeChartPctValue(
+                                        leadRows.get(startLead + (pos - (L - K))).optString("value", "").trim(), true);
+                                    long v10 = parseTenthsPct(cv);
+                                    if (v10 < 0L) ok10 = false; else sum10 += v10;
+                                }
+                                if (ok10 && Math.abs(hdr10 - sum10) <= 2L) acceptTail = true;
+                            }
+                            if (acceptTail) {
+                                for (int pos = M; pos < L; pos++) {
+                                    String cleanVal = normalizeChartPctValue(
+                                        leadRows.get(startLead + (pos - (L - K))).optString("value", "").trim(), prevPct);
+                                    try {
+                                        JSONObject rj = new JSONObject();
+                                        rj.put("label", prevTpl[pos]);
+                                        rj.put("value", cleanVal);
+                                        pRows.put(rj);
+                                    } catch (JSONException ignored) {
+                                    }
+                                }
+                            }
+                        }
+                    } else if (leadRows.size() == L) {
+                        // Шапка prevIdx оказалась срезана верхней кромкой, но все L её строк целиком видны перед firstSeqIdx
+                        boolean typesMatch = true;
+                        for (int j = 0; j < L; j++) {
+                            String rv = leadRows.get(j).optString("value", "").trim();
+                            if (!prevPct && rv.endsWith("%")) { typesMatch = false; break; }
+                        }
+                        if (typesMatch) {
+                            try {
+                                prevSec = new JSONObject();
+                                prevSec.put("title", prevTitle);
+                                prevSec.put("total", "");
+                                prevSec.put("raw_total", "");
+                                prevSec.put("is_percent", prevPct);
+                                JSONArray pRows = new JSONArray();
+                                for (int j = 0; j < L; j++) {
+                                    JSONObject rj = new JSONObject();
+                                    rj.put("label", prevTpl[j]);
+                                    rj.put("value", normalizeChartPctValue(leadRows.get(j).optString("value", "").trim(), prevPct));
+                                    pRows.put(rj);
+                                }
+                                prevSec.put("rows", pRows);
+                                byCanonIdx[prevIdx] = prevSec;
+                            } catch (JSONException ignored) {
+                            }
+                        }
+                    }
+                }
+            }
+
             // 2) Собираем секции и их строки источников
             JSONObject curSec = null;
             int curSecRowCursor = -1;
@@ -2434,8 +2596,15 @@ final class HeroInspectorEngine {
                     JSONObject existing = byCanonIdx[bestIdx];
                     if (existing != null) {
                         curSec = existing;
-                        if (isPctHdr && val.endsWith("%") && !existing.optString("total", "").endsWith("%")) {
+                        if (existing.optString("raw_total", "").isEmpty() && !cleanTotal.isEmpty()) {
                             try {
+                                existing.put("raw_total", cleanTotal);
+                                existing.put("total", cleanTotal);
+                            } catch (JSONException ignored) {
+                            }
+                        } else if (isPctHdr && val.endsWith("%") && !existing.optString("total", "").endsWith("%")) {
+                            try {
+                                existing.put("raw_total", cleanTotal);
                                 existing.put("total", cleanTotal);
                             } catch (JSONException ignored) {
                             }
@@ -2445,6 +2614,7 @@ final class HeroInspectorEngine {
                             curSec = new JSONObject();
                             curSec.put("title", canonTitle);
                             curSec.put("total", cleanTotal);
+                            curSec.put("raw_total", cleanTotal);
                             curSec.put("is_percent", isPctHdr);
                             curSec.put("rows", new JSONArray());
                             byCanonIdx[bestIdx] = curSec;
@@ -2541,6 +2711,160 @@ final class HeroInspectorEngine {
             out.put(sec);
         }
         return out;
+    }
+
+    private boolean allStatPopupsDone() {
+        for (int i = 0; i < 4; i++) {
+            if (!statPopupDone[i]) return false;
+        }
+        return true;
+    }
+
+    private static JSONArray cleanChartSectionsForOutput(JSONArray merged) {
+        if (merged == null) return new JSONArray();
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < merged.length(); i++) {
+            JSONObject s = merged.optJSONObject(i);
+            if (s == null) continue;
+            try {
+                JSONObject copy = new JSONObject(s.toString());
+                copy.remove("raw_total");
+                out.put(copy);
+            } catch (JSONException ignored) {
+                out.put(s);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Заполняет curHeroObs.stat_popups напрямую из первых 4 канонических секций диаграммы
+     * («Общая Атака героя», «Общее Здоровье героя», «Общая Защита героя», «Лидерство»),
+     * если в секции присутствуют все шаблонные строки и их сумма совпадает (<= 10) с шапкой секции
+     * или с итоговым числом на карточке героя. Возвращает текст ошибки десинхрона сети или null.
+     */
+    private String populateVerifiedStatPopupsFromChart(JSONArray mergedChart, String seen) {
+        if (mergedChart == null || curHeroObs == null) return null;
+        final String[] titles = {
+            "Общая Атака героя",
+            "Общее Здоровье героя",
+            "Общая Защита героя",
+            "Лидерство"
+        };
+        for (int k = 0; k < 4; k++) {
+            if (statPopupDone[k]) continue;
+            String title = titles[k];
+            String statKey = STAT_KEYS[k];
+            String[] expectedRows = templateRowsForChartHeader(title);
+            if (expectedRows == null) continue;
+
+            JSONObject sec = null;
+            for (int i = 0; i < mergedChart.length(); i++) {
+                JSONObject cand = mergedChart.optJSONObject(i);
+                if (cand != null && title.equals(cand.optString("title", ""))) {
+                    sec = cand;
+                    break;
+                }
+            }
+            if (sec == null) continue;
+            JSONArray rows = sec.optJSONArray("rows");
+            if (rows == null || rows.length() != expectedRows.length) continue;
+
+            // Восстанавливаем канонический порядок строк секции (на случай склейки хвоста со следующей страницы)
+            long[] vals = new long[expectedRows.length];
+            boolean allFound = true;
+            long bonusSum = 0L;
+            for (int ri = 0; ri < expectedRows.length; ri++) {
+                String wantLbl = expectedRows[ri];
+                long foundVal = -1L;
+                for (int j = 0; j < rows.length(); j++) {
+                    JSONObject rj = rows.optJSONObject(j);
+                    if (rj != null && wantLbl.equals(rj.optString("label", ""))) {
+                        try {
+                            foundVal = Long.parseLong(rj.optString("value", "").trim());
+                        } catch (Exception ignored) {
+                            foundVal = -1L;
+                        }
+                        break;
+                    }
+                }
+                if (foundVal < 0L) {
+                    allFound = false;
+                    break;
+                }
+                vals[ri] = foundVal;
+                bonusSum += foundVal;
+            }
+            if (!allFound || bonusSum <= 0L) continue;
+
+            long rawHdrTotal = -1L;
+            try {
+                String rt = sec.optString("raw_total", "").trim();
+                if (!rt.isEmpty()) rawHdrTotal = Long.parseLong(rt);
+            } catch (Exception ignored) {
+            }
+            long cardTotal = -1L;
+            try {
+                String ct = curHeroObs.optString(statKey, "").replaceAll("[^0-9]", "");
+                if (!ct.isEmpty()) cardTotal = Long.parseLong(ct);
+            } catch (Exception ignored) {
+            }
+
+            final long tol = 10L;
+            long verifiedTotal = -1L;
+            if (rawHdrTotal > 0L && Math.abs(bonusSum - rawHdrTotal) <= tol) {
+                verifiedTotal = rawHdrTotal;
+            } else if (cardTotal > 0L && Math.abs(bonusSum - cardTotal) <= tol) {
+                verifiedTotal = cardTotal;
+            }
+            if (verifiedTotal <= 0L) continue;
+
+            try {
+                JSONArray popupItems = new JSONArray();
+                JSONArray popupLines = new JSONArray();
+                JSONObject r0 = new JSONObject();
+                r0.put("label", title);
+                r0.put("value", verifiedTotal);
+                r0.put("conf", 1.0);
+                popupItems.put(r0);
+                popupLines.put(title + ": " + verifiedTotal);
+                JSONArray orderedChartRows = new JSONArray();
+                for (int ri = 0; ri < expectedRows.length; ri++) {
+                    JSONObject rk = new JSONObject();
+                    rk.put("label", expectedRows[ri]);
+                    rk.put("value", vals[ri]);
+                    rk.put("conf", 1.0);
+                    popupItems.put(rk);
+                    popupLines.put(expectedRows[ri] + ": " + vals[ri]);
+
+                    JSONObject cr = new JSONObject();
+                    cr.put("label", expectedRows[ri]);
+                    cr.put("value", Long.toString(vals[ri]));
+                    orderedChartRows.put(cr);
+                }
+                sec.put("rows", orderedChartRows);
+                sec.put("total", Long.toString(verifiedTotal));
+
+                JSONObject popupData = new JSONObject();
+                popupData.put("total", verifiedTotal);
+                popupData.put("bonus_sum", bonusSum);
+                popupData.put("min_conf", 1.0);
+                popupData.put("source", "chart_dialog");
+                popupData.put("rows", popupItems);
+                popupData.put("lines", popupLines);
+
+                if (isClientGlobalBonusDesynced(popupData, statKey, curHeroBm)) {
+                    return "Сбой клиента игры после обрыва сети: глобальные бонусы аккаунта (Здания/Ворон) = 0 при БМ "
+                        + (curHeroBm == null ? "?" : curHeroBm) + " — перезапустите игру перед обходом, стоп без записи";
+                }
+
+                curHeroObs.getJSONObject("stat_popups").put(statKey, popupData);
+                curHeroObs.put(statKey, Long.toString(verifiedTotal));
+                statPopupDone[k] = true;
+            } catch (JSONException ignored) {
+            }
+        }
+        return null;
     }
 
     private static long parseTenthsPct(String s) {
