@@ -250,5 +250,5 @@
       }
     ]
   },
-  "status": "Historical baseline before SR correction; see scene_ui_cnn_sr_report.json for current asset SHA and validation"
+  "status": "Historical pre-SR baseline; current asset report: scene_ui_cnn_tabs_report.json"
 }

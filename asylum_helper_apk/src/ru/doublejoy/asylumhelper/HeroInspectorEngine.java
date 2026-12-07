@@ -264,6 +264,12 @@ final class HeroInspectorEngine {
     private boolean curSlotBaseStatsOk = false;
     private boolean curSlotPromoteOk = false;
 
+    private int pendingHeroTab = -1;
+    private int subTabWaitRetries = 0;
+    private int subTabTapRetries = 0;
+    private float pendingTabX;
+    private boolean heroSkillsObserved = false;
+    private static final long ABS_STAT_TOLERANCE = ProfileDb.ABS_STAT_TOLERANCE;
     private int subTabCursor = 1; // 1 = Звёзды, 2 = Навык, 3 = Пробуждение (если есть), 4 = возврат на Характеристики
 
     HeroInspectorEngine(SceneUiCnn sceneCnn, HeroIdCnn heroCnn, RuTextOcrCnn ocrCnn,
@@ -874,7 +880,8 @@ final class HeroInspectorEngine {
         JSONObject cachedSnapCandidate = verifiedEquipCache != null
             ? verifiedEquipCache.getVerifiedHeroSnapshot(curHeroCode) : null;
         boolean hasCachedChartSections = cachedSnapCandidate != null
-            && isCompleteCachedChartSections(cachedSnapCandidate.optJSONArray("chart_sections"));
+            && isCompleteCachedChartSections(cachedSnapCandidate.optJSONArray("chart_sections"))
+            && hasVerifiedStatSums(cachedSnapCandidate);
         if (hasCachedChartSections && verifiedEquipCache.maySkipHero(
                 curHeroCode, stats.bm, curHeroSlotEquipped, curHeroSlotSigs,
                 curHeroSlotBadgeLevels, curHeroHasExclWeapon, curHeroExclWeaponSig)) {
@@ -894,10 +901,13 @@ final class HeroInspectorEngine {
                 fastHero.put("leadership", popupTotalOrFallback(cachedPopups, "leadership", stats.leadership));
             } catch (JSONException ignored) {
             }
-            if (!fastHero.has("skills")) {
+            if (!hasCompleteSkills(fastHero)) {
                 curHeroObs = fastHero;
                 try {
-                    if (!curHeroObs.has("subtabs")) curHeroObs.put("subtabs", new JSONObject());
+                    curHeroObs.put("inspection_complete", false);
+                    curHeroObs.remove("skipped_unchanged_hero");
+                    curHeroObs.remove("skills");
+                    curHeroObs.put("subtabs", new JSONObject());
                 } catch (JSONException ignored) {
                 }
                 curHeroAllEquipSlotsVerified = true;
@@ -1478,45 +1488,81 @@ final class HeroInspectorEngine {
             "Кнопка «✕» окна снаряжения");
     }
 
+    private static String heroTabScene(int index) {
+        return new String[]{"HERO_CARD_STATS", "HERO_CARD_STARS", "HERO_CARD_SKILL", "HERO_CARD_AWAKEN"}[index];
+    }
+
+    private static String heroTabLabel(int index) {
+        return new String[]{"Характеристики", "Звёзды", "Навык", "Пробуждение"}[index];
+    }
+
+    static boolean hasCompleteSkills(JSONObject hero) { return ProfileDb.hasCompleteSkills(hero); }
+
+    static boolean hasVerifiedStatSums(JSONObject hero) { return ProfileDb.hasVerifiedStatSums(hero); }
+
     private PlannedAction handleHeroSubTabs(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
-        // Сохраняем строки и точные уровни/звёзды текущей открытой вкладки (Звёзды / Навык / Пробуждение)
+        if (!("HERO_CARD_STATS".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)
+                || "HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_AWAKEN".equals(sr.scene))) {
+            return PlannedAction.stop(seen, "Неожиданная сцена при обходе нижних вкладок героя: " + sr.scene + " — стоп");
+        }
+        // A dispatched gesture is NOT proof of arrival. Keep the cursor until the expected tab is observed.
+        if (pendingHeroTab >= 0) {
+            String expected = heroTabScene(pendingHeroTab);
+            if (!expected.equals(sr.scene) || sr.sceneConfidence < 0.75f) {
+                if (++subTabWaitRetries <= 2) {
+                    return PlannedAction.waitSettle(seen, "Шаг 9: жду подтверждения вкладки «"
+                        + heroTabLabel(pendingHeroTab) + "» (" + subTabWaitRetries + "/2)");
+                }
+                if (subTabTapRetries == 0 && sr.sceneConfidence >= 0.75f) {
+                    subTabTapRetries++;
+                    subTabWaitRetries = 0;
+                    return safeTap(sr, pendingTabX, 0.968f, seen,
+                        "Шаг 9: ожидаемая вкладка не открылась — повторяю безопасное переключение (1/1)",
+                        "Вкладка «" + heroTabLabel(pendingHeroTab) + "»");
+                }
+                return PlannedAction.stop(seen, "Шаг 9: не подтверждена вкладка «"
+                    + heroTabLabel(pendingHeroTab) + "», получено " + sr.scene + " — стоп без отметки полноты");
+            }
+            int arrived = pendingHeroTab;
+            pendingHeroTab = -1;
+            subTabWaitRetries = subTabTapRetries = 0;
+            if (arrived == 0) {
+                subPhase = HeroSubPhase.NEXT_HERO;
+                return handleAdvanceNextHero(bm, sr, seen);
+            }
+            subTabCursor = arrived + 1;
+        }
         if ("HERO_CARD_STARS".equals(sr.scene)) {
             recordSubTabLines(bm, "stars");
         } else if ("HERO_CARD_SKILL".equals(sr.scene)) {
             recordSubTabLines(bm, "skill");
             recordHeroSkillsTab(bm);
+            if (!hasCompleteSkills(curHeroObs)) {
+                return PlannedAction.stop(seen, "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты");
+            }
+            heroSkillsObserved = true;
         } else if ("HERO_CARD_AWAKEN".equals(sr.scene)) {
             recordSubTabLines(bm, "awaken");
             recordHeroAwakenTab(bm);
-        } else if (!"HERO_CARD_STATS".equals(sr.scene)) {
-            return PlannedAction.stop(seen, "Неожиданная сцена при обходе нижних вкладок героя: " + sr.scene + " — стоп");
         }
 
         int[][] tabs = HeroScreen.tabs(bm);
         int tabCount = tabs != null ? tabs.length : 3;
-
-        if (subTabCursor < tabCount) {
-            float tx = tabCenterNormX(bm, tabs, subTabCursor);
-            float ty = 0.968f;
-            String tabLabel = subTabCursor == 1 ? "Звёзды" : (subTabCursor == 2 ? "Навык" : "Пробуждение");
-            subTabCursor++;
-            return safeTap(sr, tx, ty, seen, "Шаг 9: переключаюсь на нижнюю вкладку «" + tabLabel + "» героя «" + curHeroNameRu + "»", "Вкладка «" + tabLabel + "»");
-        }
-
-        // Возвращаемся на вкладку 0 («Характеристики») перед переходом к следующему герою
-        if (!"HERO_CARD_STATS".equals(sr.scene)) {
-            float tx = tabCenterNormX(bm, tabs, 0);
-            subPhase = HeroSubPhase.NEXT_HERO;
-            return safeTap(sr, tx, 0.968f, seen, "Шаг 9: все вкладки героя осмотрены; возвращаюсь на вкладку «Характеристики»", "Вкладка «Характеристики»");
-        }
-
-        subPhase = HeroSubPhase.NEXT_HERO;
-        return handleAdvanceNextHero(bm, sr, seen);
+        int target = subTabCursor < tabCount ? subTabCursor : 0;
+        pendingHeroTab = target;
+        pendingTabX = tabCenterNormX(bm, tabs, target);
+        subTabWaitRetries = subTabTapRetries = 0;
+        return safeTap(sr, pendingTabX, 0.968f, seen,
+            "Шаг 9: переключаюсь на нижнюю вкладку «" + heroTabLabel(target) + "» героя «" + curHeroNameRu + "»",
+            "Вкладка «" + heroTabLabel(target) + "»");
     }
 
     private PlannedAction handleAdvanceNextHero(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         if (!"HERO_CARD_STATS".equals(sr.scene)) {
             return ensureHeroStatsTab(bm, sr, seen);
+        }
+        if (!heroSkillsObserved || !hasCompleteSkills(curHeroObs) || !hasVerifiedStatSums(curHeroObs)) {
+            return PlannedAction.stop(seen, "Осмотр героя неполный: навыки или суммы характеристик не подтверждены — стоп без записи в кэш");
         }
         if (curHeroObs != null) {
             try {
@@ -1681,6 +1727,9 @@ final class HeroInspectorEngine {
         curSlotBaseStatsOk = false;
         curSlotPromoteOk = false;
         subTabCursor = 1;
+        pendingHeroTab = -1;
+        subTabWaitRetries = subTabTapRetries = 0;
+        heroSkillsObserved = false;
     }
 
     private boolean verifySameHeroOnCard(Bitmap bm) {
@@ -2589,7 +2638,7 @@ final class HeroInspectorEngine {
                                         String cv = leadRows.get(startLead + (pos - (L - K))).optString("value", "").trim();
                                         sumAll += Long.parseLong(cv);
                                     }
-                                    if (hdrV > 0L && Math.abs(hdrV - sumAll) <= 10L) acceptTail = true;
+                                    if (hdrV > 0L && Math.abs(hdrV - sumAll) <= ABS_STAT_TOLERANCE) acceptTail = true;
                                 } catch (Exception ignored) {
                                 }
                             } else if (!acceptTail && prevPct) {
@@ -2783,7 +2832,7 @@ final class HeroInspectorEngine {
                     hdrInt = Long.parseLong(sec.optString("total", "").trim());
                 } catch (Exception ignored) {
                 }
-                if (allOk && sumInt >= 0L && (hdrInt < 0L || Math.abs(hdrInt - sumInt) > 10L)) {
+                if (allOk && sumInt >= 0L && hdrInt < 0L) {
                     try {
                         sec.put("total", Long.toString(sumInt));
                     } catch (JSONException ignored) {
@@ -2822,7 +2871,7 @@ final class HeroInspectorEngine {
     /**
      * Заполняет curHeroObs.stat_popups напрямую из первых 4 канонических секций диаграммы
      * («Общая Атака героя», «Общее Здоровье героя», «Общая Защита героя», «Лидерство»),
-     * если в секции присутствуют все шаблонные строки и их сумма совпадает (<= 10) с шапкой секции
+     * если в секции присутствуют все шаблонные строки и их сумма совпадает (<= 2) с шапкой секции
      * или с итоговым числом на карточке героя. Возвращает текст ошибки десинхрона сети или null.
      */
     private String populateVerifiedStatPopupsFromChart(JSONArray mergedChart, String seen) {
@@ -2892,15 +2941,19 @@ final class HeroInspectorEngine {
             } catch (Exception ignored) {
             }
 
-            final long tol = 10L;
+            final long tol = ABS_STAT_TOLERANCE;
             long verifiedTotal = -1L;
             if (rawHdrTotal > 0L && Math.abs(bonusSum - rawHdrTotal) <= tol) {
                 verifiedTotal = rawHdrTotal;
-            } else if (cardTotal > 0L && Math.abs(bonusSum - cardTotal) <= tol) {
+            } else if (rawHdrTotal <= 0L && cardTotal > 0L && Math.abs(bonusSum - cardTotal) <= tol) {
                 verifiedTotal = cardTotal;
             }
-            if (verifiedTotal <= 0L) continue;
+            if (verifiedTotal <= 0L) {
+                recordStatSumCheck(statKey, rawHdrTotal > 0L ? rawHdrTotal : cardTotal, bonusSum, "chart_dialog");
+                continue;
+            }
 
+            recordStatSumCheck(statKey, verifiedTotal, bonusSum, "chart_dialog");
             try {
                 JSONArray popupItems = new JSONArray();
                 JSONArray popupLines = new JSONArray();
@@ -2947,6 +3000,21 @@ final class HeroInspectorEngine {
             }
         }
         return null;
+    }
+
+    private void recordStatSumCheck(String key, long total, long sum, String source) {
+        if (curHeroObs == null || total <= 0L || sum < 0L) return;
+        try {
+            JSONObject checks = curHeroObs.optJSONObject("stat_sum_checks");
+            if (checks == null) { checks = new JSONObject(); curHeroObs.put("stat_sum_checks", checks); }
+            JSONObject previous = checks.optJSONObject(key);
+            checks.put(key, new JSONObject().put("total", total).put("bonus_sum", sum)
+                .put("difference", total - sum).put("tolerance", ABS_STAT_TOLERANCE)
+                .put("original_total", previous != null ? previous.optLong("original_total", total) : total)
+                .put("original_bonus_sum", previous != null ? previous.optLong("original_bonus_sum", sum) : sum)
+                .put("original_difference", previous != null ? previous.optLong("original_difference", total - sum) : total - sum)
+                .put("accepted", Math.abs(total - sum) <= ABS_STAT_TOLERANCE).put("source", source));
+        } catch (JSONException ignored) { }
     }
 
     private static long parseTenthsPct(String s) {
@@ -3231,9 +3299,10 @@ final class HeroInspectorEngine {
         }
 
         if (totalVal < 0L) return null;
-        // В игре округление 4..9 слагаемых даёт расхождение 0..3 (теоретический максимум <= 9);
-        // строгий порог 10 блокирует подмену цифр в разряде десятков/сотен (например 15956 -> 15856).
-        final long tol = 10L;
+        // Player's absolute-stat tolerance is 0..2 only. Never widen it to fit the observed sum.
+        final long tol = ABS_STAT_TOLERANCE;
+        recordStatSumCheck(statKey, totalVal, bonusSum, "stat_popup");
+        if (Math.abs(bonusSum - totalVal) > tol && Math.abs(bonusSum - totalVal) <= 10L) return null;
         if (Math.abs(bonusSum - totalVal) > tol && rowBoxes[0] != null) {
             // 1) На 720x1560 тёмная верхняя кромка плашки может слиться с жирной шапкой r0 («350» -> «3560»)
             float[] nb0 = rowBoxes[0];
@@ -3265,7 +3334,7 @@ final class HeroInspectorEngine {
         }
         if (Math.abs(bonusSum - totalVal) > tol) {
             // 2) Если одна из строк бонусов прочитана с пограничным кропом (например «9» -> «8»),
-            // пробуем альтернативный отступ для каждой строки и принимаем, только если сумма сошлась в <= 10!
+            // пробуем альтернативный отступ для каждой строки и принимаем, только если сумма сошлась в <= 2!
             for (int i = 1; i < rows.size(); i++) {
                 float[] nb = rowBoxes[i];
                 if (nb == null) continue;
@@ -3305,6 +3374,7 @@ final class HeroInspectorEngine {
         if (Math.abs(bonusSum - totalVal) > tol) {
             return null;
         }
+        recordStatSumCheck(statKey, totalVal, bonusSum, "stat_popup");
         float minConf = 1f;
         for (int i = 0; i < rowConfs.length; i++) {
             minConf = Math.min(minConf, rowConfs[i]);

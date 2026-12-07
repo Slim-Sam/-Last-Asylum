@@ -18,10 +18,10 @@ class SrCorrectionTest(unittest.TestCase):
         old = subprocess.check_output(['git','show','5db4cb5:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
         raw = (ROOT/'asylum_helper_apk/assets/scene_ui_cnn.bin').read_bytes()
         t = unpack_fp16_model(old,b'LASCEN01');q=unpack_fp16_model(raw,b'LASCEN01')
-        report=json.loads((Path(__file__).parent/'research/scene_ui_cnn_sr_report.json').read_text())
+        report=json.loads((Path(__file__).parent/'research/scene_ui_cnn_tabs_report.json').read_text())
         self.assertEqual(hashlib.sha256(raw).hexdigest(),report['sha256'])
         for i in list(range(10))+[12,13]:np.testing.assert_array_equal(t[i],q[i])
-        columns=[i for i in range(19) if i!=6]
+        columns=[i for i in range(19) if i not in (6,7)]
         np.testing.assert_array_equal(t[10].reshape(80,19)[:,columns],q[10].reshape(80,19)[:,columns])
         np.testing.assert_array_equal(t[11][columns],q[11][columns])
         manifest=json.loads((Path(__file__).parent/'research/scene_sr_manifest.json').read_text())

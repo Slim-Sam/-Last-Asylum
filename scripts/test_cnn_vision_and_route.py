@@ -239,6 +239,11 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 write_raw_rgb(Image.open(REPO / "scripts/fixtures/hero_skills" / (tag + ".png")),
                               frames_dir / ("skill_" + tag + ".raw"))
 
+            # Saved 1.0.33 failure, original JPEG bytes (not a pristine holdout: now recovery training).
+            zoya_skill = Image.open(REPO / "scripts/fixtures/hero_skills/zoya_skill_360.jpg").convert("RGB")
+            write_raw_rgb(zoya_skill, frames_dir / "zoya_skill_360.raw")
+            write_raw_rgb(zoya_skill.resize((720,1280),Image.Resampling.BILINEAR), frames_dir / "zoya_skill_720.raw")
+
             for tag in ["marlena", "artur", "cynthia", "anni"]:
                 im = Image.open(REPO / "scripts/fixtures/hero_skills" / ("awaken_" + tag + ".png"))
                 write_raw_rgb(im, frames_dir / ("awaken_" + tag + ".raw"))
@@ -402,6 +407,7 @@ public class Context {
 import android.content.Context;
 import android.graphics.Bitmap;
 import org.json.JSONObject;
+import org.json.JSONArray;
 import java.io.*;
 import java.nio.ByteBuffer;
 
@@ -626,6 +632,15 @@ public class RouteE2ETestMain {
         checkSafeTap(tStars, scene.analyze(fMarlena));
         HeroInspectorEngine.PlannedAction tSkill = eng.step(fStars, "s9_to_skill");
         checkSafeTap(tSkill, scene.analyze(fStars));
+        // Regression: a high-confidence old tab must not advance the cursor or imply skills were read.
+        for (int wait = 0; wait < 2; wait++) {
+            HeroInspectorEngine.PlannedAction waiting = eng.step(fStars, "s9_skill_not_open_" + wait);
+            check(HeroInspectorEngine.ACT_WAIT.equals(waiting.kind) && waiting.completedHeroRecord == null,
+                "Wrong tab must WAIT without completing hero");
+        }
+        HeroInspectorEngine.PlannedAction retrySkill = eng.step(fStars, "s9_retry_skill");
+        checkSafeTap(retrySkill, scene.analyze(fStars));
+        check(retrySkill.targetLabel.equals("Вкладка «Навык»"), "Retry must target the pending tab, not Awaken");
         HeroInspectorEngine.PlannedAction tAwk = eng.step(fSkill, "s9_to_awk");
         checkSafeTap(tAwk, scene.analyze(fSkill));
         HeroInspectorEngine.PlannedAction tBackStats = eng.step(fAwaken, "s9_back_stats");
@@ -643,6 +658,50 @@ public class RouteE2ETestMain {
 
         check(hRec.getJSONObject("skills").getJSONArray("levels").toString().equals("[35,35,35,35,1]")
             && hRec.getInt("awaken_level") == 21, "Step 9 must persist skill/awaken OCR");
+
+        for(String resolution : new String[]{"360","720"}) {
+            Bitmap zoyaFrame=loadRaw(new File(framesDir,"zoya_skill_"+resolution+".raw"));
+            SceneUiCnn.SceneResult zoyaScene=scene.analyze(zoyaFrame);
+            check("HERO_CARD_SKILL".equals(zoyaScene.scene) && zoyaScene.sceneConfidence>=.75f,
+                "Zoya saved failure must now classify SKILL at "+resolution);
+            JSONObject zoyaSkills=EquipmentTable.readHeroSkillsTab(zoyaFrame,ocr,false,"Зоя");
+            check(zoyaSkills!=null && zoyaSkills.getJSONArray("levels").toString().equals("[24,24,24,24,1]"),
+                "Zoya levels must read 24/24/24/24/1 at "+resolution+": "+zoyaSkills);
+        }
+
+        // Structural completeness, cached-sum policy and actual chart acceptance share the strict <=2 rule.
+        check(HeroInspectorEngine.hasCompleteSkills(hRec), "Known full skills must validate");
+        JSONObject incompleteSkills = new JSONObject(hRec.toString());
+        incompleteSkills.getJSONObject("skills").put("levels", new JSONArray().put(35));
+        check(!HeroInspectorEngine.hasCompleteSkills(incompleteSkills), "Malformed skills must not enable warm skip");
+        for (int delta : new int[]{0,1,2,3,10}) {
+            JSONObject sums = new JSONObject(hRec.toString());
+            JSONObject hp = sums.getJSONObject("stat_popups").getJSONObject("health");
+            hp.put("bonus_sum", hp.getLong("total") - delta);
+            check(HeroInspectorEngine.hasVerifiedStatSums(sums) == (delta <= 2), "Cache sum tolerance delta=" + delta);
+        }
+        java.lang.reflect.Field obsField = HeroInspectorEngine.class.getDeclaredField("curHeroObs");
+        obsField.setAccessible(true);
+        java.lang.reflect.Method populateChart = HeroInspectorEngine.class.getDeclaredMethod(
+            "populateVerifiedStatPopupsFromChart", JSONArray.class, String.class);
+        populateChart.setAccessible(true);
+        JSONObject hpSource = hRec.getJSONObject("stat_popups").getJSONObject("health");
+        long sumHp = hpSource.getLong("bonus_sum");
+        for (int delta : new int[]{-3,-2,0,2,3,10}) {
+            HeroInspectorEngine toleranceEngine = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+            JSONObject obs = new JSONObject().put("stat_popups",new JSONObject()).put("health",Long.toString(sumHp));
+            obsField.set(toleranceEngine,obs);
+            JSONArray rows = new JSONArray();
+            JSONArray originalRows = hpSource.getJSONArray("rows");
+            for(int i=1;i<originalRows.length();i++) rows.put(new JSONObject(originalRows.getJSONObject(i).toString()));
+            JSONObject sec = new JSONObject().put("title","Общее Здоровье героя")
+                .put("raw_total",Long.toString(sumHp+delta)).put("total",Long.toString(sumHp+delta)).put("rows",rows);
+            populateChart.invoke(toleranceEngine,new JSONArray().put(sec),"tolerance_test");
+            check(obs.getJSONObject("stat_popups").has("health") == (Math.abs(delta)<=2),
+                "Chart must reject >2 even when card total happens to match sum: delta="+delta);
+            if(Math.abs(delta)>2) check(obs.getJSONObject("stat_sum_checks").getJSONObject("health").getLong("difference")==delta,
+                "Rejected raw difference must remain available for diagnostics");
+        }
 
         // --- Hero #2 (Daskal) right after Step 10 '>' arrow: chart first -> targeted fallback -> Step 7 Exclusive Weapon! ---
         checkSafeTap(eng.step(fDaskal, "dk_s5_chart_open"), scene.analyze(fDaskal));
@@ -684,6 +743,16 @@ public class RouteE2ETestMain {
         checkSafeTap(refreshTabs, scene.analyze(fMarlena));
         check(refreshTabs.completedHeroRecord == null && refreshTabs.decisionReason.contains("Шаг 9"),
             "Old snapshot must refresh only bottom tabs, got: " + refreshTabs.decisionReason);
+        HeroInspectorEngine stuckTabEng = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        stuckTabEng.step(fListAll, "stuck_list");
+        stuckTabEng.step(fMarlena, "stuck_stars");
+        stuckTabEng.step(fStars, "stuck_skill");
+        HeroInspectorEngine.PlannedAction stuckResult = null;
+        for(int i=0;i<6;i++) stuckResult=stuckTabEng.step(fStars,"stuck_skill_"+i);
+        check(HeroInspectorEngine.ACT_STOP.equals(stuckResult.kind) && stuckResult.completedHeroRecord==null,
+            "Unconfirmed skill must STOP after one retry, never skip to next hero");
+        check(!stuckTabEng.currentPartialHeroRecord().optBoolean("inspection_complete",true),
+            "Old cached complete marker must be cleared during subtab migration");
         oldCacheEng.step(fStars, "old_cache_stars");
         oldCacheEng.step(fSkill, "old_cache_skill");
         oldCacheEng.step(fAwaken, "old_cache_awaken");

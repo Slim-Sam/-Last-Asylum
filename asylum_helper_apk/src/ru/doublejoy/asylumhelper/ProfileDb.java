@@ -452,6 +452,36 @@ final class ProfileDb {
      * Обновить или создать запись героя ТОЛЬКО при верифицированном имени и коде (HeroIdCnn + RuTextOcrCnn).
      * Никогда не создаёт безымянные «?»-записи и не перезаписывает другого героя.
      */
+    static final long ABS_STAT_TOLERANCE = 2L;
+
+    static boolean hasCompleteSkills(JSONObject hero) {
+        JSONObject sk = hero != null ? hero.optJSONObject("skills") : null;
+        if (sk == null) return false;
+        JSONArray levels = sk.optJSONArray("levels"), stars = sk.optJSONArray("stars");
+        if (levels == null || stars == null || levels.length() != 5 || stars.length() != 5
+                || sk.optInt("max_level", -1) < 1 || sk.optInt("max_level", 100) > 40
+                || !sk.has("slot5_unlocked")) return false;
+        boolean sr = "SR".equals(hero.optString("rarity"));
+        for (int i = 0; i < 5; i++) {
+            int lv = levels.optInt(i, -1), st = stars.optInt(i, -1);
+            int min = i < 3 || (i == 3 && !sr) ? 1 : 0;
+            if (lv < min || lv > 40 || st < 0 || st > 5) return false;
+        }
+        return sk.optBoolean("slot5_unlocked") ? levels.optInt(4, -1) == 1 : levels.optInt(4, -1) == 0;
+    }
+
+    static boolean hasVerifiedStatSums(JSONObject hero) {
+        JSONObject stats = hero != null ? hero.optJSONObject("stat_popups") : null;
+        if (stats == null) return false;
+        for (String key : new String[]{"attack", "health", "defense", "leadership"}) {
+            JSONObject stat = stats.optJSONObject(key);
+            if (stat == null) return false;
+            long total = stat.optLong("total", -1), sum = stat.optLong("bonus_sum", -1);
+            if (total <= 0 || sum < 0 || Math.abs(total - sum) > ABS_STAT_TOLERANCE) return false;
+        }
+        return true;
+    }
+
     public synchronized JSONObject upsertVerifiedHeroByName(
             String heroCode, int heroId, String nameRu, String rarity,
             String level, String power, String atk, String hp, String def, String lead,
@@ -495,14 +525,15 @@ final class ProfileDb {
             if (lead != null && !lead.isEmpty()) target.put("lead", lead);
             if (verifiedExtra != null) {
                 JSONObject prevCnn = target.optJSONObject("cnn_verified");
-                boolean prevComplete = prevCnn != null && prevCnn.optBoolean("inspection_complete", false);
+                boolean prevMarkedComplete = prevCnn != null && prevCnn.optBoolean("inspection_complete", false);
+                boolean prevComplete = prevMarkedComplete && hasCompleteSkills(prevCnn) && hasVerifiedStatSums(prevCnn);
                 boolean nextComplete = verifiedExtra.optBoolean("inspection_complete", false);
                 String prevBm = prevCnn != null ? prevCnn.optString("bm", "").trim() : "";
                 String nextBm = verifiedExtra.optString("bm", "").trim();
                 boolean bmChanged = !nextBm.isEmpty() && !nextBm.equals(prevBm);
-                if (!prevComplete || nextComplete) {
+                if (!prevMarkedComplete || nextComplete) {
                     target.put("cnn_verified", new JSONObject(verifiedExtra.toString()));
-                } else if (bmChanged && prevCnn != null) {
+                } else if ((bmChanged || !prevComplete) && prevCnn != null) {
                     // БМ героя изменилась, но новый обход ещё на промежуточном шаге: обновляем БМ и уже сверенные
                     // поля, не стирая прежние stat_popups / equipment_slots до завершения полного осмотра.
                     prevCnn.put("bm", nextBm);
@@ -524,6 +555,8 @@ final class ProfileDb {
                     if (nextEq != null && nextEq.length() > 0) {
                         prevCnn.put("equipment_slots", new JSONObject(nextEq.toString()));
                     }
+                    JSONObject checks = verifiedExtra.optJSONObject("stat_sum_checks");
+                    if (checks != null) prevCnn.put("stat_sum_checks", new JSONObject(checks.toString()));
                     JSONObject nextSk = verifiedExtra.optJSONObject("skills");
                     if (nextSk != null) {
                         prevCnn.put("skills", new JSONObject(nextSk.toString()));

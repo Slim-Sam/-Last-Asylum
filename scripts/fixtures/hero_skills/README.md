@@ -18,3 +18,14 @@ Awakening fixtures from the same export (also tested resized to 720 px wide):
 - `awaken_artur.png`: `cnn_step_1796624144498_45.jpg`, awakening Lv.0.
 - `awaken_cynthia.png`: `cnn_step_1796624276937_107.jpg`, awakening Lv.1.
 - `awaken_anni.png`: `cnn_step_1796624322156_128.jpg`, awakening Lv.1.
+
+## Zoya recovery frame (1.0.34)
+
+`zoya_skill_360.jpg` is an unchanged original 360×640 JPEG from
+`helper_data/scans/screens_20261207_201436_13aa3175.zip`, member
+`screens/cnn_step_1796649203534_33.jpg` (archive Git blob
+`1dbc706b50a1e46a209a9bb1ff194f7cfe6f40b1`). Visually verified SKILL:
+levels `[24,24,24,24,1]`. This frame and the earlier Zoya failure belong to
+**one training group**; neither is an independent final test. JVM regression
+checks both classification and skill reading at native size and interpolated
+720×1280; interpolation does not reconstruct original phone pixels.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline SR scene correction. Freeze every tensor except the STARS output column.
+"""Offline SR scene correction. Freeze every tensor except explicitly selected scene output columns (default: STARS).
 
 Requires JAX/Optax and the original trainer dataset dependencies. External verified
 frames are supplied through a JSON manifest (train/holdout, image, scene, group).
@@ -44,7 +44,10 @@ def main():
     ap=argparse.ArgumentParser()
     for name in ['base','model-zip','work-dir','manifest','output','report']:
         ap.add_argument('--'+name, required=True, type=Path)
+    ap.add_argument('--columns', default='6', help='Comma-separated trainable scene column indices; safety columns forbidden')
     a=ap.parse_args()
+    columns = [int(i) for i in a.columns.split(',')]
+    assert columns and len(set(columns)) == len(columns) and all(0 <= i < 13 for i in columns)
     t=unpack_fp16_model(a.base.read_bytes(),b'LASCEN01')
     replay, hold = build_datasets(Path(__file__).resolve().parents[2], a.model_zip, a.work_dir)
     manifest=json.loads(a.manifest.read_text())
@@ -78,8 +81,8 @@ def main():
     opt=optax.adam(.002);params=(jnp.zeros_like(jnp.array(w0)),jnp.zeros_like(jnp.array(b0)));state=opt.init(params)
     def loss(p):
         dw,db=p
-        # Only STARS is corrected: every competing scene logit remains identical.
-        mask=jax.nn.one_hot(6,13)
+        # Frozen safety columns and all unselected scene logits stay identical.
+        mask=jnp.sum(jax.nn.one_hot(jnp.array(columns),13),axis=0)
         w=w0+dw*mask; b=b0+db*mask
         z=xf@w+b
         # Distillation is primary replay objective; verified labels provide light supervision.
@@ -95,26 +98,26 @@ def main():
     for i in range(800):
         params,state,value=step(params,state)
     out=[v.copy() for v in t]
-    out[10].reshape(80,19)[:,6] += np.asarray(params[0])[:,6];out[11][6] += np.asarray(params[1])[6]
+    out[10].reshape(80,19)[:,columns] += np.asarray(params[0])[:,columns];out[11][columns] += np.asarray(params[1])[columns]
     raw,sha=pack_fp16_model(b'LASCEN01',out);q=unpack_fp16_model(raw,b'LASCEN01')
     for i in list(range(10))+[12,13]:assert np.array_equal(q[i],t[i])
     assert np.array_equal(q[10].reshape(80,19)[:,13:],t[10].reshape(80,19)[:,13:])
     assert np.array_equal(q[11][13:],t[11][13:])
-    frozen_cols = [i for i in range(19) if i != 6]
+    frozen_cols = [i for i in range(19) if i not in columns]
     assert np.array_equal(q[10].reshape(80,19)[:,frozen_cols],t[10].reshape(80,19)[:,frozen_cols])
     assert np.array_equal(q[11][frozen_cols],t[11][frozen_cols])
     bp=probabilities(hf,t);cp=probabilities(hf,q)
     rows=[dict(tag=tag,expected=SCENE_NAMES[y],baseline=SCENE_NAMES[int(b.argmax())],candidate=SCENE_NAMES[int(c.argmax())],baseline_p=float(b[y]),candidate_p=float(c[y])) for tag,y,b,c in zip(tags,hy,bp,cp)]
     regressions=[r for r in rows if r['baseline']==r['expected'] and r['candidate']!=r['expected']]
     rp=probabilities(rf,q);oldrp=probabilities(rf,t)
-    report=dict(base_sha256=hashlib.sha256(a.base.read_bytes()).hexdigest(),sha256=sha,steps=800,lr=.002,seed='deterministic full batch, no stochastic ops',replay_count=len(replay),original_holdout_count=len(hold),train_groups=sorted(set(groups)),new_train_images=sum(r['split']=='train' for r in manifest),augmentation='brightness 0.90/0.95/1/1.05/1.10; training only',frozen='all tensors and output columns except STARS column 6 bitwise unchanged',holdout=rows,regressions=regressions,replay_baseline_correct=int((oldrp.argmax(1)==ry).sum()),replay_candidate_correct=int((rp.argmax(1)==ry).sum()),loss=float(value),manifest=manifest)
+    report=dict(base_sha256=hashlib.sha256(a.base.read_bytes()).hexdigest(),sha256=sha,steps=800,lr=.002,seed='deterministic full batch, no stochastic ops',replay_count=len(replay),original_holdout_count=len(hold),train_groups=sorted(set(groups)),new_train_images=sum(r['split']=='train' for r in manifest),augmentation='brightness 0.90/0.95/1/1.05/1.10; training only',trainable_columns=columns,frozen='all tensors and unselected output columns bitwise unchanged',holdout=rows,regressions=regressions,replay_baseline_correct=int((oldrp.argmax(1)==ry).sum()),replay_candidate_correct=int((rp.argmax(1)==ry).sum()),loss=float(value),manifest=manifest)
     a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     assert not regressions, 'Holdout regression; candidate not exported'
     assert ((cp[np.arange(len(hy)),hy] >= .75) | (bp[np.arange(len(hy)),hy] < .75)).all(), 'Lost accepted scene'
     assert report['replay_candidate_correct'] >= report['replay_baseline_correct'], 'Replay regression'
     assert all(r['candidate']==r['expected'] and r['candidate_p']>=.75 for r in rows[len(hold):]), 'Independent SR check failed'
     # Recovery examples must pass after fp16 export too (not an independent quality estimate).
-    assert (probabilities(nf,q)[:,6]>=.75).all(), 'Training recovery failed'
+    assert (probabilities(nf,q)[np.arange(len(ny)),np.array(ny)]>=.75).all(), 'Training recovery failed'
     a.output.write_bytes(raw)
     print(json.dumps({k:report[k] for k in ['sha256','replay_count','original_holdout_count','replay_baseline_correct','replay_candidate_correct','loss']}),flush=True)
     for r in rows:print(r,flush=True)
