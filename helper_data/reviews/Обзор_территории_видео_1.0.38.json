@@ -1,0 +1,175 @@
+{
+  "sources": [
+    {
+      "filename": "helper_data/logs/log_20261207_234648_6d9dd4fc.json",
+      "sha": "933e800fca8f78f16f6d110252051697b08a7660",
+      "commit": "aa68ccfc3a0607cf9e9f1008f7d160cb52652868"
+    },
+    {
+      "filename": "helper_data/videos/videos_20261207_234603_66149795.zip",
+      "sha": "633ea4a82d5ba8385840d8f2311b4faf63bc3073",
+      "commit": "7ba3d0fe8fe9aa79d06a2b4a74e4eb5c006fe48b"
+    },
+    {
+      "filename": "helper_data/videos/videos_20261207_234528_dd24e8e7.zip",
+      "sha": "f3b7a86d1354eb20d0ee1e30099f490eb21156ef",
+      "commit": "70688993be0cdf1461dec379fb47d4c227239a28"
+    },
+    {
+      "filename": "helper_data/videos/videos_20261207_234457_14137b36.zip",
+      "sha": "228d34fee1ce36ad1dfe8162c85b8edce25e50ce",
+      "commit": "17a937c92b670192da6f1c40b04ac2caa49ba3d5"
+    },
+    {
+      "filename": "helper_data/videos/videos_20261207_234438_879950de.zip",
+      "sha": "648a6ce26ffd302087d79f415a9dc3770d5a45a5",
+      "commit": "c6d8cac2b59bd6f2f1a7e4bb42880e20637c7a0d"
+    },
+    {
+      "filename": "helper_data/videos/videos_20261207_234414_19c13f78.zip",
+      "sha": "7694693ec7b479cdfc63c8b285be22eb635302b0",
+      "commit": "a4179e37cf718f103cc7939d70e1fcdbca1677fa"
+    },
+    {
+      "filename": "helper_data/videos/videos_20261207_234345_e6705ab9.zip",
+      "sha": "ba641f2c922adef152e0e3099d7a4d731ab46e6b",
+      "commit": "c3d51f6d3385bf67a473c204d70b3692891ae4e6"
+    }
+  ],
+  "timeline": [
+    {
+      "part": 1,
+      "file": "lesson_buildings_1796661714980_4357fcda.mp4",
+      "duration": 16.16,
+      "offset": 0
+    },
+    {
+      "part": 2,
+      "file": "lesson_buildings_1796661730866_95a84155.mp4",
+      "duration": 17.71,
+      "offset": 16.16
+    },
+    {
+      "part": 3,
+      "file": "lesson_buildings_1796661748676_d6b6c768.mp4",
+      "duration": 16.11,
+      "offset": 33.870000000000005
+    },
+    {
+      "part": 4,
+      "file": "lesson_buildings_1796661764784_7ac272e2.mp4",
+      "duration": 17.52,
+      "offset": 49.980000000000004
+    },
+    {
+      "part": 5,
+      "file": "lesson_buildings_1796661782640_bcec68e1.mp4",
+      "duration": 16.36,
+      "offset": 67.5
+    },
+    {
+      "part": 6,
+      "file": "lesson_buildings_1796661798567_bd306f31.mp4",
+      "duration": 16.33,
+      "offset": 83.86
+    },
+    {
+      "part": 7,
+      "file": "lesson_buildings_1796661814931_f5a908ab.mp4",
+      "duration": 5.46,
+      "offset": 100.19
+    }
+  ],
+  "decode_checks": [
+    {
+      "file": "lesson_buildings_1796661714980_4357fcda.mp4",
+      "decoded_frames": 703,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.20000000000000018,
+      "errors": []
+    },
+    {
+      "file": "lesson_buildings_1796661730866_95a84155.mp4",
+      "decoded_frames": 900,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.718222,
+      "errors": []
+    },
+    {
+      "file": "lesson_buildings_1796661748676_d6b6c768.mp4",
+      "decoded_frames": 771,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.23227699999999996,
+      "errors": []
+    },
+    {
+      "file": "lesson_buildings_1796661764784_7ac272e2.mp4",
+      "decoded_frames": 840,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.22386700000000004,
+      "errors": []
+    },
+    {
+      "file": "lesson_buildings_1796661782640_bcec68e1.mp4",
+      "decoded_frames": 690,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.19723299999999988,
+      "errors": []
+    },
+    {
+      "file": "lesson_buildings_1796661798567_bd306f31.mp4",
+      "decoded_frames": 801,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.28765499999999994,
+      "errors": []
+    },
+    {
+      "file": "lesson_buildings_1796661814931_f5a908ab.mp4",
+      "decoded_frames": 299,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.23683300000000007,
+      "errors": []
+    }
+  ],
+  "review": {
+    "method": "Visual review of one-frame-per-second sheets for all seven parts, plus selected native 720x1552 frames; not every video frame manually inspected",
+    "notes": "Timeline offsets approximate; rounded container durations, no wall-time precision claimed"
+  },
+  "files": [
+    {
+      "member": "videos/lesson_buildings_1796661714980_4357fcda.mp4",
+      "bytes": 10921392,
+      "sha256": "00ae942845de45323e82f622ce1fb79ec62c4737025e22a8c300915200206cd7"
+    },
+    {
+      "member": "videos/lesson_buildings_1796661730866_95a84155.mp4",
+      "bytes": 10603956,
+      "sha256": "a7e8e6f41f43caff8062e4f24d6c1fed997a626aab65ebc38dc656199034d1eb"
+    },
+    {
+      "member": "videos/lesson_buildings_1796661748676_d6b6c768.mp4",
+      "bytes": 10757444,
+      "sha256": "cb59f70a826fa7d4ea0be159a13afa99622df8560e4cdda700f44864c30116af"
+    },
+    {
+      "member": "videos/lesson_buildings_1796661764784_7ac272e2.mp4",
+      "bytes": 10717620,
+      "sha256": "72ea497f9a121af973fc62717eead529e1d7dbc5b93654b2823ca0f648556d10"
+    },
+    {
+      "member": "videos/lesson_buildings_1796661782640_bcec68e1.mp4",
+      "bytes": 10525000,
+      "sha256": "64968428bb3bad3f42d874081a4a6bd68054f436e4882d7d03858fa462db84d0"
+    },
+    {
+      "member": "videos/lesson_buildings_1796661798567_bd306f31.mp4",
+      "bytes": 10592224,
+      "sha256": "9d17ada191922011e000665594249dc6a40e27b11e7b11952fe0073b7a192edd"
+    },
+    {
+      "member": "videos/lesson_buildings_1796661814931_f5a908ab.mp4",
+      "bytes": 3279888,
+      "sha256": "ed13944ad13ef32ffa9af265bc6670d368488c91ca8db5efb39b13d8b2549033"
+    }
+  ]
+}
