@@ -571,6 +571,26 @@ public class RouteE2ETestMain {
             check(!eqStore.maySkipOpening(id), "Raw store maySkipOpening must remain false");
         }
 
+        // Cleanup uses an explicit expectation plus the next accepted frame, not gesture success.
+        HeroInspectorEngine.PlannedAction openSkill=HeroInspectorEngine.PlannedAction.tap(0.6f,0.968f,"stats","open","Вкладка «Навык»");
+        HeroInspectorEngine.ScreenshotExpectation skillExpected=eng.screenshotExpectation(openSkill,fMarlena);
+        HeroInspectorEngine.PlannedAction accepted=HeroInspectorEngine.PlannedAction.tap(0.8f,0.968f,"skill","next","Вкладка «Пробуждение»");
+        check(eng.screenshotExpectationObserved(skillExpected,fSkill,accepted),"Skill transition must allow cleanup");
+        check(!eng.screenshotExpectationObserved(skillExpected,fMarlena,accepted),"Ignored tap must retain screenshot");
+        check(!eng.screenshotExpectationObserved(skillExpected,fSkill,HeroInspectorEngine.PlannedAction.stop("skill","failed read")),"Failed next step must retain screenshot");
+        check(!eng.screenshotExpectationObserved(skillExpected,fSkill,HeroInspectorEngine.PlannedAction.waitSettle("skill","settling")),"WAIT must retain screenshot");
+        check(!eng.screenshotExpectationObserved(skillExpected,fErr,accepted),"Error modal must retain screenshot");
+        check(eng.screenshotExpectation(HeroInspectorEngine.PlannedAction.tap(0.2f,0.2f,"?","?","unknown target"),fMarlena)==null,
+            "Unknown expectations must not delete anything");
+        HeroInspectorEngine.PlannedAction chartSwipe=HeroInspectorEngine.PlannedAction.swipe(0.5f,0.68f,0.5f,0.34f,520,"chart","scroll","Таблица параметров (прокрутка вниз 1)");
+        check(!eng.screenshotExpectationObserved(eng.screenshotExpectation(chartSwipe,fStatsDlg),fStatsDlg,accepted),
+            "Unchanged chart viewport must retain screenshot");
+
+        HeroInspectorEngine.ScreenshotExpectation innerExpected=eng.screenshotExpectation(
+            HeroInspectorEngine.PlannedAction.tap(0.6f,0.4f,"equip","open inner","Кнопка «!» базовых характеристик"),fEqUpg);
+        check(eng.screenshotExpectationObserved(innerExpected,fEqBang,accepted),"Expected inner stats flag must confirm cleanup");
+        check(!eng.screenshotExpectationObserved(innerExpected,fEqUpg,accepted),"Same EQUIPMENT_DIALOG without inner flag must retain screenshot");
+
         // Pure 0-tap skill OCR: exact levels, cap, visual stars, EW and support unlock.
         String[][] skillCases = {
             {"tab_skill", "35,35,35,35,1", "3,3,3,3,1", "35", "false", "UR"},
@@ -1043,6 +1063,14 @@ public class RouteE2ETestMain {
 
         check(uiArthur.getJSONObject("skills").getInt("max_level") == 35
             && uiArthur.getInt("awaken_level") == 21, "ProfileDb UI must expose skills and awakening");
+
+        pdb.addStep(new JSONObject().put("phase","cnn").put("screen","cnn_step_1_1.jpg").put("verdict","kept text"));
+        pdb.addStep(new JSONObject().put("phase","manual").put("screen","manual.jpg"));
+        pdb.markCnnScreenPruned("cnn_step_1_1.jpg");
+        org.json.JSONArray logSteps=pdb.recentSteps();
+        check(!logSteps.getJSONObject(0).has("screen") && logSteps.getJSONObject(0).getBoolean("screen_pruned")
+            && "kept text".equals(logSteps.getJSONObject(0).getString("verdict")),"Mini cleanup must preserve text and mark removed image");
+        check("manual.jpg".equals(logSteps.getJSONObject(1).getString("screen")),"Manual screenshots must be untouched");
 
         // Partial BM change must update power/BM without wiping existing verified stat_popups
         pdb.upsertVerifiedHeroByName("H03", 10007, "Артур", "UR", "150", "3800000", "24783", "5868878", "34829", "350",

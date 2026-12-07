@@ -208,6 +208,16 @@ final class ProfileDb {
         while (stepsArr.length() > STEPS_CAP) stepsArr.remove(0);
     }
 
+    synchronized void markCnnScreenPruned(String screen) {
+        for (int i = 0; i < stepsArr.length(); i++) {
+            JSONObject step = stepsArr.optJSONObject(i);
+            if (step != null && "cnn".equals(step.optString("phase")) && screen.equals(step.optString("screen"))) {
+                step.remove("screen");
+                try { step.put("screen_pruned", true); } catch (Exception ignored) {}
+            }
+        }
+    }
+
     /** Последние шаги для manifest (копия). */
     public synchronized JSONArray recentSteps() {
         JSONArray out = new JSONArray();

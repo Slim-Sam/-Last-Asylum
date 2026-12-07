@@ -110,6 +110,47 @@ final class DecisionReportStore {
             if (target.exists() || !stage.renameTo(target)) throw new IOException("Не удалось сохранить результат");
         }
     }
+    /** Current-run opt-in cleanup: JSON proof is durable before either JPEG is unlinked. */
+    void pruneConfirmedImages(String session, int number, String expectedScene) throws IOException {
+        synchronized (LOCK) {
+            File dir = stepDir(session, number);
+            JSONObject out = readJson(new File(dir, "outcome/outcome.json"));
+            if (!"executed".equals(out.optString("actual")) || !"confirmed".equals(out.optString("verification")))
+                throw new IOException("Неподтверждённый шаг нельзя очищать");
+            requireText(expectedScene);
+            File marker = new File(dir, "images_pruned.json");
+            if (!marker.isFile()) {
+                // Verify originals before recording the intentional removal (not silent corruption).
+                JSONObject info = readStepInfo(dir);
+                verifyImage(dir, "before.jpg", info.optString("before_sha256"));
+                verifyImage(new File(dir, "outcome"), "after.jpg", out.optString("after_sha256"));
+                File stage = new File(dir, ".prune-" + UUID.randomUUID());
+                try {
+                    JSONObject proof = new JSONObject().put("reason", "expected_next_step_observed")
+                        .put("expected_scene", expectedScene).put("created_ms", System.currentTimeMillis());
+                    writeNew(stage, proof.toString().getBytes(StandardCharsets.UTF_8));
+                } catch (JSONException e) { throw new IOException("Не удалось записать очистку", e); }
+                if (!stage.renameTo(marker)) throw new IOException("Не удалось сохранить отметку очистки");
+            }
+            if (!imagesPruned(dir)) throw new IOException("Не подтверждена отметка очистки");
+            deleteImage(new File(dir, "before.jpg"));
+            deleteImage(new File(dir, "outcome/after.jpg"));
+        }
+    }
+    private static void deleteImage(File f) throws IOException {
+        if (f.exists() && !f.delete()) throw new IOException("Не удалось удалить подтверждённый снимок");
+    }
+    private boolean imagesPruned(File dir) throws IOException {
+        File marker = new File(dir, "images_pruned.json");
+        if (!marker.isFile()) return false;
+        JSONObject proof = readJson(marker);
+        JSONObject out = readJson(new File(dir, "outcome/outcome.json"));
+        if (!"expected_next_step_observed".equals(proof.optString("reason")) || proof.optString("expected_scene").isEmpty()
+                || !"executed".equals(out.optString("actual")) || !"confirmed".equals(out.optString("verification")))
+            throw new IOException("Неверная отметка очистки снимков");
+        return true;
+    }
+
     JSONArray sessions() throws IOException {
         synchronized (LOCK) {
             JSONArray a = new JSONArray();
@@ -122,14 +163,16 @@ final class DecisionReportStore {
             File dir = sessionDir(session); JSONArray steps = new JSONArray();
             for (int n : stepNumbers(dir)) {
                 File stepDir = stepDir(session,n); JSONObject step = readStepInfo(stepDir);
-                verifyImage(stepDir, "before.jpg", step.optString("before_sha256"));
+                boolean pruned = imagesPruned(stepDir);
+                if (!pruned) verifyImage(stepDir, "before.jpg", step.optString("before_sha256"));
                 File outcome = new File(stepDir,"outcome");
                 try {
                     if (outcome.isDirectory()) {
                         JSONObject result = readJson(new File(outcome,"outcome.json"));
-                        if (result.has("after_sha256")) verifyImage(outcome,"after.jpg",result.optString("after_sha256"));
+                        if (!pruned && result.has("after_sha256")) verifyImage(outcome,"after.jpg",result.optString("after_sha256"));
                         step.put("outcome",result);
                     } else step.put("pending",true);
+                    if (pruned) step.put("images_pruned", true);
                 } catch (JSONException e) { throw new IOException("Не удалось прочитать шаг", e); }
                 steps.put(step);
             }
@@ -171,6 +214,7 @@ final class DecisionReportStore {
         synchronized (LOCK) {
             File stepDir = stepDir(session,number);
             JSONObject info = readStepInfo(stepDir);
+            if (imagesPruned(stepDir)) throw new IOException("Снимки успешного шага удалены по настройке скрипта");
             if (!after) return verifyImage(stepDir, "before.jpg", info.optString("before_sha256"));
             File out = new File(stepDir,"outcome"); JSONObject o = readJson(new File(out,"outcome.json"));
             return verifyImage(out,"after.jpg",o.optString("after_sha256"));
@@ -189,8 +233,9 @@ final class DecisionReportStore {
                 for(int i=0;i<items.length();i++) {
                     JSONObject st=items.getJSONObject(i); int n=st.getInt("number");
                     String before=String.format(Locale.ROOT,"steps/%06d_before.jpg",n);
-                    st.put("before_file",before);
-                    text.append("Шаг ").append(n).append("\nСнимок до: ").append(before)
+                    boolean pruned = st.optBoolean("images_pruned", false);
+                    if (!pruned) st.put("before_file",before);
+                    text.append("Шаг ").append(n).append("\nСнимок до: ").append(pruned ? "Удалён: ожидаемый результат подтверждён на следующем шаге" : before)
                         .append("\nЧто увидено: ").append(st.optString("seen"))
                         .append("\nВывод: ").append(st.optString("decision"))
                         .append("\nПлан: ").append(actionLabel(st.optString("planned_action")))
@@ -199,7 +244,7 @@ final class DecisionReportStore {
                     if(out==null) text.append("\nРезультат: неизвестен, шаг не завершён");
                     else {
                         text.append("\nФактически: ").append(actualLabel(out.optString("actual")));
-                        if(out.has("after_sha256")) {
+                        if(!pruned && out.has("after_sha256")) {
                             String after=String.format(Locale.ROOT,"steps/%06d_after.jpg",n);
                             st.put("after_file",after);text.append("\nСнимок после: ").append(after);
                         }
@@ -214,7 +259,7 @@ final class DecisionReportStore {
                 entry(zip,"report.json",report.toString().getBytes(StandardCharsets.UTF_8));
                 for(int i=0;i<items.length();i++) {
                     JSONObject st=items.optJSONObject(i);int n=st.optInt("number");
-                    entry(zip,st.optString("before_file"),image(session,n,false));
+                    if(st.has("before_file")) entry(zip,st.optString("before_file"),image(session,n,false));
                     if(st.has("after_file")) entry(zip,st.optString("after_file"),image(session,n,true));
                 }
             }

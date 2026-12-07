@@ -557,6 +557,20 @@ nav button.on span{color:#3c556e;opacity:1}
 
   <!-- ==================== ВКЛАДКА 1: ОТРЯДЫ И ПРОФИЛЬ ==================== -->
   <section id="s-map" class="on">
+    <div class="la-sheet" id="scripts-list" style="margin-bottom:14px">
+      <div class="la-sheet-hdr"><span>Скрипты</span><small>1 доступен</small></div>
+      <div class="plate-top">
+        <div><b>Герои (авто)</b><div class="muted">Обход героев, характеристик, навыков и снаряжения</div></div>
+        <button type="button" class="act" onclick="window.triggerGoToGame()">В игру</button>
+      </div>
+      <label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px;cursor:pointer">
+        <input type="checkbox" id="hero-script-cleanup" checked style="width:20px;min-width:20px;height:20px;margin:2px 0">
+        <span>Удалять скриншоты успешных шагов</span>
+      </label>
+      <div class="la-subnote">Только после того, как на следующем шаге распознан ожидаемый результат. Ошибки, неподтверждённые переходы и последний кадр сохраняются, текстовый журнал остаётся. Без галочки — сохранять всё как раньше. Настройка применяется при следующем запуске скрипта через «Авто → Герои (авто)» в игре.</div>
+      <div id="script-settings-status" role="status" class="muted"></div>
+    </div>
+
     <div class="la-hero-plate">
       <div class="plate-top">
         <div>
@@ -846,6 +860,26 @@ const AH = (typeof AndroidHost !== 'undefined') ? AndroidHost : {
 let D = {};
 try { D = JSON.parse(AH.loadData()); } catch(e) { D = {}; }
 
+function initScriptSettings(){
+  const checkbox = document.getElementById('hero-script-cleanup');
+  const status = document.getElementById('script-settings-status');
+  if (!checkbox) return;
+  checkbox.checked = true;
+  try {
+    if (typeof AH.heroScriptCleanupEnabled === 'function') checkbox.checked = AH.heroScriptCleanupEnabled() !== false;
+  } catch(e) { if (status) status.textContent = 'Не удалось прочитать настройку.'; }
+  checkbox.onchange = function(){
+    const enabled = checkbox.checked;
+    let saved = false;
+    try { saved = !!(AH.setHeroScriptCleanupEnabled && AH.setHeroScriptCleanupEnabled(enabled)); } catch(e) {}
+    if (!saved) checkbox.checked = !enabled;
+    if (status) status.textContent = saved
+      ? 'Сохранено. Применится при следующем запуске скрипта.'
+      : 'Не удалось сохранить настройку. Изменение отменено.';
+  };
+}
+initScriptSettings();
+
 window.triggerGoToGame = function(){
   AH.toggleOverlay();
   setTimeout(function(){
@@ -932,7 +966,8 @@ function showDecisionReport(id){
         };
         holder.appendChild(button);box.appendChild(holder);
       };
-      showImage(false,'Снимок до');
+      if (step.images_pruned) reportLine(box,'Снимки','Удалены по настройке скрипта: ожидаемый результат подтверждён на следующем шаге');
+      else showImage(false,'Снимок до');
       reportLine(box,'Что увидено',step.seen);
       reportLine(box,'Вывод',step.decision);
       reportLine(box,'План',step.planned_action==='none'?'Нет действия':step.planned_action);
@@ -943,7 +978,7 @@ function showDecisionReport(id){
         const actual={none:'Действий в игре не было',executed:'Действие выполнено',not_dispatched:'Действие не отправлено',unknown:'Неизвестно, было ли действие'};
         const verification={confirmed:'Переход подтверждён',unverified:'Не подтверждён',failed:'Не удался',not_applicable:'Не требуется'};
         reportLine(box,'Фактически',actual[o.actual]||'Неизвестно');
-        if(o.after_sha256)showImage(true,'Снимок после');
+        if(o.after_sha256 && !step.images_pruned)showImage(true,'Снимок после');
         reportLine(box,'Проверка',verification[o.verification]||'Неизвестно');
         reportLine(box,'Пояснение',o.explanation);
       }

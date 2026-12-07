@@ -59,6 +59,45 @@ public class DecisionReportStoreTest {
         Files.write(new File(files,"decision_reports/"+id+"/000001/before.jpg").toPath(),new byte[]{1,2});
         fail(()->reopened.steps(id));
         ok(reopened.sessions().length()==2,"session missing");
+        // Opt-in successful-step cleanup preserves JSON and export, not the two redundant JPEGs.
+        String clean=r.createSession();
+        int cleanStep=r.begin(clean,before,720,1280,"статы","открыть навыки","tap","Навык");
+        fail(()->r.pruneConfirmedImages(clean,cleanStep,"HERO_CARD_SKILL")); // pending
+        r.finish(clean,cleanStep,"executed",after,"confirmed","кадр получен");
+        ok(Arrays.equals(before,r.image(clean,cleanStep,false)),"default store must retain images until explicit verified cleanup");
+        r.pruneConfirmedImages(clean,cleanStep,"HERO_CARD_SKILL");
+        r.pruneConfirmedImages(clean,cleanStep,"HERO_CARD_SKILL"); // safe retry after an interrupted deletion
+        DecisionReportStore compact=new DecisionReportStore(files);
+        JSONObject cleanJson=compact.steps(clean).getJSONObject(0);
+        ok(cleanJson.getBoolean("images_pruned"),"intentional removal must be explicit");
+        ok(cleanJson.has("before_sha256") && cleanJson.getJSONObject("outcome").has("after_sha256"),"audit hashes lost");
+        ok(!new File(files,"decision_reports/"+clean+"/000001/before.jpg").exists(),"before not removed");
+        ok(!new File(files,"decision_reports/"+clean+"/000001/outcome/after.jpg").exists(),"after not removed");
+        fail(()->compact.image(clean,cleanStep,false));
+        fail(()->compact.image(clean,cleanStep,true));
+        java.io.ByteArrayOutputStream compactZip=new java.io.ByteArrayOutputStream();compact.exportZip(clean,compactZip);
+        java.util.HashSet<String> compactNames=new java.util.HashSet<>();
+        try(java.util.zip.ZipInputStream zin=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(compactZip.toByteArray()))) {
+            java.util.zip.ZipEntry entry;while((entry=zin.getNextEntry())!=null)compactNames.add(entry.getName());
+        }
+        ok(compactNames.size()==2 && compactNames.contains("report.json") && compactNames.contains("report.txt"),"pruned export must not reference missing JPEGs");
+        int finalStep=compact.begin(clean,before,720,1280,"ошибка","остановка","none","нет действия");
+        compact.finish(clean,finalStep,"none",null,"not_applicable","стоп");
+        fail(()->compact.pruneConfirmedImages(clean,finalStep,"HERO_CARD_SKILL"));
+        ok(Arrays.equals(before,compact.image(clean,finalStep,false)),"terminal screenshot must survive");
+        fail(()->compact.pruneConfirmedImages(id,third,"HERO_CARD_SKILL")); // unverified
+        fail(()->compact.pruneConfirmedImages(cancelled,cancelledStep,"HERO_CARD_SKILL")); // cancelled
+        String failed=r.createSession();
+        int failedStep=r.begin(failed,before,720,1280,"?","открыть","tap","Навык");
+        r.finish(failed,failedStep,"executed",after,"failed","ошибка");
+        fail(()->r.pruneConfirmedImages(failed,failedStep,"HERO_CARD_SKILL"));
+        ok(Arrays.equals(before,r.image(failed,failedStep,false)),"failed before image must remain");
+        ok(Arrays.equals(after,r.image(failed,failedStep,true)),"failed after image must remain");
+        // Arbitrary file removal without our durable marker is still corruption, not successful cleanup.
+        Files.write(new File(files,"decision_reports/"+clean+"/000001/images_pruned.json").toPath(),"{}".getBytes("UTF-8"));
+        fail(()->r.steps(clean));
+        fail(()->r.pruneConfirmedImages(clean,cleanStep,"HERO_CARD_SKILL"));
+        System.out.println("OK opt-in cleanup, durable audit, retry, compact ZIP, terminal/failed/pending preservation");
         System.out.println("OK persistent reports; pending before dispatch; no action; verified/unverified outcome; corruption; fail closed (JVM)");
     }
 }

@@ -144,6 +144,17 @@ public class MainActivity extends Activity {
     private final class Host {
 
         @JavascriptInterface
+        public boolean heroScriptCleanupEnabled() {
+            return getSharedPreferences("script_settings", 0).getBoolean("heroes_cleanup_success", true);
+        }
+
+        @JavascriptInterface
+        public boolean setHeroScriptCleanupEnabled(boolean enabled) {
+            return getSharedPreferences("script_settings", 0).edit()
+                .putBoolean("heroes_cleanup_success", enabled).commit();
+        }
+
+        @JavascriptInterface
         public String loadData() {
             try {
                 InputStream in = getAssets().open("helper_data.json");

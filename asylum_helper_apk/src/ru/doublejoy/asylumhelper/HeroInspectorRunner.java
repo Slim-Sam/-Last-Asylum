@@ -53,6 +53,20 @@ final class HeroInspectorRunner {
     private volatile int inFlightStepNum = -1;
     private int totalLoggedSteps = 0;
 
+    private boolean cleanupSuccessfulScreens = true;
+    private String inFlightMiniName;
+    private PendingCleanup pendingCleanup;
+    private HeroInspectorEngine.ScreenshotExpectation inFlightExpectation;
+
+    private static final class PendingCleanup {
+        final String session, mini;
+        final int step;
+        final HeroInspectorEngine.ScreenshotExpectation expected;
+        PendingCleanup(String session, int step, String mini, HeroInspectorEngine.ScreenshotExpectation expected) {
+            this.session = session; this.step = step; this.mini = mini; this.expected = expected;
+        }
+    }
+
     private volatile boolean stopped = false;
     private String lastStatus = "Инициализация нейромоделей…";
     private int heroesSaved = 0;
@@ -73,6 +87,8 @@ final class HeroInspectorRunner {
     }
 
     boolean start() {
+        cleanupSuccessfulScreens = ctx.getSharedPreferences("script_settings", 0)
+            .getBoolean("heroes_cleanup_success", true);
         try {
             SceneUiCnn sceneCnn = SceneUiCnn.get(ctx);
             HeroIdCnn heroCnn = HeroIdCnn.get(ctx);
@@ -212,6 +228,7 @@ final class HeroInspectorRunner {
             if (HeroInspectorEngine.ACT_FINISH.equals(plan.kind)) {
                 int sNum = recordTerminalStep(beforeJpeg, w, h, plan.seenSummary, plan.decisionReason);
                 logStepToProfileDb(beforeBm, sNum, plan.seenSummary, plan.decisionReason, "ЗАВЕРШЕНО: " + plan.targetLabel, true);
+                if (sNum > 0) cleanupPreviousSuccessfulStep(beforeBm, plan);
                 main.post(new Runnable() {
                     @Override
                     public void run() {
@@ -234,11 +251,15 @@ final class HeroInspectorRunner {
             }
 
             // Действие tap / swipe / back: сначала записываем «ДО» в DecisionReportStore и протокол ProfileDb
+            inFlightExpectation = cleanupSuccessfulScreens ? engine.screenshotExpectation(plan, beforeBm) : null;
+            inFlightMiniName = null;
             final int stepNum = beginReportStep(beforeJpeg, w, h, plan);
             String tapDesc = HeroInspectorEngine.ACT_BACK.equals(plan.kind)
                 ? ("BACK · " + plan.targetLabel)
                 : String.format(Locale.ROOT, "%s (%.3f, %.3f) · %s", plan.kind.toUpperCase(Locale.ROOT), plan.x0, plan.y0, plan.targetLabel);
             logStepToProfileDb(beforeBm, stepNum, plan.seenSummary, plan.decisionReason, tapDesc, true);
+            // Keep the confirming current frame durable before deleting its predecessor.
+            if (stepNum > 0) cleanupPreviousSuccessfulStep(beforeBm, plan);
 
             main.post(new Runnable() {
                 @Override
@@ -449,10 +470,31 @@ final class HeroInspectorRunner {
                 String miniName = "cnn_step_" + System.currentTimeMillis() + "_" + totalLoggedSteps + ".jpg";
                 if (CaptureService.saveMini(beforeBm, miniName)) {
                     o.put("screen", miniName);
+                    if (reportStepNum > 0) inFlightMiniName = miniName;
                 }
             }
             ProfileDb.get(ctx).addStep(o);
         } catch (Exception ignored) {
+        }
+    }
+
+    private void cleanupPreviousSuccessfulStep(Bitmap current, HeroInspectorEngine.PlannedAction next) {
+        PendingCleanup previous = pendingCleanup;
+        if (!cleanupSuccessfulScreens || previous == null || stopped || reportStore == null) return;
+        // WAIT is not proof of success. Keep the candidate until a stable accepted step.
+        if (HeroInspectorEngine.ACT_WAIT.equals(next.kind)) return;
+        pendingCleanup = null;
+        if (!engine.screenshotExpectationObserved(previous.expected, current, next)) return;
+        try {
+            reportStore.pruneConfirmedImages(previous.session, previous.step, previous.expected.scene);
+            if (previous.mini != null) {
+                final String mini = previous.mini;
+                CaptureService.deleteConfirmedCnnMini(mini, new Runnable() {
+                    @Override public void run() { ProfileDb.get(ctx).markCnnScreenPruned(mini); }
+                });
+            }
+        } catch (IOException e) {
+            ProfileDb.get(ctx).addChange("Не удалось очистить снимок успешного шага: " + e.getMessage());
         }
     }
 
@@ -504,6 +546,9 @@ final class HeroInspectorRunner {
         if (reportStore == null || stepNum <= 0 || afterJpeg == null) return;
         try {
             reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, "confirmed", note);
+            if (cleanupSuccessfulScreens && inFlightExpectation != null && !stopped) {
+                pendingCleanup = new PendingCleanup(currentSessionId, stepNum, inFlightMiniName, inFlightExpectation);
+            }
             if (inFlightStepNum == stepNum) inFlightStepNum = -1;
         } catch (IOException e) {
             ProfileDb.get(ctx).addChange("Сбой подтверждения шага отчёта CNN: " + e.getMessage());

@@ -123,6 +123,71 @@ final class HeroInspectorEngine {
         }
     }
 
+    /** Evidence for screenshot retention only; never authorizes a game action. */
+    static final class ScreenshotExpectation {
+        final String scene, flag, previousHero;
+        final float flagValue;
+        final float[] chartBefore;
+        ScreenshotExpectation(String scene, String flag, float flagValue, String previousHero, float[] chartBefore) {
+            this.scene = scene; this.flag = flag; this.flagValue = flagValue;
+            this.previousHero = previousHero; this.chartBefore = chartBefore;
+        }
+    }
+
+    ScreenshotExpectation screenshotExpectation(PlannedAction plan, Bitmap before) {
+        String target = plan.targetLabel;
+        String scene = null, flag = null, previousHero = null;
+        float flagValue = 0f;
+        float[] chart = null;
+        if (ACT_SWIPE.equals(plan.kind) && target.startsWith("Таблица параметров (прокрутка")) {
+            scene = "HERO_STATS_DIALOG";
+            chart = computeChartViewportFingerprint(before);
+        } else if (ACT_TAP.equals(plan.kind)) {
+            if (target.equals("Кнопка «Герой»")) scene = "HERO_LIST";
+            else if (target.equals("Вкладка «Все»")) { scene = "HERO_LIST"; flag = "list_all_tab_active"; flagValue = 1f; }
+            else if (target.equals("Вкладка «Звёзды»")) scene = "HERO_CARD_STARS";
+            else if (target.equals("Вкладка «Навык»")) scene = "HERO_CARD_SKILL";
+            else if (target.equals("Вкладка «Пробуждение»")) scene = "HERO_CARD_AWAKEN";
+            else if (target.equals("Вкладка «Характеристики»")) scene = "HERO_CARD_STATS";
+            else if (target.equals("Кнопка диаграммы параметров")) scene = "HERO_STATS_DIALOG";
+            else if (target.equals("Слот эксклюзивного оружия")) scene = "EXCLUSIVE_WEAPON_DIALOG";
+            else if (target.startsWith("Слот снаряжения «")) scene = "EQUIPMENT_DIALOG";
+            else if (target.startsWith("Параметр «")) scene = "STAT_POPUP";
+            else if (target.equals("Кнопка «!» базовых характеристик")) {
+                scene = "EQUIPMENT_DIALOG"; flag = "equip_inner_stats_open"; flagValue = 1f;
+            } else if (target.equals("Кнопка «✕» окна базовых характеристик")) {
+                scene = "EQUIPMENT_DIALOG"; flag = "equip_inner_stats_open";
+            } else if (target.equals("Верхняя вкладка «Повысить»")) {
+                scene = "EQUIPMENT_DIALOG"; flag = "equip_promote_tab_active"; flagValue = 1f;
+            } else if (target.equals("Кнопка «✕» окна снаряжения")
+                    || target.equals("Кнопка «✕» таблицы параметров")
+                    || target.equals("Кнопка «✕» эксклюзивного оружия")
+                    || target.startsWith("Повторное нажатие «")
+                    || target.equals("Повторное закрытие окна показателя")) scene = "HERO_CARD_STATS";
+            else if (target.equals("Стрелка следующего героя «>»") && plan.completedHeroRecord != null) {
+                scene = "HERO_CARD_STATS";
+                previousHero = plan.completedHeroRecord.optString("name");
+            } else if (target.startsWith("Карточка первого героя «")) scene = "HERO_CARD_STATS";
+        }
+        // Unknown action/expectation: retain diagnostics, never guess success.
+        return scene == null ? null : new ScreenshotExpectation(scene, flag, flagValue, previousHero, chart);
+    }
+
+    boolean screenshotExpectationObserved(ScreenshotExpectation expected, Bitmap current, PlannedAction next) {
+        if (expected == null || current == null || next == null || ACT_STOP.equals(next.kind) || ACT_WAIT.equals(next.kind)) return false;
+        SceneUiCnn.SceneResult sr = sceneCnn.analyze(current);
+        if (sr.hasBlockingErrorModal() || sr.helperOverlayDetected || sr.sceneConfidence < 0.75f
+                || !expected.scene.equals(sr.scene)) return false;
+        if (expected.flag != null) {
+            float probability = sr.flag(expected.flag);
+            if (expected.flagValue > 0f ? probability < 0.80f : probability > 0.20f) return false;
+        }
+        if (expected.chartBefore != null && meanAbsDiff(expected.chartBefore, computeChartViewportFingerprint(current)) < 2.3f) return false;
+        if (expected.previousHero != null && (curHeroNameRu == null || curHeroNameRu.isEmpty()
+                || expected.previousHero.equals(curHeroNameRu))) return false;
+        return true;
+    }
+
     private final SceneUiCnn sceneCnn;
     private final HeroIdCnn heroCnn;
     private final RuTextOcrCnn ocrCnn;

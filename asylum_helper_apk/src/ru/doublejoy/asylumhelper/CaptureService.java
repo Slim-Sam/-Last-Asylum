@@ -275,6 +275,19 @@ public class CaptureService extends Service {
         if (!posted) ownedSmall.recycle();
         return posted;
     }
+    static boolean deleteConfirmedCnnMini(String name, Runnable onDeleted) {
+        CaptureService s = instance;
+        if (s == null || s.worker == null || name == null || !name.matches("cnn_step_[0-9]+_[0-9]+\\.jpg")) return false;
+        return s.worker.post(() -> {
+            try {
+                java.io.File dir = s.getExternalFilesDir("scan");
+                if (dir == null) return;
+                java.io.File file = new java.io.File(dir, name);
+                if ((!file.exists() || file.delete()) && onDeleted != null) onDeleted.run();
+            } catch (Exception ignored) {}
+        });
+    }
+
     /** Как thumb(), но отдаёт весь кадр; новых кадров нет, пока экран не меняется, — отдаётся последний. */
     private void frame(FrameDone cb) {
         Bitmap result = null;

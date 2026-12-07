@@ -616,6 +616,54 @@ assert.doesNotMatch(list.children[1].textContent,/⚡ Навыки/);
         result = subprocess.run(["node", "-"], input=js, text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_script_cleanup_setting_and_report_ui(self):
+        html = HTML.read_text()
+        self.assertIn('id="scripts-list"', html)
+        self.assertRegex(html, r'id="hero-script-cleanup" checked')
+        init = html[html.index("function initScriptSettings()"):html.index("window.triggerGoToGame =")]
+        js = r"""
+const assert=require('node:assert/strict'),vm=require('node:vm');
+const source=SOURCE;
+function setup(host){
+  const box={checked:false},status={textContent:''};
+  const c={AH:host,document:{getElementById:id=>id==='hero-script-cleanup'?box:status}};
+  vm.createContext(c);vm.runInContext(source,c);return {box,status};
+}
+let t=setup({});assert.equal(t.box.checked,true);
+t.box.checked=false;t.box.onchange();assert.equal(t.box.checked,true);
+assert.match(t.status.textContent,/отменено/);
+let saved=null;
+t=setup({heroScriptCleanupEnabled:()=>false,setHeroScriptCleanupEnabled:v=>{saved=v;return true;}});
+assert.equal(t.box.checked,false);
+t.box.checked=true;t.box.onchange();assert.equal(saved,true);assert.equal(t.box.checked,true);
+assert.match(t.status.textContent,/следующем запуске/);
+t=setup({heroScriptCleanupEnabled:()=>true,setHeroScriptCleanupEnabled:v=>{saved=v;return true;}});
+t.box.checked=false;t.box.onchange();assert.equal(saved,false);assert.equal(t.box.checked,false);
+t=setup({heroScriptCleanupEnabled:()=>true,setHeroScriptCleanupEnabled:()=>{throw Error('disk full');}});
+t.box.checked=false;t.box.onchange();assert.equal(t.box.checked,true);
+""".replace("SOURCE", json.dumps(init))
+        result = subprocess.run(["node", "-"], input=js, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        main = (SRC / "MainActivity.java").read_text()
+        runner = (SRC / "HeroInspectorRunner.java").read_text()
+        for source in [main, runner]:
+            self.assertIn('getSharedPreferences("script_settings", 0)', source)
+            self.assertIn('getBoolean("heroes_cleanup_success", true)', source)
+        self.assertIn('.putBoolean("heroes_cleanup_success", enabled).commit()', main)
+        cleanup = runner[runner.index("private void cleanupPreviousSuccessfulStep("):runner.index("private synchronized boolean ensureReportSession()")]
+        self.assertIn("!cleanupSuccessfulScreens", cleanup)
+        self.assertIn("ACT_WAIT", cleanup)
+        self.assertLess(cleanup.index("screenshotExpectationObserved"), cleanup.index("pruneConfirmedImages"))
+        capture = runner[runner.index("private void processCapturedFrame("):runner.index("private void dispatchActionOnMain(")]
+        self.assertGreater(capture.index("if (stepNum > 0) cleanupPreviousSuccessfulStep"), capture.index("beginReportStep("))
+        self.assertIn("if (step.images_pruned)", html)
+        self.assertIn("if(o.after_sha256 && !step.images_pruned)", html)
+        cap = (SRC / "CaptureService.java").read_text()
+        deletion = cap[cap.index("static boolean deleteConfirmedCnnMini("):cap.index("/** Как thumb(), но отдаёт весь кадр")]
+        self.assertIn("s.worker.post", deletion)
+        self.assertIn('name.matches("cnn_step_', deletion)
+        self.assertNotIn("listFiles", deletion)
+
     def test_self_updater_safety(self):
         """Самообновление APK из приватного репозитория (AppUpdater + UpdateInstallReceiver):
         - REQUEST_INSTALL_PACKAGES и неэкспортируемый UpdateInstallReceiver в AndroidManifest.xml;
