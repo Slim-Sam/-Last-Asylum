@@ -249,5 +249,6 @@
         "boxes_matched": "1/1"
       }
     ]
-  }
+  },
+  "status": "Historical baseline before SR correction; see scene_ui_cnn_sr_report.json for current asset SHA and validation"
 }

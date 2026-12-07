@@ -1,0 +1,471 @@
+{
+  "base_sha256": "7138dd501cb07ae6d5e6deda605c19843acf43600d16dff4c59062ae620e2159",
+  "sha256": "3c229d44489d58fe74f28a71373a8f7e0c396acf59bdc9445076d5508b1c29a7",
+  "steps": 800,
+  "lr": 0.002,
+  "seed": "deterministic full batch, no stochastic ops",
+  "replay_count": 931,
+  "original_holdout_count": 23,
+  "train_groups": [
+    "Duran"
+  ],
+  "new_train_images": 3,
+  "augmentation": "brightness 0.90/0.95/1/1.05/1.10; training only",
+  "frozen": "all tensors and output columns except STARS column 6 bitwise unchanged",
+  "holdout": [
+    {
+      "tag": "holdout_test_map",
+      "expected": "WORLD_MAP",
+      "baseline": "WORLD_MAP",
+      "candidate": "WORLD_MAP",
+      "baseline_p": 0.9040095210075378,
+      "candidate_p": 0.9040234684944153
+    },
+    {
+      "tag": "holdout_test_bow",
+      "expected": "HERO_LIST",
+      "baseline": "HERO_LIST",
+      "candidate": "HERO_LIST",
+      "baseline_p": 0.998489499092102,
+      "candidate_p": 0.9985380172729492
+    },
+    {
+      "tag": "holdout_test_scrolled",
+      "expected": "HERO_LIST",
+      "baseline": "HERO_LIST",
+      "candidate": "HERO_LIST",
+      "baseline_p": 0.9979912042617798,
+      "candidate_p": 0.9980396628379822
+    },
+    {
+      "tag": "v1_map",
+      "expected": "WORLD_MAP",
+      "baseline": "WORLD_MAP",
+      "candidate": "WORLD_MAP",
+      "baseline_p": 0.6932244300842285,
+      "candidate_p": 0.6935620307922363
+    },
+    {
+      "tag": "v1_list",
+      "expected": "HERO_LIST",
+      "baseline": "HERO_LIST",
+      "candidate": "HERO_LIST",
+      "baseline_p": 0.9994722008705139,
+      "candidate_p": 0.9996558427810669
+    },
+    {
+      "tag": "v1_sintiya",
+      "expected": "HERO_CARD_STATS",
+      "baseline": "HERO_CARD_STATS",
+      "candidate": "HERO_CARD_STATS",
+      "baseline_p": 0.9992965459823608,
+      "candidate_p": 0.998196542263031
+    },
+    {
+      "tag": "v1_stats_dlg",
+      "expected": "HERO_STATS_DIALOG",
+      "baseline": "HERO_STATS_DIALOG",
+      "candidate": "HERO_STATS_DIALOG",
+      "baseline_p": 0.9957115650177002,
+      "candidate_p": 0.9957115650177002
+    },
+    {
+      "tag": "v1_equip_upg",
+      "expected": "EQUIPMENT_DIALOG",
+      "baseline": "EQUIPMENT_DIALOG",
+      "candidate": "EQUIPMENT_DIALOG",
+      "baseline_p": 0.9988960027694702,
+      "candidate_p": 0.9988960027694702
+    },
+    {
+      "tag": "v2_equip_inner",
+      "expected": "EQUIPMENT_DIALOG",
+      "baseline": "EQUIPMENT_DIALOG",
+      "candidate": "EQUIPMENT_DIALOG",
+      "baseline_p": 0.9977318644523621,
+      "candidate_p": 0.9977318644523621
+    },
+    {
+      "tag": "v2_equip_prom",
+      "expected": "EQUIPMENT_DIALOG",
+      "baseline": "EQUIPMENT_DIALOG",
+      "candidate": "EQUIPMENT_DIALOG",
+      "baseline_p": 0.9974353909492493,
+      "candidate_p": 0.9974356293678284
+    },
+    {
+      "tag": "v2_marlena",
+      "expected": "HERO_CARD_STATS",
+      "baseline": "HERO_CARD_STATS",
+      "candidate": "HERO_CARD_STATS",
+      "baseline_p": 0.9963392019271851,
+      "candidate_p": 0.9837865233421326
+    },
+    {
+      "tag": "v2_marlena_dlg",
+      "expected": "HERO_STATS_DIALOG",
+      "baseline": "HERO_STATS_DIALOG",
+      "candidate": "HERO_STATS_DIALOG",
+      "baseline_p": 0.9892327785491943,
+      "candidate_p": 0.9892327785491943
+    },
+    {
+      "tag": "bs04_city_ov",
+      "expected": "CITY",
+      "baseline": "CITY",
+      "candidate": "CITY",
+      "baseline_p": 0.9433525800704956,
+      "candidate_p": 0.9431196451187134
+    },
+    {
+      "tag": "bs04_daskal_ov",
+      "expected": "HERO_CARD_STATS",
+      "baseline": "HERO_CARD_STATS",
+      "candidate": "HERO_CARD_STATS",
+      "baseline_p": 0.9972885847091675,
+      "candidate_p": 0.9971064925193787
+    },
+    {
+      "tag": "bs04_nikol_locked",
+      "expected": "HERO_CARD_LOCKED",
+      "baseline": "HERO_CARD_LOCKED",
+      "candidate": "HERO_CARD_LOCKED",
+      "baseline_p": 0.993039608001709,
+      "candidate_p": 0.983109712600708
+    },
+    {
+      "tag": "bs04_equip_ur",
+      "expected": "EQUIPMENT_DIALOG",
+      "baseline": "EQUIPMENT_DIALOG",
+      "candidate": "EQUIPMENT_DIALOG",
+      "baseline_p": 0.9943699240684509,
+      "candidate_p": 0.9943704009056091
+    },
+    {
+      "tag": "bs04_equip_ssr",
+      "expected": "EQUIPMENT_DIALOG",
+      "baseline": "EQUIPMENT_DIALOG",
+      "candidate": "EQUIPMENT_DIALOG",
+      "baseline_p": 0.5938069224357605,
+      "candidate_p": 0.5938265919685364
+    },
+    {
+      "tag": "ph04_awaken",
+      "expected": "HERO_CARD_AWAKEN",
+      "baseline": "HERO_CARD_AWAKEN",
+      "candidate": "HERO_CARD_AWAKEN",
+      "baseline_p": 0.9986483454704285,
+      "candidate_p": 0.9925520420074463
+    },
+    {
+      "tag": "ph04_excl_dlg",
+      "expected": "EXCLUSIVE_WEAPON_DIALOG",
+      "baseline": "EXCLUSIVE_WEAPON_DIALOG",
+      "candidate": "EXCLUSIVE_WEAPON_DIALOG",
+      "baseline_p": 0.9463077783584595,
+      "candidate_p": 0.9463339447975159
+    },
+    {
+      "tag": "bs04_error_modal",
+      "expected": "UNKNOWN",
+      "baseline": "HERO_CARD_STATS",
+      "candidate": "HERO_CARD_STATS",
+      "baseline_p": 0.13292129337787628,
+      "candidate_p": 0.1329202502965927
+    },
+    {
+      "tag": "ph05_stars",
+      "expected": "HERO_CARD_STARS",
+      "baseline": "HERO_CARD_STARS",
+      "candidate": "HERO_CARD_STARS",
+      "baseline_p": 0.9992169141769409,
+      "candidate_p": 0.9999880790710449
+    },
+    {
+      "tag": "ph05_skill",
+      "expected": "HERO_CARD_SKILL",
+      "baseline": "HERO_CARD_SKILL",
+      "candidate": "HERO_CARD_SKILL",
+      "baseline_p": 0.9969624876976013,
+      "candidate_p": 0.9585526585578918
+    },
+    {
+      "tag": "ph05_awaken",
+      "expected": "HERO_CARD_AWAKEN",
+      "baseline": "HERO_CARD_AWAKEN",
+      "candidate": "HERO_CARD_AWAKEN",
+      "baseline_p": 0.9988546371459961,
+      "candidate_p": 0.9788573980331421
+    },
+    {
+      "tag": "Robin:heroes_sweep_stars_unknown_1796378931510_a25b1715.jpg",
+      "expected": "HERO_CARD_STARS",
+      "baseline": "HERO_CARD_STARS",
+      "candidate": "HERO_CARD_STARS",
+      "baseline_p": 0.8026598691940308,
+      "candidate_p": 0.9980356097221375
+    },
+    {
+      "tag": "William:heroes_sweep_stars_unknown_1796378923902_e4e3fd1c.jpg",
+      "expected": "HERO_CARD_STARS",
+      "baseline": "HERO_CARD_STARS",
+      "candidate": "HERO_CARD_STARS",
+      "baseline_p": 0.7236502766609192,
+      "candidate_p": 0.9969812035560608
+    },
+    {
+      "tag": "Kaffa:heroes_sweep_stars_unknown_1796378913535_d389fb72.jpg",
+      "expected": "HERO_CARD_STARS",
+      "baseline": "CITY",
+      "candidate": "HERO_CARD_STARS",
+      "baseline_p": 0.13785044848918915,
+      "candidate_p": 0.9925397038459778
+    },
+    {
+      "tag": "Louis:heroes_sweep_stars_unknown_1796378939099_1de8d0d1.jpg",
+      "expected": "HERO_CARD_LOCKED",
+      "baseline": "HERO_CARD_LOCKED",
+      "candidate": "HERO_CARD_LOCKED",
+      "baseline_p": 0.9966697096824646,
+      "candidate_p": 0.9653785824775696
+    },
+    {
+      "tag": "Nicole:heroes_sweep_stars_unknown_1796378946690_b431e814.jpg",
+      "expected": "HERO_CARD_LOCKED",
+      "baseline": "HERO_CARD_LOCKED",
+      "candidate": "HERO_CARD_LOCKED",
+      "baseline_p": 0.9966835379600525,
+      "candidate_p": 0.9641293287277222
+    },
+    {
+      "tag": "Bell:heroes_sweep_stars_unknown_1796378961888_8e91b197.jpg",
+      "expected": "HERO_CARD_LOCKED",
+      "baseline": "HERO_CARD_LOCKED",
+      "candidate": "HERO_CARD_LOCKED",
+      "baseline_p": 0.9969570636749268,
+      "candidate_p": 0.9622346758842468
+    }
+  ],
+  "regressions": [],
+  "replay_baseline_correct": 925,
+  "replay_candidate_correct": 925,
+  "loss": 0.26134413480758667,
+  "manifest": [
+    {
+      "split": "train",
+      "scene": "HERO_CARD_STARS",
+      "group": "Duran",
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796642368962_30.jpg",
+      "sha256": "530b4e80e61296fdec9afeb62ba9041d4d252ce5ebd5a9930893d71442f82a60",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "split": "train",
+      "scene": "HERO_CARD_STARS",
+      "group": "Duran",
+      "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+      "member": "screens/cnn_step_1796639225541_307.jpg",
+      "sha256": "90f43f1be27d19c6b0e4231c4868687f1b770ccaeddf86f339fb97cc31c663ae",
+      "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+    },
+    {
+      "split": "train",
+      "scene": "HERO_CARD_STARS",
+      "group": "Duran",
+      "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+      "member": "screens/heroes_sweep_stars_unknown_1796378903133_5a638af1.jpg",
+      "sha256": "216c211007b5800ab86d128ff7903466f9fc8d5dbe32378d316e438ad04d374e"
+    },
+    {
+      "split": "holdout",
+      "scene": "HERO_CARD_STARS",
+      "group": "Robin",
+      "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+      "member": "screens/heroes_sweep_stars_unknown_1796378931510_a25b1715.jpg",
+      "sha256": "9abdb0197baeac557d5618a1a6f2fa48af2d4162c4c9bb262239a7369ada0a7c"
+    },
+    {
+      "split": "holdout",
+      "scene": "HERO_CARD_STARS",
+      "group": "William",
+      "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+      "member": "screens/heroes_sweep_stars_unknown_1796378923902_e4e3fd1c.jpg",
+      "sha256": "a1da19f1a9483777ed2dcd15d0517a2ed72e001cff1bc517e0bb5e0c08f8102a"
+    },
+    {
+      "split": "holdout",
+      "scene": "HERO_CARD_STARS",
+      "group": "Kaffa",
+      "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+      "member": "screens/heroes_sweep_stars_unknown_1796378913535_d389fb72.jpg",
+      "sha256": "2716af211ad7225c82adde6189fb0448fba7b71ff21f6ceebf93ff2653781431"
+    },
+    {
+      "split": "holdout",
+      "scene": "HERO_CARD_LOCKED",
+      "group": "Louis",
+      "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+      "member": "screens/heroes_sweep_stars_unknown_1796378939099_1de8d0d1.jpg",
+      "sha256": "967af70c7f07157f7209e5c78f6e1ae038fdcc8a62a2848f4a747eafa15bcb52"
+    },
+    {
+      "split": "holdout",
+      "scene": "HERO_CARD_LOCKED",
+      "group": "Nicole",
+      "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+      "member": "screens/heroes_sweep_stars_unknown_1796378946690_b431e814.jpg",
+      "sha256": "61e0eba461a53a90e00f820710f9ecd733eda70965c190455d0a6ae6f266f892"
+    },
+    {
+      "split": "holdout",
+      "scene": "HERO_CARD_LOCKED",
+      "group": "Bell",
+      "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+      "member": "screens/heroes_sweep_stars_unknown_1796378961888_8e91b197.jpg",
+      "sha256": "99e170dc09f340b03fc9c92bbf572b1d103f8f305f0b40b2b756a69de6e7b066"
+    }
+  ],
+  "method_notes": [
+    "A first all-scene-output candidate regressed bs04_equip_ssr and was rejected. The final architecture updates only STARS. The 23+6 checked frames therefore form validation, not an untouched final test.",
+    "Exploratory JPEG copies were re-encoded. Final training and validation use original archive bytes and their SHA-256.",
+    "Original optional video directories were reconstructed at fps=1 from repository archives. 931 replay and 23 validation frames; not a claim of complete game coverage.",
+    "The original modal UNKNOWN scene misclassification persists; frozen error flag and JVM route test still block it.",
+    "Hero grouping applies to newly labelled SR frames: all three Duran frames train-only. Existing replay may include the same hero identities in other scenes."
+  ],
+  "recovery_checks": [
+    {
+      "frame": "session0_step27",
+      "expected": "HERO_CARD_STARS",
+      "baseline_probs": [
+        0.000295749370707199,
+        0.001043285010382533,
+        6.0556907556019723e-05,
+        0.00026529922615736723,
+        0.42128756642341614,
+        0.03815926983952522,
+        0.13349708914756775,
+        0.03425860404968262,
+        0.37012070417404175,
+        0.0009245240944437683,
+        1.3489939192368183e-05,
+        3.0014974981895648e-05,
+        4.399453246151097e-05
+      ],
+      "candidate_probs": [
+        1.0304605666533462e-06,
+        3.635050688899355e-06,
+        2.1099451430472982e-07,
+        9.243650538337533e-07,
+        0.0014678650768473744,
+        0.0001329558144789189,
+        0.9969809651374817,
+        0.00011936498776776716,
+        0.001289587584324181,
+        3.2212562928179977e-06,
+        4.7002171044141505e-08,
+        1.0457923593776286e-07,
+        1.5328716074236581e-07
+      ]
+    },
+    {
+      "frame": "session1_step304",
+      "expected": "HERO_CARD_STARS",
+      "baseline_probs": [
+        0.00032908213324844837,
+        0.001023845630697906,
+        6.72725000185892e-05,
+        0.00029724734486080706,
+        0.3945731520652771,
+        0.03826342150568962,
+        0.14660979807376862,
+        0.0375482477247715,
+        0.3802660405635834,
+        0.0009246172849088907,
+        1.3862434570910409e-05,
+        3.178788392688148e-05,
+        5.159658758202568e-05
+      ],
+      "candidate_probs": [
+        1.1013727316822042e-06,
+        3.4266081456735265e-06,
+        2.2514774400406168e-07,
+        9.948280421667732e-07,
+        0.0013205581344664097,
+        0.00012806009908672422,
+        0.9971439242362976,
+        0.00012566657096613199,
+        0.0012726752320304513,
+        3.094510475420975e-06,
+        4.639486661517367e-08,
+        1.0638785141736662e-07,
+        1.726835421322903e-07
+      ]
+    },
+    {
+      "frame": "session0_step26",
+      "expected": "HERO_CARD_STATS",
+      "baseline_probs": [
+        2.1721552911913022e-07,
+        5.5425218192795e-08,
+        4.5848773666534726e-09,
+        1.1605532534986196e-08,
+        0.9996452331542969,
+        0.00030848433380015194,
+        9.240507097274531e-07,
+        1.0743487109721173e-05,
+        8.779172276263125e-06,
+        2.5236953661078587e-05,
+        2.2406132416108449e-07,
+        3.427009787060342e-10,
+        9.090104224895867e-10
+      ],
+      "candidate_probs": [
+        2.1660562765646318e-07,
+        5.52695986755225e-08,
+        4.572004108638339e-09,
+        1.1572947045124238e-08,
+        0.9968384504318237,
+        0.00030761820380575955,
+        0.002808652352541685,
+        1.071332189894747e-05,
+        8.754522241360974e-06,
+        2.516609492886346e-05,
+        2.234322096228425e-07,
+        3.417387484105916e-10,
+        9.06458130778276e-10
+      ]
+    }
+  ],
+  "fresh_final_checks": [
+    {
+      "hero": "Bestar",
+      "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+      "member": "screens/heroes_sweep_stars_unknown_1796378895539_78194b09.jpg",
+      "sha256": "2fa7ef0e41d0b03efc34e99f649d1df19a2219682be7ec7dde7c112b282d764f",
+      "expected": "HERO_CARD_STARS",
+      "baseline_p": 0.6321955919265747,
+      "candidate_p": 0.993937611579895
+    },
+    {
+      "hero": "Sivir",
+      "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+      "member": "screens/heroes_sweep_stars_unknown_1796378881718_5ce9deee.jpg",
+      "sha256": "e489a510bad894b17b819f4222bebf4784d52c4d36b6346a5042cbade07d4a23",
+      "expected": "HERO_CARD_STARS",
+      "baseline_p": 0.9304448366165161,
+      "candidate_p": 0.9988232254981995
+    }
+  ],
+  "fresh_report_sweep": {
+    "frames": 331,
+    "changed_top1": 2,
+    "changes": "Only the two Duran STARS recovery examples change top1; remaining 329 agree with baseline. This is NOT 329 manually verified labels."
+  },
+  "dependencies": {
+    "numpy": "2.4.6",
+    "jax": "0.10.2",
+    "optax": "0.2.9",
+    "Pillow": "13.0.0"
+  }
+}
