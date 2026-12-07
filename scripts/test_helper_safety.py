@@ -530,6 +530,49 @@ assert.equal(resolveHeroSkillState(live).live,true);
 assert.equal(resolveHeroSkillState(live).awaken_level,40);
 assert.equal(resolveHeroSkillState({name:'Шэдоу'}).slot5_unlocked,false);
 assert.equal(resolveHeroSkillState({name:'Неизвестный'}),null);
+// Promotion must not reuse the lower-rarity snapshot; new live OCR still wins.
+for (const name of ['Клэр','Эш']) {
+  assert.equal(resolveHeroSkillState({name,rarity:'UR'}),null);
+  const state=resolveHeroSkillState({...live,name,rarity:'UR'});
+  assert.equal(state.live,true);
+  assert.equal(state.levels[0],36);
+}
+// A partial or malformed live record must never be completed using invented stars/caps
+// or silently replaced by an older baseline for this hero.
+for (const bad of [
+  {}, {levels:[]}, {...live.skills,stars:undefined},
+  {...live.skills,levels:[1,2]}, {...live.skills,levels:[41,35,35,35,1]},
+  {...live.skills,levels:[NaN,35,35,35,1]}, {...live.skills,levels:['36',35,35,35,1]},
+  {...live.skills,stars:[3,3,3,5,1]}, {...live.skills,stars:[3,3,3,3,-1]},
+  {...live.skills,max_level:30}, {...live.skills,max_level:undefined},
+  {...live.skills,slot5_unlocked:'false'}, {...live.skills,slot5_unlocked:false},
+  {...live.skills,levels:[36,35,35,35,0]},
+]) {
+  const state=resolveHeroSkillState({name:'Марлена',skills:bad});
+  assert.equal(state.levels,null);
+  assert.equal(state.skills_unknown,true);
+  const body=new El();renderHeroSkillsAndPotential(body,{name:'Марлена',skills:bad},'Воин');
+  assert.match(body.textContent,/неизвестны/);
+  assert.doesNotMatch(body.textContent,/Навыки: CNN|Сейчас \(/);
+}
+const srLive={levels:[30,30,30,0,1],stars:[3,3,3,0,1],max_level:30,slot5_unlocked:true};
+assert.equal(resolveHeroSkillState({name:'Робин',rarity:'SR',skills:srLive}).live,true);
+assert.equal(resolveHeroSkillState({name:'Робин',rarity:'SR',skills:live.skills}).levels,null);
+for (const awaken of ['40 осколков', 'Lv.99', 'Lv.-1', 'Lv.1/40']) {
+  assert.equal(resolveHeroSkillState({name:'Неизвестный',awaken}),null);
+}
+assert.equal(resolveHeroSkillState({name:'Неизвестный',awaken:'Lv.0'}).awaken_level,0);
+assert.equal(resolveHeroSkillState({name:'Неизвестный',awaken:'Lv.40'}).awaken_level,40);
+assert.equal(resolveHeroSkillState({name:'Неизвестный',awaken_level:41}),null);
+const capAdvice=buildPersonalSkillAdvice(D.hero_skills['Марлена'],
+  {levels:[35,35,35,35,1],max_level:35,awaken_level:null});
+assert.match(capAdvice,/152000/);
+assert.doesNotMatch(capAdvice,/осталось/);
+assert.equal(buildPersonalSkillAdvice(D.hero_skills['Марлена'],
+  {levels:[0,0,0,0,0],max_level:30}),'');
+assert.doesNotMatch(buildPersonalSkillAdvice(D.hero_skills['Белла'],
+  {levels:[30,30,30,30,1],max_level:30}),/полном потолке/);
+
 const scale={maxLv:40,tiers:[[[10,88]],[[20,98]],[[30,108]],[[40,118]],[[50,128]]]};
 assert.equal(calcSkillNums(scale,0,1).curVals[0],10);
 assert.equal(calcSkillNums(scale,3,40).curVals[0],118);
@@ -562,6 +605,12 @@ assert.match(list.children[1].textContent,/Оружие ×2/);
 assert.ok(nodes(list.children[0]).some(n=>n.className==='gchip sk-max'));
 assert.ok(nodes(list.children[2]).some(n=>n.className==='gchip sk-grow'));
 assert.match(list.children[0].textContent,/Тир A/);
+assert.match(list.children[0].textContent,/· срез/);
+VERIFIED_DB={heroes:[{...live,slots:[]},{name:'Эш',rarity:'UR',slots:[]}]};
+window.refreshVerifiedHeroes();
+assert.match(list.children[0].textContent,/· CNN/);
+assert.doesNotMatch(list.children[1].textContent,/⚡ Навыки/);
+
 """
         js = js.replace("DATA", data).replace("\nSKILLS\n", "\n" + skills + "\n").replace("\nCOLLAPSED\n", "\n" + collapsed + "\n")
         result = subprocess.run(["node", "-"], input=js, text=True, capture_output=True)

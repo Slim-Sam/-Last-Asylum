@@ -1441,36 +1441,48 @@ function getHeroSkillProfile(h){
 
 function resolveHeroSkillState(h){
   if (!h) return null;
-  const base = BASELINE_SKILLS_0712[h.name] || null;
-  const liveSk = (h.skills && Array.isArray(h.skills.levels)) ? h.skills : null;
-  let awkLv = typeof h.awaken_level === 'number' && h.awaken_level >= 0 ? h.awaken_level : null;
-  if (awkLv === null && h.awaken) {
-    const m = String(h.awaken).match(/(\d+)/);
-    if (m) awkLv = parseInt(m[1], 10);
+  const prof = getHeroSkillProfile(h);
+  const rarity = String(h.rarity || '').toUpperCase();
+  const baselineProfile = (D.hero_skills || {})[h.name];
+  // A recorded SSR snapshot is not evidence of the upgraded UR hero's skills.
+  const base = (!rarity || baselineProfile && baselineProfile.q === rarity)
+    ? (BASELINE_SKILLS_0712[h.name] || null) : null;
+  const maxCap = prof && prof.q === 'SR' ? 30 : 40;
+  const isIntIn = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+  const hasLiveSkills = h.skills !== undefined && h.skills !== null;
+  const sk = h.skills;
+  // Incomplete or corrupt data must not fabricate 3★, a Lv.30 cap, or a locked slot.
+  const liveSk = sk && Array.isArray(sk.levels) && sk.levels.length === 5
+    && Array.isArray(sk.stars) && sk.stars.length === 5
+    && sk.levels.every(v => isIntIn(v, 0, maxCap))
+    && sk.stars.every(v => isIntIn(v, 0, 4))
+    && isIntIn(sk.max_level, 1, maxCap)
+    && sk.levels.slice(0, 4).every(v => v <= sk.max_level)
+    && typeof sk.slot5_unlocked === 'boolean'
+    && sk.levels[4] === (sk.slot5_unlocked ? 1 : 0)
+    && sk.stars[4] === (sk.slot5_unlocked ? 1 : 0)
+    ? sk : null;
+  let awkLv = isIntIn(h.awaken_level, 0, 40) ? h.awaken_level : null;
+  if (awkLv === null && typeof h.awaken === 'string') {
+    const m = h.awaken.trim().match(/^(?:Lv\.\s*)?(\d{1,2})$/i);
+    if (m && isIntIn(Number(m[1]), 0, 40)) awkLv = Number(m[1]);
   }
-  if (awkLv === null && base && typeof base.awaken_level === 'number') awkLv = base.awaken_level;
+  if (awkLv === null && base && isIntIn(base.awaken_level, 0, 40)) awkLv = base.awaken_level;
 
-  if (liveSk) {
+  const source = liveSk || (!hasLiveSkills ? base : null);
+  if (source) {
     return {
-      live: true,
-      levels: liveSk.levels.slice(0, 5),
-      stars: Array.isArray(liveSk.stars) ? liveSk.stars.slice(0, 5) : [3,3,3,3,1],
-      max_level: liveSk.max_level || 30,
-      slot5_unlocked: !!liveSk.slot5_unlocked,
+      live: !!liveSk,
+      levels: source.levels.slice(),
+      stars: source.stars.slice(),
+      max_level: source.max_level,
+      slot5_unlocked: source.slot5_unlocked,
       awaken_level: awkLv
     };
   }
-  if (base) {
-    return {
-      live: false,
-      levels: base.levels.slice(0, 5),
-      stars: base.stars.slice(0, 5),
-      max_level: base.max_level,
-      slot5_unlocked: base.slot5_unlocked,
-      awaken_level: awkLv
-    };
-  }
-  return awkLv !== null ? { live:false, levels:null, stars:null, max_level:0, slot5_unlocked:false, awaken_level:awkLv } : null;
+  return awkLv !== null || hasLiveSkills
+    ? { live:false, levels:null, stars:null, max_level:0, slot5_unlocked:null,
+        awaken_level:awkLv, skills_unknown:hasLiveSkills } : null;
 }
 
 function cumSkillBadges(lv){
@@ -1514,8 +1526,11 @@ function roleBadgeIcon(role){
 
 function buildPersonalSkillAdvice(prof, st){
   if (!prof || !st || !Array.isArray(st.levels)) return '';
-  const maxLv = st.max_level || 30;
+  const maxLv = st.max_level;
+  if (!Number.isInteger(maxLv) || maxLv < 1) return '';
   const combatSkills = (prof.skills || []).filter(s => s.slot >= 1 && s.slot <= 4);
+  // Locked/unknown combat slots cannot prove that all skills have reached the cap.
+  if (!combatSkills.length || combatSkills.some(sk => !Number.isInteger(st.levels[sk.slot - 1]) || st.levels[sk.slot - 1] < 1)) return '';
   const below = [];
   let needBadges = 0;
   combatSkills.forEach(function(sk){
@@ -1533,13 +1548,13 @@ function buildPersonalSkillAdvice(prof, st){
       return 'Все боевые навыки выведены на абсолютный потолок (' + maxLv + '/' + maxLv + ').';
     }
     if (maxLv === 35) {
-      const awkLeft = typeof st.awaken_level === 'number' ? Math.max(0, 40 - st.awaken_level) : 19;
-      return 'Все 4 боевых навыка на текущем потолке Lv.35! Финальный потолок Lv.40 откроется на Пробуждении Lv.40 (осталось +' + awkLeft + ' ур. пробуждения; по ~152 000 значков на каждый навык 35→40).';
+      const awkLeft = typeof st.awaken_level === 'number' ? ('осталось +' + Math.max(0, 40 - st.awaken_level) + ' ур. пробуждения; ') : '';
+      return 'Все ' + combatSkills.length + ' боевых навыка на текущем потолке Lv.35! Финальный потолок Lv.40 откроется на Пробуждении Lv.40 (' + awkLeft + 'по ~' + fmtInt(cumSkillBadges(40) - cumSkillBadges(35)) + ' значков на каждый навык 35→40).';
     }
     if (maxLv === 30) {
       return (prof.awakenOpen || prof.q === 'UR')
         ? 'Все боевые навыки закрыты на 10★-потолке Lv.30! Следующие ступени Lv.35 и Lv.40 открываются на Пробуждении Lv.19 и Lv.40.'
-        : 'Все 4 боевых навыка закрыты на полном потолке Lv.30 для обычного героя.';
+        : 'Все боевые навыки достигли текущего потолка Lv.30; справочный максимум SSR — Lv.40, условия дальнейшего роста требуют проверки.';
     }
     return 'Все навыки упёрлись в текущий звёздный потолок Lv.' + maxLv + ' — для следующего порога подними звёзды героя.';
   }
@@ -1596,6 +1611,9 @@ function renderHeroSkillsAndPotential(bodyHost, h, cls){
   srcBadge.textContent = hasLevels ? (st.live ? 'Навыки: CNN 0-tap' : 'Навыки: срез сканов') : 'Справочник потолка';
   rTop.appendChild(srcBadge);
   rCard.appendChild(rTop);
+  if (st && st.skills_unknown) {
+    appendSubNote(rCard, 'Данные навыков неполны или некорректны — текущие уровни и звёзды неизвестны. Ниже показан справочник, а не результат сканирования.');
+  }
 
   const kpis = document.createElement('div');
   kpis.className = 'sk-kpis';
@@ -2187,6 +2205,7 @@ window.refreshVerifiedHeroes = function(){
         const skChip = document.createElement('span');
         skChip.className = 'gchip ' + (allAtCap ? 'sk-max' : 'sk-grow');
         skChip.textContent = '⚡ Навыки ' + lvs4.join('·') + ' / ' + (skState.max_level || 30);
+        skChip.textContent += skState.live ? ' · CNN' : ' · срез';
         grow.appendChild(skChip);
 
         const ew4Cnt = (skState.stars || []).slice(0, 4).filter(v => v >= 4).length;
