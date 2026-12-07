@@ -50,12 +50,12 @@ final class HeroIdCnn {
         "Николь"
     };
 
+    // Catalog identities, not contiguous rarity blocks. Kler is the observed UR promotion.
     static final String[] HERO_RARITIES = {
-        "",
-        "UR", "UR", "UR", "UR", "UR", "UR", "UR", "UR", "UR", "UR",
-        "UR", "UR", "SSR", "SSR", "SSR", "SSR", "SSR", "SSR", "SSR", "SSR",
-        "SSR", "SSR", "SR", "SR", "SR", "SR", "SR", "SR", "SR", "SR",
-        "SR"
+        "", "UR", "UR", "UR", "UR", "UR", "UR", "UR",
+        "UR", "UR", "UR", "UR", "UR", "SSR", "SSR", "SSR",
+        "SSR", "SSR", "SSR", "SR", "UR", "UR", "SSR", "SSR",
+        "SSR", "SR", "SR", "SSR", "SSR", "SR", "UR", "UR"
     };
 
     static final float[] GRID_COLS_X0 = {0.0470f, 0.2831f, 0.5207f, 0.7569f};

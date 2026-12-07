@@ -1257,17 +1257,26 @@ final class EquipmentTable {
 
     static JSONObject readHeroSkillsTab(Bitmap bm, RuTextOcrCnn ocr, boolean hasExclWeapon, String heroNameOrRarity) {
         if (bm == null || ocr == null) return null;
+        if (isTrueSrHero(heroNameOrRarity) && bm.getWidth() > 720) {
+            Bitmap normalized=Bitmap.createScaledBitmap(bm,720,Math.round(bm.getHeight()*720f/bm.getWidth()),true);
+            try { return readHeroSkillsTab(normalized,ocr,hasExclWeapon,heroNameOrRarity); }
+            finally { normalized.recycle(); }
+        }
         boolean isSr = isTrueSrHero(heroNameOrRarity);
         boolean canEw = canHaveExclusiveWeapon(heroNameOrRarity, hasExclWeapon);
         float[][] sq = refineFiveSkillSquares(bm);
+        // SR has three combat skills plus support at physical position four.
+        // Preserve logical schema slots 1/2/3/5; slot 4 does not exist for SR.
+        if (isSr) sq[4] = sq[3];
         int[] desc = readDescSelectedAndMaxLv(bm);
         int selIdx = findSelectedSkillIdx(bm, sq);
         int maxLv = desc[1];
 
         int[] lvs = new int[5];
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < (isSr ? 3 : 4); i++) {
             int hint = (i == selIdx && desc[0] >= 1) ? desc[0] : -1;
-            int v = readSkillIconBadgeLv(bm, ocr, sq[i], maxLv, hint);
+            int v = readSkillIconBadgeLv(bm, ocr, sq[i], maxLv, hint, isSr);
+            if (isSr && v < 1) return null; // missing evidence is not Lv.1
             lvs[i] = v >= 1 ? v : 1;
         }
         boolean u5 = isSkillSlotUnlocked(bm, sq[4]);
@@ -1623,14 +1632,14 @@ final class EquipmentTable {
         return new int[]{selLv, maxLv};
     }
 
-    private static int readSkillIconBadgeLv(Bitmap bm, RuTextOcrCnn ocr, float[] box, int maxCap, int descHint) {
+    private static int readSkillIconBadgeLv(Bitmap bm, RuTextOcrCnn ocr, float[] box, int maxCap, int descHint, boolean strict) {
         int W = bm.getWidth(), H = bm.getHeight();
         int sx0 = Math.max(0, Math.round(box[0] * W));
         int sy0 = Math.max(0, Math.round(box[1] * H));
         int sx1 = Math.min(W, Math.round(box[2] * W));
         int sy1 = Math.min(H, Math.round(box[3] * H));
         int sw = sx1 - sx0, sh = sy1 - sy0;
-        if (sw < 10 || sh < 10) return 1;
+        if (sw < 10 || sh < 10) return strict ? -1 : 1;
         int[] sub = new int[sw * sh];
         bm.getPixels(sub, 0, sw, sx0, sy0, sw, sh);
         while (sw < 180) {
@@ -1724,6 +1733,7 @@ final class EquipmentTable {
         if (vFull >= 10 && vFull % 10 == 1 && vTmpl == vFull + 3 && rej[0] > 25.0f) return vFull;
         if (vTmpl >= 1 && rej[0] <= 31.0f) return vTmpl;
         if (vFull >= 1) return vFull;
+        if (strict) return -1;
         return vTmpl >= 1 ? vTmpl : 1;
     }
 

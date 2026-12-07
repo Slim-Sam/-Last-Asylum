@@ -29,3 +29,17 @@ levels `[24,24,24,24,1]`. This frame and the earlier Zoya failure belong to
 **one training group**; neither is an independent final test. JVM regression
 checks both classification and skill reading at native size and interpolated
 720×1280; interpolation does not reconstruct original phone pixels.
+
+## Robin SR recovery (1.0.39)
+
+`robin_43.jpg` and `robin_74.jpg`: original 360×780 mini-JPEGs from
+`screens_20261207_233950_4c3768a8.zip`, Git blob
+`384836a9fa204c4a6b8af6a5eba3320f1d15e881`, members ending `_43.jpg`/`_74.jpg`.
+These are the two real 1.0.38 stop frames, now regression data, not holdouts.
+Physical icons: three combat Lv.2, two stars each, plus support Lv.1 at lower
+right; cap 20. Schema logical slots remain 1/2/3/5: levels/stars
+`[2,2,2,0,1]`, slot5 unlocked. Support is not discarded when fixing SR rarity.
+The 720/1080 variants are interpolation only. Widths above 720 are normalized
+for SR OCR to avoid border-search/sampling drift; JVM uses a bilinear Bitmap
+stub, not Android's actual rasterizer. Missing non-selected icon is a negative
+test: no invented default Lv.1. UR/SSR historical regressions run unchanged.

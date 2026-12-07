@@ -143,7 +143,8 @@ final class HeroInspectorEngine {
             scene = "HERO_STATS_DIALOG";
             chart = computeChartViewportFingerprint(before);
         } else if (ACT_TAP.equals(plan.kind)) {
-            if (target.equals("Кнопка «Герой»")) scene = "HERO_LIST";
+            if (target.equals("Кнопка «Мир»")) scene = "WORLD_MAP";
+            else if (target.equals("Кнопка «Герой»")) scene = "HERO_LIST";
             else if (target.equals("Вкладка «Все»")) { scene = "HERO_LIST"; flag = "list_all_tab_active"; flagValue = 1f; }
             else if (target.equals("Вкладка «Звёзды»")) scene = "HERO_CARD_STARS";
             else if (target.equals("Вкладка «Навык»")) scene = "HERO_CARD_SKILL";
@@ -269,6 +270,9 @@ final class HeroInspectorEngine {
     private int subTabTapRetries = 0;
     private float pendingTabX;
     private boolean heroSkillsObserved = false;
+    private boolean returningToWorld = false;
+    private int returnAttempts = 0;
+    private static final int MAX_RETURN_ATTEMPTS = 10;
     private static final long ABS_STAT_TOLERANCE = ProfileDb.ABS_STAT_TOLERANCE;
     private int subTabCursor = 1; // 1 = Звёзды, 2 = Навык, 3 = Пробуждение (если есть), 4 = возврат на Характеристики
 
@@ -306,6 +310,8 @@ final class HeroInspectorEngine {
         }
         settleRetries = 0;
 
+        if (returningToWorld) return stepReturnToWorld(bm, sr, seen);
+
         // 3. Посадка в список героев и вкладку «Все» (Шаги 1..3), пока обход ещё не вошёл в карточку через список
         if (!enteredThroughRoster) {
             return stepLandingToFirstHero(bm, sr, seen);
@@ -319,11 +325,41 @@ final class HeroInspectorEngine {
                 return PlannedAction.stop(seen,
                     "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха");
             }
-            return PlannedAction.finish(seen, "Подтверждена моделью карточка закрытого героя («Получить»), без признаков надетой экипировки — обход завершён", null);
+            returningToWorld = true;
+            return stepReturnToWorld(bm, sr, seen);
         }
 
         // 5. Исполнение шагов 4..10 внутри карточки героя и её дочерних окон
         return stepHeroInspection(bm, sr, seen, sourceRef);
+    }
+
+    private PlannedAction stepReturnToWorld(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        // Every decision uses the current frame, never a presumed number of Back presses.
+        if (sr.helperOverlayDetected || sr.sceneConfidence < ("HERO_LIST".equals(sr.scene) ? 0.75f : 0.90f)
+                || sr.sceneConfidence - sr.runnerUpConfidence < 0.20f) {
+            if (++returnAttempts <= MAX_RETURN_ATTEMPTS)
+                return PlannedAction.waitSettle(seen, "Возврат в мир: жду уверенного распознавания экрана");
+            return PlannedAction.stop(seen, "Возврат в мир не подтверждён — без статуса успеха");
+        }
+        String hudScene = SceneUiCnn.confirmedMainHudScene(bm);
+        if (("WORLD_MAP".equals(sr.scene) || "CITY".equals(sr.scene)) && !sr.scene.equals(hudScene)) {
+            if (++returnAttempts <= MAX_RETURN_ATTEMPTS)
+                return PlannedAction.waitSettle(seen, "Карта/территория: назначение нижней кнопки не подтвердило сцену — жду новый кадр");
+            return PlannedAction.stop(seen, "Возврат в мир: нет согласия сцены и кнопки назначения — без статуса успеха");
+        }
+        if ("WORLD_MAP".equals(sr.scene)) {
+            return PlannedAction.finish(seen, "Первый закрытый герой подтверждён; выход на карту мира проверен новым кадром — обход завершён", null);
+        }
+        if (++returnAttempts > MAX_RETURN_ATTEMPTS)
+            return PlannedAction.stop(seen, "Лимит возврата в мир: переход не подтверждён — без статуса успеха");
+        if ("CITY".equals(sr.scene)) {
+            return safeTap(sr, 0.885f, 0.948f, seen,
+                "После списка открылась территория — нажимаю «Мир» и проверю следующий кадр", "Кнопка «Мир»");
+        }
+        if ("HERO_LIST".equals(sr.scene) || "HERO_CARD_LOCKED".equals(sr.scene)) {
+            return PlannedAction.back(seen, "Закрытый герой подтверждён — выхожу из раздела героев и проверяю экран", "Системное «Назад»");
+        }
+        return PlannedAction.stop(seen, "Неожиданный экран при возврате в мир — без нажатия и без статуса успеха");
     }
 
     static boolean confirmedLockedBoundary(SceneUiCnn.SceneResult sr, boolean hasEquippedBadge) {
@@ -829,9 +865,9 @@ final class HeroInspectorEngine {
             SceneUiCnn.UiBox nextBox = sr.box("nav_next_hero", 0.35f);
             boolean hasNextArrow = (nb != null || nextBox != null);
             if (!hasNextArrow && visitedHeroCodes.size() >= 2) {
-                return PlannedAction.finish(seen,
+                return PlannedAction.stop(seen,
                     "Правая стрелка «>» отсутствует на карточке «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx]
-                        + "» — достигнут конец доступного списка", null);
+                        + "» — граница закрытых героев не подтверждена, диагностический стоп");
             }
             if (++nextHeroRetries <= MAX_NEXT_HERO_RETRIES) {
                 if (nextHeroRetries == 2 || nextHeroRetries == 4) {
@@ -851,10 +887,10 @@ final class HeroInspectorEngine {
                     "Стрелка «>» остаётся на карточке «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx]
                         + "», но игра не переключила героя после повторов — стоп (ложное завершение заблокировано)");
             }
-            return PlannedAction.finish(seen, "Карточка героя «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» не сменилась — достигнут конец доступного списка", null);
+            return PlannedAction.stop(seen, "Карточка героя не сменилась — граница закрытых героев не подтверждена");
         }
         if (visitedHeroCodes.contains(code)) {
-            return PlannedAction.finish(seen, "Герой «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» (" + code + ") уже осмотрен — полный круг завершён", null);
+            return PlannedAction.stop(seen, "Повтор уже осмотренного героя «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» — граница закрытых героев не подтверждена");
         }
         nextHeroRetries = 0;
 
@@ -946,12 +982,6 @@ final class HeroInspectorEngine {
             String finishedName = curHeroNameRu;
             visitedHeroCodes.add(curHeroCode);
             lastFinishedHeroCode = curHeroCode;
-            if (visitedHeroCodes.size() >= HeroIdCnn.HERO_CODES.length - 1) {
-                resetHeroState();
-                return PlannedAction.finish(seen,
-                    "У героя «" + finishedName + "» БМ (" + stats.bm + ") и доспехи совпадают с базой; осмотрены все 31 герой каталога — маршрут завершён",
-                    fastHero);
-            }
             float[] nb = HeroScreen.nextButton(bm);
             float tx = nb != null ? nb[0] : 0.930f;
             float ty = nb != null ? nb[1] : 0.478f;
@@ -1610,11 +1640,6 @@ final class HeroInspectorEngine {
             visitedHeroCodes.add(finishedCode);
             lastFinishedHeroCode = finishedCode;
         }
-        if (visitedHeroCodes.size() >= HeroIdCnn.HERO_CODES.length - 1) {
-            resetHeroState();
-            return PlannedAction.finish(seen, "Осмотрены все 31 герой каталога — маршрут завершён", finishedHero);
-        }
-
         float[] nb = HeroScreen.nextButton(bm);
         float tx = nb != null ? nb[0] : 0.930f;
         float ty = nb != null ? nb[1] : 0.478f;

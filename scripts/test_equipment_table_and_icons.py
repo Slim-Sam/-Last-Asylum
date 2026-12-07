@@ -122,6 +122,24 @@ public class Bitmap {
     private final int w, h;
     private final int[] px;
     public Bitmap(int w, int h, int[] px) { this.w = w; this.h = h; this.px = px; }
+    public void recycle() {}
+    public static Bitmap createScaledBitmap(Bitmap src,int dw,int dh,boolean filter) {
+        int[] out=new int[dw*dh];
+        for(int y=0;y<dh;y++) for(int x=0;x<dw;x++) {
+            float fx=Math.max(0,Math.min(src.w-1.001f,(x+.5f)*src.w/dw-.5f));
+            float fy=Math.max(0,Math.min(src.h-1.001f,(y+.5f)*src.h/dh-.5f));
+            int ix=(int)fx,iy=(int)fy;float wx=fx-ix,wy=fy-iy;int c=0xff000000;
+            for(int sh=0;sh<=16;sh+=8) {
+                float v=((src.px[iy*src.w+ix]>>sh)&255)*(1-wx)*(1-wy)
+                    +((src.px[iy*src.w+ix+1]>>sh)&255)*wx*(1-wy)
+                    +((src.px[(iy+1)*src.w+ix]>>sh)&255)*(1-wx)*wy
+                    +((src.px[(iy+1)*src.w+ix+1]>>sh)&255)*wx*wy;
+                c|=Math.round(v)<<sh;
+            }
+            out[y*dw+x]=c;
+        }
+        return new Bitmap(dw,dh,out);
+    }
     public int getWidth() { return w; }
     public int getHeight() { return h; }
     public void getPixels(int[] pixels, int offset, int stride, int x, int y, int width, int height) {
@@ -134,6 +152,18 @@ public class Bitmap {
                 encoding="utf-8",
             )
 
+            # This suite exercises equipment only. Skill OCR uses the real model in
+            # test_cnn_vision_and_route; accidental use of this stub is an error.
+            (stubs / "ru/doublejoy/asylumhelper/RuTextOcrCnn.java").write_text(
+                """package ru.doublejoy.asylumhelper;
+import android.graphics.Bitmap;
+class RuTextOcrCnn {
+    static class Read { String rawText; }
+    Read readBox(Bitmap b,float x0,float y0,float x1,float y1) {
+        throw new UnsupportedOperationException("Use the real OCR route suite");
+    }
+}
+""", encoding="utf-8")
             (stubs / "ru/doublejoy/asylumhelper/EqTableTestMain.java").write_text(
                 """package ru.doublejoy.asylumhelper;
 
@@ -285,6 +315,7 @@ public class EqTableTestMain {
                     str(stubs / "android/graphics/Bitmap.java"),
                     str(JAVA_SRC / "DigitOcr.java"),
                     str(JAVA_SRC / "EquipmentTable.java"),
+                    str(stubs / "ru/doublejoy/asylumhelper/RuTextOcrCnn.java"),
                     str(stubs / "ru/doublejoy/asylumhelper/EqTableTestMain.java"),
                 ],
                 check=True,

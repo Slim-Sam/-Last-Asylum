@@ -66,6 +66,18 @@ class CnnVisionAndRouteTests(unittest.TestCase):
         current = json.loads((VISION_DIR / "research/scene_ui_cnn_awaken_report.json").read_text())
         self.assertEqual(hashlib.sha256((ASSETS / "scene_ui_cnn.bin").read_bytes()).hexdigest(), current["sha256"])
 
+    def test_hero_identity_rarities_match_catalog_or_explicit_promotion(self):
+        import re
+        text = (JAVA_SRC / "HeroIdCnn.java").read_text()
+        names = re.findall(r'"([^"]*)"', text.split('HERO_NAMES_RU = {')[1].split('};')[0])
+        rarities = re.findall(r'"([^"]*)"', text.split('HERO_RARITIES = {')[1].split('};')[0])
+        catalog = json.loads((ASSETS / "helper_data.json").read_text())["hero_skills"]
+        self.assertEqual(len(names), len(rarities))
+        for name, rarity in zip(names[1:], rarities[1:]):
+            profile = catalog.get(name + " (" + rarity + ")", catalog[name])
+            self.assertEqual(rarity, profile["q"], name)
+        self.assertEqual(rarities[19], "SR")
+
     def test_java8_models_and_11step_route_e2e(self):
         javac, java, json_jar = find_java_tools()
         if not Path(javac).is_file() or not Path(json_jar).is_file():
@@ -115,6 +127,25 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                     for x in range(round(.32*im.width), round(.68*im.width)):
                         orange.putpixel((x, y), (240, 160, 20))
                 write_raw_rgb(orange, frames_dir / f"kafa_orange_{index}.raw")
+
+            for tag in ("world", "territory", "roster"):
+                im = Image.open(REPO / "scripts/fixtures/return_to_world" / (tag + ".png"))
+                for width in (360, 720, 1080):
+                    write_raw_rgb(im.resize((width, round(im.height * width / im.width)), Image.Resampling.BILINEAR),
+                                  frames_dir / f"return_{tag}_{width}.raw")
+            for tag in ("43", "74"):
+                im = Image.open(REPO / "scripts/fixtures/hero_skills" / ("robin_"+tag+".jpg"))
+                for width in (360, 720, 1080):
+                    write_raw_rgb(im.resize((width, round(im.height * width / im.width)), Image.Resampling.BILINEAR),
+                                  frames_dir / f"robin_{tag}_{width}.raw")
+
+            bad_robin=Image.open(REPO / "scripts/fixtures/hero_skills/robin_43.jpg").convert("RGB")
+            # Remove one NON-selected combat icon: must not silently invent Lv.1.
+            bad_robin.paste((28,35,42),(285,125,349,193))
+            write_raw_rgb(bad_robin,frames_dir / "robin_missing.raw")
+            bad_world=Image.open(REPO / "scripts/fixtures/return_to_world/world.png").convert("RGB")
+            bad_world.paste((55,70,87),(570,1380,720,1530))
+            write_raw_rgb(bad_world,frames_dir / "world_missing_nav.raw")
 
             # 3) Banner-occluded header (#052 Griffith from 01.12) & clean #008 Marlena + #015 Daskal
             idx96 = json.loads((REPO / "helper_data/scans/Индекс_96_снимков.json").read_text(encoding="utf-8"))
@@ -387,6 +418,24 @@ public class Bitmap {
     private final int w, h;
     private final int[] px;
     public Bitmap(int w, int h, int[] px) { this.w = w; this.h = h; this.px = px; }
+    public void recycle() {}
+    public static Bitmap createScaledBitmap(Bitmap src,int dw,int dh,boolean filter) {
+        int[] out=new int[dw*dh];
+        for(int y=0;y<dh;y++) for(int x=0;x<dw;x++) {
+            float fx=Math.max(0,Math.min(src.w-1.001f,(x+.5f)*src.w/dw-.5f));
+            float fy=Math.max(0,Math.min(src.h-1.001f,(y+.5f)*src.h/dh-.5f));
+            int ix=(int)fx,iy=(int)fy;float wx=fx-ix,wy=fy-iy;int c=0xff000000;
+            for(int sh=0;sh<=16;sh+=8) {
+                float v=((src.px[iy*src.w+ix]>>sh)&255)*(1-wx)*(1-wy)
+                    +((src.px[iy*src.w+ix+1]>>sh)&255)*wx*(1-wy)
+                    +((src.px[(iy+1)*src.w+ix]>>sh)&255)*(1-wx)*wy
+                    +((src.px[(iy+1)*src.w+ix+1]>>sh)&255)*wx*wy;
+                c|=Math.round(v)<<sh;
+            }
+            out[y*dw+x]=c;
+        }
+        return new Bitmap(dw,dh,out);
+    }
     public int getWidth() { return w; }
     public int getHeight() { return h; }
     public void getPixels(int[] pixels, int offset, int stride, int x, int y, int width, int height) {
@@ -686,10 +735,15 @@ public class RouteE2ETestMain {
         HeroInspectorEngine.PlannedAction tBackStats = eng.step(fAwaken, "s9_back_stats");
         checkSafeTap(tBackStats, scene.analyze(fAwaken));
 
+        java.lang.reflect.Field countField=HeroInspectorEngine.class.getDeclaredField("visitedHeroCodes");countField.setAccessible(true);
+        java.util.Set<String> countSet=(java.util.Set<String>)countField.get(eng);
+        for(int i=0;i<31;i++)countSet.add("catalog_test_"+i);
         // Step 10: Advance to next hero via '>' arrow & emit verified hero JSON!
         HeroInspectorEngine.PlannedAction s10 = eng.step(fMarlena, "s10_next");
         checkSafeTap(s10, scene.analyze(fMarlena));
         check(s10.completedHeroRecord != null, "Completed hero record must be emitted on Step 10");
+        check(HeroInspectorEngine.ACT_TAP.equals(s10.kind),"Catalog count cannot finish an owned hero");
+        countSet.clear();countSet.add("H01");
         JSONObject hRec = s10.completedHeroRecord;
         check("H01".equals(hRec.getString("hero_code")) && "Марлена".equals(hRec.getString("name")),
             "Verified hero record must be H01 Марлена");
@@ -989,17 +1043,93 @@ public class RouteE2ETestMain {
             HeroInspectorEngine le=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
             rosterGate.setBoolean(le,true);
             HeroInspectorEngine.PlannedAction la=le.step(closed,"closed209");
-            check(HeroInspectorEngine.ACT_FINISH.equals(la.kind) || HeroInspectorEngine.ACT_STOP.equals(la.kind),
-                "Closed/uncertain card must finish or stop, never tap Get: "+index+"/"+width+" "+la.kind);
-            if(HeroInspectorEngine.ACT_FINISH.equals(la.kind)) confirmed209++;
+            check(HeroInspectorEngine.ACT_BACK.equals(la.kind) || HeroInspectorEngine.ACT_STOP.equals(la.kind),
+                "Closed/uncertain card must exit or stop, never tap Get: "+index+"/"+width+" "+la.kind);
+            if(HeroInspectorEngine.ACT_BACK.equals(la.kind)) confirmed209++;
             System.out.println("BOUNDARY locked20:9 "+index+"/"+width+": "+la.kind);
         }
-        check(confirmed209>=12,"At least four real closed cards at three sizes must still finish, got "+confirmed209);
+        check(confirmed209>=12,"At least four real closed cards at three sizes must still exit, got "+confirmed209);
 
+        HeroInspectorEngine repeated=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);rosterGate.setBoolean(repeated,true);
+        java.util.Set<String> repeatedSet=(java.util.Set<String>)countField.get(repeated);repeatedSet.add("H01");
+        check(HeroInspectorEngine.ACT_STOP.equals(repeated.step(fMarlena,"already_visited").kind),"Full loop is diagnostic STOP, not success");
         // --- Step 11: Locked Hero Boundary ('Получить') -> clean ACT_FINISH, zero tap! ---
         HeroInspectorEngine.PlannedAction s11 = eng.step(fLocked, "s11_locked");
-        check(HeroInspectorEngine.ACT_FINISH.equals(s11.kind),
-            "Locked hero card must cleanly FINISH without tapping 'Получить', got: " + s11.kind);
+        System.out.println("LOCKED_RETURN "+s11.kind+" "+s11.decisionReason+" helper="+lockedScene.helperOverlayDetected);
+        check(!HeroInspectorEngine.ACT_FINISH.equals(s11.kind),
+            "Locked hero card must start returning without tapping 'Получить', got: " + s11.kind);
+
+        check(EquipmentTable.readHeroSkillsTab(loadRaw(new File(framesDir,"robin_missing.raw")),ocr,false,"Робин")==null,
+            "Missing SR skill evidence must not become default Lv.1");
+        check("UNKNOWN".equals(SceneUiCnn.confirmedMainHudScene(loadRaw(new File(framesDir,"world_missing_nav.raw")))),
+            "Hidden navigation icon cannot prove WORLD");
+        check("SR".equals(HeroIdCnn.HERO_RARITIES[19]),"Robin rarity must agree with the skill table");
+        java.lang.reflect.Method returning=HeroInspectorEngine.class.getDeclaredMethod("stepReturnToWorld",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);
+        returning.setAccessible(true);
+        for (int width : new int[]{360,720,1080}) {
+            Bitmap world=loadRaw(new File(framesDir,"return_world_"+width+".raw"));
+            Bitmap city=loadRaw(new File(framesDir,"return_territory_"+width+".raw"));
+            Bitmap roster=loadRaw(new File(framesDir,"return_roster_"+width+".raw"));
+            check("WORLD_MAP".equals(SceneUiCnn.confirmedMainHudScene(world)),"Destination Territory proves WORLD at "+width);
+            check("CITY".equals(SceneUiCnn.confirmedMainHudScene(city)),"Destination World proves CITY at "+width);
+            check("UNKNOWN".equals(SceneUiCnn.confirmedMainHudScene(roster)),"Roster is not a main HUD");
+            Bitmap closed=loadRaw(new File(framesDir,"locked209_0_"+width+".raw"));
+            for(boolean viaCity:new boolean[]{false,true}) for(int count:new int[]{0,1,27,31,55}) {
+                HeroInspectorEngine re=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                rosterGate.setBoolean(re,true);
+                java.lang.reflect.Field vf=HeroInspectorEngine.class.getDeclaredField("visitedHeroCodes");vf.setAccessible(true);
+                java.util.Set<String> visited=(java.util.Set<String>)vf.get(re);
+                for(int i=0;i<count;i++)visited.add("diagnostic_"+i);
+                check(HeroInspectorEngine.ACT_BACK.equals(re.step(closed,"locked").kind),"Locked starts return regardless of count "+count);
+                check(HeroInspectorEngine.ACT_BACK.equals(re.step(roster,"roster").kind),"Roster must Back, not reenter heroes");
+                if(viaCity) {
+                    HeroInspectorEngine.PlannedAction toWorld=re.step(city,"territory");
+                    checkSafeTap(toWorld,scene.analyze(city));
+                    check("Кнопка «Мир»".equals(toWorld.targetLabel),"CITY must tap World");
+                    check(!HeroInspectorEngine.ACT_FINISH.equals(re.step(city,"ignored_world_tap").kind),"Ignored tap must never succeed");
+                }
+                HeroInspectorEngine.PlannedAction done=re.step(world,"fresh_world");
+                check(HeroInspectorEngine.ACT_FINISH.equals(done.kind),"Only confirmed fresh WORLD must finish at "+width+" viaCity="+viaCity+": "+done.decisionReason);
+            }
+            // Conflicting generic CNN/HUD labels and weak or overlaid scenes cannot finish.
+            SceneUiCnn.SceneResult ws=scene.analyze(world),cs=scene.analyze(city);
+            HeroInspectorEngine neg=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+            HeroInspectorEngine.PlannedAction conflict=(HeroInspectorEngine.PlannedAction)returning.invoke(neg,city,ws,"CITY mislabeled WORLD");
+            check(!HeroInspectorEngine.ACT_FINISH.equals(conflict.kind),"CITY must veto generic WORLD confidence");
+            conflict=(HeroInspectorEngine.PlannedAction)returning.invoke(neg,world,cs,"WORLD mislabeled CITY");
+            check(!HeroInspectorEngine.ACT_TAP.equals(conflict.kind),"WORLD must veto accidental Territory tap");
+            for(boolean overlay:new boolean[]{false,true}) {
+                SceneUiCnn.SceneResult weak=new SceneUiCnn.SceneResult(2,"WORLD_MAP",overlay?.99f:.89f,.01f,ws.sceneProbs,ws.flagProbs,false,overlay,ws.boxesByClass);
+                HeroInspectorEngine.PlannedAction no=(HeroInspectorEngine.PlannedAction)returning.invoke(neg,world,weak,"weak world");
+                check(!HeroInspectorEngine.ACT_FINISH.equals(no.kind),"Weak/overlaid WORLD cannot finish");
+            }
+            HeroInspectorEngine stuck=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);rosterGate.setBoolean(stuck,true);
+            stuck.step(closed,"locked");HeroInspectorEngine.PlannedAction last=null;
+            for(int i=0;i<12;i++) {last=stuck.step(roster,"ignored_back");check(!HeroInspectorEngine.ACT_FINISH.equals(last.kind),"Back retry limit is not success");}
+            check(HeroInspectorEngine.ACT_STOP.equals(last.kind),"Stuck return must STOP");
+            System.out.println("RETURN verified "+width+": direct / CITY / ignored taps / count independence / conflicts / retry limit");
+            for(String tag:new String[]{"43","74"}) {
+                Bitmap frame=loadRaw(new File(framesDir,"robin_"+tag+"_"+width+".raw"));
+                SceneUiCnn.SceneResult rs=scene.analyze(frame);
+                check("HERO_CARD_SKILL".equals(rs.scene),"Robin skill scene must be recognized");
+                for(String identity:new String[]{"Робин","H19","SR"}) {
+                    JSONObject sk=EquipmentTable.readHeroSkillsTab(frame,ocr,false,identity);
+                    check(sk.getJSONArray("levels").toString().equals("[2,2,2,0,1]")
+                        && sk.getJSONArray("stars").toString().equals("[2,2,2,0,1]")
+                        && sk.getInt("max_level")==20 && sk.getBoolean("slot5_unlocked"), "Robin SR physical support mapping: "+sk);
+                }
+                HeroInspectorEngine robinEngine=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                JSONObject robinObs=new JSONObject().put("rarity",HeroIdCnn.HERO_RARITIES[19]);obsField.set(robinEngine,robinObs);
+                java.lang.reflect.Field nameField=HeroInspectorEngine.class.getDeclaredField("curHeroNameRu");nameField.setAccessible(true);nameField.set(robinEngine,"Робин");
+                java.lang.reflect.Field pendingField=HeroInspectorEngine.class.getDeclaredField("pendingHeroTab");pendingField.setAccessible(true);pendingField.setInt(robinEngine,2);
+                java.lang.reflect.Method subTabs=HeroInspectorEngine.class.getDeclaredMethod("handleHeroSubTabs",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);subTabs.setAccessible(true);
+                HeroInspectorEngine.PlannedAction robinNext=(HeroInspectorEngine.PlannedAction)subTabs.invoke(robinEngine,frame,rs,"saved_robin_skill");
+                checkSafeTap(robinNext,rs);
+                check(ProfileDb.hasCompleteSkills(robinObs) && robinNext.targetLabel.equals("Вкладка «Характеристики»"),
+                    "Actual SR subtab route must persist support and advance, not STOP: "+robinNext.decisionReason);
+                System.out.println("ROBIN verified "+tag+"/"+width+": levels/stars [2,2,2,0,1], cap 20");
+            }
+        }
 
         // --- All 4 Stat Popups (Attack, Health, Defense, Leadership) on 16:9 + 20:9 + Occlusion Guard ---
         Bitmap fCard209 = loadRaw(new File(framesDir, "card_marlena_720x1560.raw"));
@@ -1559,7 +1689,7 @@ public class RouteE2ETestMain {
                 self.fail(f"JVM E2E failed (rc={res.returncode}):\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}")
             self.assertIn("PASS: Full 11-step CNN route", res.stdout)
             for line in res.stdout.splitlines():
-                if line.startswith("BOUNDARY "):
+                if line.startswith(("BOUNDARY ", "RETURN ", "ROBIN ", "LOCKED_RETURN")):
                     print(line)
 
 
