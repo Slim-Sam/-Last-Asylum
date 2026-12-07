@@ -262,6 +262,11 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                     write_raw_rgb(im.resize((width, round(im.height*width/im.width)), Image.Resampling.BILINEAR),
                                   frames_dir / f"recovery35_{idx}_{width}.raw")
 
+            zoya_hp = Image.open(REPO / "scripts/fixtures/stat_rounding/zoya_health_plus3.jpg").convert("RGB")
+            for width in [360]:
+                write_raw_rgb(zoya_hp.resize((width, round(zoya_hp.height*width/zoya_hp.width)), Image.Resampling.BILINEAR),
+                              frames_dir / f"zoya_health_plus3_{width}.raw")
+
             # Extract all 4 real stat popups (attack, defense, leadership, health) at 5 fps from 2597 (471a6df7.mp4)
             # and synthesize 20:9 (720x1560) counterparts + volume-bar occluded defense popup!
             od5 = vid03 / "2597_5fps"
@@ -745,16 +750,16 @@ public class RouteE2ETestMain {
             }
         }
 
-        // Structural completeness, cached-sum policy and actual chart acceptance share the strict <=2 rule.
+        // Structural completeness, cached-sum policy and actual chart acceptance share the explicit <=3 rounding rule.
         check(HeroInspectorEngine.hasCompleteSkills(hRec), "Known full skills must validate");
         JSONObject incompleteSkills = new JSONObject(hRec.toString());
         incompleteSkills.getJSONObject("skills").put("levels", new JSONArray().put(35));
         check(!HeroInspectorEngine.hasCompleteSkills(incompleteSkills), "Malformed skills must not enable warm skip");
-        for (int delta : new int[]{0,1,2,3,10}) {
+        for (int delta : new int[]{-10,-4,-3,-2,-1,0,1,2,3,4,10}) {
             JSONObject sums = new JSONObject(hRec.toString());
             JSONObject hp = sums.getJSONObject("stat_popups").getJSONObject("health");
             hp.put("bonus_sum", hp.getLong("total") - delta);
-            check(HeroInspectorEngine.hasVerifiedStatSums(sums) == (delta <= 2), "Cache sum tolerance delta=" + delta);
+            check(HeroInspectorEngine.hasVerifiedStatSums(sums) == (Math.abs(delta) <= 3), "Cache sum tolerance delta=" + delta);
         }
         java.lang.reflect.Field obsField = HeroInspectorEngine.class.getDeclaredField("curHeroObs");
         obsField.setAccessible(true);
@@ -763,7 +768,7 @@ public class RouteE2ETestMain {
         populateChart.setAccessible(true);
         JSONObject hpSource = hRec.getJSONObject("stat_popups").getJSONObject("health");
         long sumHp = hpSource.getLong("bonus_sum");
-        for (int delta : new int[]{-3,-2,0,2,3,10}) {
+        for (int delta : new int[]{-10,-4,-3,-2,-1,0,1,2,3,4,10}) {
             HeroInspectorEngine toleranceEngine = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
             JSONObject obs = new JSONObject().put("stat_popups",new JSONObject()).put("health",Long.toString(sumHp));
             obsField.set(toleranceEngine,obs);
@@ -773,10 +778,31 @@ public class RouteE2ETestMain {
             JSONObject sec = new JSONObject().put("title","Общее Здоровье героя")
                 .put("raw_total",Long.toString(sumHp+delta)).put("total",Long.toString(sumHp+delta)).put("rows",rows);
             populateChart.invoke(toleranceEngine,new JSONArray().put(sec),"tolerance_test");
-            check(obs.getJSONObject("stat_popups").has("health") == (Math.abs(delta)<=2),
-                "Chart must reject >2 even when card total happens to match sum: delta="+delta);
-            if(Math.abs(delta)>2) check(obs.getJSONObject("stat_sum_checks").getJSONObject("health").getLong("difference")==delta,
-                "Rejected raw difference must remain available for diagnostics");
+            check(obs.getJSONObject("stat_popups").has("health") == (Math.abs(delta)<=3),
+                "Chart must reject >3 even when card total happens to match sum: delta="+delta);
+            JSONObject checkSum=obs.getJSONObject("stat_sum_checks").getJSONObject("health");
+            check(checkSum.getLong("difference")==delta && checkSum.getLong("original_difference")==delta
+                && checkSum.getLong("total")==sumHp+delta && checkSum.getLong("bonus_sum")==sumHp
+                && checkSum.getLong("tolerance")==3 && checkSum.getBoolean("accepted")== (Math.abs(delta)<=3),
+                "Raw totals/sums/differences must remain unchanged for accepted and rejected rounding cases");
+        }
+
+        // Actual saved Zoya failure must now pass without changing any read value.
+        for (int width : new int[]{360}) {
+            Bitmap zoyaHp=loadRaw(new File(framesDir,"zoya_health_plus3_"+width+".raw"));
+            SceneUiCnn.UiBox zoyaBox=scene.analyze(zoyaHp).box("stat_popup_box",.25f);
+            check(zoyaBox!=null,"Zoya health popup must be located");
+            HeroInspectorEngine zoyaEngine=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+            JSONObject zoyaObs=new JSONObject(); obsField.set(zoyaEngine,zoyaObs);
+            JSONObject zoyaOut=zoyaEngine.readVerifiedStatPopup(zoyaHp,zoyaBox,"health");
+            check(zoyaOut!=null && zoyaOut.getLong("total")==7800852L
+                && zoyaOut.getLong("bonus_sum")==7800849L,"Zoya +3 must be accepted unchanged at "+width+": "+zoyaOut);
+            JSONObject zoyaCheck=zoyaObs.getJSONObject("stat_sum_checks").getJSONObject("health");
+            check(zoyaCheck.getLong("difference")==3
+                && zoyaCheck.getLong("original_total")-zoyaCheck.getLong("original_bonus_sum")
+                    ==zoyaCheck.getLong("original_difference")
+                && zoyaCheck.getLong("tolerance")==3 && zoyaCheck.getBoolean("accepted"),
+                "Zoya +3 audit and initial OCR attempt must remain explicit at "+width+": "+zoyaCheck);
         }
 
         // --- Hero #2 (Daskal) right after Step 10 '>' arrow: chart first -> targeted fallback -> Step 7 Exclusive Weapon! ---

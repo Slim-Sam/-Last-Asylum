@@ -452,7 +452,7 @@ final class ProfileDb {
      * Обновить или создать запись героя ТОЛЬКО при верифицированном имени и коде (HeroIdCnn + RuTextOcrCnn).
      * Никогда не создаёт безымянные «?»-записи и не перезаписывает другого героя.
      */
-    static final long ABS_STAT_TOLERANCE = 2L;
+    static final long ABS_STAT_TOLERANCE = 3L;
 
     static boolean hasCompleteSkills(JSONObject hero) {
         JSONObject sk = hero != null ? hero.optJSONObject("skills") : null;
