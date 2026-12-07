@@ -13,7 +13,7 @@ import android.hardware.display.VirtualDisplay;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.MediaMetadataRetriever;
-import android.media.MediaRecorder;
+import android.os.SystemClock;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.os.Build;
@@ -31,28 +31,17 @@ import java.nio.ByteBuffer;
  * Одна сессия MediaProjection. Кадры, JPEG и освобождение ресурсов — в одном рабочем потоке.
  * Быстрый путь как в решалке: виртуальный экран сразу уменьшен до CAP_MAX_W по ширине,
  * пиксели копируются одним copyPixelsFromBuffer, снимок пишется JPEG (≈130 КБ вместо ≈1,2 МБ PNG).
- * Видео (02.12.2026): тот же виртуальный экран временно переключается на поверхность MediaRecorder
- * (H.264, ширина 720). Каждая часть не больше VIDEO_MAX_BYTES, чтобы ушла одной порцией отправки
- * (ProfileUploader.MAX_TOTAL 16 МБ); при заполнении части запись продолжается автоматически
- * следующей частью (на BlueStacks setNextOutputFile не работает — делаем явный перезапуск)
- * (setNextOutputFile), до VIDEO_MAX_PARTS частей. Кадры для разбора ассистент вырезает сам по паузам.
- * Ловушка 1.0.8: кодер с поверхности получает ≈50 кадр/с независимо от setVideoFrameRate и тратит
- * битрейт/заявленные кадры на каждый реальный кадр: 1,5 Мбит при 15 кадр/с дали 5,3 Мбит/с и 15 МБ за 23 с.
+ * Видео: один Surface/MediaCodec на сессию; MediaMuxer меняется на ключевых кадрах.
+ * Никакого автоматического stop/start рекордера и скрытых межчастевых пауз.
  */
 public class CaptureService extends Service {
     /** 720 px по ширине: уровни x/5, цифры статов и подписи читаются; кадр в 9 раз легче PNG 1080. */
     static final int CAP_MAX_W = 720;
     private static final int JPEG_QUALITY = 85;
     private static final int FIRST_GRAB_MS = 150, RETRY_MS = 80, MAX_TRIES = 12;
-    /** Заявленные значения; реально ≈50 кадр/с и ≈3,4 Мбит/с — часть 15 МБ примерно за 35–40 с. */
-    static final int VIDEO_FPS = 30, VIDEO_BITRATE = 2_000_000;
-    /** Запас до 16 МБ на manifest и ZIP-заголовки. */
-    static final long VIDEO_MAX_BYTES = 15L * 1024 * 1024;
-    /** До 24 частей: на телефоне ≈10–12 мин (реальный битрейт в ~2,5 раза выше заявленного —
-     *  телефон, как и BlueStacks, не соблюдает setVideoEncodingBitRate). Части после заполнения
-     *  продолжаются автоматически, игроку можно не трогать кнопку. */
+    /** До 24 частей с ротацией контейнера без перезапуска кодера. */
     static final int VIDEO_MAX_PARTS = 24;
-    /** Уроки (lesson_*) длиннее: до 60 частей ≈ 20–30 мин записи (05.12: 20 мин = 40–48 частей). */
+    /** Уроки (lesson_*) длиннее: до 60 частей. Длительность зависит от реального битрейта. */
     static final int LESSON_MAX_PARTS = 60;
     private int maxParts() { return videoCategory.startsWith("lesson_") ? LESSON_MAX_PARTS : VIDEO_MAX_PARTS; }
     private static volatile CaptureService instance;
@@ -66,32 +55,11 @@ public class CaptureService extends Service {
     private String category = "scan";
     private volatile boolean ready;
     private boolean closing, capturing;
-    private MediaRecorder recorder;
-    private File videoFile, videoTmp, nextFile, nextTmp;
-    private int videoPart;
-    /** Режим записи включён (даже в паузе между частями) — плашка «■ Стоп» не мигает меню. */
+    private volatile SurfaceVideoRecorder video;
+    private volatile int videoPart;
     private volatile boolean videoMode;
-    /** Сохранённые части текущей записи — для сверки длительности с таймером после «■ Стоп». */
     private final java.util.List<File> savedParts = new java.util.ArrayList<>();
-    /** Сторож записи: если текущая часть не растёт 10 с — рекордер умер тихо; конец серии и автопродолжение. */
-    private long lastWatchSize = -1;
-    private int staleTicks;
-    private final Runnable watch = new Runnable() {
-        @Override public void run() {
-            if (!recording || videoTmp == null) return;
-            long sz = videoTmp.length();
-            if (sz == lastWatchSize) {
-                if (++staleTicks >= 2) {
-                    staleTicks = 0;
-                    toast("Запись остановилась сама — сохраняю часть и продолжаю автоматически");
-                    endVideo(true);   // limitReached → salvage части + continueNextPart
-                    return;
-                }
-            } else staleTicks = 0;
-            lastWatchSize = sz;
-            worker.postDelayed(watch, 5000);
-        }
-    };
+    private static volatile long videoStartedElapsed;
     private String videoCategory = "scan";
     private int videoW, videoH;
     private static volatile boolean recording;
@@ -105,7 +73,7 @@ public class CaptureService extends Service {
             stopSelf();
         }
         @Override public void onCapturedContentResize(int w, int h) {
-            // Во время записи поверхность принадлежит MediaRecorder: размер не меняем, игра в портрете.
+            // Во время записи поверхность принадлежит кодеру: размер не меняем, игра в портрете.
             if (closing || recording || w <= 0 || h <= 0 || display == null) return;
             int[] wh = scaled(w, h);
             w = wh[0];
@@ -362,8 +330,7 @@ public class CaptureService extends Service {
     public static boolean stopVideo() {
         CaptureService s = instance;
         if (s == null) return false;
-        // Пауза автопродолжения: recording=false — отменяем серию, чтобы плашка ушла.
-        if (!s.recording && s.videoMode) { s.videoMode = false; s.main.post(() -> OverlayService.restore()); return true; }
+        // All state transitions are serialized. No delayed restart can outlive Stop.
         return s.worker.post(() -> s.endVideo(false));
     }
 
@@ -504,61 +471,56 @@ public class CaptureService extends Service {
     }
     private void beginVideo(String key) {
         if (closing || display == null || reader == null) { OverlayService.restore(); return; }
-        if (recording) { toast("Запись уже идёт"); return; }
+        if (videoMode || recording) { toast("Запись уже идёт"); return; }
         if (capturing) { toast("Снимок ещё создаётся — повтори через секунду"); return; }
-        videoMode = true;
         videoCategory = key != null && key.matches("[a-z0-9_]{1,60}") ? key : "scan";
-        // Кодеры H.264 надёжно принимают стороны, кратные 16; искажение пропорций меньше 1%.
         videoW = Math.max(16, (width / 16) * 16);
         videoH = Math.max(16, (height / 16) * 16);
         File dir = getExternalFilesDir("scan");
         if (dir == null) { toast("Хранилище недоступно"); OverlayService.restore(); return; }
-        File file = new File(dir, videoCategory + "_" + System.currentTimeMillis() + "_" + java.util.UUID.randomUUID().toString().substring(0, 8) + ".mp4");
-        File tmp = new File(dir, file.getName() + ".tmp");
-        MediaRecorder r = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(this) : new MediaRecorder();
-        boolean switched = false;
+        videoMode = true;
+        savedParts.clear(); videoPart = 1;
         try {
-            r.setVideoSource(MediaRecorder.VideoSource.SURFACE);
-            r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
-            r.setOutputFile(tmp.getAbsolutePath());
-            r.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
-            r.setVideoSize(videoW, videoH);
-            r.setVideoFrameRate(VIDEO_FPS);
-            r.setVideoEncodingBitRate(VIDEO_BITRATE);
-            r.setMaxFileSize(VIDEO_MAX_BYTES);
-            r.setOnInfoListener((mr, what, extra) -> {
-                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) worker.post(() -> endVideo(true));
-                else if (Build.VERSION.SDK_INT >= 26 && what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING) worker.post(this::prepareNextPart);
-                else if (Build.VERSION.SDK_INT >= 26 && what == MediaRecorder.MEDIA_RECORDER_INFO_NEXT_OUTPUT_FILE_STARTED) worker.post(this::finishPart);
+            final SurfaceVideoRecorder current = new SurfaceVideoRecorder(this, dir, videoCategory,
+                    videoW, videoH, maxParts(), (file, part) -> {
+                savedParts.add(file); videoPart = part;
+                final String cat = videoCategory;
+                main.post(() -> { MainActivity a = MainActivity.get();
+                    if (a != null) a.notifyScanDone(cat, file.getName()); });
+                // Decoder work is not done inside codec's output-buffer loop.
+                final SurfaceVideoRecorder owner = video;
+                worker.post(() -> { if (VideoTimeline.belongs(video, owner, recording)) checkPartForPlate(file); });
             });
-            r.setOnErrorListener((mr, what, extra) -> worker.post(() -> { toast("Ошибка записи видео (" + what + ")"); endVideo(false); }));
-            r.prepare();
+            video = current;
             if (videoW != width || videoH != height) display.resize(videoW, videoH, density);
-            display.setSurface(r.getSurface());
-            switched = true;
-            r.start();
-            recorder = r;
-            videoFile = file;
-            videoTmp = tmp;
-            nextFile = nextTmp = null;
-            videoPart = 1;
-            savedParts.clear();
+            display.setSurface(current.surface());
+            current.start();
             videoStartedMs = System.currentTimeMillis();
+            videoStartedElapsed = SystemClock.elapsedRealtime();
             recording = true;
-            lastWatchSize = -1; staleTicks = 0;
-            worker.postDelayed(watch, 5000);
-            toast("Запись видео: " + videoCategory + ". Листай медленно, на каждом экране задержись на секунду.");
+            scheduleVideoPump(current);
+            toast("Видео: непрерывная запись. В конце нажми «Стоп».");
         } catch (Exception e) {
-            try { r.reset(); } catch (Exception ignored) {}
-            r.release();
-            tmp.delete();
-            if (switched || videoW != width || videoH != height) restoreReaderSurface();
+            VideoDiagnostics.event(this, "start", "start_failed", e.toString());
+            endVideo(false);
             toast("Не удалось начать запись: " + e.getMessage());
-        } finally {
-            OverlayService.restore();
-        }
+        } finally { OverlayService.restore(); }
     }
-    /** Возвращает виртуальный экран на ImageReader снимков. */
+    private void scheduleVideoPump(final SurfaceVideoRecorder owner) {
+        worker.postDelayed(() -> {
+            if (!VideoTimeline.belongs(video, owner, recording)) return;
+            try {
+                owner.pump();
+                videoPart = owner.part();
+                scheduleVideoPump(owner);
+            } catch (Exception e) {
+                owner.event("error", e.toString());
+                endVideo(false);
+                toast("Запись остановлена: " + e.getMessage() + ". Готовые части сохранены, причина добавлена в отчёт.");
+            }
+        }, 10);
+    }
+    /** Возвращает виртуальный экран на ImageReader только по завершении всей записи. */
     private void restoreReaderSurface() {
         if (display == null || reader == null) return;
         try {
@@ -566,38 +528,19 @@ public class CaptureService extends Service {
             display.setSurface(reader.getSurface());
         } catch (Exception e) { toast("Не удалось вернуть режим снимков: " + e.getMessage()); }
     }
-    private File newVideoFile(File dir) {
-        return new File(dir, videoCategory + "_" + System.currentTimeMillis() + "_" + java.util.UUID.randomUUID().toString().substring(0, 8) + ".mp4");
+    public static long recordingElapsedSeconds() {
+        return Math.max(0, (SystemClock.elapsedRealtime() - videoStartedElapsed) / 1000);
     }
-    /** Android 8+: часть почти заполнена — назначаем следующий файл, запись продолжится без паузы. */
-    private void prepareNextPart() {
-        if (!recording || recorder == null || nextTmp != null || videoPart >= maxParts() || Build.VERSION.SDK_INT < 26) return;
-        File dir = getExternalFilesDir("scan");
-        if (dir == null) return;
-        File file = newVideoFile(dir), tmp = new File(dir, file.getName() + ".tmp");
-        try {
-            recorder.setNextOutputFile(tmp);
-            nextFile = file;
-            nextTmp = tmp;
-        } catch (Exception e) { tmp.delete(); } // не вышло — на пределе запись просто остановится
-    }
-    /** Рекордер перешёл в следующий файл: предыдущая часть закрыта и готова к отправке. */
-    private void finishPart() {
-        if (!recording || nextTmp == null) return;
-        final java.io.File closedFile = videoFile;
-        boolean saved = saveVideoPart(videoTmp, videoFile);
-        videoFile = nextFile;
-        videoTmp = nextTmp;
-        nextFile = nextTmp = null;
-        videoPart++;
-        toast(saved ? "Часть " + (videoPart - 1) + " видео сохранена, запись продолжается" : "Часть " + (videoPart - 1) + " не сохранилась, запись продолжается");
-        if (videoPart >= maxParts()) toast("Это последняя часть: на пределе запись остановится");
-        if (saved) checkPartForPlate(closedFile);   // запрос 49: плашка ошибки = немедленный стоп
+    public static String videoStatus() {
+        CaptureService s = instance;
+        SurfaceVideoRecorder current = s == null ? null : s.video;
+        return current == null || current.frames() == 0 ? "запуск"
+                : current.waitingForFrames() ? "ожидание кадров" : "запись";
     }
 
     /** Запрос 49 (04.12): модальная плашка игры («Уведомление», «Отключено при входе [1019]», ошибки)
      *  блокирует игру — записывать дальше бессмысленно. Живых кадров во время записи нет (поверхность
-     *  у MediaRecorder), поэтому последний кадр берём из ЗАКРЫТОЙ части mp4 (MediaMetadataRetriever):
+     *  у кодера), поэтому последний кадр берём из ЗАКРЫТОЙ части mp4 (MediaMetadataRetriever):
      *  плашка статична и попадает в последний кадр части, закрывшейся после её появления.
      *  Детектор ничего не нажимает — запись останавливается штатно, всё снятое сохранено. */
     private void checkPartForPlate(java.io.File part) {
@@ -622,103 +565,20 @@ public class CaptureService extends Service {
             try { mmr.release(); } catch (Throwable ignored) {}
         }
     }
-    private boolean saveVideoPart(File tmp, File file) {
-        if (tmp == null || file == null) return false;
-        if (tmp.length() <= 0 || !tmp.renameTo(file)) { tmp.delete(); return false; }
-        savedParts.add(file);
-        final String cat = videoCategory, name = file.getName();
-        main.post(() -> {
-            MainActivity a = MainActivity.get();
-            if (a != null) a.notifyScanDone(cat, name);
-        });
-        return true;
-    }
-    private void endVideo(boolean limitReached) {
-        if (!recording || recorder == null) return;
-        recording = false;
-        // Автопродолжение оставит videoMode включённым; без него — гасим (плашка уйдёт).
-        if (!(limitReached && videoPart < maxParts())) videoMode = false;
-        MediaRecorder r = recorder;
-        recorder = null;
-        long seconds = Math.max(0, (System.currentTimeMillis() - videoStartedMs) / 1000);
-        boolean stopped = true;
-        try { r.stop(); }
-        catch (RuntimeException e) { stopped = false; } // рекордер мог тихо умереть ещё на пределе части — данные в tmp
-        try { r.reset(); } catch (Exception ignored) {}
-        r.release();
+    private void endVideo(boolean unused) {
+        if (!videoMode && video == null) return;
+        recording = false; videoMode = false;
+        SurfaceVideoRecorder current = video;
+        video = null; // queued pumps and part callbacks no longer own the session
+        long seconds = recordingElapsedSeconds();
+        boolean finalized = current == null || current.finish(closing ? "service_closing" : "stop");
         if (!closing) restoreReaderSurface();
-        int parts = videoPart;
-        // 05.12 (телефон игрока): рекордер иногда останавливается сам на 15 МБ без события, приложение
-        // продолжает «запись», а при «■ Стоп» stop() бросает исключение — и раньше здесь tmp СТИРАЛСЯ,
-        // теряя всё снятое. Теперь снятое не удаляем никогда: сохраняем даже при сбойном stop().
-        boolean saved = videoTmp != null && videoTmp.length() > 0 && saveVideoPart(videoTmp, videoFile);
-        if (!saved && videoTmp != null && videoTmp.exists()) {
-            toast("Последняя часть не сохранилась (" + videoTmp.length() + " байт) — снятое ранее не тронуто");
-        }
-        // Переход в следующую часть мог случиться прямо перед остановкой: хвост тоже сохраняем.
-        if (nextTmp != null) { if (nextTmp.length() > 0 && saveVideoPart(nextTmp, nextFile)) { parts++; saved = true; } else nextTmp.delete(); }
-        nextFile = nextTmp = null;
-        if (saved) toast("Видео сохранено: " + videoCategory + ", " + seconds + " с" + (parts > 1 ? ", частей: " + parts : "")
-                + (!stopped ? " (рекордер остановился сам — часть восстановлена)" : "")
-                + (limitReached && videoPart >= maxParts() ? ". Предел частей — отправь снятое и начни новое видео." : ""));
-        else if (parts <= 1) toast("Видео не сохранено: запись даже не началась писать");
-        if (saved) checkRecordedLength(seconds);
-        worker.removeCallbacks(watch);
-        // 05.12 (BlueStacks): предел 15 МБ при реальном битрейте 5+ Мбит/с — это всего ~25 с записи.
-        // Раньше на этом запись заканчивалась, и игрок, не заметив, продолжал «показывать урок» в пустоту.
-        // Теперь сама продолжаем следующей частью, пока части не кончатся; игроку можно не трогать кнопку.
-        if (limitReached && saved && videoPart < maxParts()) { worker.postDelayed(() -> continueNextPart(), 300); return; }
+        if (!savedParts.isEmpty()) {
+            toast("Видео сохранено: " + videoCategory + ", частей: " + savedParts.size());
+            checkRecordedLength(seconds);
+        } else toast("Завершённого MP4 нет. Диагностика записи добавлена в отчёт.");
+        if (!finalized) toast("Последняя часть завершена с ошибкой. Готовые части не тронуты; подробности в отчёте.");
         OverlayService.restore();
-    }
-    /** Автопродолжение после заполнения части: новый MediaRecorder, тот же ключ и счётчик частей. */
-    private void continueNextPart() {
-        if (closing || display == null || reader == null) { videoMode = false; OverlayService.restore(); return; }
-        if (recording) return;
-        videoPart++;
-        File dir = getExternalFilesDir("scan");
-        if (dir == null) { OverlayService.restore(); return; }
-        File file = newVideoFile(dir), tmp = new File(dir, file.getName() + ".tmp");
-        MediaRecorder r = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(this) : new MediaRecorder();
-        boolean switched = false;
-        try {
-            r.setVideoSource(MediaRecorder.VideoSource.SURFACE);
-            r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
-            r.setOutputFile(tmp.getAbsolutePath());
-            r.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
-            r.setVideoSize(videoW, videoH);
-            r.setVideoFrameRate(VIDEO_FPS);
-            r.setVideoEncodingBitRate(VIDEO_BITRATE);
-            r.setMaxFileSize(VIDEO_MAX_BYTES);
-            r.setOnInfoListener((mr, what, extra) -> {
-                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) worker.post(() -> endVideo(true));
-                else if (Build.VERSION.SDK_INT >= 26 && what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING) worker.post(this::prepareNextPart);
-                else if (Build.VERSION.SDK_INT >= 26 && what == MediaRecorder.MEDIA_RECORDER_INFO_NEXT_OUTPUT_FILE_STARTED) worker.post(this::finishPart);
-            });
-            r.setOnErrorListener((mr, what, extra) -> worker.post(() -> { toast("Ошибка записи видео (" + what + ")"); endVideo(false); }));
-            r.prepare();
-            if (videoW != width || videoH != height) display.resize(videoW, videoH, density);
-            display.setSurface(r.getSurface());
-            switched = true;
-            r.start();
-            recorder = r;
-            videoFile = file;
-            videoTmp = tmp;
-            nextFile = nextTmp = null;
-            recording = true;
-            lastWatchSize = -1; staleTicks = 0;
-            worker.postDelayed(watch, 5000);
-        } catch (Exception e) {
-            try { r.reset(); } catch (Exception ignored) {}
-            r.release();
-            tmp.delete();
-            if (switched || videoW != width || videoH != height) restoreReaderSurface();
-            videoMode = false;
-            toast("Автопродолжение не удалось (" + e.getMessage() + ") — запись завершена, снятые части сохранены");
-            OverlayService.restore();
-            return;
-        } finally {
-            if (!recording) OverlayService.restore();
-        }
     }
     /** 03.12 (BlueStacks): в файлах урока было по 30 с при записи 1:07 и 2:51 — остальное пропало.
      *  Сверяем длительность сохранённых частей с таймером и честно предупреждаем игрока. */
@@ -737,13 +597,14 @@ public class CaptureService extends Service {
             }
         }
         long got = ms / 1000;
+        VideoDiagnostics.event(this, "summary", "duration", "elapsed_s=" + seconds + " recorded_ms=" + ms + " parts=" + savedParts.size());
         if (got * 10 < seconds * 8)
-            toast("Внимание: в видео записалось только " + got + " с из " + seconds + " с. Остальное устройство потеряло — лучше повторить запись короткими кусками по 25–30 с.");
+            toast("Внимание: в видео записалось только " + got + " с из " + seconds + " с. Обнаружен разрыв записи; причина требует проверки, диагностика добавлена в отчёт.");
     }
     private void cleanup() {
         if (closing) return;
-        if (recording) endVideo(false);
         closing = true;
+        if (videoMode || video != null) endVideo(false);
         ready = false;
         if (instance == this) instance = null;
         if (display != null) { try { display.release(); } catch (Exception ignored) {} display = null; }

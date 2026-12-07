@@ -94,33 +94,33 @@ jobs:
           fi
           cat "$RUNNER_TEMP/build.log"
           echo "::notice::Подписанный APK собран: $(stat -c %s "$RUNNER_TEMP/asylum-helper-signed.apk") байт"
-      - name: Сверить подпись с версией 1.0.33
+      - name: Сверить подпись с версией 1.0.34
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
           "$BT/apksigner" verify --verbose "$RUNNER_TEMP/asylum-helper-signed.apk"
-          gh release download helper-v1.0.33 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
+          gh release download helper-v1.0.34 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
           NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/asylum-helper-signed.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.33; публикация отменена'; exit 1; }
-          echo "::notice::Подпись совпадает с версией 1.0.33 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.34
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.34; публикация отменена'; exit 1; }
+          echo "::notice::Подпись совпадает с версией 1.0.34 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.35
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo 'Репозиторий больше не приватен' >&2; exit 1; }
-          grep -q 'android:versionName="1.0.34"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'android:versionCode="34"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'v1.0.34' asylum_helper_apk/assets/helper.html
-          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.34.apk"
+          grep -q 'android:versionName="1.0.35"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'android:versionCode="35"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'v1.0.35' asylum_helper_apk/assets/helper.html
+          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.35.apk"
           cp "$RUNNER_TEMP/asylum-helper-signed.apk" "$FILE"
           echo "::notice::SHA-256 $(sha256sum "$FILE" | cut -d' ' -f1)"
-          gh release create helper-v1.0.34 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.34' \
-            --notes 'Помощник Last Asylum 1.0.34 (versionCode 34): исправлено распознавание навыков Зои совместным офлайн-дообучением STARS/SKILL с сохранением распознавания звёзд Дюрана. Вкладки теперь требуют подтверждения ожидаемой сцены: два ожидания и максимум одно повторное безопасное касание, затем STOP вместо ложного завершения. Герой не считается полностью осмотренным без структурированных навыков и сверенных абсолютных характеристик. Допуск суммы 0–2; разница 3 и выше вызывает резервное чтение/диагностику, а не ложную успешную сверку. Глобальные защитные пороги не снижены, safety и danger heads прежние. Кэш снаряжения CACHE_SCHEMA=3 сохранён; старые неполные данные перепроверяются адресно. Подпись сверена с 1.0.33. Проверки выполнены офлайн; на телефоне новая версия ещё не испытана.'
+          gh release create helper-v1.0.35 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.35' \
+            --notes 'Помощник Last Asylum 1.0.35 (versionCode 35): запись переведена с MediaRecorder на один Surface/MediaCodec на всю сессию и MediaMuxer с ротацией по ключевым кадрам без перезапуска захвата. Удалено скрытое ожидание 10–15 секунд и автоматическое возобновление после Стоп. Контролируется выход кодера: при отсутствии кадров запись явно останавливается, готовые части сохраняются. Диагностика кодера и частей включена в отчёты. Исправлено необоснованное обвинение устройства в потере записи. Кэш экипировки schema 3 сохранён. Подпись сверена с 1.0.34. Офлайн-тесты не заменяют проверку непрерывности записи на целевом устройстве; тест 60–120 секунд ещё необходим.'
   publish:
     if: ${{ inputs.blob != '' }}
     runs-on: ubuntu-latest
@@ -130,7 +130,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Расшифровать ключи, собрать и подписать APK 1.0.34
+      - name: Расшифровать ключи, собрать и подписать APK 1.0.35
         env:
           GH_TOKEN: ${{ github.token }}
           ENCRYPTED_BLOB: ${{ inputs.blob }}
@@ -157,36 +157,36 @@ jobs:
           keytool -list -keystore "$SEC_DIR/release-key.jks" -storepass doublejoy2026 -alias doublejoy >/dev/null
           HELPER_GITHUB_PAT="$HELPER_PAT" \
             HELPER_KEYSTORE="$SEC_DIR/release-key.jks" \
-            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.34.apk" \
+            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.35.apk" \
             bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1 || {
               cat "$RUNNER_TEMP/build.log"
               echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
               exit 1
             }
           cat "$RUNNER_TEMP/build.log"
-          echo "::notice::Подписанный APK 1.0.34 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.34.apk") байт"
-      - name: Сверить подпись с версией 1.0.33
+          echo "::notice::Подписанный APK 1.0.35 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.35.apk") байт"
+      - name: Сверить подпись с версией 1.0.34
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          gh release download helper-v1.0.33 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.34.apk"
-          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.34.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='34' versionName='1.0.34'"
-          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.34.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.34.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          gh release download helper-v1.0.34 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.35.apk"
+          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.35.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='35' versionName='1.0.35'"
+          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.35.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.35.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
-          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.33 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.34
+          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.34 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.35
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.34.apk" | cut -d' ' -f1)
+          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.35.apk" | cut -d' ' -f1)
           echo "::notice::SHA-256 $DIGEST"
-          gh release create helper-v1.0.34 "$RUNNER_TEMP/Asylum_Helper_1.0.34.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.34' \
-            --notes 'Помощник Last Asylum 1.0.34 (versionCode 34): исправлено распознавание навыков Зои совместным офлайн-дообучением STARS/SKILL с сохранением распознавания звёзд Дюрана. Вкладки теперь требуют подтверждения ожидаемой сцены: два ожидания и максимум одно повторное безопасное касание, затем STOP вместо ложного завершения. Герой не считается полностью осмотренным без структурированных навыков и сверенных абсолютных характеристик. Допуск суммы 0–2; разница 3 и выше вызывает резервное чтение/диагностику, а не ложную успешную сверку. Глобальные защитные пороги не снижены, safety и danger heads прежние. Кэш снаряжения CACHE_SCHEMA=3 сохранён; старые неполные данные перепроверяются адресно. Подпись сверена с 1.0.33. Проверки выполнены офлайн; на телефоне новая версия ещё не испытана.'
+          gh release create helper-v1.0.35 "$RUNNER_TEMP/Asylum_Helper_1.0.35.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.35' \
+            --notes 'Помощник Last Asylum 1.0.35 (versionCode 35): запись переведена с MediaRecorder на один Surface/MediaCodec на всю сессию и MediaMuxer с ротацией по ключевым кадрам без перезапуска захвата. Удалено скрытое ожидание 10–15 секунд и автоматическое возобновление после Стоп. Контролируется выход кодера: при отсутствии кадров запись явно останавливается, готовые части сохраняются. Диагностика кодера и частей включена в отчёты. Исправлено необоснованное обвинение устройства в потере записи. Кэш экипировки schema 3 сохранён. Подпись сверена с 1.0.34. Офлайн-тесты не заменяют проверку непрерывности записи на целевом устройстве; тест 60–120 секунд ещё необходим.'

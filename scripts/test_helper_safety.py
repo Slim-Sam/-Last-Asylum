@@ -122,33 +122,27 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         uploader = (SRC / "ProfileUploader.java").read_text()
         scan = (SRC / "ScanActivity.java").read_text()
         self.assertEqual(capture.count("createVirtualDisplay("), 1)
-        # 05.12: обрыв по 15 МБ (BlueStacks ~25 с на часть) — запись продолжается сама, без игрока
-        self.assertIn("continueNextPart", capture)
-        self.assertIn("if (limitReached && saved && videoPart < maxParts())", capture)
-        self.assertIn("isVideoMode()", capture)          # плашка таймера не мигает меню между частями
+        # 1.0.35: one codec/surface, keyframe muxer rotation; no delayed recorder restart.
+        encoder = (SRC / "SurfaceVideoRecorder.java").read_text()
+        policy = (SRC / "VideoTimeline.java").read_text()
+        self.assertNotIn("MediaRecorder", capture)
+        self.assertNotIn("continueNextPart", capture)
         self.assertIn("VIDEO_MAX_PARTS = 24", capture)
-        self.assertIn("LESSON_MAX_PARTS = 60", capture)   # 20-минутный урок должен поместиться
-        # 05.12 (телефон): рекордер умер тихо → stop() бросает — снятое не стирается, а сохраняется
-        self.assertIn("videoTmp.length() > 0 && saveVideoPart", capture)
-        self.assertNotIn("if (!saved && videoTmp != null) videoTmp.delete()", capture)
-        self.assertIn("postDelayed(watch, 5000)", capture)  # сторож: не растёт часть 10 с → перезапуск
-        self.assertIn("рекордер остановился сам", capture)
-        # плашка записи показывает часть и очередь — игрок видит, что запись жива
+        self.assertIn("LESSON_MAX_PARTS = 60", capture)
+        self.assertIn("VideoTimeline.belongs(video, owner, recording)", capture)
+        self.assertIn("video = null; // queued pumps", capture)
         self.assertIn("часть %d · к отправке %d", overlay)
-        for required in ("display.setSurface(r.getSurface())", "display.setSurface(reader.getSurface())",
-                         "MediaRecorder.VideoSource.SURFACE", "MediaRecorder.VideoEncoder.H264",
-                         "r.setMaxFileSize(VIDEO_MAX_BYTES)", "MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED",
-                         "s.worker.post(() -> s.beginVideo(key))", "s.worker.post(() -> s.endVideo(false))",
-                         "if (recording) endVideo(false);", "tmp.renameTo(file)", '".mp4"',
-                         "Идёт запись видео"):
+        for required in ("display.setSurface(current.surface())", "display.setSurface(reader.getSurface())",
+                         "s.worker.post(() -> s.beginVideo(key))", "s.worker.post(() -> s.endVideo(false))"):
             self.assertIn(required, capture)
-        # Предел видео должен уместиться в одну порцию отправки.
-        self.assertIn("VIDEO_MAX_BYTES = 15L * 1024 * 1024", capture)
-        # Запись не обрывается на 15 МБ: Android 8+ продолжает в следующую часть.
-        for required in ("recorder.setNextOutputFile(tmp)", "MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING",
-                         "MEDIA_RECORDER_INFO_NEXT_OUTPUT_FILE_STARTED", "worker.post(this::finishPart)",
-                         "videoPart >= maxParts()", "saveVideoPart(nextTmp, nextFile)"):
-            self.assertIn(required, capture)
+        self.assertEqual(encoder.count("createEncoderByType("), 1)
+        for required in ("COLOR_FormatSurface", "rotating && key", "codec.releaseOutputBuffer(index, false)",
+                         "tmp.renameTo(file)", "listener.saved(file, part)", "codec.signalEndOfInputStream()"):
+            self.assertIn(required, encoder)
+        self.assertNotIn(".delete()", encoder)  # failures retained, not discarded as successful MP4
+        self.assertIn("14L * 1024 * 1024", policy)  # payload margin below 16 MiB upload budget
+        self.assertIn("timeline.stalled(now)", encoder)
+        self.assertIn("VideoDiagnostics.event", encoder)
         self.assertIn("MAX_TOTAL=16L*1024*1024", uploader)
         self.assertIn('n.endsWith(".mp4")', uploader)
         self.assertIn("CaptureService.startVideo(captureKey())", overlay)
@@ -229,8 +223,10 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('ErrorPlate.detect(f)', cap)
         self.assertIn('METADATA_KEY_DURATION', cap)
         self.assertIn('Плашка ошибки игры — запись остановлена', cap)
-        # при остановке по плашке снятое сохраняется: endVideo(false) идёт после saveVideoPart-ветки endVideo
-        self.assertIn('if (saved) checkPartForPlate(closedFile);', cap)
+        # Saved-file callback schedules detection outside codec's held output buffer, guarded by owner.
+        self.assertIn('VideoTimeline.belongs(video, owner, recording)) checkPartForPlate(file)', cap)
+        encoder = (SRC / 'SurfaceVideoRecorder.java').read_text()
+        self.assertLess(encoder.index('tmp.renameTo(file)'), encoder.index('listener.saved(file, part)'))
         # обход: плашка проверяется на каждом кадре grab() до любых действий
         self.assertIn('ErrorPlate.detect(bm)', route)
         self.assertIn('Плашка ошибки игры на экране — обход остановлен', sweep)

@@ -185,9 +185,9 @@ public class OverlayService extends Service {
         if(CaptureService.isVideoMode()){
             // Во время записи (и паузы автопродолжения между частями) — только маленькая красная плашка.
             root.setPadding(0,0,0,0);root.setBackground(null);
-            long sec=Math.max(0,(System.currentTimeMillis()-CaptureService.recordingStartedMs())/1000);
+            long sec=Math.max(0,CaptureService.recordingElapsedSeconds());
             int part=CaptureService.videoPartNumber();
-            TextView pill=text(String.format(Locale.ROOT,"■ Стоп  %d:%02d · часть %d · к отправке %d",sec/60,sec%60,part,ProfileUploader.pendingCount(this,null)),12,0xffffffff);pill.setTypeface(null,Typeface.BOLD);pill.setGravity(Gravity.CENTER);
+            TextView pill=text(String.format(Locale.ROOT,"■ Стоп  %d:%02d · %s · часть %d · к отправке %d",sec/60,sec%60,CaptureService.videoStatus(),part,ProfileUploader.pendingCount(this,null)),12,0xffffffff);pill.setTypeface(null,Typeface.BOLD);pill.setGravity(Gravity.CENTER);
             pill.setPadding(dp(10),0,dp(10),0);pill.setBackground(bg(0xf2b91c1c,0xfffca5a5,18));
             root.addView(pill,new LinearLayout.LayoutParams(-2,dp(36)));
             attachDrag(pill,false,()->{if(!CaptureService.stopVideo())Toast.makeText(this,"Захват экрана уже остановлен",Toast.LENGTH_LONG).show();});

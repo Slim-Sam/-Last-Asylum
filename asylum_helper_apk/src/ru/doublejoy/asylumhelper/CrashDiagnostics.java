@@ -143,6 +143,7 @@ public final class CrashDiagnostics {
             mem.put("total_mb", rt.totalMemory() / (1024L * 1024L));
             mem.put("used_mb", (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L));
             out.put("jvm_heap", mem);
+            out.put("video_recording", VideoDiagnostics.read(context));
         } catch (Throwable ignored) {
         }
         try {
