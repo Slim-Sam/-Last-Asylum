@@ -89,15 +89,6 @@ final class HeroScreen {
             return new float[]{(minX + maxX) / (2f * W), (minY + maxY) / (2f * H)};
         }
 
-    /** Оранжевая кнопка получения закрытого героя на карточке характеристик. */
-    static boolean locked(Bitmap bm) {
-        if (bm == null) return false;
-        int w=bm.getWidth(),h=bm.getHeight(),x0=Math.round(.30f*w),x1=Math.round(.70f*w),y0=Math.round(.79f*h),y1=Math.round(.88f*h);
-        int ww=x1-x0,hh=y1-y0;if(ww<=0||hh<=0)return false;
-        int[] p=new int[ww*hh];bm.getPixels(p,0,ww,x0,y0,ww,hh);int n=0;
-        for(int c:p){int r=(c>>16)&255,g=(c>>8)&255,b=c&255;if(r>180&&g>90&&g<200&&b<100&&r>g+30)n++;}
-        return n*100>p.length*30;
-    }
     /** Предупреждение на случай, когда кадр пришёл раньше скрытия плашки. */
     static boolean helperOverlay(Bitmap bm) {
         if(bm==null)return false;

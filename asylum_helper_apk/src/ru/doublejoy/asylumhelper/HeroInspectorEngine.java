@@ -312,12 +312,35 @@ final class HeroInspectorEngine {
         }
 
         // 4. Шаг 11: Граница закрытых героев («Получить»)
-        if ("HERO_CARD_LOCKED".equals(sr.scene) || ("HERO_CARD_STATS".equals(sr.scene) && HeroScreen.locked(bm))) {
-            return PlannedAction.finish(seen, "Достигнута граница неразблокированных героев («Получить») — обход всех открытых героев завершён", null);
+        // Orange also means "Улучшить" on OWNED heroes below max level.
+        // Only a strong semantic LOCKED scene may finish; equipped items veto it.
+        if ("HERO_CARD_LOCKED".equals(sr.scene)) {
+            if (!confirmedLockedBoundary(sr, hasEquippedBadgeOnCard(bm, sr))) {
+                return PlannedAction.stop(seen,
+                    "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха");
+            }
+            return PlannedAction.finish(seen, "Подтверждена моделью карточка закрытого героя («Получить»), без признаков надетой экипировки — обход завершён", null);
         }
 
         // 5. Исполнение шагов 4..10 внутри карточки героя и её дочерних окон
         return stepHeroInspection(bm, sr, seen, sourceRef);
+    }
+
+    static boolean confirmedLockedBoundary(SceneUiCnn.SceneResult sr, boolean hasEquippedBadge) {
+        return sr != null && "HERO_CARD_LOCKED".equals(sr.scene)
+            && sr.sceneConfidence >= 0.90f
+            && sr.sceneConfidence - sr.runnerUpConfidence >= 0.20f
+            && !hasEquippedBadge;
+    }
+
+    private boolean hasEquippedBadgeOnCard(Bitmap bm, SceneUiCnn.SceneResult sr) {
+        for (float[] box : resolveFourEquipSlots(bm, sr)) {
+            float[] reject = {Float.MAX_VALUE};
+            String level = EquipmentTable.readBadgeLevelClean(bm, box, false, reject);
+            // Lv.0 is equipped too. Failure to read a badge is NOT proof of ownership.
+            if (level != null && !level.isEmpty() && reject[0] <= 22.5f) return true;
+        }
+        return false;
     }
 
     private PlannedAction stepLandingToFirstHero(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
@@ -843,7 +866,7 @@ final class HeroInspectorEngine {
         // Закрытый герой с шаблонными статами превью (15971 / 2236301 / 15971 / 350) -> Шаг 11
         if ("15971".equals(stats.attack) && "2236301".equals(stats.health)
                 && "15971".equals(stats.defense) && "350".equals(stats.leadership)) {
-            return PlannedAction.finish(seen, "Обнаружены базовые статы превью закрытого героя — обход открытых героев завершён", null);
+            return PlannedAction.stop(seen, "Прочитаны статы превью, но модель не подтвердила закрытого героя — стоп без нажатия и без статуса успеха");
         }
 
         curHeroCode = code;

@@ -93,6 +93,29 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                     frames_dir / "bs_equip_ssr_lowres.raw",
                 )
 
+            # Six visually verified real locked cards, 20:9; includes one <.90 case.
+            locked_ids = ["1796104733078", "1796104735618", "1796104738235", "1796104740815", "1796104743333", "1796104746268"]
+            with zipfile.ZipFile(REPO / "helper_data/scans/screens_20261201_130428_c202bf4d.zip") as zf:
+                for index, stamp in enumerate(locked_ids):
+                    im = Image.open(io.BytesIO(zf.read(f"screens/heroes_{stamp}.png"))).convert("RGB")
+                    for width in (360, 720, 1080):
+                        variant = im if width == im.width else im.resize((width, round(im.height * width / im.width)), Image.Resampling.BILINEAR)
+                        write_raw_rgb(variant, frames_dir / f"locked209_{index}_{width}.raw")
+
+            # Three real 1.0.37 false-success frames; resized variants are synthetic.
+            for index in range(1, 4):
+                im = Image.open(REPO / f"scripts/fixtures/locked_boundary/kafa_upgrade_{index}.jpg").convert("RGB")
+                for width in (360, 720, 1080):
+                    variant = im if width == im.width else im.resize((width, round(im.height * width / im.width)), Image.Resampling.BILINEAR)
+                    write_raw_rgb(variant, frames_dir / f"kafa_{index}_{width}.raw")
+                # Force the OLD orange predicate true even though screenshot JPEG alone
+                # falls just under 30%. Preserve the card, alter only button pixels.
+                orange = im.copy()
+                for y in range(round(.80*im.height), round(.86*im.height)):
+                    for x in range(round(.32*im.width), round(.68*im.width)):
+                        orange.putpixel((x, y), (240, 160, 20))
+                write_raw_rgb(orange, frames_dir / f"kafa_orange_{index}.raw")
+
             # 3) Banner-occluded header (#052 Griffith from 01.12) & clean #008 Marlena + #015 Daskal
             idx96 = json.loads((REPO / "helper_data/scans/Индекс_96_снимков.json").read_text(encoding="utf-8"))
             for n_idx, out_nm in [(8, "card_marlena_2340.raw"), (15, "card_daskal_2340.raw"), (52, "banner_griffith.raw")]:
@@ -914,6 +937,65 @@ public class RouteE2ETestMain {
         float[] dummySig = new float[48];
         check(!eqCache.maySkipSlot("H01", "tl", dummySig, "99"), "Modified badge level must invalidate cache skip");
 
+        // --- Boundary regressions: owned Kafa MUST NOT finish, even with orange spend button. ---
+        java.lang.reflect.Field rosterGate=HeroInspectorEngine.class.getDeclaredField("enteredThroughRoster");
+        rosterGate.setAccessible(true);
+        for(int index=1;index<=3;index++) {
+            for(String suffix:new String[]{"360","720","1080","orange"}) {
+                Bitmap kafa=loadRaw(new File(framesDir,suffix.equals("orange")
+                    ? "kafa_orange_"+index+".raw" : "kafa_"+index+"_"+suffix+".raw"));
+                SceneUiCnn.SceneResult ks=scene.analyze(kafa);
+                if(!suffix.equals("orange")) {
+                    check("HERO_CARD_STATS".equals(ks.scene),"Saved Kafa must be semantic STATS: "+suffix+" "+ks.scene);
+                    check(!HeroInspectorEngine.confirmedLockedBoundary(ks,false),"STATS must never prove a locked boundary");
+                }
+                HeroInspectorEngine ke=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                rosterGate.setBoolean(ke,true);
+                HeroInspectorEngine.PlannedAction ka=ke.step(kafa,"kafa_owned_"+suffix);
+                check(!HeroInspectorEngine.ACT_FINISH.equals(ka.kind),"Owned Kafa must never finish: "+ka.decisionReason);
+                if(!suffix.equals("orange")) {
+                    RuTextOcrCnn.CardStatsRead kr=ocr.readCardStats(kafa);
+                    check(kr.crossCheckedOk && "1666757".equals(kr.bm)
+                        && "38450".equals(kr.attack) && "38383".equals(kr.defense) && "348".equals(kr.leadership),
+                        "Kafa leading digits must not be cut at "+index+"/"+suffix);
+                    // Exact complete read is asserted at the device's 720 geometry.
+                    // Known mini-JPEG HP confusion at 360 and enlarged level artifact at
+                    // 1080 are not claimed fixed by this boundary/layout change.
+                    if(suffix.equals("720")) check("102".equals(kr.level) && "5165983".equals(kr.health),
+                        "Kafa exact complete stats at 720 must match screenshot");
+                    checkSafeTap(ka,ks);
+                }
+                else check(HeroInspectorEngine.ACT_STOP.equals(ka.kind),
+                    "Contradictory LOCKED/equipped frame must stop without success or spending: "+ka.kind);
+                System.out.println("BOUNDARY Kafa "+index+"/"+suffix+": "+ks.scene+" -> "+ka.kind+" "+ka.decisionReason);
+            }
+        }
+        SceneUiCnn.SceneResult lockedScene=scene.analyze(fLocked);
+        check(HeroInspectorEngine.confirmedLockedBoundary(lockedScene,false),"Real locked Nikol must be confirmed");
+        check(!HeroInspectorEngine.confirmedLockedBoundary(lockedScene,true),"Equipment must veto even high-confidence LOCKED");
+        check(!HeroInspectorEngine.confirmedLockedBoundary(null,false),"Missing scene is not success");
+        for(float confidence:new float[]{.55f,.89f}) {
+            SceneUiCnn.SceneResult uncertain=new SceneUiCnn.SceneResult(5,"HERO_CARD_LOCKED",confidence,.1f,
+                lockedScene.sceneProbs,lockedScene.flagProbs,false,false,lockedScene.boxesByClass);
+            check(!HeroInspectorEngine.confirmedLockedBoundary(uncertain,false),"Weak LOCKED must not finish");
+        }
+        SceneUiCnn.SceneResult ambiguousLocked=new SceneUiCnn.SceneResult(5,"HERO_CARD_LOCKED",.91f,.80f,
+            lockedScene.sceneProbs,lockedScene.flagProbs,false,false,lockedScene.boxesByClass);
+        check(!HeroInspectorEngine.confirmedLockedBoundary(ambiguousLocked,false),"Ambiguous LOCKED must not finish");
+
+        int confirmed209=0;
+        for(int index=0;index<6;index++) for(int width:new int[]{360,720,1080}) {
+            Bitmap closed=loadRaw(new File(framesDir,"locked209_"+index+"_"+width+".raw"));
+            HeroInspectorEngine le=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+            rosterGate.setBoolean(le,true);
+            HeroInspectorEngine.PlannedAction la=le.step(closed,"closed209");
+            check(HeroInspectorEngine.ACT_FINISH.equals(la.kind) || HeroInspectorEngine.ACT_STOP.equals(la.kind),
+                "Closed/uncertain card must finish or stop, never tap Get: "+index+"/"+width+" "+la.kind);
+            if(HeroInspectorEngine.ACT_FINISH.equals(la.kind)) confirmed209++;
+            System.out.println("BOUNDARY locked20:9 "+index+"/"+width+": "+la.kind);
+        }
+        check(confirmed209>=12,"At least four real closed cards at three sizes must still finish, got "+confirmed209);
+
         // --- Step 11: Locked Hero Boundary ('Получить') -> clean ACT_FINISH, zero tap! ---
         HeroInspectorEngine.PlannedAction s11 = eng.step(fLocked, "s11_locked");
         check(HeroInspectorEngine.ACT_FINISH.equals(s11.kind),
@@ -1476,6 +1558,9 @@ public class RouteE2ETestMain {
             if res.returncode != 0:
                 self.fail(f"JVM E2E failed (rc={res.returncode}):\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}")
             self.assertIn("PASS: Full 11-step CNN route", res.stdout)
+            for line in res.stdout.splitlines():
+                if line.startswith("BOUNDARY "):
+                    print(line)
 
 
 if __name__ == "__main__":

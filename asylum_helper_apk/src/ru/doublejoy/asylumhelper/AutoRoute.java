@@ -502,7 +502,7 @@ final class AutoRoute {
                     if (ErrorPlate.detect(bm)) { stop("Плашка ошибки игры на экране — обход остановлен, ничего не нажато"); return; }
                     if (landingState < 2) { land(); return; }
                     int[][] tabs = HeroScreen.tabs(bm);
-                    if (HeroScreen.locked(bm) || (tabs != null && tabs.length == 2)) {
+                    if (tabs != null && tabs.length == 2) {
                         stop("Обнаружена карточка с двумя вкладками (возможно, закрытый герой) — обход остановлен без касания");
                         return;
                     }

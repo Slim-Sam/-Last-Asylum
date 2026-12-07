@@ -560,7 +560,15 @@ final class RuTextOcrCnn {
                     int gx0Num = gx0;
                     if (subCs.size() >= 2 && (subCs.get(1)[0] - subCs.get(0)[1]) >= (int) (0.008f * w)) {
                         if ((subCs.get(0)[1] - subCs.get(0)[0]) >= (int) (0.018f * w)) {
-                            gx0Num = subCs.get(1)[0];
+                            // A comma can separate the first digit from the rest (38,450).
+                            // Do not mistake a recognizable leading digit for a UI icon.
+                            float[] prefixReject = {Float.MAX_VALUE};
+                            String prefix = DigitOcr.read(bm,
+                                Math.max(0, subCs.get(0)[0] - 1) / (float) w,
+                                Math.max(0, ry0 - 2) / (float) h,
+                                Math.min(w, subCs.get(0)[1] + 1) / (float) w,
+                                Math.min(h, ry1 + 2) / (float) h, 1, prefixReject);
+                            if (prefix.isEmpty() || prefixReject[0] > 22.5f) gx0Num = subCs.get(1)[0];
                         }
                     }
                     out.put(keys[k], new float[]{

@@ -24,7 +24,7 @@ public class HeroScreenTest {
         DigitOcr.Mask m=DigitOcr.band(new Bitmap(raw),0,0,1,1,1);
         for(int y=0;y<3;y++) for(int x=0;x<4;x++) check(m.get(x,y)==(x==2&&y==1),"row-major Bitmap -> column-major mask");
         Bitmap blank=new Bitmap(new BufferedImage(720,1280,BufferedImage.TYPE_INT_RGB));
-        check(HeroScreen.tabs(blank)==null && !HeroScreen.locked(blank) && HeroScreen.nextButton(blank)==null,"blank rejected");
+        check(HeroScreen.tabs(blank)==null && HeroScreen.nextButton(blank)==null,"blank rejected");
         for(int n=2;n<=4;n++) for(int i=0;i<n;i++) {
             Bitmap b=new Bitmap(screen(n,i));int[][] t=HeroScreen.tabs(b);
             check(t!=null && t.length==n && HeroScreen.active(b,t)==i,"synthetic active tab "+n+"/"+i);
@@ -34,7 +34,6 @@ public class HeroScreenTest {
             for(int i=1;i<=40;i++) {
                 Bitmap b=image(args[i]); int[][] t=HeroScreen.tabs(b);
                 check(t!=null && HeroScreen.active(b,t)==0,"step "+(i+1)+" active characteristics");
-                check(HeroScreen.locked(b)==(i>=25),"step "+(i+1)+" locked marker");
                 check(t.length==(i>=28?2:(i==1||i==3||i==6||i==7?4:3)),"step "+(i+1)+" tab count");
                 BufferedImage enlarged = new BufferedImage(720,1280,BufferedImage.TYPE_INT_RGB);
                 java.awt.Graphics2D g = enlarged.createGraphics();
