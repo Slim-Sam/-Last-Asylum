@@ -787,6 +787,23 @@ public class RouteE2ETestMain {
                 "Raw totals/sums/differences must remain unchanged for accepted and rejected rounding cases");
         }
 
+        // Failure diagnostics must report arithmetic, not invent overlap or alter values.
+        for (int delta : new int[]{-4,-3,0,3,4}) {
+            JSONObject sumCheck=new JSONObject().put("total",100).put("bonus_sum",100-delta)
+                .put("difference",delta).put("source","stat_popup");
+            String failure=HeroInspectorEngine.describeStatSumFailure(sumCheck,"Здоровье");
+            if(Math.abs(delta)<=3) check(failure==null,"Accepted rounding must not produce a failure message");
+            else check(failure!=null && failure.contains("итог 100") && failure.contains("бонусов "+(100-delta))
+                && failure.contains("разница "+(delta>0?"+":"")+delta) && failure.contains("±3")
+                && !failure.contains("перекрытие"),"Failure must expose exact numbers and tolerance: "+failure);
+            check(sumCheck.getInt("total")==100 && sumCheck.getInt("difference")==delta,
+                "Formatting diagnostics must not modify raw observations");
+        }
+        check(HeroInspectorEngine.describeStatSumFailure(null,"Здоровье")==null,"Missing reading is not arithmetic evidence");
+        check(HeroInspectorEngine.describeStatSumFailure(new JSONObject().put("total",100).put("bonus_sum",96)
+            .put("difference",4).put("source","chart_dialog"),"Здоровье")==null,
+            "Old chart check must not masquerade as current popup reading");
+
         // Actual saved Zoya failure must now pass without changing any read value.
         for (int width : new int[]{360}) {
             Bitmap zoyaHp=loadRaw(new File(framesDir,"zoya_health_plus3_"+width+".raw"));

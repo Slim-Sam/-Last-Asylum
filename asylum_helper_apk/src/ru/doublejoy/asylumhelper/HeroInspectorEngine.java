@@ -1015,6 +1015,7 @@ final class HeroInspectorEngine {
                     "Окно показателя «" + STAT_NAMES_RU[statPopupIndex] + "» остаётся перекрытым системной панелью — стоп без принятия неполных данных");
             }
 
+            JSONObject beforeSumCheck = currentStatSumCheck(STAT_KEYS[statPopupIndex]);
             JSONObject popupData = readVerifiedStatPopup(bm, pbox, STAT_KEYS[statPopupIndex]);
             if (popupData == null) {
                 if (++statPopupOcclusionRetries <= MAX_POPUP_OCCLUSION_RETRIES) {
@@ -1022,8 +1023,12 @@ final class HeroInspectorEngine {
                         "Шаг 5: числа в окне «" + STAT_NAMES_RU[statPopupIndex] + "» не прошли полную сверку суммы — повторная съёмка ("
                         + statPopupOcclusionRetries + "/" + MAX_POPUP_OCCLUSION_RETRIES + ")");
                 }
-                return PlannedAction.stop(seen,
-                    "Числа в окне «" + STAT_NAMES_RU[statPopupIndex] + "» не прошли перекрёстную проверку (возможно перекрытие) — стоп без записи");
+                JSONObject afterSumCheck = currentStatSumCheck(STAT_KEYS[statPopupIndex]);
+                String sumFailure = afterSumCheck != beforeSumCheck
+                    ? describeStatSumFailure(afterSumCheck, STAT_NAMES_RU[statPopupIndex]) : null;
+                return PlannedAction.stop(seen, sumFailure != null ? sumFailure
+                    : "Не удалось полностью прочитать и сверить числа в окне «"
+                        + STAT_NAMES_RU[statPopupIndex] + "» — стоп без записи");
             }
 
             if (isClientGlobalBonusDesynced(popupData, STAT_KEYS[statPopupIndex], curHeroBm)) {
@@ -3003,6 +3008,23 @@ final class HeroInspectorEngine {
             }
         }
         return null;
+    }
+
+    private JSONObject currentStatSumCheck(String key) {
+        JSONObject checks = curHeroObs != null ? curHeroObs.optJSONObject("stat_sum_checks") : null;
+        return checks != null ? checks.optJSONObject(key) : null;
+    }
+
+    static String describeStatSumFailure(JSONObject check, String label) {
+        if (check == null || !"stat_popup".equals(check.optString("source"))
+                || !check.has("total") || !check.has("bonus_sum") || !check.has("difference")) return null;
+        long total = check.optLong("total", -1L), sum = check.optLong("bonus_sum", -1L);
+        long difference = total - sum;
+        if (total <= 0L || sum < 0L || check.optLong("difference") != difference
+                || Math.abs(difference) <= ABS_STAT_TOLERANCE) return null;
+        return "Не сошлась сумма «" + label + "»: прочитанный итог " + total
+            + ", сумма бонусов " + sum + ", разница " + (difference > 0L ? "+" : "") + difference
+            + ", допустимо ±" + ABS_STAT_TOLERANCE + " — стоп без записи";
     }
 
     private void recordStatSumCheck(String key, long total, long sum, String source) {
