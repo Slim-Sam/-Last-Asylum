@@ -1,0 +1,779 @@
+{
+  "scope": "Новые выгрузки после обзора территории 1.0.38; запись не является тестом 1.0.39",
+  "log_source": {
+    "commit": "304296b51ec208de037d7956c191504a299f42bb",
+    "date": "2026-12-07T18:53:33Z",
+    "path": "helper_data/logs/log_20261208_015330_07ddaad5.json",
+    "sha": "409a1c605d59bef7c7dee741af5bf65026ce87b9",
+    "status": "added"
+  },
+  "recording_versions": [
+    "1.0.38"
+  ],
+  "manual_review": {
+    "sampling": "fps=1/2, first samples approximately 1,3,5... seconds; native frames at listed times",
+    "contact_sheet_count": 21,
+    "sampled_frames_viewed": 149,
+    "claim": "Просмотрены все листы и выбранные нативные кадры; не все 14279 кадров вручную",
+    "native_frames_viewed": 19
+  },
+  "video_count": 21,
+  "archive_count": 18,
+  "duration_sum_s": 303.32,
+  "decode": [
+    {
+      "file": "lesson_squads_1796668897824_c419cc55.mp4",
+      "exit": 0,
+      "frames": 603,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.20000000000000107,
+      "errors": []
+    },
+    {
+      "file": "lesson_squads_1796668914114_7c207b51.mp4",
+      "exit": 0,
+      "frames": 720,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.20000000000000018,
+      "errors": []
+    },
+    {
+      "file": "lesson_squads_1796668931539_0fffcce2.mp4",
+      "exit": 0,
+      "frames": 423,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.34555500000000006,
+      "errors": []
+    },
+    {
+      "file": "lesson_squads_1796668946705_f380acdd.mp4",
+      "exit": 0,
+      "frames": 307,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.20000000000000018,
+      "errors": []
+    },
+    {
+      "file": "lesson_squads_1796669103181_d5c06aaa.mp4",
+      "exit": 0,
+      "frames": 627,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.21530000000000005,
+      "errors": []
+    },
+    {
+      "file": "lesson_squads_1796669120270_9850dfc5.mp4",
+      "exit": 0,
+      "frames": 770,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.36187800000000003,
+      "errors": []
+    },
+    {
+      "file": "lesson_squads_1796669135663_b75a9de0.mp4",
+      "exit": 0,
+      "frames": 254,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.11888899999999991,
+      "errors": []
+    },
+    {
+      "file": "relics_overview_1796669152619_ffc1a2e9.mp4",
+      "exit": 0,
+      "frames": 791,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.10867799999999939,
+      "errors": []
+    },
+    {
+      "file": "relics_overview_1796669169401_c34f175c.mp4",
+      "exit": 0,
+      "frames": 888,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.15922300000000006,
+      "errors": []
+    },
+    {
+      "file": "relics_overview_1796669185304_43f00e00.mp4",
+      "exit": 0,
+      "frames": 879,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.16810000000000003,
+      "errors": []
+    },
+    {
+      "file": "relics_overview_1796669201354_c692bc40.mp4",
+      "exit": 0,
+      "frames": 1030,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.1570769999999999,
+      "errors": []
+    },
+    {
+      "file": "relics_overview_1796669219391_019df90a.mp4",
+      "exit": 0,
+      "frames": 840,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.10882199999999997,
+      "errors": []
+    },
+    {
+      "file": "relics_overview_1796669235432_49d23019.mp4",
+      "exit": 0,
+      "frames": 80,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.06961099999999998,
+      "errors": []
+    },
+    {
+      "file": "crow_drone_stats_1796669249413_4b321e28.mp4",
+      "exit": 0,
+      "frames": 810,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.09945599999999999,
+      "errors": []
+    },
+    {
+      "file": "crow_drone_stats_1796669265730_02dec483.mp4",
+      "exit": 0,
+      "frames": 898,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.329311,
+      "errors": []
+    },
+    {
+      "file": "crow_drone_stats_1796669282499_b53b9389.mp4",
+      "exit": 0,
+      "frames": 600,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.1559999999999997,
+      "errors": []
+    },
+    {
+      "file": "crow_drone_stats_1796669299240_38f08f10.mp4",
+      "exit": 0,
+      "frames": 936,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.353566,
+      "errors": []
+    },
+    {
+      "file": "crow_drone_stats_1796669315251_01ada8c0.mp4",
+      "exit": 0,
+      "frames": 414,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.11780000000000079,
+      "errors": []
+    },
+    {
+      "file": "research_overview_1796669336786_5a172395.mp4",
+      "exit": 0,
+      "frames": 771,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.1828000000000003,
+      "errors": []
+    },
+    {
+      "file": "research_overview_1796669353377_f78bc733.mp4",
+      "exit": 0,
+      "frames": 881,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.185145,
+      "errors": []
+    },
+    {
+      "file": "research_overview_1796669369953_9dfb4758.mp4",
+      "exit": 0,
+      "frames": 757,
+      "nonincreasing_pts": 0,
+      "max_gap_s": 0.1929559999999999,
+      "errors": []
+    }
+  ],
+  "videos": [
+    {
+      "commit": "132622876758615415f2a3f64adff52b6278cf2f",
+      "date": "2026-12-07T18:50:55Z",
+      "path": "helper_data/videos/videos_20261208_015045_aa38e2ad.zip",
+      "sha": "7e3af2e7945fb3ac2f53b68c52f36990982685c5",
+      "status": "added",
+      "member": "videos/lesson_squads_1796668897824_c419cc55.mp4",
+      "file": "lesson_squads_1796668897824_c419cc55.mp4",
+      "bytes": 10667012,
+      "sha256": "81dd512155c710ce11ae853f8456c6745ec39bb9a0744109e2595de4c29a5190",
+      "duration_s": 16.45,
+      "index": 0
+    },
+    {
+      "commit": "c020e679f28445918fb88569dda9e2d1dad45e8b",
+      "date": "2026-12-07T18:51:06Z",
+      "path": "helper_data/videos/videos_20261208_015057_7f673336.zip",
+      "sha": "9a512264350e7568eedfd70d78a5dc76bf04323a",
+      "status": "added",
+      "member": "videos/lesson_squads_1796668914114_7c207b51.mp4",
+      "file": "lesson_squads_1796668914114_7c207b51.mp4",
+      "bytes": 10541268,
+      "sha256": "995fd33074c6a47e778b4ced35aa2f34771df17289192dac81bb594773d41338",
+      "duration_s": 16.78,
+      "index": 1
+    },
+    {
+      "commit": "fe47039c790d5d8862dcc1ea54b2267ea2b6796d",
+      "date": "2026-12-07T18:51:19Z",
+      "path": "helper_data/videos/videos_20261208_015108_5a7bb170.zip",
+      "sha": "6452be05c4596a0d18081b46bdaf667a7b607155",
+      "status": "added",
+      "member": "videos/lesson_squads_1796668931539_0fffcce2.mp4",
+      "file": "lesson_squads_1796668931539_0fffcce2.mp4",
+      "bytes": 10793692,
+      "sha256": "fb0d2d90a414296d286e73cb99078df2d24bf7d8e508bf4a9db9e5d3ace4c505",
+      "duration_s": 15.57,
+      "index": 2
+    },
+    {
+      "commit": "fe47039c790d5d8862dcc1ea54b2267ea2b6796d",
+      "date": "2026-12-07T18:51:19Z",
+      "path": "helper_data/videos/videos_20261208_015108_5a7bb170.zip",
+      "sha": "6452be05c4596a0d18081b46bdaf667a7b607155",
+      "status": "added",
+      "member": "videos/lesson_squads_1796668946705_f380acdd.mp4",
+      "file": "lesson_squads_1796668946705_f380acdd.mp4",
+      "bytes": 3963340,
+      "sha256": "0c45b4be5bd74568083d8df5ef816cae5e5f2e7f6812ab4fc72a3c4c87e8627a",
+      "duration_s": 7.38,
+      "index": 3
+    },
+    {
+      "commit": "38110f65e6b49821317c77dcf0eff7ad2e1345e1",
+      "date": "2026-12-07T18:51:29Z",
+      "path": "helper_data/videos/videos_20261208_015121_d1cb20b6.zip",
+      "sha": "6e02b4eed9e0d8a80348783f3e48cd449d6082a4",
+      "status": "added",
+      "member": "videos/lesson_squads_1796669103181_d5c06aaa.mp4",
+      "file": "lesson_squads_1796669103181_d5c06aaa.mp4",
+      "bytes": 10604532,
+      "sha256": "a6b3b4eaa5e1e8bf6da49e8788c5998c318b1fd9fbb3b2ecc5df809383e8c876",
+      "duration_s": 16.98,
+      "index": 4
+    },
+    {
+      "commit": "cfb9cedd6cdc357c2cfbde0fb319ad9ec0885a5a",
+      "date": "2026-12-07T18:51:41Z",
+      "path": "helper_data/videos/videos_20261208_015131_17dfb7c3.zip",
+      "sha": "5c6ec4619a248cbeb6b1328ef5b3da492618729a",
+      "status": "added",
+      "member": "videos/lesson_squads_1796669120270_9850dfc5.mp4",
+      "file": "lesson_squads_1796669120270_9850dfc5.mp4",
+      "bytes": 10528260,
+      "sha256": "620530b75f023411d823a2d57955c87fe2cb2acfb39dc6567dc7b8ae35b70a44",
+      "duration_s": 15.57,
+      "index": 5
+    },
+    {
+      "commit": "cfb9cedd6cdc357c2cfbde0fb319ad9ec0885a5a",
+      "date": "2026-12-07T18:51:41Z",
+      "path": "helper_data/videos/videos_20261208_015131_17dfb7c3.zip",
+      "sha": "5c6ec4619a248cbeb6b1328ef5b3da492618729a",
+      "status": "added",
+      "member": "videos/lesson_squads_1796669135663_b75a9de0.mp4",
+      "file": "lesson_squads_1796669135663_b75a9de0.mp4",
+      "bytes": 4075520,
+      "sha256": "1ec418e1d9bbd2f59593093e36d07704ca69725d76f1f6c81431df005d3ca353",
+      "duration_s": 5.61,
+      "index": 6
+    },
+    {
+      "commit": "c8aab9eec01703291da8e20814ec5716dbdf4384",
+      "date": "2026-12-07T18:51:56Z",
+      "path": "helper_data/videos/videos_20261208_015143_5ebbd8a6.zip",
+      "sha": "48fd4a68a1c5404cd631922fd4a8371ffd8e9158",
+      "status": "added",
+      "member": "videos/relics_overview_1796669152619_ffc1a2e9.mp4",
+      "file": "relics_overview_1796669152619_ffc1a2e9.mp4",
+      "bytes": 10736148,
+      "sha256": "728157312a367fb1469bec604df9b75a471624ba23412f6bdfff41ee2ebc4ebe",
+      "duration_s": 16.68,
+      "index": 7
+    },
+    {
+      "commit": "9c1211685acc92fdd93104d6d26ee084abc2fa7d",
+      "date": "2026-12-07T18:52:09Z",
+      "path": "helper_data/videos/videos_20261208_015158_00756fc2.zip",
+      "sha": "f1d4a0f09558cb97fbb3f10ea0e6954c7829483c",
+      "status": "added",
+      "member": "videos/relics_overview_1796669169401_c34f175c.mp4",
+      "file": "relics_overview_1796669169401_c34f175c.mp4",
+      "bytes": 10662740,
+      "sha256": "f37489dccab08df41fe0573dfcce805249122f3026177a1443126c753b64fa31",
+      "duration_s": 15.9,
+      "index": 8
+    },
+    {
+      "commit": "ebe29b5f40f5e4883ef0b17511e347506026f238",
+      "date": "2026-12-07T18:52:19Z",
+      "path": "helper_data/videos/videos_20261208_015211_eabcd9cf.zip",
+      "sha": "d0efbc9a1c94b181593faacde19ef71dd6383e2f",
+      "status": "added",
+      "member": "videos/relics_overview_1796669185304_43f00e00.mp4",
+      "file": "relics_overview_1796669185304_43f00e00.mp4",
+      "bytes": 10556816,
+      "sha256": "1987151986ebeda575904256e9a2c1a25adee9f3b1eaa19ebefe51a43b5c08b3",
+      "duration_s": 16.06,
+      "index": 9
+    },
+    {
+      "commit": "328d6d29329ddc05c169eb4742c3452652927054",
+      "date": "2026-12-07T18:52:31Z",
+      "path": "helper_data/videos/videos_20261208_015221_f2d689ff.zip",
+      "sha": "a4b7052dbbb5db3b10c71a0a53d3c97ea7810ce0",
+      "status": "added",
+      "member": "videos/relics_overview_1796669201354_c692bc40.mp4",
+      "file": "relics_overview_1796669201354_c692bc40.mp4",
+      "bytes": 10726608,
+      "sha256": "d5a9e453826986f42dec74a669d46da3061bf27e5f9984b0256bbb6ee9a6bc0e",
+      "duration_s": 18.05,
+      "index": 10
+    },
+    {
+      "commit": "76e30880f776f686e78dca410e4c6d67ef8e0a4f",
+      "date": "2026-12-07T18:52:45Z",
+      "path": "helper_data/videos/videos_20261208_015233_5d41236e.zip",
+      "sha": "90c69ac3bbce8071f626acb064b3e71c6880c8ea",
+      "status": "added",
+      "member": "videos/relics_overview_1796669219391_019df90a.mp4",
+      "file": "relics_overview_1796669219391_019df90a.mp4",
+      "bytes": 10506804,
+      "sha256": "f49f61a5dbe8b1fc57b30bf89b5a5c10849835d2a4264b0b4dfd8bd63077eaf9",
+      "duration_s": 16.07,
+      "index": 11
+    },
+    {
+      "commit": "76e30880f776f686e78dca410e4c6d67ef8e0a4f",
+      "date": "2026-12-07T18:52:45Z",
+      "path": "helper_data/videos/videos_20261208_015233_5d41236e.zip",
+      "sha": "90c69ac3bbce8071f626acb064b3e71c6880c8ea",
+      "status": "added",
+      "member": "videos/relics_overview_1796669235432_49d23019.mp4",
+      "file": "relics_overview_1796669235432_49d23019.mp4",
+      "bytes": 1549156,
+      "sha256": "67104d380239bbf46bfe92bf5d99d0eeb7622767ddc0176a4ff31abfc4f63213",
+      "duration_s": 2.7,
+      "index": 12
+    },
+    {
+      "commit": "d28b329adbe956b21ca6b2b8cf16eb5151716031",
+      "date": "2026-12-07T18:50:05Z",
+      "path": "helper_data/videos/videos_20261208_014949_66abef19.zip",
+      "sha": "7eeaf8bac8fa925624cbda1efe5e99c889fc6a4d",
+      "status": "added",
+      "member": "videos/crow_drone_stats_1796669249413_4b321e28.mp4",
+      "file": "crow_drone_stats_1796669249413_4b321e28.mp4",
+      "bytes": 10537328,
+      "sha256": "2c7260dfec0625da9072ce974671281db88238edc49a059cc715ce0771b6c969",
+      "duration_s": 16.32,
+      "index": 13
+    },
+    {
+      "commit": "2a4e446fc0ba016ec669d007dc27d8d6dfec1f8e",
+      "date": "2026-12-07T18:50:15Z",
+      "path": "helper_data/videos/videos_20261208_015006_a7c777d1.zip",
+      "sha": "f47679320102c14dc7d387c1e329b488bd749fb1",
+      "status": "added",
+      "member": "videos/crow_drone_stats_1796669265730_02dec483.mp4",
+      "file": "crow_drone_stats_1796669265730_02dec483.mp4",
+      "bytes": 10532736,
+      "sha256": "70fa3fc56899931d53da7d5f8d7f917d95639b2b7fd7a5c366ec958273cb2634",
+      "duration_s": 16.83,
+      "index": 14
+    },
+    {
+      "commit": "e10c14cbe5de674243bca9fcf6b2f84efd0ed9da",
+      "date": "2026-12-07T18:50:26Z",
+      "path": "helper_data/videos/videos_20261208_015017_a21d7442.zip",
+      "sha": "a61a0242784dc060bdb9843e34db31b54bb5b933",
+      "status": "added",
+      "member": "videos/crow_drone_stats_1796669282499_b53b9389.mp4",
+      "file": "crow_drone_stats_1796669282499_b53b9389.mp4",
+      "bytes": 10519844,
+      "sha256": "9bbdfd737794f0eed0172e113080dad735f238cfdec233251867ccb893b7cb66",
+      "duration_s": 16.63,
+      "index": 15
+    },
+    {
+      "commit": "e6cb11b2bf2e341e1a780554b724d33db8309ab3",
+      "date": "2026-12-07T18:50:36Z",
+      "path": "helper_data/videos/videos_20261208_015027_2862beeb.zip",
+      "sha": "68dfdeb2c607f69d7d571a7b6eeadfaba010a681",
+      "status": "added",
+      "member": "videos/crow_drone_stats_1796669299240_38f08f10.mp4",
+      "file": "crow_drone_stats_1796669299240_38f08f10.mp4",
+      "bytes": 10519204,
+      "sha256": "939c8e981216e0b77229636b1ea55d27c4e2a9922540ddf47c2a4872bdcfa7a5",
+      "duration_s": 16.06,
+      "index": 16
+    },
+    {
+      "commit": "8fa1ab666c47ef6364172fbe9a9e67af88b3d43f",
+      "date": "2026-12-07T18:50:43Z",
+      "path": "helper_data/videos/videos_20261208_015037_688c4af0.zip",
+      "sha": "3ac9fec7879ae37caec6b6ffbf8cf1f912365d70",
+      "status": "added",
+      "member": "videos/crow_drone_stats_1796669315251_01ada8c0.mp4",
+      "file": "crow_drone_stats_1796669315251_01ada8c0.mp4",
+      "bytes": 6944328,
+      "sha256": "a69ed62bec01a6ad237f0fab9c4dd1796b5f2b933d84e3737d37d27c027e8599",
+      "duration_s": 10.63,
+      "index": 17
+    },
+    {
+      "commit": "4be9d4096cd8879b5e22c108655d9f872f60efc1",
+      "date": "2026-12-07T18:53:00Z",
+      "path": "helper_data/videos/videos_20261208_015249_a730e350.zip",
+      "sha": "09351d2feeb9f841aeafb53108bb3d5e814e5843",
+      "status": "added",
+      "member": "videos/research_overview_1796669336786_5a172395.mp4",
+      "file": "research_overview_1796669336786_5a172395.mp4",
+      "bytes": 10609656,
+      "sha256": "1bff59bc5adedd69c55666965a64c721840ee1f8f61a867df989715c52da52b5",
+      "duration_s": 16.57,
+      "index": 18
+    },
+    {
+      "commit": "ec6103e829acad20833b18e652538dc0ad3213c1",
+      "date": "2026-12-07T18:53:13Z",
+      "path": "helper_data/videos/videos_20261208_015302_5d05f4be.zip",
+      "sha": "06972509ae6091b27036b172be6cb44f6435d958",
+      "status": "added",
+      "member": "videos/research_overview_1796669353377_f78bc733.mp4",
+      "file": "research_overview_1796669353377_f78bc733.mp4",
+      "bytes": 10696352,
+      "sha256": "0a35302d48f857c76347509d3ef5526a2f12a4b8ef6cbafa84606de3b0520479",
+      "duration_s": 16.56,
+      "index": 19
+    },
+    {
+      "commit": "a2eb8e171864177ff0095ccaa1314dd269f3a94a",
+      "date": "2026-12-07T18:53:27Z",
+      "path": "helper_data/videos/videos_20261208_015315_5d19e233.zip",
+      "sha": "71d1de40fa6895fca9e123d8959d26475cde7363",
+      "status": "added",
+      "member": "videos/research_overview_1796669369953_9dfb4758.mp4",
+      "file": "research_overview_1796669369953_9dfb4758.mp4",
+      "bytes": 9435992,
+      "sha256": "54aaaf68a8eead0518022559dfb39fdc1c4eef17cacd891a9c7a59912dc06d3b",
+      "duration_s": 13.92,
+      "index": 20
+    }
+  ],
+  "observations": {
+    "squads": {
+      "power": [
+        30219274,
+        22377476,
+        20364510
+      ],
+      "defense_enabled": [
+        true,
+        false,
+        false
+      ],
+      "heroes_by_portrait_visual_not_name_ocr": [
+        [
+          "Даскал",
+          "Артур",
+          "Марлена",
+          "Зоя",
+          "Харпер"
+        ],
+        [
+          "Шэдоу",
+          "Гриффит",
+          "Синтия",
+          "Красная Леди",
+          "Эш"
+        ],
+        [
+          "Хастар",
+          "Бестар",
+          "Анни",
+          "Джокер",
+          "Селия"
+        ]
+      ],
+      "garrison_soldiers": 25808,
+      "territory_integrity": [
+        10000,
+        10000
+      ]
+    },
+    "relics": {
+      "power": 3791812,
+      "collection": {
+        "UR": [
+          12,
+          24
+        ],
+        "SSR": [
+          8,
+          14
+        ],
+        "SR": [
+          4,
+          4
+        ]
+      },
+      "overview": {
+        "attack": 3139,
+        "health": 494181,
+        "defense": 4488,
+        "leadership": 2,
+        "monster_damage_percent": 1.55,
+        "secret_mission_reward_increase_displayed": 7,
+        "secret_mission_queues": 3
+      },
+      "visible_tile_values": {
+        "attack": [
+          728,
+          612,
+          485,
+          364,
+          352,
+          200,
+          121,
+          120,
+          96
+        ],
+        "defense": [
+          2040,
+          724,
+          475,
+          350,
+          239,
+          239,
+          115,
+          96
+        ],
+        "health": [
+          102000,
+          68000,
+          51000,
+          51000,
+          49300,
+          49300,
+          20400,
+          17000,
+          16670,
+          13600,
+          13600,
+          13600,
+          6800
+        ]
+      },
+      "warning": "Суммы плиток не равны итогам; не полный учёт фрагментов/звёзд. Не подгонять допуском ±3.",
+      "tile_sum_audit": {
+        "attack": {
+          "sum": 3078,
+          "overview": 3139,
+          "difference": 61,
+          "within_absolute_3": false
+        },
+        "defense": {
+          "sum": 4278,
+          "overview": 4488,
+          "difference": 210,
+          "within_absolute_3": false
+        },
+        "health": {
+          "sum": 472270,
+          "overview": 494181,
+          "difference": 21911,
+          "within_absolute_3": false
+        }
+      }
+    },
+    "crow": {
+      "level": 135,
+      "power": 8793739,
+      "current": {
+        "attack": 69863,
+        "health": 9705976,
+        "defense": 64412
+      },
+      "green_upgrade_preview_NOT_current": {
+        "attack": 566,
+        "health": 75501,
+        "defense": 566
+      },
+      "hero_conversion_displayed": {
+        "attack": 13274,
+        "health": 1747075,
+        "defense": 12238
+      },
+      "equipment_hero_flat": {
+        "attack": 10849,
+        "health": 2004604,
+        "defense": 14273
+      },
+      "equipment_percent": {
+        "critical_damage": 3,
+        "damage_dealt": 5.225,
+        "hero_health": 8,
+        "hero_attack": 5
+      },
+      "development": {
+        "level": 254,
+        "stage": "II",
+        "progress": [
+          71300,
+          71600
+        ],
+        "health": 1398679,
+        "attack": 8250,
+        "defense": 8250,
+        "epigraph_bonus": 1
+      },
+      "squad_popup": {
+        "health": 8307297,
+        "attack": 61612,
+        "defense": 56162,
+        "conversion_percent": [
+          18,
+          19,
+          19
+        ]
+      },
+      "popup_plus_development_difference_from_main": {
+        "health": 0,
+        "attack": 1,
+        "defense": 0
+      }
+    },
+    "research": {
+      "economy": 85,
+      "hero": 42,
+      "soldier": 92,
+      "full_development": 77,
+      "prosperous_economy": 56,
+      "squad2": 10,
+      "squad4": 90,
+      "caravan": 93,
+      "elite_army": 90,
+      "attack_tactics": 28,
+      "defense_tactics": 2,
+      "warrior_mastery": 12,
+      "ranger_mastery": 0,
+      "mage_mastery": 0,
+      "active": "Тренировка атаки VII",
+      "active_progress": [
+        4,
+        5
+      ],
+      "second_queue_locked": true
+    }
+  },
+  "native_frames_reviewed": [
+    {
+      "video_index": 6,
+      "local_s": 1.5,
+      "topic": "defense/squads"
+    },
+    {
+      "video_index": 7,
+      "local_s": 13,
+      "topic": "relic overview"
+    },
+    {
+      "video_index": 13,
+      "local_s": 12,
+      "topic": "crow current vs preview"
+    },
+    {
+      "video_index": 14,
+      "local_s": 14,
+      "topic": "crow equipment"
+    },
+    {
+      "video_index": 15,
+      "local_s": 4,
+      "topic": "crow development"
+    },
+    {
+      "video_index": 18,
+      "local_s": 11,
+      "topic": "research overview"
+    },
+    {
+      "video_index": 8,
+      "local_s": 14.8,
+      "topic": "relic atk bottom"
+    },
+    {
+      "video_index": 9,
+      "local_s": 0.8,
+      "topic": "relic atk top"
+    },
+    {
+      "video_index": 9,
+      "local_s": 11.7,
+      "topic": "relic def top transition"
+    },
+    {
+      "video_index": 9,
+      "local_s": 12.6,
+      "topic": "relic def"
+    },
+    {
+      "video_index": 9,
+      "local_s": 14.5,
+      "topic": "relic def bottom"
+    },
+    {
+      "video_index": 10,
+      "local_s": 2,
+      "topic": "relic hp top"
+    },
+    {
+      "video_index": 10,
+      "local_s": 3.4,
+      "topic": "relic hp middle"
+    },
+    {
+      "video_index": 10,
+      "local_s": 4.7,
+      "topic": "relic hp bottom"
+    },
+    {
+      "video_index": 5,
+      "local_s": 6.5,
+      "topic": "squad crow modal"
+    },
+    {
+      "video_index": 5,
+      "local_s": 9,
+      "topic": "squad3"
+    },
+    {
+      "video_index": 15,
+      "local_s": 8,
+      "topic": "blueprint1"
+    },
+    {
+      "video_index": 15,
+      "local_s": 12,
+      "topic": "blueprint1 with alliance toast"
+    },
+    {
+      "video_index": 15,
+      "local_s": 10.5,
+      "topic": "blueprint2 confirmed"
+    }
+  ],
+  "decode_log_crosscheck": {
+    "lesson_squads_second_session": 1651,
+    "relics_overview": 4508,
+    "crow_drone_stats": 3658,
+    "research_overview": 2409,
+    "result": "Decoded counts equal retained closed-event counts in log; first session closed event not retained in bounded diagnostics."
+  },
+  "log_sha256": "04f16ae5df5336200a7acdc2ac53f6afad47c7a3becb6d2d050b8d751d9fe79e"
+}
