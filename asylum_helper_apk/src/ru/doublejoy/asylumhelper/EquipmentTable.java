@@ -1250,4 +1250,756 @@ final class EquipmentTable {
             return -1L;
         }
     }
+
+    // =========================================================================
+    // 0-tap распознавание вкладки «Навык» (HERO_CARD_SKILL) и «Пробуждение» (HERO_CARD_AWAKEN)
+    // =========================================================================
+
+    static JSONObject readHeroSkillsTab(Bitmap bm, RuTextOcrCnn ocr, boolean hasExclWeapon, String heroNameOrRarity) {
+        if (bm == null || ocr == null) return null;
+        boolean isSr = isTrueSrHero(heroNameOrRarity);
+        boolean canEw = canHaveExclusiveWeapon(heroNameOrRarity, hasExclWeapon);
+        float[][] sq = refineFiveSkillSquares(bm);
+        int[] desc = readDescSelectedAndMaxLv(bm);
+        int selIdx = findSelectedSkillIdx(bm, sq);
+        int maxLv = desc[1];
+
+        int[] lvs = new int[5];
+        for (int i = 0; i < 4; i++) {
+            int hint = (i == selIdx && desc[0] >= 1) ? desc[0] : -1;
+            int v = readSkillIconBadgeLv(bm, ocr, sq[i], maxLv, hint);
+            lvs[i] = v >= 1 ? v : 1;
+        }
+        boolean u5 = isSkillSlotUnlocked(bm, sq[4]);
+        lvs[4] = u5 ? 1 : 0;
+
+        if (maxLv <= 1) {
+            int mx = 1;
+            for (int i = 0; i < 4; i++) {
+                if (lvs[i] > mx) mx = lvs[i];
+            }
+            if (u5 && hasThreeStarsOnSlot4(bm, sq[3])) {
+                maxLv = Math.max(30, ((mx + 4) / 5) * 5);
+            } else {
+                maxLv = Math.max(u5 ? 25 : 10, ((mx + 4) / 5) * 5);
+            }
+        }
+        if (isSr) {
+            if (maxLv > 30) maxLv = 30;
+            lvs[3] = 0;
+        } else if (maxLv > 40) {
+            maxLv = 40;
+        }
+
+        int[] stars = resolveSkillStars(bm, sq, maxLv, u5, hasExclWeapon, isSr, canEw);
+        try {
+            JSONObject out = new JSONObject();
+            JSONArray lvArr = new JSONArray();
+            JSONArray stArr = new JSONArray();
+            for (int i = 0; i < 5; i++) {
+                lvArr.put(lvs[i]);
+                stArr.put(stars[i]);
+            }
+            out.put("levels", lvArr);
+            out.put("stars", stArr);
+            out.put("max_level", maxLv);
+            out.put("slot5_unlocked", u5);
+            return out;
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
+    private static boolean isTrueSrHero(String s) {
+        if (s == null) return false;
+        return "SR".equals(s)
+            || "Робин".equals(s) || "Дюран".equals(s) || "Уильям".equals(s) || "Кафа".equals(s)
+            || "H19".equals(s) || "H25".equals(s) || "H26".equals(s) || "H29".equals(s);
+    }
+
+    private static boolean canHaveExclusiveWeapon(String s, boolean hasExclWeapon) {
+        if (hasExclWeapon) return true;
+        if (s == null || "SR".equals(s) || "SSR".equals(s) || isTrueSrHero(s)) return false;
+        if ("UR".equals(s)) return true;
+        return "Марлена".equals(s) || "Даскал".equals(s) || "Артур".equals(s) || "Зоя".equals(s)
+            || "Харпер".equals(s) || "Синтия".equals(s) || "Анни".equals(s) || "Красная Леди".equals(s)
+            || "Шэдоу".equals(s) || "Джокер".equals(s) || "Ульфрид".equals(s) || "Луи".equals(s)
+            || "Белл".equals(s) || "Билли".equals(s) || "Николь".equals(s);
+    }
+
+    static int readHeroAwakenLevel(Bitmap bm) {
+        if (bm == null) return -1;
+        int W = bm.getWidth(), H = bm.getHeight();
+        boolean is169 = (W / (float) H) > 0.51f;
+        int x0 = Math.round(0.38f * W), x1 = Math.round(0.62f * W);
+        int y0 = Math.round((is169 ? 0.586f : 0.658f) * H);
+        int y1 = Math.round((is169 ? 0.632f : 0.694f) * H);
+        int bw = x1 - x0, bh = y1 - y0;
+        if (bw < 8 || bh < 4) return -1;
+        int[] px = new int[bw * bh];
+        bm.getPixels(px, 0, bw, x0, y0, bw, bh);
+        while (bh < 44) {
+            px = upscale2xBilinear(px, bw, bh);
+            bw *= 2;
+            bh *= 2;
+        }
+        boolean[] ink = new boolean[bw * bh];
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            ink[i] = (r >= 185 && g >= 100 && (r - b) >= 90);
+        }
+        int lv = parseSkillIntSafe(matchSkillLvInk(ink, bw, bh, "lv", null));
+        return (lv >= 0 && lv <= 40) ? lv : -1;
+    }
+
+    private static int[] resolveSkillStars(Bitmap bm, float[][] sq, int maxLv, boolean u5, boolean hasExclWeapon, boolean isSr, boolean canEw) {
+        int[] st;
+        if (maxLv >= 30) {
+            st = new int[]{3, 3, 3, 3, u5 ? 1 : 0};
+            if (canEw) {
+                // Проверяем 4★ от эксклюзивного оружия (порядок открытия в игре: слот 3 -> 0 -> 2 -> 1)
+                int[] ewOrder = {3, 0, 2, 1};
+                boolean allowNext = true;
+                for (int idx = 0; idx < ewOrder.length; idx++) {
+                    int slot = ewOrder[idx];
+                    if (!allowNext) break;
+                    float sc4 = measureFourStarPhaseScore(bm, sq[slot]);
+                    float thr = hasExclWeapon ? 0.12f : 0.18f;
+                    if (sc4 >= thr) {
+                        st[slot] = 4;
+                    } else {
+                        allowNext = false;
+                    }
+                }
+            }
+        } else if (maxLv >= 25) {
+            st = new int[]{2, 2, 3, 2, u5 ? 1 : 0};
+        } else if (maxLv >= 15) {
+            st = new int[]{2, 2, 2, 1, u5 ? 1 : 0};
+        } else if (maxLv >= 10) {
+            st = new int[]{2, 2, 1, 1, 0};
+        } else if (maxLv >= 5) {
+            st = new int[]{1, 1, 1, 1, 0};
+        } else {
+            st = new int[]{0, 0, 0, 0, 0};
+        }
+        if (isSr) {
+            st[3] = 0;
+        }
+        return st;
+    }
+
+    /**
+     * Фазовый детектор 4★ против 3★ на нижней полосе иконки навыка (v ∈ [0.83..0.93]):
+     * у 3★ ровно по центру (u ∈ [0.47..0.53]) стоит центральная звезда (cMid высокий),
+     * а у 4★ по центру тёмный промежуток между 2-й и 3-й звёздами (p4 - cMid >= 0.08) + золотые крылья 1-й и 4-й звёзд.
+     */
+    private static float measureFourStarPhaseScore(Bitmap bm, float[] box) {
+        int W = bm.getWidth(), H = bm.getHeight();
+        int sx0 = Math.max(0, Math.round(box[0] * W));
+        int sy0 = Math.max(0, Math.round(box[1] * H));
+        int sx1 = Math.min(W, Math.round(box[2] * W));
+        int sy1 = Math.min(H, Math.round(box[3] * H));
+        int sw = sx1 - sx0, sh = sy1 - sy0;
+        if (sw < 16 || sh < 16) return 0f;
+        int[] sub = new int[sw * sh];
+        bm.getPixels(sub, 0, sw, sx0, sy0, sw, sh);
+        while (sw < 120) {
+            sub = upscale2xBilinear(sub, sw, sh);
+            sw *= 2;
+            sh *= 2;
+        }
+        int vy0 = Math.round(0.83f * sh);
+        int vy1 = Math.max(vy0 + 2, Math.round(0.93f * sh));
+        float cMid = goldFracInBand(sub, sw, vy0, vy1, 0.47f, 0.53f);
+        float pL = goldFracInBand(sub, sw, vy0, vy1, 0.37f, 0.44f);
+        float pR = goldFracInBand(sub, sw, vy0, vy1, 0.56f, 0.63f);
+        float p4 = 0.5f * (pL + pR);
+        if (p4 - cMid < 0.08f) return 0f;
+        float wL = goldFracInBand(sub, sw, vy0, vy1, 0.14f, 0.23f);
+        float wR = goldFracInBand(sub, sw, vy0, vy1, 0.77f, 0.86f);
+        return Math.min(wL, wR);
+    }
+
+    private static float goldFracInBand(int[] sub, int sw, int vy0, int vy1, float u0, float u1) {
+        int x0 = Math.max(0, Math.round(u0 * sw));
+        int x1 = Math.min(sw, Math.max(x0 + 1, Math.round(u1 * sw)));
+        int gold = 0, tot = 0;
+        for (int y = vy0; y < vy1; y++) {
+            for (int x = x0; x < x1; x++) {
+                int c = sub[y * sw + x];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                tot++;
+                if (r >= 200 && g >= 155 && (r - b) >= 85 && (g - b) >= 50) gold++;
+            }
+        }
+        return tot == 0 ? 0f : (gold / (float) tot);
+    }
+
+    /**
+     * Проверяет, имеет ли 4-й слот навыка (пассивка) не менее 3★ (открывается строго на 10★ = ★50 героя).
+     * Позволяет точно знать потолок maxLv = 30 даже когда игрок оставил выделенным 5-й слот (Lv.1/1).
+     */
+    private static boolean hasThreeStarsOnSlot4(Bitmap bm, float[] box) {
+        int W = bm.getWidth(), H = bm.getHeight();
+        int sx0 = Math.max(0, Math.round(box[0] * W));
+        int sy0 = Math.max(0, Math.round(box[1] * H));
+        int sx1 = Math.min(W, Math.round(box[2] * W));
+        int sy1 = Math.min(H, Math.round(box[3] * H));
+        int sw = sx1 - sx0, sh = sy1 - sy0;
+        if (sw < 16 || sh < 16) return false;
+        int[] sub = new int[sw * sh];
+        bm.getPixels(sub, 0, sw, sx0, sy0, sw, sh);
+        while (sw < 120) {
+            sub = upscale2xBilinear(sub, sw, sh);
+            sw *= 2;
+            sh *= 2;
+        }
+        int vy0 = Math.round(0.83f * sh);
+        int vy1 = Math.max(vy0 + 2, Math.round(0.93f * sh));
+        float gL = goldFracInBand(sub, sw, vy0, vy1, 0.25f, 0.35f);
+        float gR = goldFracInBand(sub, sw, vy0, vy1, 0.65f, 0.75f);
+        return gL >= 0.14f && gR >= 0.14f;
+    }
+
+    private static float[][] refineFiveSkillSquares(Bitmap bm) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        boolean is169 = (w / (float) h) > 0.51f;
+        int side = Math.max(12, Math.round(0.150f * w));
+        int xl = Math.round(0.0417f * w);
+        int xr = Math.round(0.8056f * w);
+        int stepY = Math.round(0.2278f * w);
+        int baseY0 = is169 ? Math.round(0.120f * h) : Math.round(0.168f * h);
+        int pad = Math.max(2, Math.round(0.010f * h));
+        int bestRow0Y = baseY0;
+        float bestRowScore = -1e9f;
+        int sx0 = xr + Math.round(0.20f * side);
+        int sx1 = Math.max(sx0 + 2, xr + side - Math.round(0.20f * side));
+        int bw = sx1 - sx0;
+        for (int dy = -pad; dy <= pad; dy++) {
+            int y0 = baseY0 + dy;
+            int y1 = y0 + side;
+            if (y0 < 2 || y1 + 2 * stepY >= h - 2) continue;
+            float bTop = skillBorderBright(bm, sx0, y0, bw, Math.max(1, side / 26));
+            float bBot = skillBorderBright(bm, sx0, y1 - Math.max(1, side / 26), bw, Math.max(1, side / 26));
+            float outTop = skillBorderBright(bm, sx0, y0 - 2, bw, 2);
+            float outBot = skillBorderBright(bm, sx0, y1 + 1, bw, 2);
+            float sc = (bTop + bBot) - 0.7f * (outTop + outBot);
+            if (sc > bestRowScore) {
+                bestRowScore = sc;
+                bestRow0Y = y0;
+            }
+        }
+        int[] xs = {xl, xr, xl, xr, xr};
+        int[] ys = {bestRow0Y, bestRow0Y, bestRow0Y + stepY, bestRow0Y + stepY, bestRow0Y + 2 * stepY};
+        float[][] out = new float[5][4];
+        for (int i = 0; i < 5; i++) {
+            out[i] = new float[]{
+                xs[i] / (float) w,
+                ys[i] / (float) h,
+                Math.min(w, xs[i] + side) / (float) w,
+                Math.min(h, ys[i] + side) / (float) h
+            };
+        }
+        return out;
+    }
+
+    private static float skillBorderBright(Bitmap bm, int x0, int y0, int bw, int bh) {
+        if (bw <= 0 || bh <= 0) return 0f;
+        int[] px = new int[bw * bh];
+        bm.getPixels(px, 0, bw, x0, y0, bw, bh);
+        long s = 0;
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            s += (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255)) / 3;
+        }
+        return s / (float) px.length;
+    }
+
+    private static boolean isSkillSlotUnlocked(Bitmap bm, float[] box) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        int x0 = Math.round((box[0] + 0.14f * (box[2] - box[0])) * w);
+        int x1 = Math.round((box[0] + 0.86f * (box[2] - box[0])) * w);
+        int y0 = Math.round((box[1] + 0.30f * (box[3] - box[1])) * h);
+        int y1 = Math.round((box[1] + 0.86f * (box[3] - box[1])) * h);
+        int bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
+        int[] px = new int[bw * bh];
+        bm.getPixels(px, 0, bw, x0, y0, bw, bh);
+        long satSum = 0;
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            satSum += Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
+        }
+        // Open UR/SSR/SR icons are saturated orange/purple/blue; locked icons are gray.
+        return (satSum / (float) px.length) >= 70f;
+    }
+
+    private static int findSelectedSkillIdx(Bitmap bm, float[][] sq) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        int bestIdx = 0;
+        float bestGold = -1f;
+        for (int i = 0; i < 5; i++) {
+            int x0 = Math.max(0, Math.round(sq[i][0] * w) - Math.max(2, w / 120));
+            int y0 = Math.max(0, Math.round(sq[i][1] * h) - Math.max(2, w / 120));
+            int s = Math.max(3, w / 45);
+            if (x0 + s > w) s = Math.max(1, w - x0);
+            if (y0 + s > h) s = Math.max(1, h - y0);
+            int[] px = new int[s * s];
+            bm.getPixels(px, 0, s, x0, y0, s, s);
+            int gold = 0;
+            for (int k = 0; k < px.length; k++) {
+                int c = px[k];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                if (r >= 200 && g >= 120 && (r - b) >= 90) gold++;
+            }
+            if (gold > bestGold) {
+                bestGold = gold;
+                bestIdx = i;
+            }
+        }
+        return bestIdx;
+    }
+
+    private static int[] readDescSelectedAndMaxLv(Bitmap bm) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        boolean is169 = (w / (float) h) > 0.51f;
+        int y0 = Math.round((is169 ? 0.576f : 0.558f) * h);
+        int y1 = Math.round((is169 ? 0.614f : 0.594f) * h);
+        int x0 = Math.round(0.15f * w);
+        int x1 = Math.round(0.67f * w);
+        int bw = x1 - x0, bh = y1 - y0;
+        if (bw < 8 || bh < 4) return new int[]{0, 0};
+        int[] px = new int[bw * bh];
+        bm.getPixels(px, 0, bw, x0, y0, bw, bh);
+        while (bh < 44) {
+            px = upscale2xBilinear(px, bw, bh);
+            bw *= 2;
+            bh *= 2;
+        }
+        int gxMin = bw, gxMax = -1, gyMin = bh, gyMax = -1;
+        for (int y = 0; y < bh; y++) {
+            for (int x = 0; x < bw; x++) {
+                int c = px[y * bw + x];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                if (g >= 150 && (g - r) >= 45 && (g - b) >= 40) {
+                    if (x < gxMin) gxMin = x;
+                    if (x > gxMax) gxMax = x;
+                    if (y < gyMin) gyMin = y;
+                    if (y > gyMax) gyMax = y;
+                }
+            }
+        }
+        if (gxMax < gxMin) return new int[]{0, 0};
+
+        int gw = Math.max(8, gxMax - gxMin + 3);
+        int gh = Math.max(8, gyMax - gyMin + 5);
+        int gy0 = Math.max(0, gyMin - 2);
+        boolean[] gInk = new boolean[gw * gh];
+        for (int y = 0; y < gh && gy0 + y < bh; y++) {
+            for (int x = 0; x < gw && gxMin + x < bw; x++) {
+                int c = px[(gy0 + y) * bw + (gxMin + x)];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                gInk[y * gw + x] = (g >= 155 && (g - r) >= 45 && (g - b) >= 40);
+            }
+        }
+        int selLv = parseSkillIntSafe(matchSkillLvInk(gInk, gw, gh, "lv", null));
+
+        int wx0 = Math.min(bw - 2, gxMax + 1);
+        int wx1 = Math.min(bw, gxMax + Math.round(0.18f * bw));
+        int ww = Math.max(6, wx1 - wx0);
+        boolean[] wInk = new boolean[ww * gh];
+        for (int y = 0; y < gh && gy0 + y < bh; y++) {
+            for (int x = 0; x < ww && wx0 + x < bw; x++) {
+                int c = px[(gy0 + y) * bw + (wx0 + x)];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                int mn = Math.min(r, Math.min(g, b)), mx = Math.max(r, Math.max(g, b));
+                wInk[y * ww + x] = (mn >= 150 && (mx - mn) <= 45);
+            }
+        }
+        int maxLv = parseSkillIntSafe(matchSkillLvInk(wInk, ww, gh, "slash", null));
+        if (!(maxLv == 1 || (maxLv >= 5 && maxLv <= 40 && maxLv % 5 == 0))) maxLv = 0;
+        return new int[]{selLv, maxLv};
+    }
+
+    private static int readSkillIconBadgeLv(Bitmap bm, RuTextOcrCnn ocr, float[] box, int maxCap, int descHint) {
+        int W = bm.getWidth(), H = bm.getHeight();
+        int sx0 = Math.max(0, Math.round(box[0] * W));
+        int sy0 = Math.max(0, Math.round(box[1] * H));
+        int sx1 = Math.min(W, Math.round(box[2] * W));
+        int sy1 = Math.min(H, Math.round(box[3] * H));
+        int sw = sx1 - sx0, sh = sy1 - sy0;
+        if (sw < 10 || sh < 10) return 1;
+        int[] sub = new int[sw * sh];
+        bm.getPixels(sub, 0, sw, sx0, sy0, sw, sh);
+        while (sw < 180) {
+            sub = upscale2xBilinear(sub, sw, sh);
+            sw *= 2;
+            sh *= 2;
+        }
+        int cap = maxCap >= 5 ? maxCap : 40;
+
+        int uxMin = sw, uxMax = 0;
+        for (int x = Math.round(0.18f * sw); x < Math.round(0.84f * sw); x++) {
+            int cnt = 0, topCnt = 0;
+            for (int y = Math.round(0.08f * sh); y < Math.round(0.24f * sh); y++) {
+                int c = sub[y * sw + x];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                int mn = Math.min(r, Math.min(g, b)), mx = Math.max(r, Math.max(g, b));
+                if (mn >= 170 && mx - mn <= 48) {
+                    cnt++;
+                    if (y < Math.round(0.185f * sh)) topCnt++;
+                }
+            }
+            if (cnt >= Math.max(2, sh / 70)) {
+                if (x < uxMin) uxMin = x;
+            }
+            if (topCnt >= Math.max(1, sh / 110)) {
+                uxMax = x;
+            }
+        }
+        float uLeft = uxMin / (float) sw;
+        float uRight = uxMax / (float) sw;
+        boolean singleDigit = (uLeft >= 0.262f && uRight <= 0.748f);
+
+        float bwNorm = box[2] - box[0], bhNorm = box[3] - box[1];
+        String fullRaw = ocr.readBox(
+            bm,
+            box[0] + 0.16f * bwNorm,
+            box[1] + 0.045f * bhNorm,
+            box[0] + (singleDigit ? 0.745f : 0.85f) * bwNorm,
+            box[1] + 0.270f * bhNorm
+        ).rawText;
+        int vFull = parseSkillFullLvTail(fullRaw, cap, singleDigit);
+
+        int bx0 = Math.round((singleDigit ? 0.585f : 0.525f) * sw);
+        int bx1 = Math.round((singleDigit ? 0.740f : 0.835f) * sw);
+        int by0 = Math.round(0.080f * sh);
+        int by1 = Math.round(0.250f * sh);
+        int bw = bx1 - bx0, bh = Math.max(8, by1 - by0);
+        boolean[] ink = new boolean[bw * bh];
+        for (int y = 0; y < bh; y++) {
+            int ay = by0 + y;
+            for (int x = 0; x < bw; x++) {
+                int c = sub[ay * sw + bx0 + x];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                int mn = Math.min(r, Math.min(g, b)), mx = Math.max(r, Math.max(g, b));
+                ink[y * bw + x] = (mn >= 165 && (mx - mn) <= 48);
+            }
+        }
+        float[] rej = new float[1];
+        int rawTmpl = parseSkillIntSafe(matchSkillLvInk(ink, bw, bh, "digits_only", rej));
+        // Retry a tighter right edge only when artwork makes the normal glyph unreliable.
+        if (singleDigit && rej[0] > 31f) {
+            int tightW = Math.round(0.725f * sw) - bx0;
+            boolean[] tight = new boolean[tightW * bh];
+            for (int y = 0; y < bh; y++) System.arraycopy(ink, y * bw, tight, y * tightW, tightW);
+            float[] tightRej = new float[1];
+            int retry = parseSkillIntSafe(matchSkillLvInk(tight, tightW, bh, "digits_only", tightRej));
+            if (retry >= 1 && retry <= 9 && tightRej[0] < rej[0]) {
+                rawTmpl = retry;
+                rej[0] = tightRej[0];
+                if (tightRej[0] <= 32f && descHint < 1) return retry;
+            }
+        }
+        if (singleDigit && rawTmpl >= 10) {
+            rawTmpl = rawTmpl % 10;
+        }
+        if (rawTmpl >= 11 && rawTmpl % 10 == 1 && fullRaw != null && fullRaw.endsWith("0") && (rawTmpl - 1) <= cap) {
+            rawTmpl = rawTmpl - 1;
+        }
+        int vTmpl = (rawTmpl >= 1 && rawTmpl <= cap) ? rawTmpl : -1;
+
+        if (descHint >= 1 && descHint <= cap) {
+            if (vFull >= 1 && vFull == vTmpl && vFull != descHint) return vFull;
+            return descHint;
+        }
+        if (vFull == vTmpl && vFull >= 1) return vFull;
+        if (!singleDigit && vFull >= 10 && vTmpl > 0 && vTmpl < 10) return vFull;
+        if (!singleDigit && vTmpl >= 10 && vFull > 0 && vFull < 10) return vTmpl;
+        if (singleDigit && vFull >= 1 && vFull <= 9 && rej[0] > 18.0f) return vFull;
+        // A white artwork bridge can widen a terminal 1 into 4 in the binary mask.
+        // Prefer the natural-image expert only for that disagreement at poor template confidence.
+        if (vFull >= 10 && vFull % 10 == 1 && vTmpl == vFull + 3 && rej[0] > 25.0f) return vFull;
+        if (vTmpl >= 1 && rej[0] <= 31.0f) return vTmpl;
+        if (vFull >= 1) return vFull;
+        return vTmpl >= 1 ? vTmpl : 1;
+    }
+
+    private static int parseSkillFullLvTail(String raw, int cap, boolean singleDigitLayout) {
+        if (raw == null || raw.isEmpty()) return -1;
+        int end = raw.length();
+        while (end > 0 && !(raw.charAt(end - 1) >= '0' && raw.charAt(end - 1) <= '9')) end--;
+        int start = end;
+        while (start > 0 && (raw.charAt(start - 1) >= '0' && raw.charAt(start - 1) <= '9')) start--;
+        if (start >= end) return -1;
+        String d = raw.substring(start, end);
+        if (singleDigitLayout && d.length() >= 2) d = d.substring(d.length() - 1);
+        int v = parseSkillIntSafe(d);
+        if (v > cap && d.length() >= 2) {
+            v = parseSkillIntSafe(d.substring(d.length() - 2));
+            if (v > cap) v = parseSkillIntSafe(d.substring(d.length() - 1));
+        }
+        return (v >= 1 && v <= cap) ? v : -1;
+    }
+
+    private static String matchSkillLvInk(boolean[] ink, int bw, int bh, String mode, float[] rejectOut) {
+        if (rejectOut != null && rejectOut.length > 0) rejectOut[0] = 99f;
+        List<int[]> gs = new ArrayList<int[]>();
+        int s = -1;
+        for (int x = 0; x <= bw; x++) {
+            int colCnt = 0;
+            if (x < bw) {
+                for (int y = 0; y < bh; y++) {
+                    if (ink[y * bw + x]) colCnt++;
+                }
+            }
+            boolean on = colCnt >= 1;
+            if (on && s < 0) s = x;
+            if (!on && s >= 0) {
+                int yMin = bh, yMax = -1;
+                for (int xx = s; xx < x; xx++) {
+                    for (int y = 0; y < bh; y++) {
+                        if (ink[y * bw + xx]) {
+                            if (y < yMin) yMin = y;
+                            if (y > yMax) yMax = y;
+                        }
+                    }
+                }
+                if (yMax >= yMin) gs.add(new int[]{s, x, yMin, yMax + 1});
+                s = -1;
+            }
+        }
+        if (gs.isEmpty()) return "";
+        int maxH = 0;
+        for (int i = 0; i < gs.size(); i++) {
+            int gh = gs.get(i)[3] - gs.get(i)[2];
+            if (gh > maxH) maxH = gh;
+        }
+        if (maxH < 5) return "";
+
+        List<int[]> cand = new ArrayList<int[]>();
+        if ("slash".equals(mode)) {
+            for (int i = 1; i < gs.size(); i++) {
+                int[] g = gs.get(i);
+                if ((g[3] - g[2]) >= 0.62f * maxH) cand.add(g);
+            }
+        } else if ("digits_only".equals(mode)) {
+            for (int i = 0; i < gs.size(); i++) {
+                int[] g = gs.get(i);
+                if ((g[3] - g[2]) >= 0.65f * maxH && g[2] <= 0.40f * bh) cand.add(g);
+            }
+        } else {
+            int tx0 = gs.get(0)[0], tx1 = gs.get(gs.size() - 1)[1];
+            int dotX1 = -1;
+            for (int i = 0; i < gs.size(); i++) {
+                int[] g = gs.get(i);
+                int gw = g[1] - g[0], gh = g[3] - g[2];
+                if (gh <= 0.48f * maxH && gw <= 0.55f * maxH && g[2] >= 0.42f * bh) {
+                    if (g[1] <= tx0 + 0.78f * (tx1 - tx0)) dotX1 = g[1];
+                }
+            }
+            if (dotX1 >= 0) {
+                for (int i = 0; i < gs.size(); i++) {
+                    int[] g = gs.get(i);
+                    if (g[0] >= dotX1 && (g[3] - g[2]) >= 0.68f * maxH) cand.add(g);
+                }
+            } else {
+                for (int i = 1; i < gs.size(); i++) {
+                    int[] g = gs.get(i);
+                    if ((g[3] - g[2]) >= 0.75f * maxH && g[0] >= tx0 + 0.36f * (tx1 - tx0)) cand.add(g);
+                }
+            }
+        }
+
+        List<int[]> digits = new ArrayList<int[]>();
+        for (int i = 0; i < cand.size(); i++) {
+            int[] g = cand.get(i);
+            int gx0 = g[0], gx1 = g[1], gy0 = g[2], gy1 = g[3];
+            int gw = gx1 - gx0, gh = gy1 - gy0;
+            if (gw >= 1.04f * gh && gw >= 6) {
+                int mid = gx0 + gw / 2;
+                int half = Math.max(2, gw / 3);
+                int bestX = mid, bestScore = Integer.MAX_VALUE;
+                int topEnd = gy0 + Math.max(2, gh / 2);
+                for (int x = Math.max(gx0 + 3, mid - half); x <= Math.min(gx1 - 3, mid + half); x++) {
+                    int cAll = 0, cTop = 0;
+                    for (int y = gy0; y < gy1; y++) {
+                        if (ink[y * bw + x]) {
+                            cAll++;
+                            if (y < topEnd) cTop++;
+                        }
+                    }
+                    int sc = cTop * 3 + cAll;
+                    if (sc < bestScore) {
+                        bestScore = sc;
+                        bestX = x;
+                    }
+                }
+                addTightSkillDigit(digits, ink, bw, gx0, bestX, gy0, gy1);
+                addTightSkillDigit(digits, ink, bw, bestX, gx1, gy0, gy1);
+            } else {
+                digits.add(g);
+            }
+        }
+        List<int[]> cleanDigits = new ArrayList<int[]>();
+        for (int i = 0; i < digits.size(); i++) {
+            int[] g = digits.get(i);
+            if ((g[3] - g[2]) >= 0.65f * maxH && g[2] <= 0.38f * bh) cleanDigits.add(g);
+        }
+        while (cleanDigits.size() > 2) cleanDigits.remove(0);
+        if (cleanDigits.isEmpty()) return "";
+
+        StringBuilder sb = new StringBuilder();
+        float worst = 0f;
+        float[] dOut = new float[1];
+        for (int i = 0; i < cleanDigits.size(); i++) {
+            sb.append(classifySkillGlyph(ink, bw, cleanDigits.get(i), dOut));
+            if (dOut[0] > worst) worst = dOut[0];
+        }
+        if (rejectOut != null && rejectOut.length > 0) rejectOut[0] = worst;
+        return sb.toString();
+    }
+
+    private static void addTightSkillDigit(List<int[]> out, boolean[] ink, int bw, int x0, int x1, int gy0, int gy1) {
+        if (x1 - x0 < 2) return;
+        int yMin = gy1, yMax = -1, xMin = x1, xMax = -1;
+        for (int x = x0; x < x1; x++) {
+            for (int y = gy0; y < gy1; y++) {
+                if (ink[y * bw + x]) {
+                    if (y < yMin) yMin = y;
+                    if (y > yMax) yMax = y;
+                    if (x < xMin) xMin = x;
+                    if (x > xMax) xMax = x;
+                }
+            }
+        }
+        if (yMax >= yMin && xMax >= xMin) out.add(new int[]{xMin, xMax + 1, yMin, yMax + 1});
+    }
+
+    private static char classifySkillGlyph(boolean[] ink, int bw, int[] g, float[] distOut) {
+        int gw = g[1] - g[0], gh = g[3] - g[2];
+        if (gh >= 6 && gw <= 0.485f * gh) {
+            if (distOut != null && distOut.length > 0) distOut[0] = 4f;
+            return '1';
+        }
+        float[] f = glyphFeatures(ink, bw, g[0], g[1], g[2], g[3]);
+        float best = Float.MAX_VALUE;
+        int bd = 0;
+        for (int d = 0; d < 10; d++) {
+            float dist = DigitOcr.dist(f, DigitOcr.Tmpl.WHITE[d]);
+            if (dist < best) {
+                best = dist;
+                bd = d;
+            }
+        }
+        if (bd == 8) {
+            float ul = (f[2 * 8 + 0] + f[2 * 8 + 1] + f[3 * 8 + 0] + f[3 * 8 + 1] + f[4 * 8 + 0] + f[4 * 8 + 1]) / 6f;
+            float d3 = DigitOcr.dist(f, DigitOcr.Tmpl.WHITE[3]);
+            if (ul <= 0.18f && d3 <= best + 7.5f) {
+                bd = 3;
+                best = d3;
+            }
+        }
+        if ((best > 18.0f || bd == 4) && gh >= 10 && gw >= 0.52f * gh) {
+            int yMin = g[2], yMax = g[3] - 1;
+            int topLim = yMin + Math.max(2, Math.round(0.32f * gh));
+            int neckTopLim = yMin + Math.max(4, Math.round(0.42f * gh));
+            for (int cut = g[0] + 2; cut <= g[0] + Math.round(0.55f * gw) && cut <= g[1] - 3; cut++) {
+                int neck = 0, neckUpper = 0;
+                for (int y = yMin; y <= yMax; y++) {
+                    if (ink[y * bw + cut]) {
+                        neck++;
+                        if (y < neckTopLim) neckUpper++;
+                    }
+                }
+                if (neck <= 3 && neckUpper == 0) {
+                    boolean leftHasTop = false;
+                    for (int xx = g[0]; xx < cut && !leftHasTop; xx++) {
+                        for (int y = yMin; y < topLim; y++) {
+                            if (ink[y * bw + xx]) leftHasTop = true;
+                        }
+                    }
+                    if (!leftHasTop && (g[1] - (cut + 1)) >= 3) {
+                        int realX0 = cut + 1;
+                        while (realX0 < g[1] - 2) {
+                            boolean hasCol = false;
+                            for (int y = yMin; y <= yMax; y++) {
+                                if (ink[y * bw + realX0]) hasCol = true;
+                            }
+                            if (hasCol) break;
+                            realX0++;
+                        }
+                        if ((g[1] - realX0) <= 0.485f * gh) {
+                            if (distOut != null && distOut.length > 0) distOut[0] = 8f;
+                            return '1';
+                        }
+                        float[] f2 = glyphFeatures(ink, bw, realX0, g[1], g[2], g[3]);
+                        for (int d = 0; d < 10; d++) {
+                            float dist = DigitOcr.dist(f2, DigitOcr.Tmpl.WHITE[d]);
+                            if (dist < best) {
+                                best = dist;
+                                bd = d;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        if (best > 18.0f && gh >= 10 && gw >= 0.55f * gh) {
+            int yMin = g[2], yMax = g[3] - 1;
+            int topLim = yMin + Math.max(2, Math.round(0.28f * gh));
+            int neckTopLim = yMin + Math.max(4, Math.round(0.60f * gh));
+            for (int cut = g[0] + Math.max(4, Math.round(0.30f * gh)); cut <= g[1] - 3; cut++) {
+                int neck = 0, neckUpper = 0;
+                for (int y = yMin; y <= yMax; y++) {
+                    if (ink[y * bw + cut]) {
+                        neck++;
+                        if (y < neckTopLim) neckUpper++;
+                    }
+                }
+                if (neck <= 4 && neckUpper == 0) {
+                    boolean rightHasTop = false;
+                    for (int xx = cut + 1; xx < g[1] && !rightHasTop; xx++) {
+                        for (int y = yMin; y < topLim; y++) {
+                            if (ink[y * bw + xx]) rightHasTop = true;
+                        }
+                    }
+                    if (!rightHasTop) {
+                        int realX1 = g[0] + 1;
+                        for (int xx = g[0]; xx < cut; xx++) {
+                            for (int y = yMin; y < neckTopLim; y++) {
+                                if (ink[y * bw + xx]) realX1 = xx + 1;
+                            }
+                        }
+                        if ((realX1 - g[0]) <= 0.46f * gh) {
+                            if (distOut != null && distOut.length > 0) distOut[0] = 8f;
+                            return '1';
+                        }
+                        float[] f2 = glyphFeatures(ink, bw, g[0], realX1, g[2], g[3]);
+                        for (int d = 0; d < 10; d++) {
+                            float dist = DigitOcr.dist(f2, DigitOcr.Tmpl.WHITE[d]);
+                            if (dist < best) {
+                                best = dist;
+                                bd = d;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        if (distOut != null && distOut.length > 0) distOut[0] = best;
+        return (char) ('0' + bd);
+    }
+
+    private static int parseSkillIntSafe(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (Exception e) {
+            return -1;
+        }
+    }
 }

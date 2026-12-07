@@ -219,6 +219,32 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             write_raw_rgb(Image.open(vid03 / "3280/013.jpg"), frames_dir / "excl_dialog.raw")
             write_raw_rgb(Image.open(vid03 / "3710/017.jpg"), frames_dir / "hero_list_inactive.raw")
 
+            # Skill OCR regressions: independent purple SSR artwork and selected Lv.1/1 support.
+            ssr_sources = [
+                ("bella", "screens_20261203_002625_dd5d86d9.zip", "heroes_bella_skills_1796231962148_94731888.mp4"),
+                ("esh", "screens_20261203_002746_0879b1fb.zip", "heroes_esh_skills_1796232288654_0587c842.mp4"),
+                ("griffit", "screens_20261203_002839_c24c5a92.zip", "heroes_griffit_skills_1796232117662_f7b46a55.mp4"),
+                ("hastar", "screens_20261203_004938_c6ce626c.zip", "heroes_hastar_skills_1796232269538_5180ce9a.mp4"),
+                ("lyucius", "screens_20261203_005058_918df96e.zip", "heroes_lyucius_skills_1796231984209_c5d1122f.mp4"),
+                ("seliya", "screens_20261203_005243_7f462812.zip", "heroes_seliya_skills_1796232135678_ef9544ac.mp4"),
+            ]
+            for tag, archive, video in ssr_sources:
+                with zipfile.ZipFile(REPO / "helper_data/scans" / archive) as zf:
+                    zf.extract("screens/" + video, vid03)
+                frame = vid03 / (tag + ".jpg")
+                subprocess.run([ffmpeg_exe, "-loglevel", "error", "-i",
+                                str(vid03 / "screens" / video), "-vf", "fps=1", "-frames:v", "1", str(frame)], check=True)
+                write_raw_rgb(Image.open(frame), frames_dir / ("skill_" + tag + ".raw"))
+            for tag in ["daskal", "joker"]:
+                write_raw_rgb(Image.open(REPO / "scripts/fixtures/hero_skills" / (tag + ".png")),
+                              frames_dir / ("skill_" + tag + ".raw"))
+
+            for tag in ["marlena", "artur", "cynthia", "anni"]:
+                im = Image.open(REPO / "scripts/fixtures/hero_skills" / ("awaken_" + tag + ".png"))
+                write_raw_rgb(im, frames_dir / ("awaken_" + tag + ".raw"))
+                write_raw_rgb(im.resize((720, round(im.height * 720 / im.width)), Image.Resampling.BILINEAR),
+                              frames_dir / ("awaken_" + tag + "_720.raw"))
+
             # Extract all 4 real stat popups (attack, defense, leadership, health) at 5 fps from 2597 (471a6df7.mp4)
             # and synthesize 20:9 (720x1560) counterparts + volume-bar occluded defense popup!
             od5 = vid03 / "2597_5fps"
@@ -545,6 +571,36 @@ public class RouteE2ETestMain {
             check(!eqStore.maySkipOpening(id), "Raw store maySkipOpening must remain false");
         }
 
+        // Pure 0-tap skill OCR: exact levels, cap, visual stars, EW and support unlock.
+        String[][] skillCases = {
+            {"tab_skill", "35,35,35,35,1", "3,3,3,3,1", "35", "false", "UR"},
+            {"skill_daskal", "23,30,21,30,1", "4,3,3,4,1", "30", "true", "UR"},
+            {"skill_joker", "8,8,8,8,0", "2,2,1,1,0", "10", "false", "UR"},
+            {"skill_bella", "20,20,20,20,1", "3,3,3,3,1", "30", "false", "SSR"},
+            {"skill_esh", "4,4,4,3,1", "3,3,3,3,1", "30", "false", "SSR"},
+            {"skill_griffit", "5,5,5,1,1", "3,3,3,3,1", "30", "false", "SSR"},
+            {"skill_hastar", "5,5,5,5,1", "3,3,3,3,1", "30", "false", "SSR"},
+            {"skill_lyucius", "11,11,11,11,1", "3,3,3,3,1", "30", "false", "SSR"},
+            {"skill_seliya", "15,15,12,11,1", "3,3,3,3,1", "30", "false", "SSR"},
+        };
+        for (String[] sc : skillCases) {
+            JSONObject sk = EquipmentTable.readHeroSkillsTab(loadRaw(new File(framesDir, sc[0]+".raw")),
+                ocr, Boolean.parseBoolean(sc[4]), sc[5]);
+            check(sk.getJSONArray("levels").toString().equals("["+sc[1]+"]")
+                && sk.getJSONArray("stars").toString().equals("["+sc[2]+"]")
+                && sk.getInt("max_level") == Integer.parseInt(sc[3])
+                && sk.getBoolean("slot5_unlocked") == !sc[0].equals("skill_joker"),
+                "Skill OCR regression " + sc[0] + ": " + sk);
+        }
+        String[][] awakenCases = {{"marlena","21"},{"artur","0"},{"cynthia","1"},{"anni","1"}};
+        for (String[] ac : awakenCases) {
+            for (String suffix : new String[]{"", "_720"}) {
+                int actual = EquipmentTable.readHeroAwakenLevel(loadRaw(new File(framesDir, "awaken_"+ac[0]+suffix+".raw")));
+                check(actual == Integer.parseInt(ac[1]), "Awakening regression " + ac[0] + suffix + ": " + actual);
+            }
+        }
+        check(EquipmentTable.readHeroAwakenLevel(fAwaken) == 21, "Marlena awaken Lv.21 got " + EquipmentTable.readHeroAwakenLevel(fAwaken));
+
         // Step 9: Hero bottom sub-tabs (Stars -> Skill -> Awaken -> back to Stats)
         HeroInspectorEngine.PlannedAction tStars = eng.step(fMarlena, "s9_to_stars");
         checkSafeTap(tStars, scene.analyze(fMarlena));
@@ -564,6 +620,9 @@ public class RouteE2ETestMain {
             "Verified hero record must be H01 Марлена");
         check("4454638".equals(hRec.getString("bm")) && "150".equals(hRec.getString("level")),
             "Verified BM & Level must match exact ground truth");
+
+        check(hRec.getJSONObject("skills").getJSONArray("levels").toString().equals("[35,35,35,35,1]")
+            && hRec.getInt("awaken_level") == 21, "Step 9 must persist skill/awaken OCR");
 
         // --- Hero #2 (Daskal) right after Step 10 '>' arrow: chart first -> targeted fallback -> Step 7 Exclusive Weapon! ---
         checkSafeTap(eng.step(fDaskal, "dk_s5_chart_open"), scene.analyze(fDaskal));
@@ -592,6 +651,25 @@ public class RouteE2ETestMain {
             && fastSkipMarlena.completedHeroRecord != null
             && fastSkipMarlena.completedHeroRecord.optBoolean("skipped_unchanged_hero", false),
             "Unchanged BM + unchanged 4 armor slots must immediately skip to next hero '>', got: " + fastSkipMarlena.decisionReason);
+
+        // Old schema-3 snapshots without skills must refresh only subtabs, not popups/gear.
+        java.lang.reflect.Field cacheRootField = VerifiedEquipmentCache.class.getDeclaredField("rootJson");
+        cacheRootField.setAccessible(true);
+        JSONObject cacheRoot = (JSONObject) cacheRootField.get(eqCache);
+        JSONObject cachedMarlena = cacheRoot.getJSONObject("heroes").getJSONObject("H01").getJSONObject("hero_snapshot");
+        cachedMarlena.remove("skills");
+        HeroInspectorEngine oldCacheEng = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        oldCacheEng.step(fListAll, "old_cache_list");
+        HeroInspectorEngine.PlannedAction refreshTabs = oldCacheEng.step(fMarlena, "old_cache_tabs");
+        checkSafeTap(refreshTabs, scene.analyze(fMarlena));
+        check(refreshTabs.completedHeroRecord == null && refreshTabs.decisionReason.contains("Шаг 9"),
+            "Old snapshot must refresh only bottom tabs, got: " + refreshTabs.decisionReason);
+        oldCacheEng.step(fStars, "old_cache_stars");
+        oldCacheEng.step(fSkill, "old_cache_skill");
+        oldCacheEng.step(fAwaken, "old_cache_awaken");
+        HeroInspectorEngine.PlannedAction updatedOld = oldCacheEng.step(fMarlena, "old_cache_done");
+        check(updatedOld.completedHeroRecord != null && updatedOld.completedHeroRecord.has("skills"),
+            "Subtab-only migration must emit enriched record");
 
         // Regression (v1.0.30 Run 1): if game ignores '>' taps and stays on Marlena while '>' arrow is visible,
         // engine must retry up to 5 times and then ACT_STOP — NEVER emit false ACT_FINISH after 1 hero!
@@ -944,6 +1022,7 @@ public class RouteE2ETestMain {
         JSONObject arthurCv = new JSONObject()
             .put("hero_code", "H03").put("name", "Артур").put("rarity", "UR").put("bm", "3730361").put("level", "130")
             .put("defense", "1633").put("inspection_complete", true)
+            .put("skills", hRec.getJSONObject("skills")).put("awaken_level", 21)
             .put("stat_popups", new JSONObject().put("defense", new JSONObject().put("total", 71633L)))
             .put("equipment_slots", eq4);
         JSONObject seedDbObj = new JSONObject()
@@ -962,12 +1041,18 @@ public class RouteE2ETestMain {
         check("71633".equals(uiArthur.getString("defense")) && uiArthur.getJSONArray("slots").length() == 4,
             "ProfileDb must heal Arthur defense 1633 -> 71633 and expose 4 equipment slots, got: " + uiArthur);
 
+        check(uiArthur.getJSONObject("skills").getInt("max_level") == 35
+            && uiArthur.getInt("awaken_level") == 21, "ProfileDb UI must expose skills and awakening");
+
         // Partial BM change must update power/BM without wiping existing verified stat_popups
         pdb.upsertVerifiedHeroByName("H03", 10007, "Артур", "UR", "150", "3800000", "24783", "5868878", "34829", "350",
             new JSONObject().put("hero_code", "H03").put("name", "Артур").put("bm", "3800000").put("inspection_complete", false));
         JSONObject uiArthurAfterPartial = pdb.verifiedHeroesUiJson().getJSONArray("heroes").getJSONObject(0);
         check("3800000".equals(uiArthurAfterPartial.getString("bm")) && "71633".equals(uiArthurAfterPartial.getString("defense")),
             "Partial BM update must preserve previously verified popup defense 71633, got: " + uiArthurAfterPartial);
+
+        check(uiArthurAfterPartial.getJSONObject("skills").getJSONArray("levels").getInt(0) == 35
+            && uiArthurAfterPartial.getInt("awaken_level") == 21, "Partial update must preserve skills/awakening");
 
         // Game-client network desync guard ([-10013] zeroed global Building/Crow/StarSystem/Tech bonuses at high BM)
         JSONObject desyncedAtkPopup = new JSONObject()

@@ -804,7 +804,8 @@ final class HeroInspectorEngine {
         curHeroAllEquipSlotsVerified = false;
 
         // Новое условие: если герой ранее полностью осмотрен (включая полный набор >= 23 секций chart_sections),
-        // и его БМ + все доспехи совпадают с локальной базой — сразу переходим к следующему герою по правой стрелке «>».
+        // и его БМ + все доспехи совпадают с локальной базой — сразу переходим к следующему герою по правой стрелке «>»
+        // (а если в старом кэше ещё нет блока skills — пропускаем только статы/доспехи и быстро добираем нижние вкладки!).
         JSONObject cachedSnapCandidate = verifiedEquipCache != null
             ? verifiedEquipCache.getVerifiedHeroSnapshot(curHeroCode) : null;
         boolean hasCachedChartSections = cachedSnapCandidate != null
@@ -826,6 +827,20 @@ final class HeroInspectorEngine {
                 fastHero.put("health", popupTotalOrFallback(cachedPopups, "health", stats.health));
                 fastHero.put("defense", popupTotalOrFallback(cachedPopups, "defense", stats.defense));
                 fastHero.put("leadership", popupTotalOrFallback(cachedPopups, "leadership", stats.leadership));
+            } catch (JSONException ignored) {
+            }
+            if (!fastHero.has("skills")) {
+                curHeroObs = fastHero;
+                try {
+                    if (!curHeroObs.has("subtabs")) curHeroObs.put("subtabs", new JSONObject());
+                } catch (JSONException ignored) {
+                }
+                curHeroAllEquipSlotsVerified = true;
+                subTabCursor = 1;
+                subPhase = HeroSubPhase.HERO_SUBTABS;
+                return handleHeroSubTabs(bm, sr, seen);
+            }
+            try {
                 fastHero.put("inspection_complete", true);
                 fastHero.put("skipped_unchanged_hero", true);
             } catch (JSONException ignored) {
@@ -1399,13 +1414,15 @@ final class HeroInspectorEngine {
     }
 
     private PlannedAction handleHeroSubTabs(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
-        // Сохраняем строки текущей открытой вкладки (Звёзды / Навык / Пробуждение)
+        // Сохраняем строки и точные уровни/звёзды текущей открытой вкладки (Звёзды / Навык / Пробуждение)
         if ("HERO_CARD_STARS".equals(sr.scene)) {
             recordSubTabLines(bm, "stars");
         } else if ("HERO_CARD_SKILL".equals(sr.scene)) {
             recordSubTabLines(bm, "skill");
+            recordHeroSkillsTab(bm);
         } else if ("HERO_CARD_AWAKEN".equals(sr.scene)) {
             recordSubTabLines(bm, "awaken");
+            recordHeroAwakenTab(bm);
         } else if (!"HERO_CARD_STATS".equals(sr.scene)) {
             return PlannedAction.stop(seen, "Неожиданная сцена при обходе нижних вкладок героя: " + sr.scene + " — стоп");
         }
@@ -3334,8 +3351,34 @@ final class HeroInspectorEngine {
     private void recordSubTabLines(Bitmap bm, String tabKey) {
         if (curHeroObs == null) return;
         try {
+            if (!curHeroObs.has("subtabs")) curHeroObs.put("subtabs", new JSONObject());
             curHeroObs.getJSONObject("subtabs").put(tabKey, readLinesInRegion(bm, 0.08f, 0.56f, 0.92f, 0.80f, 4));
         } catch (JSONException ignored) {
+        }
+    }
+
+    private void recordHeroSkillsTab(Bitmap bm) {
+        if (curHeroObs == null) return;
+        JSONObject sk = EquipmentTable.readHeroSkillsTab(
+            bm, ocrCnn, curHeroHasExclWeapon,
+            curHeroNameRu != null && !curHeroNameRu.isEmpty() ? curHeroNameRu : curHeroRarity
+        );
+        if (sk != null) {
+            try {
+                curHeroObs.put("skills", sk);
+            } catch (JSONException ignored) {
+            }
+        }
+    }
+
+    private void recordHeroAwakenTab(Bitmap bm) {
+        if (curHeroObs == null) return;
+        int awkLv = EquipmentTable.readHeroAwakenLevel(bm);
+        if (awkLv >= 0) {
+            try {
+                curHeroObs.put("awaken_level", awkLv);
+            } catch (JSONException ignored) {
+            }
         }
     }
 

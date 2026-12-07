@@ -171,6 +171,8 @@ data["calendar"] = [
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(data, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+import build_hero_skills_data as _bhs
+_bhs.main()
 print(f"OK: {OUT} ({os.path.getsize(OUT)} байт)")
 print("героев:", len(data["heroes"]), "| слотов шмота:", len(data["gear_slots"]),
       "| tech:", len(data["tech_notes"]), "| зданий:", len(data["building_names"]),

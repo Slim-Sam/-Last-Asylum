@@ -466,6 +466,107 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn("getHistoricalProcessExitReasons", diag)
         self.assertIn('pr.put("diagnostics",diag)', upl)
 
+    def test_hero_skills_dataset(self):
+        data = json.loads((HTML.parent / "helper_data.json").read_text())
+        heroes = data["hero_skills"]
+        self.assertEqual(len(heroes), 33)
+        self.assertIn("Стеллар", heroes)
+        self.assertEqual(heroes["Клэр (UR)"]["q"], "UR")
+        self.assertEqual(heroes["Эш (UR)"]["q"], "UR")
+        for name, hero in heroes.items():
+            with self.subTest(hero=name):
+                self.assertIn(hero["role"], ["Танк", "Урон", "Поддержка"])
+                self.assertIn(hero["tier"], "SABC")
+                for key in ["summary", "worth", "prio"]:
+                    self.assertTrue(hero[key])
+                slots = [s["slot"] for s in hero["skills"]]
+                self.assertEqual(slots, [1, 2, 3, 5] if hero["q"] == "SR" else [1, 2, 3, 4, 5])
+                for sk in hero["skills"]:
+                    self.assertTrue(sk["name"])
+                    self.assertTrue(sk["desc"])
+                    if sk["slot"] == 5:
+                        continue
+                    self.assertEqual(sk["scale"]["maxLv"], 30 if hero["q"] == "SR" else 40)
+                    self.assertGreaterEqual(len(sk["scale"]["tiers"]), 4)
+                    for tier in sk["scale"]["tiers"]:
+                        for pair in tier:
+                            self.assertEqual(len(pair), 2)
+                            self.assertTrue(all(isinstance(v, (float, int)) for v in pair))
+        self.assertEqual(len(heroes["Даскал"]["skills"][0]["scale"]["tiers"]), 5)
+        self.assertEqual([v["lv"] for v in heroes["Марлена"]["awakenSkills"]], [1, 10, 20, 30, 40])
+
+    def test_hero_skill_javascript_and_rendering(self):
+        html = HTML.read_text()
+        for script in re.findall(r"<script[^>]*>(.*?)</script>", html, re.S):
+            subprocess.run(["node", "--check"], input=script, text=True, check=True, capture_output=True)
+        skills = html[html.index("const BASELINE_SKILLS_0712"):html.index("function renderHeroBody(")]
+        collapsed = html[html.index("window.refreshVerifiedHeroes = function()"):html.index("/* ---------- Справочник, таймеры")]
+        data = (HTML.parent / "helper_data.json").read_text()
+        js = r"""
+const assert = require('node:assert/strict');
+const D = DATA;
+class El {
+  constructor(){this.children=[];this.style={};this.className='';this._text='';this.innerHTML='';}
+  set textContent(t){this._text=String(t);this.children=[];}
+  get textContent(){return this._text+this.innerHTML+this.children.map(x=>x.textContent).join(' ');}
+  appendChild(c){this.children.push(c);return c;}
+  setAttribute(){}
+}
+const list=new El();
+const document={createElement:()=>new El(),querySelectorAll:()=>[],
+  getElementById:id=>id==='cnn-heroes-list'?list:null};
+const window={};
+const esc=String, fmtInt=String;
+function appendSubNote(el,t){const n=new El();n.textContent=t;el.appendChild(n);}
+SKILLS
+assert.equal(Object.keys(BASELINE_SKILLS_0712).length,17);
+assert.equal(getHeroSkillProfile({name:'Клэр',rarity:'UR'}),D.hero_skills['Клэр (UR)']);
+assert.equal(getHeroSkillProfile({name:'Эш',rarity:'SSR'}),D.hero_skills['Эш']);
+assert.equal(getHeroSkillProfile({name:'Эш',rarity:'UR'}),D.hero_skills['Эш (UR)']);
+assert.equal(resolveHeroSkillState({name:'Марлена'}).levels[0],35);
+const live={name:'Марлена',skills:{levels:[36,35,35,35,1],stars:[3,3,3,3,1],max_level:40,slot5_unlocked:true},awaken_level:40};
+assert.equal(resolveHeroSkillState(live).levels[0],36);
+assert.equal(resolveHeroSkillState(live).live,true);
+assert.equal(resolveHeroSkillState(live).awaken_level,40);
+assert.equal(resolveHeroSkillState({name:'Шэдоу'}).slot5_unlocked,false);
+assert.equal(resolveHeroSkillState({name:'Неизвестный'}),null);
+const scale={maxLv:40,tiers:[[[10,88]],[[20,98]],[[30,108]],[[40,118]],[[50,128]]]};
+assert.equal(calcSkillNums(scale,0,1).curVals[0],10);
+assert.equal(calcSkillNums(scale,3,40).curVals[0],118);
+assert.equal(calcSkillNums(scale,4,20).curVals[0],88);
+assert.equal(cumSkillBadges(30),170200);
+assert.equal(cumSkillBadges(35),284700);
+assert.equal(cumSkillBadges(40),436700);
+for(const name of Object.keys(D.hero_skills)){
+  const body=new El();renderHeroSkillsAndPotential(body,{name,rarity:D.hero_skills[name].q},'Воин');
+  assert.match(body.textContent,/Тир/);
+  assert.match(body.textContent,/Порядок прокачки/);
+  assert.ok(body.children.some(x=>x.className==='sk-grid'));
+}
+function nodes(el){return [el,...el.children.flatMap(nodes)];}
+const ewBody=new El();renderHeroSkillsAndPotential(ewBody,{name:'Даскал'},'Воин');
+assert.equal(nodes(ewBody).filter(n=>n.className.includes('sk-card')&&n.className.includes('ew4')).length,2);
+assert.match(ewBody.textContent,/Оружие/);
+const locked=new El();renderHeroSkillsAndPotential(locked,{name:'Джокер'},'Колдун');
+assert.match(locked.textContent,/Закрыт/);
+let VERIFIED_DB={heroes:[{name:'Марлена',rarity:'UR',slots:[]},{name:'Даскал',rarity:'UR',slots:[]},{name:'Белла',rarity:'SSR',slots:[]}]};
+const AH={},ACTIVE_HERO_CLS='all',OPEN_HERO_NAMES={test:true};
+const renderSquadView=()=>{},heroClassOf=()=> 'Воин',squadIndexOfHero=()=>0,clsBadgeClass=()=>'';
+const renderHeroBody=()=>{throw Error('Collapsed cards must not render bodies');};
+COLLAPSED
+window.refreshVerifiedHeroes();
+assert.equal(list.children.length,3);
+assert.match(list.children[0].textContent,/Навыки 35·35·35·35/);
+assert.match(list.children[0].textContent,/Пробужд. Lv.21/);
+assert.match(list.children[1].textContent,/Оружие ×2/);
+assert.ok(nodes(list.children[0]).some(n=>n.className==='gchip sk-max'));
+assert.ok(nodes(list.children[2]).some(n=>n.className==='gchip sk-grow'));
+assert.match(list.children[0].textContent,/Тир A/);
+"""
+        js = js.replace("DATA", data).replace("\nSKILLS\n", "\n" + skills + "\n").replace("\nCOLLAPSED\n", "\n" + collapsed + "\n")
+        result = subprocess.run(["node", "-"], input=js, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_self_updater_safety(self):
         """Самообновление APK из приватного репозитория (AppUpdater + UpdateInstallReceiver):
         - REQUEST_INSTALL_PACKAGES и неэкспортируемый UpdateInstallReceiver в AndroidManifest.xml;

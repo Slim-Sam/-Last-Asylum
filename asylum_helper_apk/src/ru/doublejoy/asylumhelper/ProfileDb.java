@@ -514,6 +514,13 @@ final class ProfileDb {
                     if (nextEq != null && nextEq.length() > 0) {
                         prevCnn.put("equipment_slots", new JSONObject(nextEq.toString()));
                     }
+                    JSONObject nextSk = verifiedExtra.optJSONObject("skills");
+                    if (nextSk != null) {
+                        prevCnn.put("skills", new JSONObject(nextSk.toString()));
+                    }
+                    if (verifiedExtra.has("awaken_level")) {
+                        prevCnn.put("awaken_level", verifiedExtra.optInt("awaken_level", 0));
+                    }
                 }
             }
             reconcileHeroFromCnn(target);
@@ -701,6 +708,16 @@ final class ProfileDb {
             if (!cvLv.isEmpty() && !cvLv.equals(h.optString("level", "").trim())) {
                 h.put("level", cvLv);
                 changed = true;
+            }
+            if (cv.has("awaken_level")) {
+                int awkLv = cv.optInt("awaken_level", -1);
+                if (awkLv >= 0) {
+                    String awkStr = "Lv." + awkLv;
+                    if (!awkStr.equals(h.optString("awaken", "").trim())) {
+                        h.put("awaken", awkStr);
+                        changed = true;
+                    }
+                }
             }
             JSONObject popups = cv.optJSONObject("stat_popups");
             String[][] map = {
@@ -901,6 +918,14 @@ final class ProfileDb {
                     JSONArray chartSecs = cv.optJSONArray("chart_sections");
                     if (chartSecs != null) {
                         card.put("chart_sections", chartSecs);
+                    }
+                    JSONObject skObj = cv.optJSONObject("skills");
+                    if (skObj != null) {
+                        card.put("skills", skObj);
+                    }
+                    if (cv.has("awaken_level")) {
+                        int awkLv = cv.optInt("awaken_level", -1);
+                        if (awkLv >= 0) card.put("awaken_level", awkLv);
                     }
                     JSONObject eqObj = cv.optJSONObject("equipment_slots");
                     JSONArray slotsArr = new JSONArray();
