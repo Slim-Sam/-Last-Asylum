@@ -206,6 +206,49 @@ final class RuTextOcrCnn {
         return forwardStrip(canvas, tValid);
     }
 
+    /**
+     * Чтение чисто числовой правой колонки STAT_POPUP (инвертированная полярность, CTC-словарь ограничен
+     * пустым символом, пробелом, запятой и цифрами 0..9, чтобы боковая тень перед одиночным «0» не давала «б0»).
+     */
+    OcrLine readDigitsInverted(Bitmap bm, float x0, float y0, float x1, float y1) {
+        OcrLine base = readBoxInverted(bm, x0, y0, x1, y1);
+        float[] logits = base.logits;
+        int steps = Math.min(TIME_STEPS, base.tValid);
+        float[] rowProbs = new float[NUM_CLASSES];
+        StringBuilder sb = new StringBuilder();
+        float confSum = 0f;
+        int confCount = 0;
+        int prevId = 0;
+
+        for (int t = 0; t < steps; t++) {
+            System.arraycopy(logits, t * NUM_CLASSES, rowProbs, 0, NUM_CLASSES);
+            CnnOps.softmaxInPlace(rowProbs);
+            int bestId = 0;
+            float bestP = rowProbs[0];
+            for (int c = 1; c < NUM_CLASSES; c++) {
+                char ch = CHARS.charAt(c - 1);
+                if (ch == ' ' || ch == ',' || (ch >= '0' && ch <= '9')) {
+                    if (rowProbs[c] > bestP) {
+                        bestP = rowProbs[c];
+                        bestId = c;
+                    }
+                }
+            }
+            if (bestId != 0 && bestId != prevId) {
+                char ch = CHARS.charAt(bestId - 1);
+                if (ch >= '0' && ch <= '9') {
+                    sb.append(ch);
+                    confSum += bestP;
+                    confCount++;
+                }
+            }
+            prevId = bestId;
+        }
+        String digits = sb.toString();
+        float conf = confCount > 0 ? (confSum / confCount) : 0f;
+        return new OcrLine(digits, conf, steps, logits);
+    }
+
     /** Проверка тёмного бегущего мирового баннера поверх шапки имени героя (#052, #055, #058, Кафа/Уильям). */
     static boolean hasTopBannerOcclusion(Bitmap bm) {
         int w = bm.getWidth();

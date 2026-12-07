@@ -131,7 +131,9 @@ final class EquipmentTable {
                 }
                 String normLv = (badgeLv != null && !badgeLv.isEmpty()) ? badgeLv : Integer.toString(level);
                 obj.put("base_id", baseId);
+                obj.put("table_verified", true);
                 obj.put("item_name", itemNameRu);
+                obj.put("item_name_ru", itemNameRu);
                 obj.put("rarity", rarity);
                 obj.put("level", level);
                 obj.put("max_level", maxLevelForStars);

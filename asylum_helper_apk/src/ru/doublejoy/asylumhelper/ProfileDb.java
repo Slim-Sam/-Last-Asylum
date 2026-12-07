@@ -490,8 +490,30 @@ final class ProfileDb {
                 String prevBm = prevCnn != null ? prevCnn.optString("bm", "").trim() : "";
                 String nextBm = verifiedExtra.optString("bm", "").trim();
                 boolean bmChanged = !nextBm.isEmpty() && !nextBm.equals(prevBm);
-                if (!prevComplete || nextComplete || bmChanged) {
+                if (!prevComplete || nextComplete) {
                     target.put("cnn_verified", new JSONObject(verifiedExtra.toString()));
+                } else if (bmChanged && prevCnn != null) {
+                    // БМ героя изменилась, но новый обход ещё на промежуточном шаге: обновляем БМ и уже сверенные
+                    // поля, не стирая прежние stat_popups / equipment_slots до завершения полного осмотра.
+                    prevCnn.put("bm", nextBm);
+                    prevCnn.put("inspection_complete", false);
+                    JSONObject nextPop = verifiedExtra.optJSONObject("stat_popups");
+                    if (nextPop != null && nextPop.length() > 0) {
+                        JSONObject prevPop = prevCnn.optJSONObject("stat_popups");
+                        if (prevPop == null) {
+                            prevPop = new JSONObject();
+                            prevCnn.put("stat_popups", prevPop);
+                        }
+                        java.util.Iterator<String> keys = nextPop.keys();
+                        while (keys.hasNext()) {
+                            String k = keys.next();
+                            prevPop.put(k, nextPop.opt(k));
+                        }
+                    }
+                    JSONObject nextEq = verifiedExtra.optJSONObject("equipment_slots");
+                    if (nextEq != null && nextEq.length() > 0) {
+                        prevCnn.put("equipment_slots", new JSONObject(nextEq.toString()));
+                    }
                 }
             }
             reconcileHeroFromCnn(target);
@@ -622,13 +644,53 @@ final class ProfileDb {
 
     private static int parseBadgeInt(String s) {
         if (s == null || s.isEmpty()) return -1;
-        String norm = VerifiedEquipmentCache.normalizeBadgeLevel(s);
-        if (norm.isEmpty()) return -1;
+        String tail = s;
+        int sep = -1;
+        for (int i = 0; i < tail.length(); i++) {
+            char ch = tail.charAt(i);
+            if (ch == '.' || ch == ',' || ch == 'v' || ch == 'V' || ch == 'у' || ch == 'У') sep = i;
+        }
+        if (sep >= 0 && sep + 1 < tail.length()) tail = tail.substring(sep + 1);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < tail.length(); i++) {
+            char ch = tail.charAt(i);
+            if (ch >= '0' && ch <= '9') sb.append(ch);
+        }
+        String digits = sb.toString();
+        if (digits.isEmpty() || digits.length() > 3) return -1;
         try {
-            return Integer.parseInt(norm);
+            int val = Integer.parseInt(digits);
+            if (digits.length() == 3 && val > 100 && (digits.charAt(0) == '2' || digits.charAt(0) == '1')) {
+                val = Integer.parseInt(digits.substring(1));
+            }
+            return (val >= 0 && val <= 100) ? val : -1;
         } catch (NumberFormatException e) {
             return -1;
         }
+    }
+
+    private static long[] extractPopupEquipBonusLocal(JSONObject heroObs) {
+        if (heroObs == null) return null;
+        JSONObject popups = heroObs.optJSONObject("stat_popups");
+        if (popups == null) return null;
+        Long atk = findEquipRowLocal(popups.optJSONObject("attack"));
+        Long hp = findEquipRowLocal(popups.optJSONObject("health"));
+        Long def = findEquipRowLocal(popups.optJSONObject("defense"));
+        if (atk == null || hp == null || def == null) return null;
+        return new long[]{atk.longValue(), hp.longValue(), def.longValue()};
+    }
+
+    private static Long findEquipRowLocal(JSONObject popupObj) {
+        if (popupObj == null) return null;
+        JSONArray rows = popupObj.optJSONArray("rows");
+        if (rows == null) return null;
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject r = rows.optJSONObject(i);
+            if (r != null && "Бонус снаряжения".equals(r.optString("label", "")) && r.has("value")) {
+                return Long.valueOf(r.optLong("value", -1L));
+            }
+        }
+        return null;
     }
 
     /** Возвращает все локально накопленные верифицированные CNN-карточки героев для журнала выгрузки. */
@@ -687,7 +749,7 @@ final class ProfileDb {
                 card.put("inspection_complete", cv != null && cv.optBoolean("inspection_complete", false));
 
                 if (cv != null) {
-                    long[] eqBonus = EquipmentTable.extractPopupEquipmentBonus(cv);
+                    long[] eqBonus = extractPopupEquipBonusLocal(cv);
                     if (eqBonus != null) {
                         JSONArray eb = new JSONArray();
                         eb.put(eqBonus[0]);
@@ -708,14 +770,17 @@ final class ProfileDb {
                             sj.put("slot_name_ru", rawSlot.optString("slot_name_ru", slotNamesRu[s]));
                             boolean eq = rawSlot.optBoolean("equipped", !"EMPTY".equals(rawSlot.optString("rarity", "")));
                             sj.put("equipped", eq);
-                            sj.put("table_verified", rawSlot.optBoolean("table_verified", false));
+                            boolean tv = rawSlot.optBoolean("table_verified",
+                                rawSlot.optBoolean("resolved_from_icon_table", false)
+                                || rawSlot.optString("resolution_source", "").endsWith("table_verified"));
+                            sj.put("table_verified", tv);
                             sj.put("rarity", rawSlot.optString("rarity", ""));
                             int slv = rawSlot.has("level") ? rawSlot.optInt("level", -1)
                                 : parseBadgeInt(rawSlot.optString("badge_level", rawSlot.optString("card_badge_level", "")));
                             if (slv >= 0) sj.put("level", slv);
                             sj.put("star_label", rawSlot.optString("star_label", ""));
                             if (rawSlot.has("bm")) sj.put("bm", rawSlot.optLong("bm", 0L));
-                            sj.put("item_name_ru", rawSlot.optString("item_name_ru", ""));
+                            sj.put("item_name_ru", rawSlot.optString("item_name_ru", rawSlot.optString("item_name", "")));
                             slotsArr.put(sj);
                         }
                     }

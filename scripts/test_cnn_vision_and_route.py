@@ -914,6 +914,49 @@ public class RouteE2ETestMain {
         check("71633".equals(uiArthur.getString("defense")) && uiArthur.getJSONArray("slots").length() == 4,
             "ProfileDb must heal Arthur defense 1633 -> 71633 and expose 4 equipment slots, got: " + uiArthur);
 
+        // Partial BM change must update power/BM without wiping existing verified stat_popups
+        pdb.upsertVerifiedHeroByName("H03", 10007, "Артур", "UR", "150", "3800000", "24783", "5868878", "34829", "350",
+            new JSONObject().put("hero_code", "H03").put("name", "Артур").put("bm", "3800000").put("inspection_complete", false));
+        JSONObject uiArthurAfterPartial = pdb.verifiedHeroesUiJson().getJSONArray("heroes").getJSONObject(0);
+        check("3800000".equals(uiArthurAfterPartial.getString("bm")) && "71633".equals(uiArthurAfterPartial.getString("defense")),
+            "Partial BM update must preserve previously verified popup defense 71633, got: " + uiArthurAfterPartial);
+
+        // Game-client network desync guard ([-10013] zeroed global Building/Crow/StarSystem/Tech bonuses at high BM)
+        JSONObject desyncedAtkPopup = new JSONObject()
+            .put("total", 24783L).put("bonus_sum", 24782L)
+            .put("rows", new org.json.JSONArray()
+                .put(new JSONObject().put("label", "Общая Атака героя").put("value", 24783L))
+                .put(new JSONObject().put("label", "Бонус уровня").put("value", 13966L))
+                .put(new JSONObject().put("label", "Бонус звездного уровня").put("value", 3988L))
+                .put(new JSONObject().put("label", "Бонус снаряжения").put("value", 6828L))
+                .put(new JSONObject().put("label", "Бонус зданий").put("value", 0L))
+                .put(new JSONObject().put("label", "Бонус Ворона").put("value", 0L))
+                .put(new JSONObject().put("label", "Звездная система").put("value", 0L)));
+        check(HeroInspectorEngine.isClientGlobalBonusDesynced(desyncedAtkPopup, "attack", "3730361"),
+            "Zeroed Building/Crow/StarSystem on 3.73M BM hero must be flagged as client network desync");
+        check(!HeroInspectorEngine.isClientGlobalBonusDesynced(desyncedAtkPopup, "attack", "900000"),
+            "Starter hero (< 1.5M BM) without buildings/Crow must NOT be flagged as desync");
+        JSONObject healthyLeadPopup = new JSONObject()
+            .put("total", 454L).put("bonus_sum", 454L)
+            .put("rows", new org.json.JSONArray()
+                .put(new JSONObject().put("label", "Лидерство").put("value", 454L))
+                .put(new JSONObject().put("label", "Бонус уровня").put("value", 350L))
+                .put(new JSONObject().put("label", "Бонус зданий").put("value", 102L))
+                .put(new JSONObject().put("label", "Выживший").put("value", 0L))
+                .put(new JSONObject().put("label", "Бонус технологий").put("value", 2L)));
+        check(!HeroInspectorEngine.isClientGlobalBonusDesynced(healthyLeadPopup, "leadership", "4292825"),
+            "Healthy leadership popup (buildings=102, tech=2) must NOT be flagged as desync");
+        JSONObject desyncedLeadPopup = new JSONObject()
+            .put("total", 350L).put("bonus_sum", 350L)
+            .put("rows", new org.json.JSONArray()
+                .put(new JSONObject().put("label", "Лидерство").put("value", 350L))
+                .put(new JSONObject().put("label", "Бонус уровня").put("value", 350L))
+                .put(new JSONObject().put("label", "Бонус зданий").put("value", 0L))
+                .put(new JSONObject().put("label", "Выживший").put("value", 0L))
+                .put(new JSONObject().put("label", "Бонус технологий").put("value", 0L)));
+        check(HeroInspectorEngine.isClientGlobalBonusDesynced(desyncedLeadPopup, "leadership", "3730361"),
+            "Zeroed Building+Tech leadership popup on 3.73M BM hero must be flagged as client network desync");
+
         System.out.println("PASS: Full 11-step CNN route, warm cache skip, invalidation & 4 safety gates verified!");
     }
 }

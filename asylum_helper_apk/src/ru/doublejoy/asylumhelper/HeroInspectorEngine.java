@@ -832,6 +832,13 @@ final class HeroInspectorEngine {
                     "Числа в окне «" + STAT_NAMES_RU[statPopupIndex] + "» не прошли перекрёстную проверку (возможно перекрытие) — стоп без записи");
             }
 
+            if (isClientGlobalBonusDesynced(popupData, STAT_KEYS[statPopupIndex], curHeroBm)) {
+                curHeroObs = null;
+                return PlannedAction.stop(seen,
+                    "Сбой клиента игры после обрыва сети: глобальные бонусы аккаунта (Здания/Ворон) = 0 при БМ "
+                    + (curHeroBm == null ? "?" : curHeroBm) + " — перезапустите игру перед обходом, стоп без записи");
+            }
+
             try {
                 curHeroObs.getJSONObject("stat_popups").put(STAT_KEYS[statPopupIndex], popupData);
                 long verifiedTotal = popupData.optLong("total", -1L);
@@ -1764,7 +1771,43 @@ final class HeroInspectorEngine {
         };
     }
 
-    private JSONObject readVerifiedStatPopup(Bitmap bm, SceneUiCnn.UiBox pbox, String statKey) {
+    /**
+     * Обнаруживает сбой клиента Last Asylum после сетевого разрыва [-10013], когда у героя с высокой БМ
+     * (>= 1.5 млн) серверная БМ остаётся прежней, а все глобальные бонусы аккаунта (Здания, Ворон,
+     * Звёздная система, Технологии) обнуляются в памяти клиента — запрещает перезапись статов нулями.
+     */
+    static boolean isClientGlobalBonusDesynced(JSONObject popupData, String statKey, String heroBm) {
+        if (popupData == null || heroBm == null) return false;
+        long bmVal = 0L;
+        for (int i = 0; i < heroBm.length(); i++) {
+            char ch = heroBm.charAt(i);
+            if (ch >= '0' && ch <= '9') bmVal = bmVal * 10L + (ch - '0');
+        }
+        if (bmVal < 1_500_000L) return false;
+        JSONArray rows = popupData.optJSONArray("rows");
+        if (rows == null || rows.length() < 4) return false;
+
+        long bld = -1L, crow = -1L, starSys = -1L, tech = -1L;
+        for (int i = 1; i < rows.length(); i++) {
+            JSONObject r = rows.optJSONObject(i);
+            if (r == null) continue;
+            String lbl = r.optString("label", "");
+            long v = r.optLong("value", -1L);
+            if ("Бонус зданий".equals(lbl)) bld = v;
+            else if ("Бонус Ворона".equals(lbl)) crow = v;
+            else if ("Звездная система".equals(lbl)) starSys = v;
+            else if ("Бонус технологий".equals(lbl)) tech = v;
+        }
+        if ("leadership".equals(statKey)) {
+            return bld == 0L && tech == 0L;
+        }
+        if ("attack".equals(statKey) || "health".equals(statKey) || "defense".equals(statKey)) {
+            return bld == 0L && crow == 0L && starSys == 0L;
+        }
+        return false;
+    }
+
+    JSONObject readVerifiedStatPopup(Bitmap bm, SceneUiCnn.UiBox pbox, String statKey) {
         int w = bm.getWidth(), h = bm.getHeight();
         float bw = pbox.x1 - pbox.x0;
         int x0 = Math.max(0, Math.round((pbox.x0 + 0.02f * bw) * w));
@@ -1815,14 +1858,16 @@ final class HeroInspectorEngine {
         JSONArray formattedLines = new JSONArray();
         long totalVal = -1L;
         long bonusSum = 0L;
-        float minConf = 1f;
+        float[] rowConfs = new float[rows.size()];
+        float[] row0Rx = null;
 
         for (int i = 0; i < rows.size(); i++) {
             float[] ry = rows.get(i);
             float[] rx = tightPopupRightNumberSpan(bm, pbox.x0, pbox.x1, ry[0], ry[1]);
-            RuTextOcrCnn.OcrLine numLine = ocrCnn.readBoxInverted(bm, rx[0], ry[0], rx[1], ry[1]);
+            if (i == 0) row0Rx = rx;
+            RuTextOcrCnn.OcrLine numLine = ocrCnn.readDigitsInverted(bm, rx[0], ry[0], rx[1], ry[1]);
             String digits = numLine.digitsOnly();
-            if (digits.isEmpty() || digits.length() > 10 || numLine.confidence < 0.58f) {
+            if (digits.isEmpty() || digits.length() > 10 || numLine.confidence < 0.54f) {
                 return null;
             }
             long val;
@@ -1836,7 +1881,7 @@ final class HeroInspectorEngine {
             } else {
                 bonusSum += val;
             }
-            minConf = Math.min(minConf, numLine.confidence);
+            rowConfs[i] = numLine.confidence;
             String lbl = i < labels.length ? labels[i] : ("Строка #" + (i + 1));
             try {
                 JSONObject rowObj = new JSONObject();
@@ -1851,8 +1896,43 @@ final class HeroInspectorEngine {
 
         if (totalVal < 0L) return null;
         long tol = Math.max(15L, Math.round(totalVal * 0.004));
+        if (Math.abs(bonusSum - totalVal) > tol && row0Rx != null) {
+            // На 720x1560 тёмная верхняя кромка плашки может слиться с жирной шапкой r0 («350» -> «3560»):
+            // повторяем чтение шапки с подрезкой верхней кромки без изменения горизонтального бокса.
+            float[] ry0 = rows.get(0);
+            float rSpan = ry0[1] - ry0[0];
+            float trimY0 = ry0[0] + 0.12f * rSpan;
+            float trimY1 = ry0[1] - 0.06f * rSpan;
+            if (trimY1 > trimY0 + 0.006f) {
+                RuTextOcrCnn.OcrLine retryLine = ocrCnn.readDigitsInverted(bm, row0Rx[0], trimY0, row0Rx[1], trimY1);
+                String retryDigits = retryLine.digitsOnly();
+                if (!retryDigits.isEmpty() && retryDigits.length() <= 10 && retryLine.confidence >= 0.65f) {
+                    try {
+                        long retryVal = Long.parseLong(retryDigits);
+                        long retryTol = Math.max(15L, Math.round(retryVal * 0.004));
+                        if (Math.abs(bonusSum - retryVal) <= retryTol) {
+                            totalVal = retryVal;
+                            tol = retryTol;
+                            rowConfs[0] = retryLine.confidence;
+                            String lbl0 = labels.length > 0 ? labels[0] : "Строка #1";
+                            JSONObject rowObj0 = new JSONObject();
+                            rowObj0.put("label", lbl0);
+                            rowObj0.put("value", retryVal);
+                            rowObj0.put("conf", Math.round(retryLine.confidence * 1000.0) / 1000.0);
+                            items.put(0, rowObj0);
+                            formattedLines.put(0, lbl0 + ": " + retryVal);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        }
         if (Math.abs(bonusSum - totalVal) > tol) {
             return null;
+        }
+        float minConf = 1f;
+        for (int i = 0; i < rowConfs.length; i++) {
+            minConf = Math.min(minConf, rowConfs[i]);
         }
 
         JSONObject out = new JSONObject();

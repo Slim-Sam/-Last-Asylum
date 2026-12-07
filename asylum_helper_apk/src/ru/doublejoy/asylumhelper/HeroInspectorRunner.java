@@ -186,10 +186,12 @@ final class HeroInspectorRunner {
             final HeroInspectorEngine.PlannedAction plan = engine.step(beforeBm, srcRef);
 
             // Как только личность и статы героя подтверждены двухфакторно на Шаге 4 — сразу фиксируем базовую запись,
-            // чтобы при ранней остановке обхода подтверждённая карточка не терялась; на Шаге 10 запись обновится целиком.
-            JSONObject partialHero = engine.currentPartialHeroRecord();
-            if (partialHero != null) {
-                saveVerifiedHeroToProfile(partialHero);
+            // чтобы при ранней остановке обхода подтверждённая карточка не терялась; при защитном ACT_STOP запись запрещена.
+            if (!HeroInspectorEngine.ACT_STOP.equals(plan.kind)) {
+                JSONObject partialHero = engine.currentPartialHeroRecord();
+                if (partialHero != null) {
+                    saveVerifiedHeroToProfile(partialHero);
+                }
             }
             if (plan.completedHeroRecord != null) {
                 saveVerifiedHeroToProfile(plan.completedHeroRecord);
