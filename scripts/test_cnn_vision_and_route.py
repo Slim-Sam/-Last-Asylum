@@ -10,6 +10,7 @@ Runs standalone javac (-source 8 -target 8) + java tests on real held-out game f
 from __future__ import annotations
 
 import io
+import hashlib
 import json
 import os
 import shutil
@@ -61,6 +62,9 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             self.assertTrue(rp.is_file(), f"Missing report {rp}")
             doc = json.loads(rp.read_text(encoding="utf-8"))
             self.assertIn("sha256", doc)
+
+        current = json.loads((VISION_DIR / "research/scene_ui_cnn_awaken_report.json").read_text())
+        self.assertEqual(hashlib.sha256((ASSETS / "scene_ui_cnn.bin").read_bytes()).hexdigest(), current["sha256"])
 
     def test_java8_models_and_11step_route_e2e(self):
         javac, java, json_jar = find_java_tools()
@@ -249,6 +253,14 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 write_raw_rgb(im, frames_dir / ("awaken_" + tag + ".raw"))
                 write_raw_rgb(im.resize((720, round(im.height * 720 / im.width)), Image.Resampling.BILINEAR),
                               frames_dir / ("awaken_" + tag + "_720.raw"))
+
+            # 35 regression: authentic saved frames, not independent holdout after calibration.
+            tab_manifest = json.loads((REPO / "scripts/fixtures/hero_tabs_35/manifest.json").read_text())
+            for idx, row in enumerate(tab_manifest["samples"]):
+                im = Image.open(REPO / row["image"]).convert("RGB")
+                for width in [360, 720]:
+                    write_raw_rgb(im.resize((width, round(im.height*width/im.width)), Image.Resampling.BILINEAR),
+                                  frames_dir / f"recovery35_{idx}_{width}.raw")
 
             # Extract all 4 real stat popups (attack, defense, leadership, health) at 5 fps from 2597 (471a6df7.mp4)
             # and synthesize 20:9 (720x1560) counterparts + volume-bar occluded defense popup!
@@ -667,6 +679,70 @@ public class RouteE2ETestMain {
             JSONObject zoyaSkills=EquipmentTable.readHeroSkillsTab(zoyaFrame,ocr,false,"Зоя");
             check(zoyaSkills!=null && zoyaSkills.getJSONArray("levels").toString().equals("[24,24,24,24,1]"),
                 "Zoya levels must read 24/24/24/24/1 at "+resolution+": "+zoyaSkills);
+        }
+
+        // Classification AND actual step-9 handler regression on all saved sessions.
+        String[] recoveryScenes = {"SKILL","AWAKEN","LIST","STATS","SKILL","AWAKEN","LIST",
+            "AWAKEN","STATS","STATS","STATS","STARS","SKILL","AWAKEN"};
+        java.lang.reflect.Method tabHandler = HeroInspectorEngine.class.getDeclaredMethod(
+            "handleHeroSubTabs", Bitmap.class, SceneUiCnn.SceneResult.class, String.class);
+        tabHandler.setAccessible(true);
+        java.lang.reflect.Field tabObs = HeroInspectorEngine.class.getDeclaredField("curHeroObs");
+        tabObs.setAccessible(true);
+        java.lang.reflect.Field tabName = HeroInspectorEngine.class.getDeclaredField("curHeroNameRu");
+        tabName.setAccessible(true);
+        java.lang.reflect.Field tabPending = HeroInspectorEngine.class.getDeclaredField("pendingHeroTab");
+        tabPending.setAccessible(true);
+        for (int width : new int[]{360,720}) {
+            for (int i=0; i<recoveryScenes.length; i++) {
+                Bitmap frame=loadRaw(new File(framesDir,"recovery35_"+i+"_"+width+".raw"));
+                SceneUiCnn.SceneResult result=scene.analyze(frame);
+                String expected="LIST".equals(recoveryScenes[i]) ? "HERO_LIST" : "HERO_CARD_"+recoveryScenes[i];
+                check(expected.equals(result.scene) && result.sceneConfidence>=.75f,
+                    "Saved35 frame "+i+" at "+width+" expected "+expected+", got "+result.scene+" p="+result.sceneConfidence);
+                if (i==1 || i==5 || i==13) check(result.sceneConfidence>=.90f,"Arthur awakening needs recovery margin");
+            }
+            for (int[] session : new int[][]{{0,1},{4,5},{12,13}}) {
+                HeroInspectorEngine tabEngine=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                tabObs.set(tabEngine,new JSONObject());
+                tabName.set(tabEngine,"Артур");
+                int[] sequence={10,11,session[0],session[1]};
+                String[] targets={"Звёзды","Навык","Пробуждение","Характеристики"};
+                for (int i=0;i<sequence.length;i++) {
+                    Bitmap frame=loadRaw(new File(framesDir,"recovery35_"+sequence[i]+"_"+width+".raw"));
+                    SceneUiCnn.SceneResult result=scene.analyze(frame);
+                    HeroInspectorEngine.PlannedAction action=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(
+                        tabEngine,frame,result,"recovery35");
+                    checkSafeTap(action,result);
+                    check(action.targetLabel.equals("Вкладка «"+targets[i]+"»"),
+                        "Arthur step9 must continue to "+targets[i]+", got "+action.decisionReason);
+                    check(action.completedHeroRecord==null,"Tab segment must not fake a completed full sweep");
+                }
+                check(tabEngine.currentPartialHeroRecord().getInt("awaken_level")==0,"Arthur awaken Lv0 must be read");
+                check(HeroInspectorEngine.hasCompleteSkills(tabEngine.currentPartialHeroRecord()),"Arthur skills must remain complete");
+                check(tabEngine.currentPartialHeroRecord().getJSONObject("skills").getJSONArray("levels")
+                    .toString().equals("[25,30,25,30,1]"),"Arthur exact skill levels must be preserved");
+            }
+        }
+        // Do NOT fix recovery by lowering thresholds or accepting the expected class blindly.
+        Bitmap arthurAwaken=loadRaw(new File(framesDir,"recovery35_13_360.raw"));
+        SceneUiCnn.SceneResult realAwaken=scene.analyze(arthurAwaken);
+        for (float confidence : new float[]{.70f,.74999f}) {
+            HeroInspectorEngine lowEngine=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+            tabObs.set(lowEngine,new JSONObject()); tabName.set(lowEngine,"Артур"); tabPending.setInt(lowEngine,3);
+            SceneUiCnn.SceneResult low=new SceneUiCnn.SceneResult(realAwaken.sceneIdx,realAwaken.scene,
+                confidence,realAwaken.runnerUpConfidence,realAwaken.sceneProbs,realAwaken.flagProbs,
+                realAwaken.errorPlateDetected,realAwaken.helperOverlayDetected,realAwaken.boxesByClass);
+            for(int attempt=0;attempt<3;attempt++) {
+                HeroInspectorEngine.PlannedAction action=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(
+                    lowEngine,arthurAwaken,low,"low-confidence");
+                check((attempt<2 ? HeroInspectorEngine.ACT_WAIT : HeroInspectorEngine.ACT_STOP).equals(action.kind),
+                    "Low-confidence expected scene must wait twice then STOP without tapping");
+                check(action.decisionReason.contains(Float.toString(confidence)) && action.decisionReason.contains("0.75"),
+                    "Diagnostic must preserve exact confidence and threshold");
+                check(action.completedHeroRecord==null && !lowEngine.currentPartialHeroRecord().has("awaken_level"),
+                    "Unconfirmed tab must not record awakening or complete hero");
+            }
         }
 
         // Structural completeness, cached-sum policy and actual chart acceptance share the strict <=2 rule.

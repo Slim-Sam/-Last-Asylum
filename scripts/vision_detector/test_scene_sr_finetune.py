@@ -18,12 +18,20 @@ class SrCorrectionTest(unittest.TestCase):
         old = subprocess.check_output(['git','show','5db4cb5:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
         raw = (ROOT/'asylum_helper_apk/assets/scene_ui_cnn.bin').read_bytes()
         t = unpack_fp16_model(old,b'LASCEN01');q=unpack_fp16_model(raw,b'LASCEN01')
-        report=json.loads((Path(__file__).parent/'research/scene_ui_cnn_tabs_report.json').read_text())
+        report=json.loads((Path(__file__).parent/'research/scene_ui_cnn_awaken_report.json').read_text())
         self.assertEqual(hashlib.sha256(raw).hexdigest(),report['sha256'])
         for i in list(range(10))+[12,13]:np.testing.assert_array_equal(t[i],q[i])
         columns=[i for i in range(19) if i not in (6,7)]
         np.testing.assert_array_equal(t[10].reshape(80,19)[:,columns],q[10].reshape(80,19)[:,columns])
-        np.testing.assert_array_equal(t[11][columns],q[11][columns])
+        np.testing.assert_array_equal(t[11][[i for i in columns if i != 8]],q[11][[i for i in columns if i != 8]])
+        # New calibration changes only AWAKEN bias relative to the published 35 model.
+        previous = subprocess.check_output(['git','show','03d6ba9:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
+        prev = unpack_fp16_model(previous,b'LASCEN01')
+        for i in range(len(prev)):
+            if i != 11: np.testing.assert_array_equal(prev[i],q[i])
+        frozen = [i for i in range(19) if i != 8]
+        np.testing.assert_array_equal(prev[11][frozen],q[11][frozen])
+        self.assertAlmostEqual(float(q[11][8]-prev[11][8]),report['actual_fp16_delta'],places=6)
         manifest=json.loads((Path(__file__).parent/'research/scene_sr_manifest.json').read_text())
         for r in manifest:
             archive=ROOT/r['archive']
@@ -36,7 +44,7 @@ class SrCorrectionTest(unittest.TestCase):
             f=features(prepare_input(np.asarray(Image.open(io.BytesIO(data)).convert('RGB'))),q)[None]
             p=probabilities(f,q)[0];expected=5 if r['scene'].endswith('LOCKED') else 6
             self.assertEqual(p.argmax(),expected,r['group']);self.assertGreaterEqual(p[expected],.75,r['group'])
-        # Fresh final checks: not used in either training run or architecture selection.
+        # Historical regression checks, reused across releases (not a fresh final test).
         with zipfile.ZipFile(ROOT/'helper_data/scans/screens_20261204_171016_ac3d53a4.zip') as z:
             for member in ['screens/heroes_sweep_stars_unknown_1796378895539_78194b09.jpg','screens/heroes_sweep_stars_unknown_1796378881718_5ce9deee.jpg']:
                 f=features(prepare_input(np.asarray(Image.open(io.BytesIO(z.read(member))).convert('RGB'))),q)[None]

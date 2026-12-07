@@ -1509,9 +1509,12 @@ final class HeroInspectorEngine {
         if (pendingHeroTab >= 0) {
             String expected = heroTabScene(pendingHeroTab);
             if (!expected.equals(sr.scene) || sr.sceneConfidence < 0.75f) {
+                String confirmationIssue = !expected.equals(sr.scene)
+                    ? "ожидалась сцена " + expected + ", получена " + sr.scene
+                    : "уверенность p=" + Float.toString(sr.sceneConfidence) + " ниже порога 0.75";
                 if (++subTabWaitRetries <= 2) {
                     return PlannedAction.waitSettle(seen, "Шаг 9: жду подтверждения вкладки «"
-                        + heroTabLabel(pendingHeroTab) + "» (" + subTabWaitRetries + "/2)");
+                        + heroTabLabel(pendingHeroTab) + "» (" + subTabWaitRetries + "/2): " + confirmationIssue);
                 }
                 if (subTabTapRetries == 0 && sr.sceneConfidence >= 0.75f) {
                     subTabTapRetries++;
@@ -1521,7 +1524,7 @@ final class HeroInspectorEngine {
                         "Вкладка «" + heroTabLabel(pendingHeroTab) + "»");
                 }
                 return PlannedAction.stop(seen, "Шаг 9: не подтверждена вкладка «"
-                    + heroTabLabel(pendingHeroTab) + "», получено " + sr.scene + " — стоп без отметки полноты");
+                    + heroTabLabel(pendingHeroTab) + "»: " + confirmationIssue + " — стоп без отметки полноты");
             }
             int arrived = pendingHeroTab;
             pendingHeroTab = -1;
@@ -3800,7 +3803,7 @@ final class HeroInspectorEngine {
     }
 
     private static String formatSeen(SceneUiCnn.SceneResult sr) {
-        return "scene=" + sr.scene + " (p=" + fmt2(sr.sceneConfidence) + ")"
+        return "scene=" + sr.scene + " (p=" + Float.toString(sr.sceneConfidence) + ")"
             + ", topBanner=" + fmt2(sr.flag("overlay_top_banner"))
             + ", errModal=" + sr.hasBlockingErrorModal();
     }

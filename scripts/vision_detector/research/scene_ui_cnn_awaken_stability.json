@@ -1,0 +1,10 @@
+{
+  "note": "Unlabelled archive check: prediction/acceptance stability, NOT scene accuracy.",
+  "count": 331,
+  "base_sha256": "16dab8dd865b4ae73ffb01e6e2e9f2049ec62e106901ccda2e70aed32026fce8",
+  "candidate_sha256": "289f22745c85999839a4129bbfb0a2d3da569618a93ccbd422cad77bc8a7b5fb",
+  "archive_sha256": "5b029e76f3cdff45e22cfc8ee2e978cf6702e956632140fbdd32b2aef1a123bc",
+  "argmax_changes": 0,
+  "threshold_drops": [],
+  "source_archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+}

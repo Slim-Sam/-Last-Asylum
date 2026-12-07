@@ -1,0 +1,105 @@
+{
+  "source_archive": "helper_data/scans/screens_20261207_212418_14abcd27.zip",
+  "source_git_blob": "673a6157b5393d1137533137ecc14733ae3c38a8",
+  "note": "Unchanged original JPEG bytes, labels visually checked. All repeated Arthur sessions are one recovery group, not an independent holdout. Resizing cannot recover original 720p pixels.",
+  "samples": [
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653382999_10.jpg",
+      "scene": "HERO_CARD_SKILL",
+      "group": "Arthur",
+      "sha256": "f599a6fe2b7b51cb052e65def9dafd1a0a8c2d505a1057562ee17528252b1275",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653386542_13.jpg",
+      "scene": "HERO_CARD_AWAKEN",
+      "group": "Arthur",
+      "sha256": "87c5e5bf355743887ad212138a5d5e034fc745752a4970d5ef8818ec2545c6d8",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653400756_1.jpg",
+      "scene": "HERO_LIST",
+      "group": "Roster",
+      "sha256": "d742dcf5a4c8f807f792c6803926ac7451488f3ab072a4ccbe4c3e076bf07807",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653404470_3.jpg",
+      "scene": "HERO_CARD_STATS",
+      "group": "Marlena",
+      "sha256": "9120037dc6ec8751cafc6f151f4b313a39b2adbc9da7b02a1459c9a9d8547034",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653412252_7.jpg",
+      "scene": "HERO_CARD_SKILL",
+      "group": "Arthur",
+      "sha256": "fd5338a58a29b5442edd9281b8190e5c53cdf6ce884c526850ac1edb14eef5ce",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653415887_10.jpg",
+      "scene": "HERO_CARD_AWAKEN",
+      "group": "Arthur",
+      "sha256": "03c76c84f7d42a181d4d89dd8d2653b3a2228c462aa69f08e38a0b1d0374e0a4",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653438756_1.jpg",
+      "scene": "HERO_LIST",
+      "group": "Roster",
+      "sha256": "d742dcf5a4c8f807f792c6803926ac7451488f3ab072a4ccbe4c3e076bf07807",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653440625_2.jpg",
+      "scene": "HERO_CARD_AWAKEN",
+      "group": "Marlena",
+      "sha256": "0770bf9316e7655e68a79284024c1256b0a8e4b0a51b8c3cddd08ae491bf0cf8",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653442592_3.jpg",
+      "scene": "HERO_CARD_STATS",
+      "group": "Marlena",
+      "sha256": "a0559bc829f6af09d0aee07f70992339367cdb31747817e517582fc9a74f5786",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653444523_4.jpg",
+      "scene": "HERO_CARD_STATS",
+      "group": "Daskal",
+      "sha256": "f02352d56eef5e894ee3c848942d7340dd6025fcfb5991f3f382a94885d69e01",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653446441_5.jpg",
+      "scene": "HERO_CARD_STATS",
+      "group": "Arthur",
+      "sha256": "137c60a0ea0d77ccc526da7d35cfca4820bae3ca446cec12a7c4759c9827c72b",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653448280_6.jpg",
+      "scene": "HERO_CARD_STARS",
+      "group": "Arthur",
+      "sha256": "fc794d69c2d5b64623f89c51e59b2b73586e8426cab89c2fc69eae36bae0c846",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653450238_7.jpg",
+      "scene": "HERO_CARD_SKILL",
+      "group": "Arthur",
+      "sha256": "929df3e8e2e5db16b985e243e5516b66825832dd07b842fe6ba64ded8292735b",
+      "role": "calibration_recovery_not_independent_test"
+    },
+    {
+      "image": "scripts/fixtures/hero_tabs_35/cnn_step_1796653453890_10.jpg",
+      "scene": "HERO_CARD_AWAKEN",
+      "group": "Arthur",
+      "sha256": "b2e6d78107c3d7109dc1e224966b021ce41807d3a856dbe768d2d61e2003a066",
+      "role": "calibration_recovery_not_independent_test"
+    }
+  ]
+}

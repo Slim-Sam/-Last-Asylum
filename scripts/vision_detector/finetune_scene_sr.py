@@ -17,6 +17,7 @@ from PIL import Image, ImageEnhance
 import jax
 import jax.numpy as jnp
 import optax
+from scene_acceptance import acceptance_regressions, has_regression
 from cnn_ops import unpack_fp16_model, pack_fp16_model, conv2d_nhwc
 from train_scene_ui_cnn import build_datasets, prepare_input, SCENE_NAMES
 
@@ -111,7 +112,13 @@ def main():
     regressions=[r for r in rows if r['baseline']==r['expected'] and r['candidate']!=r['expected']]
     rp=probabilities(rf,q);oldrp=probabilities(rf,t)
     report=dict(base_sha256=hashlib.sha256(a.base.read_bytes()).hexdigest(),sha256=sha,steps=800,lr=.002,seed='deterministic full batch, no stochastic ops',replay_count=len(replay),original_holdout_count=len(hold),train_groups=sorted(set(groups)),new_train_images=sum(r['split']=='train' for r in manifest),augmentation='brightness 0.90/0.95/1/1.05/1.10; training only',trainable_columns=columns,frozen='all tensors and unselected output columns bitwise unchanged',holdout=rows,regressions=regressions,replay_baseline_correct=int((oldrp.argmax(1)==ry).sum()),replay_candidate_correct=int((rp.argmax(1)==ry).sum()),loss=float(value),manifest=manifest)
+    # Correct argmax/count alone misses regressions like Arthur AWAKEN in 34/35.
+    report['runtime_acceptance'] = {
+        'replay': acceptance_regressions(oldrp, rp, ry),
+        'evaluation': acceptance_regressions(bp, cp, hy),
+    }
     a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+    assert not any(has_regression(v) for v in report['runtime_acceptance'].values()), 'Runtime threshold regression; candidate not exported'
     assert not regressions, 'Holdout regression; candidate not exported'
     assert ((cp[np.arange(len(hy)),hy] >= .75) | (bp[np.arange(len(hy)),hy] < .75)).all(), 'Lost accepted scene'
     assert report['replay_candidate_correct'] >= report['replay_baseline_correct'], 'Replay regression'

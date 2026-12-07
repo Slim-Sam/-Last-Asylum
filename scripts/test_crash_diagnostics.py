@@ -42,6 +42,7 @@ public class Context {
     public static final String ACTIVITY_SERVICE = "activity";
     private final File filesDir;
     private final Map<String, Long> longs = new HashMap<String, Long>();
+    private final Map<String, String> strings = new HashMap<String, String>();
     public Context(File dir) { this.filesDir = dir; }
     public Context getApplicationContext() { return this; }
     public File getFilesDir() { return filesDir; }
@@ -50,9 +51,11 @@ public class Context {
     public SharedPreferences getSharedPreferences(String k, int m) {
         return new SharedPreferences() {
             public long getLong(String key, long d) { return longs.containsKey(key) ? longs.get(key) : d; }
+            public String getString(String key, String d) { return strings.containsKey(k+key) ? strings.get(k+key) : d; }
             public Editor edit() {
                 return new Editor() {
                     public Editor putLong(String key, long v) { longs.put(key, v); return this; }
+                    public Editor putString(String key, String v) { strings.put(k+key, v); return this; }
                     public void apply() {}
                 };
             }
@@ -63,10 +66,12 @@ public class Context {
         "android/content/SharedPreferences.java": """package android.content;
 public interface SharedPreferences {
     long getLong(String k, long d);
+    String getString(String k, String d);
     Editor edit();
-    interface Editor { Editor putLong(String k, long v); void apply(); }
+    interface Editor { Editor putLong(String k, long v); Editor putString(String k, String v); void apply(); }
 }
 """,
+        "android/os/SystemClock.java": "package android.os; public class SystemClock { public static long elapsedRealtime(){return System.nanoTime()/1000000L;} }",
         "android/os/Build.java": """package android.os;
 public class Build { public static class VERSION { public static int SDK_INT = 34; } }
 """,
@@ -95,7 +100,14 @@ public class CrashDiagTest {
         Thread.getDefaultUncaughtExceptionHandler().uncaughtException(
             new Thread("helper-cnn-worker"), new IllegalStateException("synthetic boom")
         );
+        for (int i=0;i<125;i++) VideoDiagnostics.event(ctx,"session","frame",Integer.toString(i));
         JSONObject j = CrashDiagnostics.readJson(ctx);
+        JSONArray video = j.getJSONArray("video_recording");
+        if (video.length()!=120 || !"5".equals(video.getJSONObject(0).getString("detail"))
+            || !"124".equals(video.getJSONObject(119).getString("detail")))
+            throw new AssertionError("video diagnostics ring/export broken: "+video.length());
+        if (!video.getJSONObject(119).has("version") || !video.getJSONObject(119).has("elapsed_ms"))
+            throw new AssertionError("video diagnostics metadata missing");
         if (!j.has("last_uncaught_crash")) throw new AssertionError("missing last_uncaught_crash");
         if (!"synthetic boom".equals(j.getJSONObject("last_uncaught_crash").getString("message")))
             throw new AssertionError("wrong message");
@@ -117,6 +129,8 @@ public class CrashDiagTest {
     (src / "ru/doublejoy/asylumhelper/CrashDiagnostics.java").write_text(
         diag_src.read_text(encoding="utf-8"), encoding="utf-8"
     )
+    (src / "ru/doublejoy/asylumhelper/VideoDiagnostics.java").write_text(
+        (repo / "asylum_helper_apk/src/ru/doublejoy/asylumhelper/VideoDiagnostics.java").read_text(), encoding="utf-8")
     java_files = sorted(str(p) for p in src.rglob("*.java"))
     subprocess.run(
         ["javac", "-encoding", "UTF-8", "-source", "8", "-target", "8", "-cp", str(jar), "-d", str(cls), *java_files],
