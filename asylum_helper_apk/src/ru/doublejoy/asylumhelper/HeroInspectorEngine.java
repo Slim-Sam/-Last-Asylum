@@ -173,8 +173,11 @@ final class HeroInspectorEngine {
     private float[] prevChartBottomFp = null;
     private static final int MAX_CHART_SCROLLS = 10;
 
+    private int exclWeaponOpenWaitRetries = 0;
     private int exclWeaponCloseRetries = 0;
+    private int equipDialogOpenWaitRetries = 0;
     private int equipDialogCloseRetries = 0;
+    private int carouselFadeWaitRetries = 0;
 
     private static final String[] STAT_NAMES_RU = {"Атака", "Здоровье", "Защита", "Лидерство"};
     private static final int MAX_POPUP_OCCLUSION_RETRIES = 3;
@@ -525,6 +528,7 @@ final class HeroInspectorEngine {
                 chartCloseRetries = 0;
                 float[] excl = locateExclusiveWeaponSlot(bm);
                 if (excl != null && "UR".equals(curHeroRarity)) {
+                    exclWeaponOpenWaitRetries = 0;
                     subPhase = HeroSubPhase.EXCL_WEAPON_READ_CLOSE;
                     float tx = 0.5f * (excl[0] + excl[2]);
                     float ty = 0.5f * (excl[1] + excl[3]);
@@ -536,8 +540,14 @@ final class HeroInspectorEngine {
 
             case EXCL_WEAPON_READ_CLOSE: {
                 if (!"EXCLUSIVE_WEAPON_DIALOG".equals(sr.scene)) {
+                    if ("HERO_CARD_STATS".equals(sr.scene) && exclWeaponOpenWaitRetries < 2) {
+                        exclWeaponOpenWaitRetries++;
+                        return PlannedAction.waitSettle(seen,
+                            "Шаг 7: жду появления окна эксклюзивного оружия (" + exclWeaponOpenWaitRetries + "/2)");
+                    }
                     return PlannedAction.stop(seen, "Ожидалось окно EXCLUSIVE_WEAPON_DIALOG, получено " + sr.scene + " — стоп");
                 }
+                exclWeaponOpenWaitRetries = 0;
                 readDialogLinesInto(bm, "exclusive_weapon_lines", 0.42f, 0.72f, 4);
                 SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
                 if (closeX == null) {
@@ -734,13 +744,17 @@ final class HeroInspectorEngine {
             : null;
         curHeroAllEquipSlotsVerified = false;
 
-        // Новое условие: если герой ранее полностью осмотрен, и его БМ + все доспехи совпадают с локальной базой —
-        // сразу переходим к следующему герою по правой стрелке «>».
-        if (verifiedEquipCache != null && verifiedEquipCache.maySkipHero(
+        // Новое условие: если герой ранее полностью осмотрен (включая структурные секции chart_sections),
+        // и его БМ + все доспехи совпадают с локальной базой — сразу переходим к следующему герою по правой стрелке «>».
+        JSONObject cachedSnapCandidate = verifiedEquipCache != null
+            ? verifiedEquipCache.getVerifiedHeroSnapshot(curHeroCode) : null;
+        boolean hasCachedChartSections = cachedSnapCandidate != null
+            && cachedSnapCandidate.optJSONArray("chart_sections") != null
+            && cachedSnapCandidate.optJSONArray("chart_sections").length() > 0;
+        if (hasCachedChartSections && verifiedEquipCache.maySkipHero(
                 curHeroCode, stats.bm, curHeroSlotEquipped, curHeroSlotSigs,
                 curHeroSlotBadgeLevels, curHeroHasExclWeapon, curHeroExclWeaponSig)) {
-            JSONObject cachedSnap = verifiedEquipCache.getVerifiedHeroSnapshot(curHeroCode);
-            JSONObject fastHero = cachedSnap != null ? cachedSnap : new JSONObject();
+            JSONObject fastHero = cachedSnapCandidate;
             try {
                 JSONObject cachedPopups = fastHero.optJSONObject("stat_popups");
                 fastHero.put("hero_code", curHeroCode);
@@ -809,11 +823,18 @@ final class HeroInspectorEngine {
 
     private PlannedAction handleStatPopups(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         if (statPopupOpen) {
-            // Если кадр захвачен в первые миллисекунды анимации появления окна — даём до 2 коротких ожиданий без касаний
-            if ("HERO_CARD_STATS".equals(sr.scene) && statPopupOpenWaitRetries < 2) {
+            // Если кадр захвачен во время анимации открытия/закрытия предыдущей подсказки — ждём до 2 раз и при необходимости повторяем тап 1 раз
+            if ("HERO_CARD_STATS".equals(sr.scene) && statPopupOpenWaitRetries < 3) {
                 statPopupOpenWaitRetries++;
-                return PlannedAction.waitSettle(seen,
-                    "Шаг 5: жду появления всплывающего окна «" + STAT_NAMES_RU[statPopupIndex] + "» (" + statPopupOpenWaitRetries + "/2)");
+                if (statPopupOpenWaitRetries <= 2) {
+                    return PlannedAction.waitSettle(seen,
+                        "Шаг 5: жду появления всплывающего окна «" + STAT_NAMES_RU[statPopupIndex] + "» (" + statPopupOpenWaitRetries + "/2)");
+                }
+                if (lastStatTapX > 0f && lastStatTapY > 0f && verifySameHeroOnCard(bm)) {
+                    return safeTap(sr, lastStatTapX, lastStatTapY, seen,
+                        "Шаг 5: всплывающее окно «" + STAT_NAMES_RU[statPopupIndex] + "» ещё не открылось — повторяю нажатие (1/1)",
+                        "Параметр «" + STAT_NAMES_RU[statPopupIndex] + "» (" + STAT_KEYS[statPopupIndex] + ")");
+                }
             }
             if (!"STAT_POPUP".equals(sr.scene)) {
                 return PlannedAction.stop(seen,
@@ -1086,6 +1107,7 @@ final class HeroInspectorEngine {
             } catch (JSONException ignored) {
             }
 
+            equipDialogOpenWaitRetries = 0;
             subPhase = HeroSubPhase.EQUIP_DIALOG_UPGRADE_READ;
             float tx = 0.5f * (box[0] + box[2]);
             float ty = 0.5f * (box[1] + box[3]);
@@ -1136,8 +1158,14 @@ final class HeroInspectorEngine {
 
     private PlannedAction handleEquipUpgradeRead(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String sourceRef) {
         if (!"EQUIPMENT_DIALOG".equals(sr.scene)) {
+            if ("HERO_CARD_STATS".equals(sr.scene) && equipDialogOpenWaitRetries < 2) {
+                equipDialogOpenWaitRetries++;
+                return PlannedAction.waitSettle(seen,
+                    "Шаг 8: жду появления окна предмета (" + equipDialogOpenWaitRetries + "/2)");
+            }
             return PlannedAction.stop(seen, "Ожидалось окно снаряжения EQUIPMENT_DIALOG, получено " + sr.scene + " — стоп");
         }
+        equipDialogOpenWaitRetries = 0;
         JSONArray upgLines = readLinesInRegion(bm, 0.08f, 0.36f, 0.92f, 0.72f, 6);
         try {
             curSlotDetails.put("upgrade_tab_lines", upgLines);
@@ -1446,8 +1474,11 @@ final class HeroInspectorEngine {
         chartScrollDown = true;
         chartRewoundFromMiddle = false;
         prevChartBottomFp = null;
+        exclWeaponOpenWaitRetries = 0;
         exclWeaponCloseRetries = 0;
+        equipDialogOpenWaitRetries = 0;
         equipDialogCloseRetries = 0;
+        carouselFadeWaitRetries = 0;
         equipSlotIndex = 0;
         curEquipSlotBoxes = null;
         curHeroSlotDone = null;
