@@ -94,33 +94,33 @@ jobs:
           fi
           cat "$RUNNER_TEMP/build.log"
           echo "::notice::Подписанный APK собран: $(stat -c %s "$RUNNER_TEMP/asylum-helper-signed.apk") байт"
-      - name: Сверить подпись с версией 1.0.30
+      - name: Сверить подпись с версией 1.0.31
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
           "$BT/apksigner" verify --verbose "$RUNNER_TEMP/asylum-helper-signed.apk"
-          gh release download helper-v1.0.30 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
+          gh release download helper-v1.0.31 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
           NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/asylum-helper-signed.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.30; публикация отменена'; exit 1; }
-          echo "::notice::Подпись совпадает с версией 1.0.30 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.31
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.31; публикация отменена'; exit 1; }
+          echo "::notice::Подпись совпадает с версией 1.0.31 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.32
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo 'Репозиторий больше не приватен' >&2; exit 1; }
-          grep -q 'android:versionName="1.0.31"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'android:versionCode="31"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'v1.0.31' asylum_helper_apk/assets/helper.html
-          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.31.apk"
+          grep -q 'android:versionName="1.0.32"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'android:versionCode="32"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'v1.0.32' asylum_helper_apk/assets/helper.html
+          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.32.apk"
           cp "$RUNNER_TEMP/asylum-helper-signed.apk" "$FILE"
           echo "::notice::SHA-256 $(sha256sum "$FILE" | cut -d' ' -f1)"
-          gh release create helper-v1.0.31 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.31' \
-            --notes 'Помощник Last Asylum 1.0.31 (versionCode 31): исправления по полевому отчёту 1.0.30 — чтение одиночного «0» в окнах показателей (устранена остановка на Защите Ульфрида 55 033), защита от ложного завершения при проглоченном тапе по стрелке «>» на первом герое, безопасное закрытие случайных всплывашек после окна диаграммы, мягкая прокрутка и монотонная сборка всех 25 из 25 секций окна «Характеристики героя» без дублей (с точными подписями «Бонус Зала чести» и «Бонус эры»), миграция кэша v2→v3 с сохранением проверенных слотов снаряжения и точные классы всех 31 героев по щитам карточек (Ульфрид — UR Колдун, синергия Отряда 2: 3 Рейнджера + 2 Колдуна). Подписан тем же ключом v2/v3 — обновляется одной кнопкой «Обновить» внутри Помощника без удаления данных.'
+          gh release create helper-v1.0.32 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.32' \
+            --notes 'Помощник Last Asylum 1.0.32 (versionCode 32): ускоренный маршрут обхода карточки героя без лишних кликов по 4 плашкам показателей — Помощник сразу открывает общую диаграмму «Характеристики героя», считывает все 25 разделов и забирает полную разбивку Атаки, Здоровья (включая Бонус Зала чести), Защиты и Лидерства вместе с Бонусом снаряжения прямо из разделов 1–4 (экономия 8 кликов и ~15–16 с на каждом герое), а маленькую плашку показателя открывает точечно только если конкретный раздел в диаграмме не сошёлся по сумме. Кэш проверенных героев и слотов снаряжения сохранён полностью (CACHE_SCHEMA=3). Подписан тем же ключом v2/v3 — обновляется одной кнопкой «Обновить» внутри Помощника без удаления данных.'
   publish:
     if: ${{ inputs.blob != '' }}
     runs-on: ubuntu-latest
@@ -130,7 +130,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Расшифровать ключи, собрать и подписать APK 1.0.31
+      - name: Расшифровать ключи, собрать и подписать APK 1.0.32
         env:
           GH_TOKEN: ${{ github.token }}
           ENCRYPTED_BLOB: ${{ inputs.blob }}
@@ -157,36 +157,36 @@ jobs:
           keytool -list -keystore "$SEC_DIR/release-key.jks" -storepass doublejoy2026 -alias doublejoy >/dev/null
           HELPER_GITHUB_PAT="$HELPER_PAT" \
             HELPER_KEYSTORE="$SEC_DIR/release-key.jks" \
-            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.31.apk" \
+            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.32.apk" \
             bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1 || {
               cat "$RUNNER_TEMP/build.log"
               echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
               exit 1
             }
           cat "$RUNNER_TEMP/build.log"
-          echo "::notice::Подписанный APK 1.0.31 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.31.apk") байт"
-      - name: Сверить подпись с версией 1.0.30
+          echo "::notice::Подписанный APK 1.0.32 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.32.apk") байт"
+      - name: Сверить подпись с версией 1.0.31
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          gh release download helper-v1.0.30 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.31.apk"
-          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.31.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='31' versionName='1.0.31'"
-          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.31.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.31.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          gh release download helper-v1.0.31 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.32.apk"
+          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.32.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='32' versionName='1.0.32'"
+          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.32.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.32.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
-          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.30 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.31
+          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.31 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.32
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.31.apk" | cut -d' ' -f1)
+          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.32.apk" | cut -d' ' -f1)
           echo "::notice::SHA-256 $DIGEST"
-          gh release create helper-v1.0.31 "$RUNNER_TEMP/Asylum_Helper_1.0.31.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.31' \
-            --notes 'Помощник Last Asylum 1.0.31 (versionCode 31): исправления по полевому отчёту 1.0.30 — чтение одиночного «0» в окнах показателей (устранена остановка на Защите Ульфрида 55 033), защита от ложного завершения при проглоченном тапе по стрелке «>» на первом герое, безопасное закрытие случайных всплывашек после окна диаграммы, мягкая прокрутка и монотонная сборка всех 25 из 25 секций окна «Характеристики героя» без дублей (с точными подписями «Бонус Зала чести» и «Бонус эры»), миграция кэша v2→v3 с сохранением проверенных слотов снаряжения и точные классы всех 31 героев по щитам карточек (Ульфрид — UR Колдун, синергия Отряда 2: 3 Рейнджера + 2 Колдуна). Подписан тем же ключом v2/v3 — обновляется одной кнопкой «Обновить» внутри Помощника без удаления данных.'
+          gh release create helper-v1.0.32 "$RUNNER_TEMP/Asylum_Helper_1.0.32.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.32' \
+            --notes 'Помощник Last Asylum 1.0.32 (versionCode 32): ускоренный маршрут обхода карточки героя без лишних кликов по 4 плашкам показателей — Помощник сразу открывает общую диаграмму «Характеристики героя», считывает все 25 разделов и забирает полную разбивку Атаки, Здоровья (включая Бонус Зала чести), Защиты и Лидерства вместе с Бонусом снаряжения прямо из разделов 1–4 (экономия 8 кликов и ~15–16 с на каждом герое), а маленькую плашку показателя открывает точечно только если конкретный раздел в диаграмме не сошёлся по сумме. Кэш проверенных героев и слотов снаряжения сохранён полностью (CACHE_SCHEMA=3). Подписан тем же ключом v2/v3 — обновляется одной кнопкой «Обновить» внутри Помощника без удаления данных.'
