@@ -314,6 +314,7 @@ public class EqTableTestMain {
                     "-d", str(classes),
                     str(stubs / "android/graphics/Bitmap.java"),
                     str(JAVA_SRC / "DigitOcr.java"),
+                    str(JAVA_SRC / "HeroScreen.java"),
                     str(JAVA_SRC / "EquipmentTable.java"),
                     str(stubs / "ru/doublejoy/asylumhelper/RuTextOcrCnn.java"),
                     str(stubs / "ru/doublejoy/asylumhelper/EqTableTestMain.java"),

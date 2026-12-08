@@ -63,6 +63,24 @@ final class HeroScreen {
         }
         return active;
     }
+    /** Positive loading-placeholder evidence, NOT a general portrait confidence test.
+     * A blue/grey, low-detail silhouette must never be classified as a real hero.
+     * False positives only cause bounded waits/STOP; never select another identity. */
+    static boolean loadingPortrait(Bitmap bm) {
+        if(bm==null || bm.getWidth()<100 || bm.getHeight()<200)return false;
+        int w=bm.getWidth(),h=bm.getHeight();
+        int x0=Math.round(.40f*w),x1=Math.round(.60f*w);
+        int y0=Math.round(.20f*h),y1=Math.round(.40f*h);
+        int[] px=new int[(x1-x0)*(y1-y0)];
+        bm.getPixels(px,0,x1-x0,x0,y0,x1-x0,y1-y0);
+        int blue=0;int[] lo={255,255,255},hi={0,0,0};
+        for(int c:px){int r=(c>>16)&255,g=(c>>8)&255,b=c&255;
+            if(g-r>=20 && b-g>=8 && r>=45 && b<=215)blue++;
+            int[] rgb={r,g,b};for(int i=0;i<3;i++){lo[i]=Math.min(lo[i],rgb[i]);hi[i]=Math.max(hi[i],rgb[i]);}
+        }
+        return blue>=px.length*.95f && hi[0]-lo[0]<=80 && hi[1]-lo[1]<=80 && hi[2]-lo[2]<=80;
+    }
+
     static float[] nextButton(Bitmap bm) {
             int W = bm.getWidth(), H = bm.getHeight();
             int X0 = Math.round(0.900f * W), X1 = Math.round(0.960f * W);

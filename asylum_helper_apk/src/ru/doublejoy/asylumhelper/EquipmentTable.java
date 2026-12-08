@@ -1319,6 +1319,32 @@ final class EquipmentTable {
         }
     }
 
+    /** Independent positive evidence for a low-confidence OWNED skill screen.
+     * Unlike the ordinary reader, do not fill missing badge levels with Lv.1.
+     * This is deliberately restricted to four-combat-skill heroes, not SR layouts. */
+    static boolean hasStrictSkillEvidence(Bitmap bm, RuTextOcrCnn ocr, String hero) {
+        return strictSkillEvidenceKey(bm,ocr,hero)!=null;
+    }
+
+    static String strictSkillEvidenceKey(Bitmap bm, RuTextOcrCnn ocr, String hero) {
+        if(bm==null || ocr==null || isTrueSrHero(hero))return null;
+        int[][] tabs=HeroScreen.tabs(bm);
+        if(tabs==null || tabs.length<3 || HeroScreen.active(bm,tabs)!=2)return null;
+        int[] desc=readDescSelectedAndMaxLv(bm);
+        if(desc[0]<1 || desc[1]<5 || desc[1]>40 || desc[0]>desc[1])return null;
+        float[][] squares=refineFiveSkillSquares(bm);
+        int selected=findSelectedSkillIdx(bm,squares);
+        if(selected<0 || selected>=4)return null;
+        StringBuilder evidence=new StringBuilder().append(selected).append(':').append(desc[0]).append('/').append(desc[1]);
+        for(int i=0;i<4;i++) {
+            int value=readSkillIconBadgeLv(bm,ocr,squares[i],desc[1],-1,true);
+            if(value<1 || value>desc[1])return null;
+            if(i==selected && value!=desc[0])return null;
+            evidence.append(':').append(value);
+        }
+        return evidence.toString();
+    }
+
     private static boolean isTrueSrHero(String s) {
         if (s == null) return false;
         return "SR".equals(s)

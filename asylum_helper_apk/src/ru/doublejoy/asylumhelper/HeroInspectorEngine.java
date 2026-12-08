@@ -201,6 +201,10 @@ final class HeroInspectorEngine {
     private int rosterSwipes = 0, rosterStableFrames = 0;
     private boolean rosterProbeDown = true, rosterMovementSeen = false, rosterTopMovementSeen = false;
     private int firstHeroOpenRetries = 0;
+    private int portraitLoadRetries = 0;
+    private int skillEvidenceFrames = 0;
+    private int skillEvidenceAttempts = 0;
+    private String previousSkillEvidence = null;
     private int settleRetries = 0;
     private int nextHeroRetries = 0;
     private final Set<String> visitedHeroCodes = new HashSet<String>();
@@ -303,11 +307,13 @@ final class HeroInspectorEngine {
 
         // 1. Глобальный вентиль безопасности: модальные окна ошибок / уведомлений
         if (sr.hasBlockingErrorModal()) {
+            skillEvidenceFrames=0;
             return PlannedAction.stop(seen, "Обнаружено системное или игровое модальное окно — автопроход немедленно остановлен");
         }
 
         // 2. Проверка уверенности сцены (допускаем до MAX_SETTLE_RETRIES повторов на анимацию перехода)
         if ("UNKNOWN".equals(sr.scene) || sr.sceneConfidence < 0.55f) {
+            skillEvidenceFrames=0;
             if (++settleRetries <= MAX_SETTLE_RETRIES) {
                 return PlannedAction.waitSettle(seen, "Экран в переходном состоянии (" + sr.scene + ") — жду стабилизации (" + settleRetries + "/" + MAX_SETTLE_RETRIES + ")");
             }
@@ -896,6 +902,14 @@ final class HeroInspectorEngine {
         firstHeroOpenRetries = 0;
         unexpectedPopupDismissRetries = 0;
 
+        // A scene label does not prove that the character texture has loaded.
+        // Never turn a placeholder's confident classifier output into an identity.
+        if(HeroScreen.loadingPortrait(bm)) {
+            if(++portraitLoadRetries<=3)return PlannedAction.waitSettle(seen,
+                "Жду загрузки изображения героя ("+portraitLoadRetries+"/3): виден силуэт-заглушка; запись запрещена");
+            return PlannedAction.stop(seen,"Изображение героя не загрузилось после ожидания — стоп без записи");
+        }
+        portraitLoadRetries=0;
         HeroIdCnn.HeroMatch pm = heroCnn.identifyPersonalCard(bm);
         RuTextOcrCnn.HeroNameRead nr = ocrCnn.readHeroName(bm);
 
@@ -1647,6 +1661,17 @@ final class HeroInspectorEngine {
 
     static boolean hasVerifiedStatSums(JSONObject hero) { return ProfileDb.hasVerifiedStatSums(hero); }
 
+    private String corroboratedSkillTab(Bitmap bm, SceneUiCnn.SceneResult sr) {
+        if(pendingHeroTab!=2 || !"HERO_CARD_SKILL".equals(sr.scene) || sr.sceneConfidence<.55f
+                || sr.hasBlockingErrorModal() || sr.helperOverlayDetected
+                || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f
+                || curHeroNameRu==null || curHeroNameRu.isEmpty())return null;
+        RuTextOcrCnn.HeroNameRead name=ocrCnn.readHeroName(bm);
+        if(name.occludedByBanner || name.confidence<.90f || !curHeroNameRu.equals(name.matchedHeroRu))return null;
+        String evidence=EquipmentTable.strictSkillEvidenceKey(bm,ocrCnn,curHeroNameRu);
+        return evidence==null ? null : curHeroNameRu+":"+evidence;
+    }
+
     private PlannedAction handleHeroSubTabs(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         if (!("HERO_CARD_STATS".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)
                 || "HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_AWAKEN".equals(sr.scene))) {
@@ -1655,7 +1680,20 @@ final class HeroInspectorEngine {
         // A dispatched gesture is NOT proof of arrival. Keep the cursor until the expected tab is observed.
         if (pendingHeroTab >= 0) {
             String expected = heroTabScene(pendingHeroTab);
-            if (!expected.equals(sr.scene) || sr.sceneConfidence < 0.75f) {
+            boolean independentSkill=false;
+            String evidence=expected.equals(sr.scene) && sr.sceneConfidence<.75f ? corroboratedSkillTab(bm,sr) : null;
+            if(evidence!=null) {
+                if(++skillEvidenceAttempts>4)return PlannedAction.stop(seen,
+                    "Шаг 9: не получены два совпадающих чтения навыков за ограниченное число кадров — стоп без записи");
+                // Two matching observations: active tab, same OCR identity, description
+                // Lv/max and ALL four independently readable skill badges. No fake p=0.75.
+                skillEvidenceFrames=evidence.equals(previousSkillEvidence) ? skillEvidenceFrames+1 : 1;
+                previousSkillEvidence=evidence;
+                if(skillEvidenceFrames<2)return PlannedAction.waitSettle(seen,
+                    "Шаг 9: навык подтверждён геометрией и чтением; жду повторного кадра (1/2)");
+                independentSkill=true;
+            } else skillEvidenceFrames=0;
+            if (!expected.equals(sr.scene) || (sr.sceneConfidence < 0.75f && !independentSkill)) {
                 String confirmationIssue = !expected.equals(sr.scene)
                     ? "ожидалась сцена " + expected + ", получена " + sr.scene
                     : "уверенность p=" + Float.toString(sr.sceneConfidence) + " ниже порога 0.75";
@@ -1673,6 +1711,14 @@ final class HeroInspectorEngine {
                 return PlannedAction.stop(seen, "Шаг 9: не подтверждена вкладка «"
                     + heroTabLabel(pendingHeroTab) + "»: " + confirmationIssue + " — стоп без отметки полноты");
             }
+            if(independentSkill && curHeroObs!=null)try {
+                curHeroObs.put("skill_tab_confirmation",new JSONObject()
+                    .put("method","two_frames_active_tab_identity_description_four_badges")
+                    .put("scene_confidence",sr.sceneConfidence).put("scene_threshold",.75f)
+                    .put("matching_observations",skillEvidenceFrames).put("evidence",evidence));
+            } catch(JSONException ignored) {}
+            skillEvidenceFrames=0;
+            skillEvidenceAttempts=0;
             int arrived = pendingHeroTab;
             pendingHeroTab = -1;
             subTabWaitRetries = subTabTapRetries = 0;
@@ -1820,6 +1866,10 @@ final class HeroInspectorEngine {
     }
 
     private void resetHeroState() {
+        portraitLoadRetries=0;
+        skillEvidenceFrames=0;
+        previousSkillEvidence=null;
+        skillEvidenceAttempts=0;
         subPhase = HeroSubPhase.SUMMARY_AND_ID;
         curHeroCode = null;
         curHeroId = 0;

@@ -88,6 +88,17 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             frames_dir = tdir / "frames"
             frames_dir.mkdir()
 
+            for fixture in (REPO / "scripts/fixtures/emulator42").glob("*.jpg"):
+                im=Image.open(fixture).convert("RGB")
+                for width in (360,720,1080):
+                    write_raw_rgb(im.resize((width,round(width*im.height/im.width)),Image.Resampling.BILINEAR),
+                                  frames_dir / ("em42_"+fixture.stem+"_"+str(width)+".raw"))
+            skill=Image.open(REPO / "scripts/fixtures/emulator42/skill_1.jpg").convert("RGB")
+            for kind,box in {"badge":(.035,.115,.20,.235),"description":(.15,.576,.67,.614),"tabs":(0,.95,1,1)}.items():
+                damaged=skill.copy();ImageDraw.Draw(damaged).rectangle(tuple(round(v*(skill.width if i%2==0 else skill.height)) for i,v in enumerate(box)),fill=(0,0,0))
+                for width in (360,720,1080):
+                    write_raw_rgb(damaged.resize((width,round(width*damaged.height/damaged.width)),Image.Resampling.BILINEAR),
+                                  frames_dir / ("em42_missing_"+kind+"_"+str(width)+".raw"))
             # Live39 mini-JPEGs; enlarged variants are synthetic scale regressions.
             for fixture in (REPO / "scripts/fixtures/hero_card_fields").glob("*.jpg"):
                 im = Image.open(fixture).convert("RGB")
@@ -932,6 +943,83 @@ public class RouteE2ETestMain {
         tabName.setAccessible(true);
         java.lang.reflect.Field tabPending = HeroInspectorEngine.class.getDeclaredField("pendingHeroTab");
         tabPending.setAccessible(true);
+        // Actual emulator42 failures: confirm with independent evidence, never fake CNN confidence.
+        for(int width:new int[]{360,720,1080}) {
+            Bitmap loading=loadRaw(new File(framesDir,"em42_loading_"+width+".raw"));
+            check(HeroScreen.loadingPortrait(loading),"Unloaded portrait must be detected at "+width);
+            HeroInspectorEngine cold=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(cold,true);
+            for(int n=0;n<4;n++) {
+                HeroInspectorEngine.PlannedAction a=cold.step(loading,"loading");
+                check((n<3?HeroInspectorEngine.ACT_WAIT:HeroInspectorEngine.ACT_STOP).equals(a.kind),"Loading must wait3 then stop: "+a.decisionReason);
+                check(a.completedHeroRecord==null && cold.currentPartialHeroRecord()==null,"Loading must not create a record");
+            }
+            HeroInspectorEngine recover=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(recover,true);
+            recover.step(loading,"loading");
+            HeroInspectorEngine.PlannedAction loaded=recover.step(fMarlena,"loaded");
+            check(!loaded.decisionReason.contains("Конфликт") && !loaded.decisionReason.contains("загруз"),"Loaded portrait must recover: "+loaded.decisionReason);
+            for(int i=1;i<=4;i++) {
+                Bitmap skill=loadRaw(new File(framesDir,"em42_skill_"+i+"_"+width+".raw"));
+                SceneUiCnn.SceneResult r=scene.analyze(skill);
+                check("HERO_CARD_SKILL".equals(r.scene),"Emulator skill scene lost");
+                check(EquipmentTable.hasStrictSkillEvidence(skill,ocr,"Гриффит"),"Strict evidence missing "+i+"/"+width);
+                JSONObject sk=EquipmentTable.readHeroSkillsTab(skill,ocr,false,"Гриффит");
+                check("[5,5,5,1,1]".equals(sk.getJSONArray("levels").toString()),"Emulator exact levels: "+sk);
+                HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                tabObs.set(e,new JSONObject());tabName.set(e,"Гриффит");tabPending.setInt(e,2);
+                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,skill,r,"em42");
+                if(r.sceneConfidence<.75f) {
+                    check(HeroInspectorEngine.ACT_WAIT.equals(a.kind),"Independent skill must first wait fresh frame");
+                    check(!e.currentPartialHeroRecord().has("skills"),"First frame must not record skill");
+                    a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,skill,r,"em42_repeat");
+                    check(e.currentPartialHeroRecord().has("skill_tab_confirmation"),"Independent proof must be exported");
+                }
+                check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Must leave ownedSSR skills safely, not STOP: "+a.decisionReason);
+                checkSafeTap(a,r);
+                check(a.completedHeroRecord==null && HeroInspectorEngine.hasCompleteSkills(e.currentPartialHeroRecord()),"Only skill segment read, not whole hero");
+                HeroInspectorEngine wrongName=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                tabObs.set(wrongName,new JSONObject());tabName.set(wrongName,"Марлена");tabPending.setInt(wrongName,2);
+                SceneUiCnn.SceneResult low=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,.64f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,r.errorPlateDetected,r.helperOverlayDetected,r.boxesByClass);
+                for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(wrongName,skill,low,"wrong_identity");
+                check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!wrongName.currentPartialHeroRecord().has("skills"),"Different identity must not use independent confirmation");
+            }
+            Bitmap positive=loadRaw(new File(framesDir,"em42_skill_1_"+width+".raw"));
+            SceneUiCnn.SceneResult positiveScene=scene.analyze(positive);
+            for(String missing:new String[]{"badge","description","tabs"}) {
+                Bitmap damaged=loadRaw(new File(framesDir,"em42_missing_"+missing+"_"+width+".raw"));
+                check(!EquipmentTable.hasStrictSkillEvidence(damaged,ocr,"Гриффит"),"Missing "+missing+" must veto independent proof");
+                HeroInspectorEngine negative=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                tabObs.set(negative,new JSONObject());tabName.set(negative,"Гриффит");tabPending.setInt(negative,2);
+                SceneUiCnn.SceneResult low=new SceneUiCnn.SceneResult(7,"HERO_CARD_SKILL",.64f,positiveScene.runnerUpConfidence,positiveScene.sceneProbs,positiveScene.flagProbs,false,false,positiveScene.boxesByClass);
+                HeroInspectorEngine.PlannedAction a=null;
+                for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(negative,damaged,low,"missing_"+missing);
+                check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!negative.currentPartialHeroRecord().has("skills"),"Missing evidence must stop, not record fallbackLv1");
+            }
+            HeroInspectorEngine unstable=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+            tabObs.set(unstable,new JSONObject());tabName.set(unstable,"Гриффит");tabPending.setInt(unstable,2);
+            java.lang.reflect.Field previousEvidence=HeroInspectorEngine.class.getDeclaredField("previousSkillEvidence");previousEvidence.setAccessible(true);
+            SceneUiCnn.SceneResult lowSkill=new SceneUiCnn.SceneResult(7,"HERO_CARD_SKILL",.64f,positiveScene.runnerUpConfidence,positiveScene.sceneProbs,positiveScene.flagProbs,false,false,positiveScene.boxesByClass);
+            for(int n=0;n<5;n++){
+                previousEvidence.set(unstable,"changed_reading_"+n);
+                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(unstable,positive,lowSkill,"unstable_readings");
+                check((n<4?HeroInspectorEngine.ACT_WAIT:HeroInspectorEngine.ACT_STOP).equals(a.kind),"Changing evidence must have bounded wait");
+            }
+            check(!unstable.currentPartialHeroRecord().has("skills"),"Unstable evidence must not record skills");
+            for(int flag:new int[]{0,1,2}) {
+                float[] flags=positiveScene.flagProbs.clone();flags[flag]=1f;
+                SceneUiCnn.SceneResult blocked=new SceneUiCnn.SceneResult(7,"HERO_CARD_SKILL",.64f,positiveScene.runnerUpConfidence,positiveScene.sceneProbs,flags,false,false,positiveScene.boxesByClass);
+                HeroInspectorEngine negative=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                tabObs.set(negative,new JSONObject());tabName.set(negative,"Гриффит");tabPending.setInt(negative,2);
+                HeroInspectorEngine.PlannedAction a=null;
+                for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(negative,positive,blocked,"blocked");
+                check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!negative.currentPartialHeroRecord().has("skills"),"Overlay/error/banner must veto corroboration");
+            }
+            Bitmap stars=loadRaw(new File(framesDir,"em42_stars_"+width+".raw"));
+            check(!EquipmentTable.hasStrictSkillEvidence(stars,ocr,"Гриффит"),"Stars must not masquerade as skills");
+        }
+        for(int n=3;n<=29;n++)check(!HeroScreen.loadingPortrait(loadRaw(new File(framesDir,String.format("card_%02d_720.raw",n)))),"Real loaded hero mistaken for loading: "+n);
+        check(!EquipmentTable.hasStrictSkillEvidence(fLocked,ocr,"Гриффит")
+            && !EquipmentTable.hasStrictSkillEvidence(fErr,ocr,"Гриффит")
+            && !EquipmentTable.hasStrictSkillEvidence(fBanner,ocr,"Гриффит"),"Locked/error/banner must not supply independent skill evidence");
         for (int width : new int[]{360,720}) {
             for (int i=0; i<recoveryScenes.length; i++) {
                 Bitmap frame=loadRaw(new File(framesDir,"recovery35_"+i+"_"+width+".raw"));
