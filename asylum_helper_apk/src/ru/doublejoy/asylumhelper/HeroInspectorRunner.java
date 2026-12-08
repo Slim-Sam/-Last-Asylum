@@ -251,7 +251,7 @@ final class HeroInspectorRunner {
             }
 
             // Действие tap / swipe / back: сначала записываем «ДО» в DecisionReportStore и протокол ProfileDb
-            inFlightExpectation = cleanupSuccessfulScreens ? engine.screenshotExpectation(plan, beforeBm) : null;
+            inFlightExpectation = engine.screenshotExpectation(plan, beforeBm);
             inFlightMiniName = null;
             final int stepNum = beginReportStep(beforeJpeg, w, h, plan);
             String tapDesc = HeroInspectorEngine.ACT_BACK.equals(plan.kind)
@@ -384,7 +384,10 @@ final class HeroInspectorRunner {
                                     public void run() {
                                         try {
                                             byte[] afterJpeg = compressJpeg(afterBm);
-                                            finishReportConfirmed(stepNum, afterJpeg, "Переход выполнен: " + plan.targetLabel);
+                                            boolean verified = engine.screenshotExpectationObserved(inFlightExpectation, afterBm, plan);
+                                            finishReportCaptured(stepNum, afterJpeg, verified,
+                                                verified ? "Целевой экран подтверждён: " + plan.targetLabel
+                                                    : "Жест выполнен; кадр после сохранён, цель пока не подтверждена: " + plan.targetLabel);
                                         } catch (Throwable e) {
                                             finishReportUnverifiedSync(stepNum, "Ошибка сжатия кадра «после»: " + e.getMessage());
                                         } finally {
@@ -448,14 +451,19 @@ final class HeroInspectorRunner {
                 rec.optString("leadership", ""),
                 rec
             );
-            if (updated != null && rec.optBoolean("squad_observed", false)) {
-                db.updateSquadFromHeroInspection(code, rec.optString("name", ""),
-                    rec.has("squad") ? rec.optString("squad", "") : null);
+            if (updated != null) {
+                boolean observed = rec.optBoolean("squad_observed", false);
+                boolean applied = db.updateSquadFromHeroInspection(code, rec.optString("name", ""),
+                    observed && rec.has("squad") ? rec.optString("squad", "") : null,
+                    rec.optJSONObject("squad_observation"));
+                if (observed && !applied) throw new IllegalStateException("Не удалось сохранить подтверждение отряда: "
+                    + rec.optString("name", "") + " (" + code + ")");
             }
             if (updated != null && !code.isEmpty() && countedHeroCodes.add(code)) {
                 heroesSaved++;
             }
-        } catch (Exception ignored) {
+        } catch (Exception error) {
+            throw new IllegalStateException("Сохранение героя не завершено",error);
         }
     }
 
@@ -546,10 +554,10 @@ final class HeroInspectorRunner {
         }
     }
 
-    private synchronized void finishReportConfirmed(int stepNum, byte[] afterJpeg, String note) {
+    private synchronized void finishReportCaptured(int stepNum, byte[] afterJpeg, boolean verified, String note) {
         if (reportStore == null || stepNum <= 0 || afterJpeg == null) return;
         try {
-            reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, "confirmed", note);
+            reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, verified ? "confirmed" : "captured", note);
             if (cleanupSuccessfulScreens && inFlightExpectation != null && !stopped) {
                 pendingCleanup = new PendingCleanup(currentSessionId, stepNum, inFlightMiniName, inFlightExpectation);
             }

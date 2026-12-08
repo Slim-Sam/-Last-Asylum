@@ -20,7 +20,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
@@ -94,6 +94,17 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 for width in (360, 720, 1080):
                     write_raw_rgb(im.resize((width, round(width*im.height/im.width)), Image.Resampling.BILINEAR),
                                   frames_dir / (fixture.stem + "_" + str(width) + ".raw"))
+            # Live40 badge-2 failures in saved assignments. Native Android input is absent;
+            # these report JPEGs and synthetic phases test robustness, NOT device repro.
+            for fixture in (REPO / "scripts/fixtures/squad_live40").glob("card_*.jpg"):
+                im=Image.open(fixture).convert("RGB")
+                for width in (360,720,1080):
+                    write_raw_rgb(im.resize((width,round(im.height*width/im.width)),Image.Resampling.BILINEAR),
+                                  frames_dir/("live40_"+fixture.stem+"_"+str(width)+".raw"))
+                write_raw_rgb(im.transform(im.size,Image.Transform.AFFINE,(1,0,0,0,1,.4),Image.Resampling.BILINEAR),
+                              frames_dir/("live40_phase_"+fixture.stem+".raw"))
+                write_raw_rgb(im.transform(im.size,Image.Transform.AFFINE,(1,0,.4,0,1,.2),Image.Resampling.BILINEAR),
+                              frames_dir/("live40_ambiguous_"+fixture.stem+".raw"))
             for tag, color, region in [("hidden_badge", (25,30,35), (.79,.055,.88,.102)),
                                        ("hidden_chart", (25,30,35), (.9,.055,.99,.102))]:
                 im=Image.open(REPO / "scripts/fixtures/hero_card_fields/card_03.jpg").convert("RGB")
@@ -268,6 +279,20 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 box=tuple(round(v*(base.width if i%2==0 else base.height)) for i,v in enumerate((.79,.045,.995,.135)))
                 base.paste(source.crop(box),box[:2])
                 write_raw_rgb(base,frames_dir/("marlena_"+tag+".raw"))
+            # Keep proven numeric card pixels intact; phase only the badge/chart header.
+            for tag, phase in [("ambiguous",(.4,.2)),("clear",(0,0))]:
+                base=Image.open(vid_extract / "v1/015.jpg").convert("RGB")
+                header=Image.open(REPO / "scripts/fixtures/squad_live40/card_12.jpg").convert("RGB")
+                header=header.transform(header.size,Image.Transform.AFFINE,(1,0,phase[0],0,1,phase[1]),Image.Resampling.BILINEAR)
+                header=header.resize(base.size,Image.Resampling.NEAREST)
+                base.paste(header.crop(box),box[:2])
+                if tag=="ambiguous":
+                    # Deterministic two-glyph clutter with a real chart anchor; never a valid assignment.
+                    draw=ImageDraw.Draw(base)
+                    draw.rectangle((round(.805*base.width),round(.060*base.height),round(.865*base.width),round(.103*base.height)),fill=(22,32,42))
+                    for x0,x1 in [(.815,.821),(.842,.848)]:
+                        draw.rectangle((round(x0*base.width),round(.072*base.height),round(x1*base.width),round(.086*base.height)),fill=(245,245,245))
+                write_raw_rgb(base,frames_dir/("retry_squad_"+tag+".raw"))
             base=Image.open(vid_extract / "v1/015.jpg").convert("RGB")
             base.paste((25,30,35),box)
             write_raw_rgb(base,frames_dir/"marlena_squad_unknown.raw")
@@ -367,7 +392,6 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 ("stat_popup_def_209.raw", p_def_169.crop((int(0.354*bw16), int(0.374*bh16), int(0.874*bw16), int(0.647*bh16))), (0.350, 0.483, 0.876, 0.706)),
                 ("stat_popup_ldr_209.raw", p_ldr_169.crop((int(0.463*bw16), int(0.465*bh16), int(0.988*bw16), int(0.650*bh16))), (0.463, 0.558, 0.988, 0.706)),
             ]
-            from PIL import ImageDraw
             def_209_im = None
             for out_nm, crop_src, (x0, y0, x1, y1) in popup_crops_209:
                 im209 = base_209.copy()
@@ -619,10 +643,71 @@ public class RouteE2ETestMain {
             String assignment=ocr.readCardSquad(card);
             check(liveSquads[n-3].equals(assignment),"Live squad "+n+"/"+width+" expected '"+liveSquads[n-3]+"' got '"+assignment+"'");
         }
+        for(int num:new int[]{12,15,16,21,24}) {
+            for(int width:new int[]{360,720,1080}) {
+                Bitmap card=loadRaw(new File(framesDir,"live40_card_"+num+"_"+width+".raw"));
+                RuTextOcrCnn.SquadRead observed=ocr.observeCardSquad(card);
+                check("2".equals(observed.value),"Live40 squad2 must read at "+num+"/"+width);
+                JSONObject evidence=observed.toJson();
+                check(evidence.optInt("input_width")==width && evidence.has("mask_rows")
+                    && evidence.optDouble("margin")>=6,"Exact mask/geometry/margin must be exported");
+            }
+            RuTextOcrCnn.SquadRead phase=ocr.observeCardSquad(loadRaw(new File(framesDir,"live40_phase_card_"+num+".raw")));
+            check("2".equals(phase.value) && phase.digit.error>16f,
+                "Synthetic phase must fail old cutoff but read a separated2: "+num);
+            RuTextOcrCnn.SquadRead ambiguous=ocr.observeCardSquad(loadRaw(new File(framesDir,"live40_ambiguous_card_"+num+".raw")));
+            check(ambiguous.value==null && ambiguous.digit.margin<6,
+                "Ambiguous nearest2 must stay UNKNOWN, not relax error alone: "+num);
+        }
+        DigitOcr.Mask blankBadge=new DigitOcr.Mask(22,23);
+        check(DigitOcr.readSingleWhite(blankBadge).value.isEmpty(),"Blank badge must not produce digit");
+        DigitOcr.Mask doubleBadge=new DigitOcr.Mask(22,23);
+        for(int y=3;y<18;y++) for(int x=2;x<18;x++) if(x<6 || x>11)doubleBadge.p[x*23+y]=true;
+        check(DigitOcr.readSingleWhite(doubleBadge).glyphCount==2
+            && DigitOcr.readSingleWhite(doubleBadge).value.isEmpty(),"Two glyphs must not be treated as squad");
         check(!RuTextOcrCnn.validHeroLevel("1150") && !RuTextOcrCnn.validHeroLevel("0")
             && !RuTextOcrCnn.validHeroLevel(""),"Malformed levels must be rejected without truncation");
         check(ocr.readCardSquad(loadRaw(new File(framesDir,"hidden_badge.raw")))==null,"Hidden badge is unknown, not absent");
         check(ocr.readCardSquad(loadRaw(new File(framesDir,"hidden_chart.raw")))==null,"Missing chart anchor is unknown");
+        java.lang.reflect.Field testGate=HeroInspectorEngine.class.getDeclaredField("enteredThroughRoster");testGate.setAccessible(true);
+        java.lang.reflect.Field testPhase=HeroInspectorEngine.class.getDeclaredField("subPhase");testPhase.setAccessible(true);
+        Bitmap uncertainSquad=loadRaw(new File(framesDir,"retry_squad_ambiguous.raw"));
+        HeroInspectorEngine retrySquad=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(retrySquad,true);
+        for(int attempt=0;attempt<2;attempt++){
+            HeroInspectorEngine.PlannedAction wait=retrySquad.step(uncertainSquad,"uncertain_badge");
+            check(HeroInspectorEngine.ACT_WAIT.equals(wait.kind),"Ambiguous digit may wait twice without dispatch: "+attempt+" "+wait.kind+" "+wait.decisionReason);
+        }
+        HeroInspectorEngine.PlannedAction afterRetries=retrySquad.step(uncertainSquad,"still_uncertain");
+        JSONObject unknownSquadRecord=retrySquad.currentPartialHeroRecord();
+        check(!HeroInspectorEngine.ACT_WAIT.equals(afterRetries.kind) && unknownSquadRecord!=null
+            && !unknownSquadRecord.has("squad_observed") && !unknownSquadRecord.has("squad")
+            && unknownSquadRecord.getJSONObject("squad_observation").optInt("attempts")==3,
+            "After bounded retries unknown must be exported, never clear a squad or loop");
+        HeroInspectorEngine settleSquad=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(settleSquad,true);
+        check(HeroInspectorEngine.ACT_WAIT.equals(settleSquad.step(uncertainSquad,"uncertain_first").kind),"First ambiguous frame must wait");
+        settleSquad.step(loadRaw(new File(framesDir,"marlena_squad2.raw")),"clear_next");
+        check("2".equals(settleSquad.currentPartialHeroRecord().optString("squad"))
+            && settleSquad.currentPartialHeroRecord().getJSONObject("squad_observation").optInt("attempts")==2,
+            "A new clear frame must recover assignment without full retries");
+        java.lang.reflect.Field testScroll=HeroInspectorEngine.class.getDeclaredField("chartScrollCount");testScroll.setAccessible(true);
+        java.lang.reflect.Field testName=HeroInspectorEngine.class.getDeclaredField("curHeroNameRu");testName.setAccessible(true);
+        java.lang.reflect.Field testObs=HeroInspectorEngine.class.getDeclaredField("curHeroObs");testObs.setAccessible(true);
+        Bitmap cleanMarlena=loadRaw(new File(framesDir,"card_03_720.raw"));
+        for(boolean wrongHero:new boolean[]{false,true}) {
+            HeroInspectorEngine recover=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+            testGate.setBoolean(recover,true);testPhase.set(recover,HeroInspectorEngine.HeroSubPhase.STATS_CHART_SCROLL);
+            testScroll.setInt(recover,4);testName.set(recover,wrongHero?"Другой":"Марлена");
+            JSONObject partial=new JSONObject().put("inspection_complete",false).put("chart_pages",new JSONArray().put("old"));testObs.set(recover,partial);
+            HeroInspectorEngine.PlannedAction retry=recover.step(cleanMarlena,"lost_chart");
+            if(wrongHero)check(HeroInspectorEngine.ACT_STOP.equals(retry.kind),"Different hero must not reopen chart");
+            else {
+                check(HeroInspectorEngine.ACT_WAIT.equals(retry.kind) && !partial.has("chart_pages")
+                    && !partial.optBoolean("inspection_complete"),"Lost chart must reset partial evidence and wait, not finish");
+                check(recover.step(cleanMarlena,"reopen").targetLabel.equals("Кнопка диаграммы параметров"),"Same card must reopen chart");
+                testScroll.setInt(recover,4);
+                check(HeroInspectorEngine.ACT_STOP.equals(recover.step(cleanMarlena,"lost_again").kind),"Second loss must STOP, not loop");
+            }
+        }
         HeroInspectorEngine ignoredScroll=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
         Bitmap topRoster=loadRaw(new File(framesDir,"roster_top_720.raw"));
         HeroInspectorEngine.PlannedAction ignored=null;

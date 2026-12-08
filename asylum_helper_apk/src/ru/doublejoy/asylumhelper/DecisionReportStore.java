@@ -61,7 +61,11 @@ final class DecisionReportStore {
                 JSONObject outcome = readJson(previousOutcome);
                 String state = outcome.optString("verification"), actual = outcome.optString("actual");
                 boolean safeToContinue = (actual.equals("none") && state.equals("not_applicable"))
-                        || (actual.equals("executed") && state.equals("confirmed"));
+                        || (actual.equals("executed") && state.equals("confirmed"))
+                        // Audit continuation after a received frame is NOT a claim that the
+                        // gesture reached its goal. The engine gates every new action separately.
+                        || (actual.equals("executed") && state.equals("captured")
+                            && new File(previous,"outcome/after.jpg").isFile());
                 if (!safeToContinue) throw new IOException("Предыдущий переход не подтверждён; продолжение запрещено");
             }
             int number = numbers.isEmpty() ? 1 : numbers.get(numbers.size()-1) + 1;
@@ -88,14 +92,14 @@ final class DecisionReportStore {
             requireText(explanation); requireText(actual); requireText(verification);
             if (!actual.equals("none") && !actual.equals("executed") && !actual.equals("not_dispatched") && !actual.equals("unknown"))
                 throw new IOException("Недопустимый результат действия");
-            if (!verification.equals("not_applicable") && !verification.equals("confirmed") && !verification.equals("unverified") && !verification.equals("failed"))
+            if (!verification.equals("not_applicable") && !verification.equals("confirmed") && !verification.equals("unverified") && !verification.equals("failed") && !verification.equals("captured"))
                 throw new IOException("Недопустимая проверка");
             boolean noAction = "none".equals(step.optString("planned_action"));
             if ((noAction && (!actual.equals("none") || after != null || !verification.equals("not_applicable")))
                     || (!noAction && actual.equals("none"))) throw new IOException("Результат противоречит плану");
             if (!noAction && verification.equals("not_applicable") && !actual.equals("not_dispatched"))
                 throw new IOException("Для действия нужна проверка или причина остановки");
-            if (verification.equals("confirmed") && (!actual.equals("executed") || after == null))
+            if ((verification.equals("confirmed") || verification.equals("captured")) && (!actual.equals("executed") || after == null))
                 throw new IOException("Подтверждение требует действие и кадр после");
             if (after != null) verifyJpeg(after);
             capacity((after == null ? 0 : after.length) + MAX_JSON);
@@ -275,6 +279,7 @@ final class DecisionReportStore {
     private static String verificationLabel(String value) {
         if("confirmed".equals(value))return "Переход подтверждён";
         if("unverified".equals(value))return "Не подтверждён";
+        if("captured".equals(value))return "Кадр после сохранён; цель не подтверждена";
         if("failed".equals(value))return "Не удался";
         if("not_applicable".equals(value))return "Не требуется";
         return "Неизвестно";

@@ -236,6 +236,8 @@ final class HeroInspectorEngine {
     private boolean chartRewoundFromMiddle = false;
     private int chartScrollCount = 0;
     private int chartOpenWaitRetries = 0;
+    private int chartRecoveryAttempts = 0;
+    private int squadReadRetries = 0;
     private int chartToastWaitRetries = 0;
     private int chartCloseRetries = 0;
     private float lastChartTapX = 0f;
@@ -516,6 +518,28 @@ final class HeroInspectorEngine {
 
             case STATS_CHART_SCROLL: {
                 if (!"HERO_STATS_DIALOG".equals(sr.scene)) {
+                    // Reopen ONCE only on the same positively identified, clean card.
+                    // Discard partial chart evidence; restarting is not accepting missing rows.
+                    if (chartScrollCount > 0 && "HERO_CARD_STATS".equals(sr.scene)
+                            && chartRecoveryAttempts == 0 && sr.sceneConfidence >= .90f
+                            && !sr.helperOverlayDetected && !RuTextOcrCnn.hasTopBannerOcclusion(bm)) {
+                        RuTextOcrCnn.HeroNameRead identity = ocrCnn.readHeroName(bm);
+                        if (curHeroNameRu != null && curHeroNameRu.equals(identity.matchedHeroRu)
+                                && !identity.occludedByBanner) {
+                            chartRecoveryAttempts++;
+                            if (curHeroObs != null) {
+                                curHeroObs.remove("chart_sections");curHeroObs.remove("chart_pages");
+                                curHeroObs.remove("chart_section_pages");
+                                curHeroObs.remove("chart_top_lines");curHeroObs.remove("chart_bottom_lines");
+                                try {curHeroObs.put("chart_restarts",chartRecoveryAttempts);}
+                                catch(JSONException ignored) {}
+                            }
+                            lastChartClosedAtBottom = null;
+                            subPhase = HeroSubPhase.STATS_CHART_OPEN;
+                            return PlannedAction.waitSettle(seen,
+                                "Диаграмма исчезла; тот же герой подтверждён — один повтор полного чтения");
+                        }
+                    }
                     if (chartScrollCount == 0 && prevChartBottomFp == null
                             && "HERO_CARD_STATS".equals(sr.scene) && chartOpenWaitRetries < 3) {
                         chartOpenWaitRetries++;
@@ -934,10 +958,21 @@ final class HeroInspectorEngine {
         nextHeroRetries = 0;
 
         RuTextOcrCnn.CardStatsRead stats = ocrCnn.readCardStats(bm);
-        String observedSquad = ocrCnn.readCardSquad(bm);
+        RuTextOcrCnn.SquadRead squadRead = ocrCnn.observeCardSquad(bm);
+        String observedSquad = squadRead.value;
         if (!stats.crossCheckedOk) {
             return PlannedAction.stop(seen, "Сводные численные параметры героя «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» не прошли перекрёстную проверку OCR — стоп");
         }
+
+        // Retry ONLY on an already identified card. Unknown never means "no squad".
+        squadReadRetries++;
+        if (observedSquad == null && "glyph_ambiguous".equals(squadRead.reason) && squadReadRetries <= 2) {
+            return PlannedAction.waitSettle(seen, "Перечитываю значок отряда героя «"
+                + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "»: " + squadRead.reason);
+        }
+        JSONObject squadObservation = squadRead.toJson();
+        try { squadObservation.put("attempts", squadReadRetries); }
+        catch (JSONException ignored) {}
 
         // Закрытый герой с шаблонными статами превью (15971 / 2236301 / 15971 / 350) -> Шаг 11
         if ("15971".equals(stats.attack) && "2236301".equals(stats.health)
@@ -997,6 +1032,8 @@ final class HeroInspectorEngine {
                 // Old snapshot is never evidence of a NEW assignment.
                 fastHero.remove("squad");
                 fastHero.remove("squad_observed");
+                fastHero.remove("squad_source");
+                fastHero.put("squad_observation", squadObservation);
                 if (observedSquad != null) {
                     fastHero.put("squad", observedSquad);
                     fastHero.put("squad_observed", true);
@@ -1050,6 +1087,7 @@ final class HeroInspectorEngine {
             curHeroObs.put("banner_occluded", nr.occludedByBanner);
             curHeroObs.put("bm", stats.bm);
             curHeroObs.put("level", stats.level);
+            curHeroObs.put("squad_observation", squadObservation);
             if (observedSquad != null) {
                 curHeroObs.put("squad", observedSquad);
                 curHeroObs.put("squad_observed", true);
@@ -1805,6 +1843,8 @@ final class HeroInspectorEngine {
         lastStatTapX = 0f;
         lastStatTapY = 0f;
         chartScrollCount = 0;
+        chartRecoveryAttempts = 0;
+        squadReadRetries = 0;
         chartOpenWaitRetries = 0;
         chartToastWaitRetries = 0;
         chartCloseRetries = 0;

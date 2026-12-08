@@ -1,0 +1,37 @@
+{
+  "source_commit": "bc7b749249c33fb27f433b18bd77fd1240f32a5a",
+  "source_archive": "helper_data/scans/screens_20261208_105112_8d6948ec.zip",
+  "source_archive_sha256": "776e078363014b6ab68ed18822f0f29530c3ef75aca57e65842af841642d7015",
+  "frames": [
+    {
+      "file": "card_12.jpg",
+      "original_file": "screens/cnn_step_1796701735599_12.jpg",
+      "sha256": "111fb70920f8e348408276ade4fad98d154590cfccd513db392d54a138662437",
+      "expected_squad": "2"
+    },
+    {
+      "file": "card_15.jpg",
+      "original_file": "screens/cnn_step_1796701742907_15.jpg",
+      "sha256": "c17617884708a50f35a00d088df8a4b9d1b300f2dbd54d99ae5f6034c2770b3b",
+      "expected_squad": "2"
+    },
+    {
+      "file": "card_16.jpg",
+      "original_file": "screens/cnn_step_1796701745397_16.jpg",
+      "sha256": "7490224dac312f9919c3558b28e2119ddcb585c9285aa6ef9c0ede0edd156ca7",
+      "expected_squad": "2"
+    },
+    {
+      "file": "card_21.jpg",
+      "original_file": "screens/cnn_step_1796701757635_21.jpg",
+      "sha256": "7a23575d2cc1b7ef3cb6c080129a10ccf2efddd0e4297e9af8fd64b16a4ca4f3",
+      "expected_squad": "2"
+    },
+    {
+      "file": "card_24.jpg",
+      "original_file": "screens/cnn_step_1796701764873_24.jpg",
+      "sha256": "edbb011e5af727d20b9ce6e40ac355f42605df000afed0b23eb40e81993f3ad7",
+      "expected_squad": "2"
+    }
+  ]
+}

@@ -74,6 +74,8 @@ assert.strictEqual(doc.querySelector('#squad-view герой'), null);
 assert.strictEqual(w.squadIndexOfHero('Новый <герой>'),2);
 assert.strictEqual(w.squadIndexOfHero('Старый'),0);
 assert.strictEqual(w.squadIndexOfHero('Снят'),0);
+w.eval(`VERIFIED_DB.heroes[0].squad_observation={status:'unknown'};renderSquadView();`);
+assert(w.document.getElementById('squad-view').textContent.includes('Последнее чтение неуверенное'), 'Unknown observation must be visible, not masquerade as a fresh assignment');
 assert.strictEqual(saved,beforeSquadRender,'Rendering squads is read-only');
 w.eval('ACTIVE_SQUAD=1;renderSquadView();');
 assert(doc.querySelector('#squad-view').textContent.includes('Нет подтверждённых'));

@@ -87,6 +87,20 @@ public class DecisionReportStoreTest {
         ok(Arrays.equals(before,compact.image(clean,finalStep,false)),"terminal screenshot must survive");
         fail(()->compact.pruneConfirmedImages(id,third,"HERO_CARD_SKILL")); // unverified
         fail(()->compact.pruneConfirmedImages(cancelled,cancelledStep,"HERO_CARD_SKILL")); // cancelled
+        String captured=r.createSession();
+        int captureStep=r.begin(captured,before,720,1280,"список","прокрутить","swipe","список");
+        fail(()->r.finish(captured,captureStep,"executed",null,"captured","нет кадра"));
+        fail(()->r.finish(captured,captureStep,"not_dispatched",after,"captured","не отправлено"));
+        r.finish(captured,captureStep,"executed",after,"captured","Кадр получен; движение не доказано");
+        ok("captured".equals(r.steps(captured).getJSONObject(0).getJSONObject("outcome").optString("verification")),"Captured must not become confirmed");
+        fail(()->r.pruneConfirmedImages(captured,captureStep,"HERO_LIST"));
+        int nextCapture=r.begin(captured,before,720,1280,"список","движение не подтверждено — стоп","none","нет действия");
+        r.finish(captured,nextCapture,"none",null,"not_applicable","стоп");
+        java.io.ByteArrayOutputStream capturedZip=new java.io.ByteArrayOutputStream();r.exportZip(captured,capturedZip);
+        try(java.util.zip.ZipInputStream zin=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(capturedZip.toByteArray()))){
+            java.util.zip.ZipEntry e;String text="";while((e=zin.getNextEntry())!=null)if(e.getName().equals("report.txt")){
+                java.io.ByteArrayOutputStream os=new java.io.ByteArrayOutputStream();byte[] buf=new byte[1024];int len;while((len=zin.read(buf))!=-1)os.write(buf,0,len);text=os.toString("UTF-8");}
+            ok(text.contains("цель не подтверждена"),"Captured text must distinguish goal verification");}
         String failed=r.createSession();
         int failedStep=r.begin(failed,before,720,1280,"?","открыть","tap","Навык");
         r.finish(failed,failedStep,"executed",after,"failed","ошибка");

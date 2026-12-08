@@ -255,6 +255,9 @@ final class ProfileDb {
                 o.put("name", h.optString("name", "?"));
                 o.put("power", h.optString("power", ""));
                 o.put("squad", h.optString("squad", ""));
+                if(h.has("squad_source"))o.put("squad_source",h.optString("squad_source"));
+                if(h.has("squad_updated"))o.put("squad_updated",h.optString("squad_updated"));
+                if(h.has("squad_observation"))o.put("squad_observation",h.optJSONObject("squad_observation"));
                 o.put("slots", h.optJSONObject("slots") == null ? 0 : h.optJSONObject("slots").length());
                 o.put("fp", h.optJSONArray("avFp") == null ? 0 : h.optJSONArray("avFp").length());
                 out.put(o);
@@ -435,8 +438,12 @@ final class ProfileDb {
      * fresh identified card observation, never by imports, generic upserts or caches.
      * null/unknown preserves the previous assignment; empty is a confirmed absence. */
     synchronized boolean updateSquadFromHeroInspection(String code, String name, String value) {
+        return updateSquadFromHeroInspection(code,name,value,null);
+    }
+
+    synchronized boolean updateSquadFromHeroInspection(String code, String name, String value, JSONObject observation) {
         if (code == null || code.isEmpty() || name == null || name.isEmpty()
-                || value == null || !(value.isEmpty() || value.matches("[1-9]"))) return false;
+                || (value != null && !(value.isEmpty() || value.matches("[1-9]")))) return false;
         JSONArray hs = arr(db, "heroes");
         JSONObject target = null;
         for (int i=0; i<hs.length(); i++) {
@@ -448,10 +455,19 @@ final class ProfileDb {
         }
         if (target == null) return false;
         try {
+            JSONObject cv = target.optJSONObject("cnn_verified");
+            if(observation!=null) {
+                JSONObject evidence=new JSONObject(observation.toString());
+                evidence.put("write_status",value==null?"kept_unknown":"applied");
+                evidence.put("status",value==null?"unknown":value.isEmpty()?"absent":"assigned");
+                if(value==null)evidence.remove("value");else evidence.put("value",value);
+                target.put("squad_observation",evidence);
+                if(cv!=null)cv.put("squad_observation",new JSONObject(evidence.toString()));
+            }
+            if(value==null){save();return false;}
             target.put("squad", value);
             target.put("squad_source", "hero_inspector");
             target.put("squad_updated", now());
-            JSONObject cv = target.optJSONObject("cnn_verified");
             if (cv != null) {
                 cv.put("squad", value);
                 cv.put("squad_source", "hero_inspector");
@@ -959,6 +975,7 @@ final class ProfileDb {
                 card.put("squad", h.optString("squad", ""));
                 card.put("squad_source", h.optString("squad_source", ""));
                 card.put("squad_updated", h.optString("squad_updated", ""));
+                if(h.has("squad_observation"))card.put("squad_observation",h.optJSONObject("squad_observation"));
                 card.put("level", cv != null ? cv.optString("level", h.optString("level", "")) : h.optString("level", ""));
                 String bm = cv != null && !cv.optString("bm", "").isEmpty()
                     ? cv.optString("bm", "") : h.optString("power", "");

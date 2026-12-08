@@ -55,12 +55,23 @@ public class ProfileTest {
   if(!"2".equals(verified.getString("squad")))throw new AssertionError("unknown cleared assignment");
   if(!p.updateSquadFromHeroInspection("H01","Марлена",""))throw new AssertionError("confirmed absence rejected");
   if(!"".equals(verified.getString("squad")))throw new AssertionError("confirmed absence not saved");
-  p.updateSquadFromHeroInspection("H01","Марлена","3");
+  org.json.JSONObject read=new org.json.JSONObject().put("status","assigned").put("value","2").put("reason","single_glyph_separated");
+  verified.put("squad","2");verified.remove("squad_source");verified.getJSONObject("cnn_verified").put("squad","2").remove("squad_source");
+  if(!p.updateSquadFromHeroInspection("H01","Марлена","2",read))throw new AssertionError("unchanged old2 not confirmed");
+  if(!"hero_inspector".equals(verified.optString("squad_source")) || !"hero_inspector".equals(verified.getJSONObject("cnn_verified").optString("squad_source")))throw new AssertionError("same-value2 lacks source");
+  if(!"applied".equals(verified.getJSONObject("squad_observation").optString("write_status")))throw new AssertionError("write outcome absent");
+  org.json.JSONObject unknownRead=new org.json.JSONObject().put("status","unknown").put("reason","glyph_ambiguous");
+  if(p.updateSquadFromHeroInspection("H01","Марлена",null,unknownRead))throw new AssertionError("unknown marked applied");
+  if(!"2".equals(verified.optString("squad")) || !"hero_inspector".equals(verified.optString("squad_source")) || !"kept_unknown".equals(verified.getJSONObject("squad_observation").optString("write_status")))throw new AssertionError("unknown must keep known assignment with diagnostic");
+  p.updateSquadFromHeroInspection("H01","Марлена","3",read);
   java.lang.reflect.Field singleton=ProfileDb.class.getDeclaredField("instance");singleton.setAccessible(true);singleton.set(null,null);
   p=ProfileDb.get(new C(d));
   org.json.JSONArray summary=p.cnnVerifiedSummary();
   boolean found=false;for(int i=0;i<summary.length();i++){org.json.JSONObject row=summary.getJSONObject(i);if("Марлена".equals(row.optString("name"))){found=true;if(!"3".equals(row.optString("squad")))throw new AssertionError("reload changed assignment");}}
   if(!found)throw new AssertionError("assignment not exported");
+  org.json.JSONArray rootSummary=p.heroSummary();boolean rootFound=false;
+  for(int i=0;i<rootSummary.length();i++){org.json.JSONObject row=rootSummary.getJSONObject(i);if("Марлена".equals(row.optString("name"))){rootFound=true;if(!"hero_inspector".equals(row.optString("squad_source")) || !row.has("squad_observation"))throw new AssertionError("root provenance/diagnostic not exported");}}
+  if(!rootFound)throw new AssertionError("root hero missing");
   System.out.println("OK unreadable profile kept; valid profile saved; uncertain hero and gear fingerprints rejected; no inferred transfer (JVM stubs)");
  }
 }'''

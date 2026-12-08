@@ -608,35 +608,74 @@ final class RuTextOcrCnn {
         return new CardStatsRead(bmVal, lvVal, atkVal, hpVal, defVal, leadVal, ok, lines);
     }
 
-    /** null = uncertain (keep DB), "" = positively absent, digit = observed assignment.
-     * Only call on an identified, unobstructed HERO_CARD_STATS frame. */
-    String readCardSquad(Bitmap bm) {
-        // Match the validated small-header geometry; scale ONLY for this read.
-        if (bm.getWidth() != 360) {
-            Bitmap normalized = Bitmap.createScaledBitmap(bm, 360,
-                Math.round(bm.getHeight()*360f/bm.getWidth()), true);
-            try { return readCardSquad(normalized); }
-            finally { normalized.recycle(); }
+    /** null = uncertain (keep DB), empty = positively absent, digit = assignment. */
+    String readCardSquad(Bitmap bm) { return observeCardSquad(bm).value; }
+
+    static final class SquadRead {
+        String value = null, reason = "unread";
+        int width, height, y0, y1;
+        int[] anchor, badge;
+        DigitOcr.SingleRead digit;
+        DigitOcr.Mask mask;
+        org.json.JSONObject toJson() {
+            org.json.JSONObject o=new org.json.JSONObject();
+            try {
+                o.put("status",value==null?"unknown":value.isEmpty()?"absent":"assigned");
+                o.put("reason",reason); o.put("observed_ms",System.currentTimeMillis());
+                if(value!=null) o.put("value",value);
+                o.put("input_width",width); o.put("input_height",height);
+                o.put("normalized_width",360); o.put("y0",y0); o.put("y1",y1);
+                if(anchor!=null) o.put("anchor_dark_white_area",new org.json.JSONArray(anchor));
+                if(badge!=null) o.put("badge_dark_white_area",new org.json.JSONArray(badge));
+                if(digit!=null){o.put("candidate",digit.value);o.put("error",digit.error);
+                    o.put("margin",digit.margin);o.put("glyph_count",digit.glyphCount);}
+                o.put("max_error",DigitOcr.WHITE_REJECT); o.put("min_margin",6f);
+                // Exact normalized binary OCR input: small and reproducible, no JPEG round-trip.
+                if(mask!=null){org.json.JSONArray rows=new org.json.JSONArray();
+                    for(int y=0;y<mask.h;y++){StringBuilder row=new StringBuilder();
+                        for(int x=0;x<mask.w;x++)row.append(mask.get(x,y)?'1':'0');rows.put(row.toString());}
+                    o.put("mask_rows",rows);}
+            } catch(org.json.JSONException ignored) {}
+            return o;
         }
-        if (hasTopBannerOcclusion(bm)) return null;
-        float[] name = locateHeroNameBox(bm);
-        if (name == null) return null;
-        int w = bm.getWidth(), h = bm.getHeight();
-        float cy = (name[1] + name[3]) * .5f;
-        int y0 = Math.max(0, Math.round(cy*h - .032f*w));
-        int y1 = Math.min(h, Math.round(cy*h + .032f*w));
-        // The chart button is a separate positive anchor, not an inferred missing digit.
-        int[] anchor = squadInkCounts(bm, .915f, .965f, y0, y1);
-        if (anchor[0] < anchor[2]*.35f || anchor[1] < anchor[2]*.06f) return null;
-        int[] badge = squadInkCounts(bm, .805f, .865f, y0, y1);
-        if (badge[0] < badge[2]*.12f && badge[1] == 0) return "";
-        if (badge[0] < badge[2]*.40f || badge[1] < 5) return null;
-        float[] reject = {Float.MAX_VALUE};
-        String value = DigitOcr.read(bm, .805f, y0/(float)h, .865f, y1/(float)h, 1, reject);
-        // Template read is deliberately confined to the badge; do not let CTC
-        // hallucinations on a tiny single character overwrite a known assignment.
-        if (!value.matches("[1-9]") || reject[0] > 16f) return null;
-        return value;
+    }
+
+    SquadRead observeCardSquad(Bitmap bm) {
+        SquadRead out=new SquadRead();
+        out.width=bm.getWidth();out.height=bm.getHeight();
+        Bitmap normalized=bm;
+        if(bm.getWidth()!=360) normalized=Bitmap.createScaledBitmap(bm,360,
+            Math.round(bm.getHeight()*360f/bm.getWidth()),true);
+        try { observeNormalizedSquad(normalized,out); }
+        finally { if(normalized!=bm)normalized.recycle(); }
+        return out;
+    }
+
+    private void observeNormalizedSquad(Bitmap bm, SquadRead out) {
+        out.reason="banner";
+        if(hasTopBannerOcclusion(bm))return;
+        float[] name=locateHeroNameBox(bm);
+        out.reason="name_anchor_missing";
+        if(name==null)return;
+        int w=bm.getWidth(),h=bm.getHeight();
+        float cy=(name[1]+name[3])*.5f;
+        int y0=Math.max(0,Math.round(cy*h-.032f*w));
+        int y1=Math.min(h,Math.round(cy*h+.032f*w));out.y0=y0;out.y1=y1;
+        out.anchor=squadInkCounts(bm,.915f,.965f,y0,y1);
+        out.reason="chart_anchor_missing";
+        if(out.anchor[0]<out.anchor[2]*.35f || out.anchor[1]<out.anchor[2]*.06f)return;
+        out.badge=squadInkCounts(bm,.805f,.865f,y0,y1);
+        if(out.badge[0]<out.badge[2]*.12f && out.badge[1]==0){out.value="";out.reason="confirmed_absent";return;}
+        out.reason="badge_anchor_uncertain";
+        if(out.badge[0]<out.badge[2]*.40f || out.badge[1]<5)return;
+        out.mask=DigitOcr.band(bm,.805f,y0/(float)h,.865f,y1/(float)h,1);
+        out.digit=DigitOcr.readSingleWhite(out.mask);
+        out.reason="glyph_ambiguous";
+        // Same WHITE error ceiling as numeric OCR, PLUS a runner-up margin and
+        // strict single-glyph/positive-anchor guards. No hero/squad-number special cases.
+        if(!out.digit.value.matches("[1-9]") || out.digit.error>DigitOcr.WHITE_REJECT
+                || out.digit.margin<6f)return;
+        out.value=out.digit.value;out.reason="single_glyph_separated";
     }
 
     private static int[] squadInkCounts(Bitmap bm, float left, float right, int y0, int y1) {

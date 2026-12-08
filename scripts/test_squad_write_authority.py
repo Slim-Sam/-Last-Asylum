@@ -18,6 +18,19 @@ class SquadWriteAuthorityTest(unittest.TestCase):
         runner = (JAVA / 'HeroInspectorRunner.java').read_text()
         self.assertIn('rec.optBoolean("squad_observed", false)', runner)
 
+    def test_observation_and_report_are_not_silently_accepted(self):
+        runner = (JAVA / 'HeroInspectorRunner.java').read_text()
+        self.assertIn('boolean applied = db.updateSquadFromHeroInspection', runner)
+        self.assertIn('observed && !applied', runner)
+        save = runner.split('private void saveVerifiedHeroToProfile',1)[1].split('private void logStepToProfileDb',1)[0]
+        self.assertNotIn('catch (Exception ignored)', save)
+        self.assertIn('throw new IllegalStateException', save)
+        self.assertIn('engine.screenshotExpectationObserved(inFlightExpectation, afterBm, plan)', runner)
+        self.assertIn('verified ? "confirmed" : "captured"', runner)
+        ocr = (JAVA / 'RuTextOcrCnn.java').read_text()
+        for field in ['mask_rows','input_width','candidate','margin','reason']:
+            self.assertIn('"'+field+'"', ocr)
+
     def test_ui_uses_database_not_snapshot_assignments(self):
         html = (ROOT / 'asylum_helper_apk/assets/helper.html').read_text()
         current = html.split('function renderSquadView(){', 1)[1].split('function renderSquadSnapshotView(){', 1)[0]

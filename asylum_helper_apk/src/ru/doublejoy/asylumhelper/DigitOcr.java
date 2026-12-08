@@ -154,6 +154,34 @@ final class DigitOcr {
         return sb.toString();
     }
 
+    /** A badge is ONE glyph, not an arbitrary digit string. Keep runner-up distance
+     * so a larger absolute allowance cannot accept ambiguous 2/3/7 shapes. */
+    static final class SingleRead {
+        final String value;
+        final float error, margin;
+        final int glyphCount;
+        SingleRead(String value, float error, float margin, int glyphCount) {
+            this.value=value; this.error=error; this.margin=margin; this.glyphCount=glyphCount;
+        }
+    }
+
+    static SingleRead readSingleWhite(Mask mask) {
+        java.util.ArrayList<Glyph> gs = digitGlyphs(mask);
+        if (gs.size()!=1) return new SingleRead("", 999f, 0f, gs.size());
+        Glyph g=gs.get(0);
+        if (g.h()<6 || g.w()<2 || g.w()>(g.h()*1.1f))
+            return new SingleRead("", 999f, 0f, gs.size());
+        float[] f=feat(mask,g);
+        float best=Float.MAX_VALUE, second=Float.MAX_VALUE;
+        int digit=-1;
+        for(int d=0;d<10;d++) {
+            float v=dist(f,Tmpl.WHITE[d]);
+            if(v<best){second=best;best=v;digit=d;}
+            else if(v<second) second=v;
+        }
+        return new SingleRead(Integer.toString(digit),best,second-best,1);
+    }
+
     // ---------- шаблоны: сетка 8×12 построчно, последним — аспект w/h ----------
     static final class Tmpl {
         static final float[][] GOLD = {
