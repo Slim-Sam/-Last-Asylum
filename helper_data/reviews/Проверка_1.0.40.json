@@ -207,6 +207,89 @@
   },
   "fixture_manifest": "scripts/fixtures/hero_card_fields/sources.json",
   "release": {
-    "status": "not_started"
+    "status": "published_verified_via_github_api",
+    "source_commit": "93fc59839897357a3776e5f97081f1b4e75b1085",
+    "run_id": 47972571750,
+    "job_id": 147162045323,
+    "release_metadata": {
+      "assets": [
+        {
+          "digest": "sha256:0588982e7c5666d13fdf15e8ea5525f839cb4737ef3dc35d26315e08eda11279",
+          "id": 848403172,
+          "name": "Asylum_Helper_1.0.40.apk",
+          "size": 1119278
+        }
+      ],
+      "draft": false,
+      "html_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/tag/helper-v1.0.40",
+      "id": 473162149,
+      "prerelease": false,
+      "tag_name": "helper-v1.0.40",
+      "target_commitish": "93fc59839897357a3776e5f97081f1b4e75b1085"
+    },
+    "job_steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-java@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.40"
+      },
+      {
+        "conclusion": "success",
+        "name": "Сверить подпись с версией 1.0.39"
+      },
+      {
+        "conclusion": "success",
+        "name": "Опубликовать закрытый релиз 1.0.40"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-java@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ],
+    "annotations": [
+      {
+        "annotation_level": "warning",
+        "message": "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+      },
+      {
+        "annotation_level": "notice",
+        "message": "SHA-256 0588982e7c5666d13fdf15e8ea5525f839cb4737ef3dc35d26315e08eda11279"
+      },
+      {
+        "annotation_level": "notice",
+        "message": "Подпись v1/v2/v3 совпадает с версией 1.0.39 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)"
+      },
+      {
+        "annotation_level": "notice",
+        "message": "Подписанный APK 1.0.40 собран: 1119278 байт"
+      },
+      {
+        "annotation_level": "warning",
+        "message": "setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5."
+      }
+    ],
+    "latest_verified": true,
+    "local_apk_reverification": false,
+    "signature_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "run_deletion": "deleted_successfully_via_rest"
   }
 }
