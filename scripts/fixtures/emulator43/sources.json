@@ -1,0 +1,38 @@
+[
+  {
+    "file": "celia_skill_1.jpg",
+    "member": "screens/cnn_step_1796715014771_81.jpg",
+    "sha256": "04885c1458844b68652d0a477d27b1b16451c764edfd34eb6d56303876ab02e7",
+    "archive_commit": "a72573af788a255dd72301a842ebd74fde0c2a0b",
+    "archive_blob_sha": "3c0914d1250c779a3a1271754ed8ae57c91572df",
+    "archive_path": "helper_data/scans/screens_20261208_143613_b5a168ef.zip",
+    "visual_tab": "SKILL"
+  },
+  {
+    "file": "celia_skill_2.jpg",
+    "member": "screens/cnn_step_1796715366951_42.jpg",
+    "sha256": "382078dd9b7ecafcc81de9738865e4cb9f1cc8a1b9fdc78a5da8283ee585d31d",
+    "archive_commit": "a72573af788a255dd72301a842ebd74fde0c2a0b",
+    "archive_blob_sha": "3c0914d1250c779a3a1271754ed8ae57c91572df",
+    "archive_path": "helper_data/scans/screens_20261208_143613_b5a168ef.zip",
+    "visual_tab": "SKILL"
+  },
+  {
+    "file": "celia_stars.jpg",
+    "member": "screens/cnn_step_1796715363720_39.jpg",
+    "sha256": "069b7e4d85a10deb046ac18824bff58d79eb5df3585f208724ab5f8279ddb055",
+    "archive_commit": "a72573af788a255dd72301a842ebd74fde0c2a0b",
+    "archive_blob_sha": "3c0914d1250c779a3a1271754ed8ae57c91572df",
+    "archive_path": "helper_data/scans/screens_20261208_143613_b5a168ef.zip",
+    "visual_tab": "STARS"
+  },
+  {
+    "file": "hastar_stars.jpg",
+    "member": "screens/cnn_step_1796714971053_59.jpg",
+    "sha256": "293c1982bcdff2d97c074daa0b04f16d8b1311e35b859303163938b122f9d53a",
+    "archive_commit": "a72573af788a255dd72301a842ebd74fde0c2a0b",
+    "archive_blob_sha": "3c0914d1250c779a3a1271754ed8ae57c91572df",
+    "archive_path": "helper_data/scans/screens_20261208_143613_b5a168ef.zip",
+    "visual_tab": "STARS"
+  }
+]

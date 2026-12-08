@@ -1,0 +1,338 @@
+{
+  "version": "1.0.44",
+  "version_code": 44,
+  "previous_release": "helper-v1.0.43",
+  "suites": [
+    {
+      "suite": "app_updater",
+      "command": [
+        "python",
+        "scripts/test_app_updater.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 4.21,
+      "log_sha256": "dad7f132efc89027be22b383e5819f718adf38b7a3e57d33d0fce748b116e4c8",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "crash_diagnostics",
+      "command": [
+        "python",
+        "scripts/test_crash_diagnostics.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.87,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report",
+      "command": [
+        "python",
+        "scripts/test_decision_report.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.94,
+      "log_sha256": "7a68713865e5be1dc22d393271aa42fd09803cba018a00a0a499794f6906d5c4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_observations",
+      "command": [
+        "python",
+        "scripts/test_equipment_observations.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.91,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_profile",
+      "command": [
+        "python",
+        "scripts/test_helper_profile.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.41,
+      "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_upload",
+      "command": [
+        "python",
+        "scripts/test_helper_upload.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 4.82,
+      "log_sha256": "f9152205fa82ddd776b65a5da324b1c747fc7523f325e52fe3d6220fc33c6287",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "benchmark_vision",
+      "command": [
+        "python",
+        "scripts/test_benchmark_vision.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.43,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "cnn_vision_and_route",
+      "command": [
+        "python",
+        "scripts/test_cnn_vision_and_route.py"
+      ],
+      "exit_code": 0,
+      "seconds": 172.54,
+      "log_sha256": "3d7067db75c8f30025b88ca1a5389be941b8a7468b7451c61386b5e90a4ea019",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report_capture_guard",
+      "command": [
+        "python",
+        "scripts/test_decision_report_capture_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.1,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_route_guard",
+      "command": [
+        "python",
+        "scripts/test_equipment_route_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.1,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_table_and_icons",
+      "command": [
+        "python",
+        "scripts/test_equipment_table_and_icons.py"
+      ],
+      "exit_code": 0,
+      "seconds": 8.7,
+      "log_sha256": "2b238586c8ae2c8f2a43be1cfae9a84001b9ca1e25ba3b3d4697b7fb601ed79d",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_safety",
+      "command": [
+        "python",
+        "scripts/test_helper_safety.py"
+      ],
+      "exit_code": 0,
+      "seconds": 2.92,
+      "log_sha256": "d7c76bf7cc8cac781f13b399c41cbe365ca6b6f0dfa240eb30cef97600e9b963",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "hero_screen",
+      "command": [
+        "python",
+        "scripts/test_hero_screen.py"
+      ],
+      "exit_code": 0,
+      "seconds": 3.44,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "video_recording",
+      "command": [
+        "python",
+        "scripts/test_video_recording.py"
+      ],
+      "exit_code": 0,
+      "seconds": 3.47,
+      "log_sha256": "d1f002ce075a35c7f55e1b5a72f04f2ef362a99a6cbf131fee9a32d55d64ee00",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_write_authority",
+      "command": [
+        "python",
+        "scripts/test_squad_write_authority.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.14,
+      "log_sha256": "4a5358336f16a7c6368d6d7c5fe4c40b0319691ee1e5088583b4c3d6c97b7250",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "account_map",
+      "command": [
+        "node",
+        "scripts/test_account_map.cjs"
+      ],
+      "exit_code": 0,
+      "seconds": 37.63,
+      "log_sha256": "0126b761d23069ff17046be179646ff4e5ece08b77c8b324d29c65f0fd566d0a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_ui",
+      "command": [
+        "node",
+        "scripts/tests/helper_ui_test.js"
+      ],
+      "exit_code": 0,
+      "seconds": 2.28,
+      "log_sha256": "1f90e6d2fd356263d6ad47a6a3818c221abf144132f0464bba4116e5bb6b8d59",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_native_masks",
+      "command": [
+        "python",
+        "scripts/test_squad_native_masks.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 7.7,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "passed": true,
+      "skipped": false
+    }
+  ],
+  "checks": {
+    "workflow_yaml": true,
+    "workflow_bash_blocks": 10,
+    "version_synchronization": true,
+    "diff_check": true,
+    "four_fixture_sha256": true
+  },
+  "fixes": {
+    "scene_model_changed": false,
+    "scene_model_sha256": "289f22745c85999839a4129bbfb0a2d3da569618a93ccbd422cad77bc8a7b5fb",
+    "normal_scene_threshold": 0.75,
+    "global_stabilization_floor": 0.55,
+    "corroboration_cnn_floor": 0.55,
+    "allowed_corroboration_classes": [
+      "HERO_CARD_SKILL",
+      "HERO_CARD_STARS"
+    ],
+    "corroboration_requires": [
+      "pending skill tab",
+      "no error/helper/system/banner overlay",
+      "same hero name OCR >=.90",
+      "active bottom tab2",
+      "positive description Lv/max",
+      "four strictly readable icon levels without default1",
+      "selected icon level matches description",
+      "two matching evidence observations"
+    ],
+    "max_corroboration_observations": 4,
+    "diagnostic_preserves_observed_class_confidence": true,
+    "skill_reader_after_independent_confirmation": true,
+    "no_hero_name_specific_bypass": true
+  },
+  "regression": {
+    "fixture": "scripts/fixtures/emulator43/sources.json",
+    "fixture_source": "actual live43 exported miniJPEG360x640 from native720x1280",
+    "celia_skill_failures": 2,
+    "real_stars_negatives": [
+      "Celia",
+      "Hastar"
+    ],
+    "widths": [
+      360,
+      720,
+      1080
+    ],
+    "celia_positive_widths": [
+      360,
+      720
+    ],
+    "celia_1080_synthetic_unreadable_fails_closed": true,
+    "upscaled_widths_are_synthetic": true,
+    "independent_holdout": false,
+    "handler_native_class_confidences_injected": [
+      0.6342909,
+      0.6354655,
+      0.99
+    ],
+    "mini_actual_full_step_below_floor_still_waits": true,
+    "exact_native_bitmap_replay": false,
+    "strict_skill_levels_expected": [
+      15,
+      15,
+      12,
+      11,
+      1
+    ],
+    "max_level": 30,
+    "negative_tests": [
+      "wrong identity",
+      "wrong pending tab",
+      "missing badge",
+      "missing description",
+      "missing active tab strip",
+      "system/error/banner/helper",
+      "UNKNOWN",
+      "LOCKED",
+      "CITY",
+      "EQUIPMENT_DIALOG",
+      "p below .55",
+      "real Celia/Hastar stars",
+      "synthetic unreadable1080",
+      "retained changing evidence bounded STOP"
+    ],
+    "prior_griffith_phone_sr_ur_full_route_squads_suites_retained": true,
+    "hastar_positive_skill_frame_unavailable_pruned": true,
+    "native_device44_acceptance_pending": true
+  },
+  "environment": {
+    "jvm": "JRE25 jdk4py + ECJ source/target8; Android stubs, not native Android",
+    "target_iterations": "First new regression exposed unreadable badge evidence on synthetic1080 upscale, while360/720 passed. Kept strict app reader unchanged and added fail-closed1080 expectation. Final target and all18suites pass."
+  },
+  "preserved": [
+    "CNN binaries",
+    "Schema3",
+    "equipment cache",
+    "squads1-4",
+    "exclusive inspector assignment writer",
+    "unknown keeps assignment",
+    "bidirectional roster probe",
+    "locked boundary checks",
+    "verified world return",
+    "stat tolerance <=3",
+    "loading placeholder waits3/STOP",
+    "real identity conflict STOP"
+  ],
+  "build": {
+    "status": "not_dispatched_yet"
+  }
+}

@@ -93,6 +93,17 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 for width in (360,720,1080):
                     write_raw_rgb(im.resize((width,round(width*im.height/im.width)),Image.Resampling.BILINEAR),
                                   frames_dir / ("em42_"+fixture.stem+"_"+str(width)+".raw"))
+            for fixture in (REPO / "scripts/fixtures/emulator43").glob("*.jpg"):
+                im=Image.open(fixture).convert("RGB")
+                for width in (360,720,1080):
+                    write_raw_rgb(im.resize((width,round(width*im.height/im.width)),Image.Resampling.BILINEAR),
+                                  frames_dir / ("em43_"+fixture.stem+"_"+str(width)+".raw"))
+            celia=Image.open(REPO / "scripts/fixtures/emulator43/celia_skill_1.jpg").convert("RGB")
+            for kind,box in {"badge":(.035,.115,.20,.235),"description":(.15,.576,.67,.614),"tabs":(0,.95,1,1)}.items():
+                damaged=celia.copy();ImageDraw.Draw(damaged).rectangle(tuple(round(v*(celia.width if i%2==0 else celia.height)) for i,v in enumerate(box)),fill=(0,0,0))
+                for width in (360,720,1080):
+                    write_raw_rgb(damaged.resize((width,round(width*damaged.height/damaged.width)),Image.Resampling.BILINEAR),
+                                  frames_dir / ("em43_missing_"+kind+"_"+str(width)+".raw"))
             skill=Image.open(REPO / "scripts/fixtures/emulator42/skill_1.jpg").convert("RGB")
             for kind,box in {"badge":(.035,.115,.20,.235),"description":(.15,.576,.67,.614),"tabs":(0,.95,1,1)}.items():
                 damaged=skill.copy();ImageDraw.Draw(damaged).rectangle(tuple(round(v*(skill.width if i%2==0 else skill.height)) for i,v in enumerate(box)),fill=(0,0,0))
@@ -1015,6 +1026,71 @@ public class RouteE2ETestMain {
             }
             Bitmap stars=loadRaw(new File(framesDir,"em42_stars_"+width+".raw"));
             check(!EquipmentTable.hasStrictSkillEvidence(stars,ocr,"Гриффит"),"Stars must not masquerade as skills");
+        }
+        // Live43 Celia: miniJPEG p differs from native; inject the documented native
+        // class/confidence only at handler boundary. Do NOT lower global .55 or forge scene.
+        for(int width:new int[]{360,720,1080}) {
+            for(int image=1;image<=2;image++) {
+                Bitmap b=loadRaw(new File(framesDir,"em43_celia_skill_"+image+"_"+width+".raw"));
+                SceneUiCnn.SceneResult actual=scene.analyze(b);
+                check("HERO_CARD_STARS".equals(actual.scene),"Celia confusion fixture changed");
+                for(float confidence:new float[]{.6342909f,.6354655f,.99f}) {
+                    SceneUiCnn.SceneResult nativeLike=new SceneUiCnn.SceneResult(6,"HERO_CARD_STARS",confidence,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+                    HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                    tabObs.set(e,new JSONObject());tabName.set(e,"Селия");tabPending.setInt(e,2);
+                    HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"celia43");
+                    check(HeroInspectorEngine.ACT_WAIT.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"First reading must wait/no writes");
+                    a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"celia43_second");
+                    JSONObject obs=e.currentPartialHeroRecord();
+                    if(width==1080 && EquipmentTable.strictSkillEvidenceKey(b,ocr,"Селия")==null) {
+                        a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"synthetic_blur");
+                        // Enlarging compressed JPEG is NOT native1080 evidence. Missing
+                        // strict badge evidence must fail closed, not lower OCR thresholds.
+                        if(confidence>=.75f)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"synthetic_blur_repeat");
+                        if(HeroInspectorEngine.ACT_WAIT.equals(a.kind))a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"synthetic_blur_wait");
+                        if(HeroInspectorEngine.ACT_WAIT.equals(a.kind))a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"synthetic_blur_stop");
+                        check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!obs.has("skills"),"Unreadable synthetic1080 must stop");
+                        continue;
+                    }
+                    check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Celia must finish SKILL segment: "+width+"/"+image+"/"+confidence+" strict="+EquipmentTable.strictSkillEvidenceKey(b,ocr,"Селия")+" namep="+ocr.readHeroName(b).confidence+" "+a.decisionReason);
+                    checkSafeTap(a,nativeLike);
+                    check("[15,15,12,11,1]".equals(obs.getJSONObject("skills").getJSONArray("levels").toString()),"Celia exact levels: "+obs);
+                    check(obs.getJSONObject("skills").getInt("max_level")==30 && HeroInspectorEngine.hasCompleteSkills(obs),"Celia max/completeness");
+                    check(!obs.optBoolean("inspection_complete")&&a.completedHeroRecord==null,"Not full hero until stats verified");
+                    JSONObject proof=obs.getJSONObject("skill_tab_confirmation");
+                    check("HERO_CARD_STARS".equals(proof.getString("observed_scene"))&&proof.getInt("matching_observations")==2,"Export actual class/two observations");
+                    check(Math.abs(proof.getDouble("scene_confidence")-confidence)<.00001,"Never forge confidence");
+                }
+                // Semantic/overlay gates cannot be overridden even with perfect image evidence.
+                for(String forbidden:new String[]{"UNKNOWN","HERO_CARD_LOCKED","CITY","EQUIPMENT_DIALOG","wrong_name","wrong_pending","low_confidence","error","helper","banner","system"}) {
+                    float[] flags=actual.flagProbs.clone();
+                    if("banner".equals(forbidden))flags[2]=1f;
+                    if("system".equals(forbidden))flags[1]=1f;
+                    boolean imageCase=forbidden.equals("wrong_name")||forbidden.equals("wrong_pending")||forbidden.equals("low_confidence")||forbidden.equals("error")||forbidden.equals("helper")||forbidden.equals("banner")||forbidden.equals("system");
+                    SceneUiCnn.SceneResult bad=new SceneUiCnn.SceneResult(6,imageCase?"HERO_CARD_STARS":forbidden,forbidden.equals("low_confidence")?.54f:.64f,actual.runnerUpConfidence,actual.sceneProbs,flags,forbidden.equals("error"),forbidden.equals("helper"),actual.boxesByClass);
+                    HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                    tabObs.set(e,new JSONObject());tabName.set(e,forbidden.equals("wrong_name")?"Марлена":"Селия");tabPending.setInt(e,forbidden.equals("wrong_pending")?3:2);
+                    HeroInspectorEngine.PlannedAction a=null;
+                    for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,bad,"negative43");
+                    check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Forbidden "+forbidden+" must not read skills");
+                }
+                // Actual miniJPEG below .55 retains the ordinary global stabilization gate.
+                if(actual.sceneConfidence<.55f) {
+                    HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);
+                    tabObs.set(e,new JSONObject());tabName.set(e,"Селия");tabPending.setInt(e,2);
+                    HeroInspectorEngine.PlannedAction a=e.step(b,"low_global");
+                    check(HeroInspectorEngine.ACT_WAIT.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Global .55 gate must remain");
+                }
+            }
+            for(String name:new String[]{"celia_stars","hastar_stars","missing_badge","missing_description","missing_tabs"}) {
+                Bitmap b=loadRaw(new File(framesDir,"em43_"+name+"_"+width+".raw"));
+                check(!EquipmentTable.hasStrictSkillEvidence(b,ocr,"Селия"),"Negative evidence "+name);
+                SceneUiCnn.SceneResult actual=scene.analyze(b);
+                SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(6,"HERO_CARD_STARS",.64f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+                HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);tabObs.set(e,new JSONObject());tabName.set(e,"Селия");tabPending.setInt(e,2);
+                HeroInspectorEngine.PlannedAction a=null;for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,r,"negative_image");
+                check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Negative image must stop: "+name);
+            }
         }
         for(int n=3;n<=29;n++)check(!HeroScreen.loadingPortrait(loadRaw(new File(framesDir,String.format("card_%02d_720.raw",n)))),"Real loaded hero mistaken for loading: "+n);
         check(!EquipmentTable.hasStrictSkillEvidence(fLocked,ocr,"Гриффит")

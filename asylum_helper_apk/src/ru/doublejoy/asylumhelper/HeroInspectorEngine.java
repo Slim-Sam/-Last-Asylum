@@ -1662,7 +1662,8 @@ final class HeroInspectorEngine {
     static boolean hasVerifiedStatSums(JSONObject hero) { return ProfileDb.hasVerifiedStatSums(hero); }
 
     private String corroboratedSkillTab(Bitmap bm, SceneUiCnn.SceneResult sr) {
-        if(pendingHeroTab!=2 || !"HERO_CARD_SKILL".equals(sr.scene) || sr.sceneConfidence<.55f
+        // Only the observed SKILL/STARS confusion is eligible; never UNKNOWN/LOCKED/dialogs.
+        if(pendingHeroTab!=2 || !("HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)) || sr.sceneConfidence<.55f
                 || sr.hasBlockingErrorModal() || sr.helperOverlayDetected
                 || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f
                 || curHeroNameRu==null || curHeroNameRu.isEmpty())return null;
@@ -1677,11 +1678,11 @@ final class HeroInspectorEngine {
                 || "HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_AWAKEN".equals(sr.scene))) {
             return PlannedAction.stop(seen, "Неожиданная сцена при обходе нижних вкладок героя: " + sr.scene + " — стоп");
         }
+        boolean independentSkill=false;
         // A dispatched gesture is NOT proof of arrival. Keep the cursor until the expected tab is observed.
         if (pendingHeroTab >= 0) {
             String expected = heroTabScene(pendingHeroTab);
-            boolean independentSkill=false;
-            String evidence=expected.equals(sr.scene) && sr.sceneConfidence<.75f ? corroboratedSkillTab(bm,sr) : null;
+            String evidence=(!expected.equals(sr.scene) || sr.sceneConfidence<.75f) ? corroboratedSkillTab(bm,sr) : null;
             if(evidence!=null) {
                 if(++skillEvidenceAttempts>4)return PlannedAction.stop(seen,
                     "Шаг 9: не получены два совпадающих чтения навыков за ограниченное число кадров — стоп без записи");
@@ -1693,7 +1694,7 @@ final class HeroInspectorEngine {
                     "Шаг 9: навык подтверждён геометрией и чтением; жду повторного кадра (1/2)");
                 independentSkill=true;
             } else skillEvidenceFrames=0;
-            if (!expected.equals(sr.scene) || (sr.sceneConfidence < 0.75f && !independentSkill)) {
+            if ((!expected.equals(sr.scene) || sr.sceneConfidence < 0.75f) && !independentSkill) {
                 String confirmationIssue = !expected.equals(sr.scene)
                     ? "ожидалась сцена " + expected + ", получена " + sr.scene
                     : "уверенность p=" + Float.toString(sr.sceneConfidence) + " ниже порога 0.75";
@@ -1714,6 +1715,7 @@ final class HeroInspectorEngine {
             if(independentSkill && curHeroObs!=null)try {
                 curHeroObs.put("skill_tab_confirmation",new JSONObject()
                     .put("method","two_frames_active_tab_identity_description_four_badges")
+                    .put("observed_scene",sr.scene).put("confirmed_tab","HERO_CARD_SKILL")
                     .put("scene_confidence",sr.sceneConfidence).put("scene_threshold",.75f)
                     .put("matching_observations",skillEvidenceFrames).put("evidence",evidence));
             } catch(JSONException ignored) {}
@@ -1728,9 +1730,11 @@ final class HeroInspectorEngine {
             }
             subTabCursor = arrived + 1;
         }
-        if ("HERO_CARD_STARS".equals(sr.scene)) {
+        // Keep original CNN result for diagnostics and tap danger zones. Only the
+        // independently verified tab selects the skill reader, not the misclassified stars reader.
+        if ("HERO_CARD_STARS".equals(sr.scene) && !independentSkill) {
             recordSubTabLines(bm, "stars");
-        } else if ("HERO_CARD_SKILL".equals(sr.scene)) {
+        } else if ("HERO_CARD_SKILL".equals(sr.scene) || independentSkill) {
             recordSubTabLines(bm, "skill");
             recordHeroSkillsTab(bm);
             if (!hasCompleteSkills(curHeroObs)) {
