@@ -491,6 +491,21 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertEqual(len(heroes["Даскал"]["skills"][0]["scale"]["tiers"]), 5)
         self.assertEqual([v["lv"] for v in heroes["Марлена"]["awakenSkills"]], [1, 10, 20, 30, 40])
 
+    def test_skill_failure_diagnostics_do_not_write_verified_hero(self):
+        runner = (SRC / "HeroInspectorRunner.java").read_text()
+        engine = (SRC / "HeroInspectorEngine.java").read_text()
+        log = runner[runner.index("private void logStepToProfileDb("):runner.index("private void cleanupPreviousSuccessfulStep(")]
+        self.assertIn('o.put("skill_diagnostic",diagnostic)', log)
+        self.assertIn('engine.currentSkillDiagnostic()', log)
+        self.assertIn('ProfileDb.get(ctx).addStep(o)', log)
+        self.assertNotIn('saveVerifiedHeroToProfile', log)
+        stop = runner[runner.index('if (HeroInspectorEngine.ACT_STOP.equals(plan.kind)) {'):runner.index('if (HeroInspectorEngine.ACT_FINISH.equals(plan.kind)) {')]
+        self.assertIn('logStepToProfileDb(', stop)
+        self.assertNotIn('saveVerifiedHeroToProfile', stop)
+        before_gate = engine[engine.index('private PlannedAction stepAnalyzed('):engine.index('// 1. Глобальный вентиль')]
+        self.assertIn('skillDiagnostic=null', before_gate)
+        self.assertIn('ensureSkillDiagnostic(bm,sr)', before_gate)
+
     def test_hero_skill_javascript_and_rendering(self):
         html = HTML.read_text()
         for script in re.findall(r"<script[^>]*>(.*?)</script>", html, re.S):

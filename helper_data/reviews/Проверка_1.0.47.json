@@ -1,0 +1,329 @@
+{
+  "version": "1.0.47",
+  "version_code": 47,
+  "previous_release": "helper-v1.0.46",
+  "suites": [
+    {
+      "suite": "app_updater",
+      "command": [
+        "python",
+        "scripts/test_app_updater.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 4.12,
+      "log_sha256": "a7fc5b82e2b6ed354355dff5217a80ae485cb3e71b6371f54589110cdf88c314",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "crash_diagnostics",
+      "command": [
+        "python",
+        "scripts/test_crash_diagnostics.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.59,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report",
+      "command": [
+        "python",
+        "scripts/test_decision_report.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.63,
+      "log_sha256": "7a68713865e5be1dc22d393271aa42fd09803cba018a00a0a499794f6906d5c4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_observations",
+      "command": [
+        "python",
+        "scripts/test_equipment_observations.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.57,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_profile",
+      "command": [
+        "python",
+        "scripts/test_helper_profile.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.95,
+      "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_upload",
+      "command": [
+        "python",
+        "scripts/test_helper_upload.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 4.81,
+      "log_sha256": "9b73e1e01d719b5785353d6e2d568d57c620d9e4743524f33f213dfd85c4fb40",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "benchmark_vision",
+      "command": [
+        "python",
+        "scripts/test_benchmark_vision.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.36,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "cnn_vision_and_route",
+      "command": [
+        "python",
+        "scripts/test_cnn_vision_and_route.py"
+      ],
+      "exit_code": 0,
+      "seconds": 243.93,
+      "log_sha256": "13c0f92e0b84890eb475e2f5b356b8a63f24c569cde0efbac9fbb2b635d8dd61",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report_capture_guard",
+      "command": [
+        "python",
+        "scripts/test_decision_report_capture_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.07,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_route_guard",
+      "command": [
+        "python",
+        "scripts/test_equipment_route_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.06,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_table_and_icons",
+      "command": [
+        "python",
+        "scripts/test_equipment_table_and_icons.py"
+      ],
+      "exit_code": 0,
+      "seconds": 8.32,
+      "log_sha256": "1797fc906b451ecffcae89271759fab1c64278cefd286830fb41635c48876e9e",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_safety",
+      "command": [
+        "python",
+        "scripts/test_helper_safety.py"
+      ],
+      "exit_code": 0,
+      "seconds": 2.69,
+      "log_sha256": "393f5cfb860d986e5821b1345f292f3d0426f05907abaa0650eb7465ddb7950e",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "hero_screen",
+      "command": [
+        "python",
+        "scripts/test_hero_screen.py"
+      ],
+      "exit_code": 0,
+      "seconds": 3.67,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "video_recording",
+      "command": [
+        "python",
+        "scripts/test_video_recording.py"
+      ],
+      "exit_code": 0,
+      "seconds": 3.43,
+      "log_sha256": "a4529512a504485ad8a587fe701e062ed9b58a5727c2fe29aa7782f73b7be449",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_write_authority",
+      "command": [
+        "python",
+        "scripts/test_squad_write_authority.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.19,
+      "log_sha256": "58e1f6196b41e4f0ecbb18fe07cdde34dbb4b960711113554e109cc623404ef6",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "account_map",
+      "command": [
+        "node",
+        "scripts/test_account_map.cjs"
+      ],
+      "exit_code": 0,
+      "seconds": 34.66,
+      "log_sha256": "0126b761d23069ff17046be179646ff4e5ece08b77c8b324d29c65f0fd566d0a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_ui",
+      "command": [
+        "node",
+        "scripts/tests/helper_ui_test.js"
+      ],
+      "exit_code": 0,
+      "seconds": 2.33,
+      "log_sha256": "1f90e6d2fd356263d6ad47a6a3818c221abf144132f0464bba4116e5bb6b8d59",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_native_masks",
+      "command": [
+        "python",
+        "scripts/test_squad_native_masks.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 6.31,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "passed": true,
+      "skipped": false
+    }
+  ],
+  "checks": {
+    "workflow_yaml": true,
+    "workflow_bash_blocks": 10,
+    "version_synchronization": true,
+    "diff_check": true,
+    "two_fixture_sha256": true
+  },
+  "fixes": {
+    "badge_retry": "Only invalid wide template/no positive multi-digit natural read; left edge>=.262,right<=.78; narrow x.585–.725,y.08–.22; template1–9 reject<=18 and natural digit must agree. Valid wide12/14 is not overridden.",
+    "no_missing_digit_default1_for_any_rarity": true,
+    "blank_badge_not_positive_neural_hallucination": true,
+    "name_fallback": "Only when native name unknown/low confidence and not conflicting/occluded. OCR at width320 >=.90 must match current hero AND fresh native portrait >=.92,margin>=.20. Native known conflicting name veto unchanged.",
+    "scene_thresholds_unchanged": [
+      0.55,
+      0.75,
+      0.9
+    ],
+    "skill_reader_revision": 3,
+    "old_confirmed_skills_refresh_by_cnn_only": true,
+    "preconfirmation_skill_diagnostic_reset_and_captured_before_dispatcher_gates": true,
+    "journal_skill_diagnostic_includes": [
+      "native/scaled skill audit",
+      "raw/native and width320 name/confidence/match",
+      "fresh portrait name/confidence/margin when used",
+      "identity/evidence reason",
+      "phase/pending tab",
+      "observed scene/confidence/overlay flags",
+      "four raw/template/layout/reject values",
+      "bounded native pixel masks"
+    ],
+    "diagnostic_added_by_logStepToProfileDb_even_STOP_and_WAIT": true,
+    "no_verified_hero_write_on_STOP": true,
+    "accepted_skill_frame_retention_preserved": true,
+    "cnn_weights_changed": false,
+    "scene_cnn_sha256": "289f22745c85999839a4129bbfb0a2d3da569618a93ccbd422cad77bc8a7b5fb",
+    "all_legacy_skill_cache_refresh_revision3": true,
+    "migration_applies_to_legacy_normal_skills_without_confirmation": true
+  },
+  "regression": {
+    "fixture": "scripts/fixtures/emulator46/sources.json",
+    "source": "2 actual live46 exported360x640 miniJPEG from native720x1280",
+    "dispatcher_recorded_native_class_confidences_injected": [
+      0.663563,
+      0.6472311
+    ],
+    "expected_levels": [
+      5,
+      5,
+      5,
+      5,
+      1
+    ],
+    "expected_max": 30,
+    "required_readable_widths": [
+      360,
+      720
+    ],
+    "synthetic_upscales": [
+      720,
+      1080
+    ],
+    "1080_both_fail_closed": true,
+    "native_bitmap_exact_replay": false,
+    "full_route_acceptance": false,
+    "negative_tests": [
+      "missing name",
+      "missing badge",
+      "wrong current hero",
+      "strong SKILL .99 erased badge must STOP, no default1",
+      "detached diagnostic copy",
+      "diagnostic JSON roundtrip through ProfileDb recentSteps",
+      "diagnostic addStep does not change verified hero/squads",
+      "runner STOP still no verified write while logStep exports audit"
+    ],
+    "previous_18_suites_and_celia_multidigit_stellar4_14_sr_robin_preserved": true
+  },
+  "preserved": [
+    "Schema3",
+    "squads1–4 writer authority",
+    "verified stat/equipment cache",
+    "real locked boundary",
+    "confirmed world return",
+    "loading-placeholder stop",
+    "absolute stat rounding <=3"
+  ],
+  "limitations": [
+    "Live46 native bitmap was not exported; JPEG/synthetic replay is not device acceptance.",
+    "Native Stellar45 accepted14 remains unavailable and exact error reproduction not claimed.",
+    "Synthetic1080 remains ambiguous and intentionally STOP.",
+    "Journal diagnostic export is verified by static runner wiring and real ProfileDb JSON roundtrip, not native Android UI execution.",
+    "Full migration through Khastar/Stellar/Grenvald to actual roster boundary/confirmed world and phone still pending."
+  ],
+  "build": {
+    "status": "not_dispatched_yet"
+  },
+  "environment": {
+    "java_tests": "JRE25 jdk4py + ECJ source/target8, JSON-java20240303, Android stubs; APK build uses real JDK17/SDK34",
+    "native_android_execution": false
+  }
+}

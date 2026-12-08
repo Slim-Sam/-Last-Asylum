@@ -1276,8 +1276,8 @@ final class EquipmentTable {
         for (int i = 0; i < (isSr ? 3 : 4); i++) {
             int hint = (i == selIdx && desc[0] >= 1) ? desc[0] : -1;
             int v = readSkillIconBadgeLv(bm, ocr, sq[i], maxLv, hint, isSr);
-            if (isSr && v < 1) return null; // missing evidence is not Lv.1
-            lvs[i] = v >= 1 ? v : 1;
+            if (v < 1) return null; // Missing evidence is not Lv.1, for ANY rarity.
+            lvs[i] = v;
         }
         boolean u5 = isSkillSlotUnlocked(bm, sq[4]);
         lvs[4] = u5 ? 1 : 0;
@@ -1754,7 +1754,7 @@ final class EquipmentTable {
         int sx1 = Math.min(W, Math.round(box[2] * W));
         int sy1 = Math.min(H, Math.round(box[3] * H));
         int sw = sx1 - sx0, sh = sy1 - sy0;
-        if (sw < 10 || sh < 10) return strict ? -1 : 1;
+        if (sw < 10 || sh < 10) return -1;
         int[] sub = new int[sw * sh];
         bm.getPixels(sub, 0, sw, sx0, sy0, sw, sh);
         while (sw < 180) {
@@ -1784,7 +1784,7 @@ final class EquipmentTable {
             }
         }
         // A neural text guess on a blank/erased badge is not positive evidence.
-        if(strict && uxMax<uxMin)return -1;
+        if(uxMax<uxMin)return -1;
         float uLeft = uxMin / (float) sw;
         float uRight = uxMax / (float) sw;
         // White artwork on the LEFT of Lv must not turn a one-digit label into
@@ -1841,6 +1841,30 @@ final class EquipmentTable {
         }
         int vTmpl = (rawTmpl >= 1 && rawTmpl <= cap) ? rawTmpl : -1;
 
+        // Artwork just beyond the one-digit right edge must not turn Lv.5
+        // into an invalid "50" and then a default Lv.1. Retry ONLY if the wide template failed and no
+        // positive multi-digit natural read exists, the left edge fits a single label, and a tight
+        // single template AND natural-image reader positively agree. A valid
+        // wide12/14 can never be overwritten by its trailing digit.
+        if(!singleDigit && uLeft>=.262f && uRight<=.78f && vTmpl<1 && vFull<10) {
+            int ax0=Math.round(.585f*sw),ax1=Math.round(.725f*sw),aw=ax1-ax0;
+            int ah=Math.max(8,Math.round(.22f*sh)-by0);
+            boolean[] alt=new boolean[aw*ah];
+            for(int yy=0;yy<ah;yy++)for(int xx=0;xx<aw;xx++) {
+                int c=sub[(by0+yy)*sw+ax0+xx],r=(c>>16)&255,g=(c>>8)&255,bl=c&255;
+                alt[yy*aw+xx]=Math.min(r,Math.min(g,bl))>=165 && Math.max(r,Math.max(g,bl))-Math.min(r,Math.min(g,bl))<=48;
+            }
+            float[] ar=new float[1];int av=parseSkillIntSafe(matchSkillLvInk(alt,aw,ah,"single_digit",ar));
+            String af=ocr.readBox(bm,box[0]+.16f*bwNorm,box[1]+.045f*bhNorm,
+                box[0]+.745f*bwNorm,box[1]+.270f*bhNorm).rawText;
+            int an=parseSkillFullLvTail(af,cap,true);
+            if(audit!=null)try {audit.put("tight_single_value",av).put("tight_single_reject",ar[0])
+                .put("tight_single_raw",af==null?"":af).put("tight_single_full",an);}catch(JSONException ignored) {}
+            if(av>=1 && av<=9 && av==an && ar[0]<=18f) {
+                singleDigit=true;vTmpl=av;vFull=an;rej[0]=ar[0];fullRaw=af;
+            }
+        }
+
         if(audit!=null)try {
             audit.put("single_digit",singleDigit).put("left_artwork",leftArtwork)
                 .put("left",uLeft).put("right",uRight).put("full_raw",fullRaw==null?"":fullRaw)
@@ -1874,7 +1898,7 @@ final class EquipmentTable {
         if (vTmpl >= 1 && rej[0] <= 31.0f) return vTmpl;
         if (vFull >= 1) return vFull;
         if (strict) return -1;
-        return vTmpl >= 1 ? vTmpl : 1;
+        return -1;
     }
 
     private static int parseSkillFullLvTail(String raw, int cap, boolean singleDigitLayout) {

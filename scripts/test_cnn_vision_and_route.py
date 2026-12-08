@@ -120,6 +120,15 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 for width in (360,720,1080):
                     write_raw_rgb(im.resize((width,round(width*im.height/im.width)),Image.Resampling.BILINEAR),
                                   frames_dir / ("em45_"+fixture.stem+"_"+str(width)+".raw"))
+            for fixture in (REPO / "scripts/fixtures/emulator46").glob("*.jpg"):
+                im=Image.open(fixture).convert("RGB")
+                for width in (360,720,1080):
+                    write_raw_rgb(im.resize((width,round(width*im.height/im.width)),Image.Resampling.BILINEAR),
+                                  frames_dir / ("em46_"+fixture.stem+"_"+str(width)+".raw"))
+            khastar=Image.open(REPO / "scripts/fixtures/emulator46/khastar_skill_1.jpg").convert("RGB")
+            for kind,box in {"badge":(.79,.118,.98,.146),"name":(.36,.005,.64,.055)}.items():
+                damaged=khastar.copy();ImageDraw.Draw(damaged).rectangle(tuple(round(v*(khastar.width if i%2==0 else khastar.height)) for i,v in enumerate(box)),fill=(0,0,0))
+                write_raw_rgb(damaged,frames_dir / ("em46_missing_"+kind+".raw"))
             skill=Image.open(REPO / "scripts/fixtures/emulator42/skill_1.jpg").convert("RGB")
             for kind,box in {"badge":(.035,.115,.20,.235),"description":(.15,.576,.67,.614),"tabs":(0,.95,1,1)}.items():
                 damaged=skill.copy();ImageDraw.Draw(damaged).rectangle(tuple(round(v*(skill.width if i%2==0 else skill.height)) for i,v in enumerate(box)),fill=(0,0,0))
@@ -1207,6 +1216,51 @@ public class RouteE2ETestMain {
                 check(e.currentPartialHeroRecord().has("skill_read_audit"),"Rejected skill must retain diagnostic too");
             }
         }
+        for(int width:new int[]{360,720,1080})for(int image=1;image<=2;image++) {
+            Bitmap b=loadRaw(new File(framesDir,"em46_khastar_skill_"+image+"_"+width+".raw"));
+            SceneUiCnn.SceneResult actual=scene.analyze(b);
+            float confidence=image==1?.663563f:.6472311f;
+            SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",confidence,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+            HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Хастар");tabPending.setInt(e,2);
+            HeroInspectorEngine.PlannedAction a=null;
+            for(int n=0;n<3;n++) {
+                a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"khastar46");
+                if(!HeroInspectorEngine.ACT_WAIT.equals(a.kind))break;
+                check(!e.currentPartialHeroRecord().has("skills"),"No Khastar skills before second confirmation");
+            }
+            JSONObject diagnostic=e.currentSkillDiagnostic();
+            check(diagnostic!=null&&diagnostic.has("identity_reason")&&diagnostic.getJSONArray("badges").length()==4,"Preconfirmation diagnostic survives all decisions");
+            if(width==1080 && HeroInspectorEngine.ACT_STOP.equals(a.kind)) {
+                check(!e.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(e),"Synthetic unreadable1080 fail closed");continue;
+            }
+            check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Khastar must reach skill reader "+width+" "+a.decisionReason);checkSafeTap(a,r);
+            check("[5,5,5,5,1]".equals(e.currentPartialHeroRecord().getJSONObject("skills").getJSONArray("levels").toString()),"No default1 in Khastar badge");
+            check(e.currentPartialHeroRecord().getJSONObject("skills").getInt("max_level")==30,"Khastar cap30");
+            check(diagnostic.getBoolean("identity_confirmed")&&diagnostic.getDouble("name320_confidence")>=.90,"Scaled name threshold NOT lowered");
+            check(diagnostic.getDouble("portrait_confidence")>=.92,"Fresh independent portrait required");
+            check(e.screenshotExpectation(a,b).retainEvidence,"Keep accepted Khastar image");
+            check(!returningField.getBoolean(e)&&a.completedHeroRecord==null,"No false full hero/world");
+            System.out.println("KHASTAR "+image+"/"+width+": verified levels5/5/5/5/1 cap30 + identity + retention");
+        }
+        for(String negative:new String[]{"badge","name","wrong_hero"}) {
+            Bitmap b=loadRaw(new File(framesDir,negative.equals("wrong_hero")?"em46_khastar_skill_1_360.raw":"em46_missing_"+negative+".raw"));
+            if(negative.equals("badge"))check(EquipmentTable.readHeroSkillsTab(b,ocr,false,"Хастар")==null,"Erased ordinary badge must NOT default to1");
+            SceneUiCnn.SceneResult actual=scene.analyze(b);
+            SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",.663563f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+            HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,negative.equals("wrong_hero")?"Марлена":"Хастар");tabPending.setInt(e,2);
+            HeroInspectorEngine.PlannedAction a=null;for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"khastar_negative");
+            check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(e),"Negative Khastar must STOP "+negative);
+            JSONObject diagnostic=e.currentSkillDiagnostic();check(diagnostic!=null&&diagnostic.has("name_raw")&&diagnostic.has("badges"),"Failure audit outside verified data "+negative);
+            diagnostic.put("mutation",true);check(!e.currentSkillDiagnostic().has("mutation"),"Diagnostic accessor must return detached copy");
+        }
+        { // A high-confidence normal scene cannot turn an erased badge into Lv.1.
+            Bitmap b=loadRaw(new File(framesDir,"em46_missing_badge.raw"));SceneUiCnn.SceneResult actual=scene.analyze(b);
+            SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",.99f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+            HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Хастар");tabPending.setInt(e,2);
+            HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"strong_normal_erased_badge");
+            check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Strong SKILL must reject absent digit, not record default1");
+            check(e.currentSkillDiagnostic()!=null,"Strong scene rejection also retains diagnostics");
+        }
         for(int n=3;n<=29;n++)check(!HeroScreen.loadingPortrait(loadRaw(new File(framesDir,String.format("card_%02d_720.raw",n)))),"Real loaded hero mistaken for loading: "+n);
         check(!EquipmentTable.hasStrictSkillEvidence(fLocked,ocr,"Гриффит")
             && !EquipmentTable.hasStrictSkillEvidence(fErr,ocr,"Гриффит")
@@ -1381,6 +1435,9 @@ public class RouteE2ETestMain {
         cacheRootField.setAccessible(true);
         JSONObject cacheRoot = (JSONObject) cacheRootField.get(eqCache);
         JSONObject cachedMarlena = cacheRoot.getJSONObject("heroes").getJSONObject("H01").getJSONObject("hero_snapshot");
+        JSONObject oldNormalSkillCache=new JSONObject(cachedMarlena.toString());
+        oldNormalSkillCache.remove("skill_tab_confirmation");oldNormalSkillCache.remove("skill_reader_revision");
+        check(HeroInspectorEngine.needsSkillRefresh(oldNormalSkillCache),"Legacy normal skills with possible default1 must also require reread");
         cachedMarlena.put("skill_tab_confirmation",new JSONObject().put("evidence","historical14"));
         cachedMarlena.remove("skill_reader_revision");
         check(HeroInspectorEngine.needsSkillRefresh(cachedMarlena),"Old confirmations require reread regardless of complete marker");
@@ -1927,6 +1984,11 @@ public class RouteE2ETestMain {
 
         pdb.addStep(new JSONObject().put("phase","cnn").put("screen","cnn_step_1_1.jpg").put("verdict","kept text"));
         pdb.addStep(new JSONObject().put("phase","manual").put("screen","manual.jpg"));
+        String verifiedBeforeDiagnostic=pdb.verifiedHeroesUiJson().toString();
+        pdb.addStep(new JSONObject().put("phase","cnn").put("verdict","STOP diagnostic only")
+            .put("skill_diagnostic",new JSONObject().put("identity_reason","identity_unconfirmed").put("badges",new org.json.JSONArray())));
+        check(pdb.recentSteps().getJSONObject(2).getJSONObject("skill_diagnostic").getString("identity_reason").equals("identity_unconfirmed"),"STOP diagnostic must survive journal export");
+        check(verifiedBeforeDiagnostic.equals(pdb.verifiedHeroesUiJson().toString()),"Diagnostic journal write must not change verified heroes/squads");
         pdb.markCnnScreenPruned("cnn_step_1_1.jpg");
         org.json.JSONArray logSteps=pdb.recentSteps();
         check(!logSteps.getJSONObject(0).has("screen") && logSteps.getJSONObject(0).getBoolean("screen_pruned")
@@ -2156,7 +2218,7 @@ public class RouteE2ETestMain {
                 self.fail(f"JVM E2E failed (rc={res.returncode}):\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}")
             self.assertIn("PASS: Full 11-step CNN route", res.stdout)
             for line in res.stdout.splitlines():
-                if line.startswith(("BOUNDARY ", "RETURN ", "ROBIN ", "LOCKED_RETURN")):
+                if line.startswith(("BOUNDARY ", "RETURN ", "ROBIN ", "LOCKED_RETURN", "KHASTAR ")):
                     print(line)
 
 

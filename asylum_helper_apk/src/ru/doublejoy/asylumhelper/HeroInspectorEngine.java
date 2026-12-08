@@ -312,6 +312,8 @@ final class HeroInspectorEngine {
     // Production always obtains sr from sceneCnn.analyze above; never rewrites it.
     private PlannedAction stepAnalyzed(Bitmap bm, SceneUiCnn.SceneResult sr, String sourceRef) {
         String seen = formatSeen(sr);
+        skillDiagnostic=null;
+        if(subPhase==HeroSubPhase.HERO_SUBTABS && pendingHeroTab==2)ensureSkillDiagnostic(bm,sr);
 
         // 1. Глобальный вентиль безопасности: модальные окна ошибок / уведомлений
         if (sr.hasBlockingErrorModal()) {
@@ -1682,16 +1684,59 @@ final class HeroInspectorEngine {
         return new String[]{"Характеристики", "Звёзды", "Навык", "Пробуждение"}[index];
     }
 
-    static final int SKILL_READER_REVISION=2;
+    static final int SKILL_READER_REVISION=3;
 
     static boolean needsSkillRefresh(JSONObject hero) {
-        return hero!=null && hero.has("skill_tab_confirmation")
+        return hero!=null && (hero.has("skills") || hero.has("skill_tab_confirmation"))
             && hero.optInt("skill_reader_revision",0)<SKILL_READER_REVISION;
     }
 
     static boolean hasCompleteSkills(JSONObject hero) { return ProfileDb.hasCompleteSkills(hero); }
 
     static boolean hasVerifiedStatSums(JSONObject hero) { return ProfileDb.hasVerifiedStatSums(hero); }
+
+    private JSONObject skillDiagnostic;
+
+    // Diagnostic-only snapshot: never a verified hero/profile write, including STOP.
+    JSONObject currentSkillDiagnostic() {
+        if(skillDiagnostic==null)return null;
+        try{return new JSONObject(skillDiagnostic.toString());}catch(JSONException ignored){return null;}
+    }
+
+    private void ensureSkillDiagnostic(Bitmap bm, SceneUiCnn.SceneResult sr) {
+        if(skillDiagnostic!=null)return;
+        skillDiagnostic=EquipmentTable.skillReadAudit(bm,ocrCnn,curHeroNameRu);
+        try {
+            skillDiagnostic.put("observed_scene",sr.scene).put("scene_confidence",sr.sceneConfidence)
+                .put("expected_hero",curHeroNameRu).put("identity_confirmed",false)
+                .put("pending_tab",pendingHeroTab).put("sub_phase",subPhase.name())
+                .put("blocking_error",sr.hasBlockingErrorModal()).put("helper_overlay",sr.helperOverlayDetected)
+                .put("system_overlay",sr.flag("overlay_system_or_helper")).put("top_banner",sr.flag("overlay_top_banner"));
+            RuTextOcrCnn.HeroNameRead n=ocrCnn.readHeroName(bm);
+            skillDiagnostic.put("name_raw",n.rawText).put("name_confidence",n.confidence)
+                .put("name_match",n.matchedHeroRu==null?"":n.matchedHeroRu).put("name_occluded",n.occludedByBanner);
+            if(n.occludedByBanner || (n.matchedHeroRu!=null && !n.matchedHeroRu.equals(curHeroNameRu))) {
+                skillDiagnostic.put("identity_reason","occluded_or_conflicting_native_name");return;
+            }
+            if(curHeroNameRu!=null && curHeroNameRu.equals(n.matchedHeroRu) && n.confidence>=.90f) {
+                skillDiagnostic.put("identity_confirmed",true).put("identity_reason","native_name");return;
+            }
+            // A second optical scale, NOT a relaxed lexicon/identity threshold.
+            // Unknown text is not replaced by the expected hero: scaled OCR AND
+            // a fresh high-confidence portrait must independently name that hero.
+            Bitmap small=Bitmap.createScaledBitmap(bm,320,Math.round(bm.getHeight()*320f/bm.getWidth()),true);
+            try {
+                RuTextOcrCnn.HeroNameRead alt=ocrCnn.readHeroName(small);
+                HeroIdCnn.HeroMatch pm=heroCnn.identifyPersonalCard(bm);
+                skillDiagnostic.put("name320_raw",alt.rawText).put("name320_confidence",alt.confidence)
+                    .put("name320_match",alt.matchedHeroRu==null?"":alt.matchedHeroRu)
+                    .put("portrait_name",pm.nameRu).put("portrait_confidence",pm.confidence).put("portrait_margin",pm.margin);
+                boolean ok=!alt.occludedByBanner && curHeroNameRu!=null && curHeroNameRu.equals(alt.matchedHeroRu)
+                    && alt.confidence>=.90f && curHeroNameRu.equals(pm.nameRu) && pm.confidence>=.92f && pm.margin>=.20f;
+                skillDiagnostic.put("identity_confirmed",ok).put("identity_reason",ok?"scaled_name_and_fresh_portrait":"identity_unconfirmed");
+            }finally{small.recycle();}
+        }catch(JSONException ignored){}
+    }
 
     private String corroboratedSkillTab(Bitmap bm, SceneUiCnn.SceneResult sr) {
         // Only skill-card confusions; strong LOCKED remains exclusively a boundary candidate.
@@ -1700,9 +1745,11 @@ final class HeroInspectorEngine {
                 || sr.hasBlockingErrorModal() || sr.helperOverlayDetected
                 || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f
                 || curHeroNameRu==null || curHeroNameRu.isEmpty())return null;
-        RuTextOcrCnn.HeroNameRead name=ocrCnn.readHeroName(bm);
-        if(name.occludedByBanner || name.confidence<.90f || !curHeroNameRu.equals(name.matchedHeroRu))return null;
+        ensureSkillDiagnostic(bm,sr);
+        if(!skillDiagnostic.optBoolean("identity_confirmed",false))return null;
         String evidence=EquipmentTable.strictSkillEvidenceKey(bm,ocrCnn,curHeroNameRu);
+        try {skillDiagnostic.put("strict_evidence",evidence==null?"":evidence)
+            .put("evidence_reason",evidence==null?"badge_description_tab_or_scale_unconfirmed":"positive_strict_evidence");}catch(JSONException ignored){}
         return evidence==null ? null : curHeroNameRu+":"+evidence;
     }
 
@@ -1715,6 +1762,7 @@ final class HeroInspectorEngine {
         boolean independentSkill=false;
         // A dispatched gesture is NOT proof of arrival. Keep the cursor until the expected tab is observed.
         if (pendingHeroTab >= 0) {
+            if(pendingHeroTab==2)ensureSkillDiagnostic(bm,sr);
             String expected = heroTabScene(pendingHeroTab);
             String evidence=(!expected.equals(sr.scene) || sr.sceneConfidence<.75f) ? corroboratedSkillTab(bm,sr) : null;
             if(evidence!=null) {

@@ -478,6 +478,8 @@ final class HeroInspectorRunner {
             o.put("found", seen);
             o.put("verdict", verdict);
             o.put("tap", tap);
+            JSONObject diagnostic=engine.currentSkillDiagnostic();
+            if(diagnostic!=null)o.put("skill_diagnostic",diagnostic);
             if (withMini && beforeBm != null && !beforeBm.isRecycled()) {
                 String miniName = "cnn_step_" + System.currentTimeMillis() + "_" + totalLoggedSteps + ".jpg";
                 if (CaptureService.saveMini(beforeBm, miniName)) {
