@@ -256,7 +256,51 @@
     "Preserve all previous route/SR/support1/1/Ulfridcap1/true12/14/stat±4/squad-authority regressions"
   ],
   "build": {
-    "status": "not_dispatched_source_push_required"
+    "source_commit": "611e084861562186e5030a96075ce5b45b8ff26d",
+    "run_id": 48086152445,
+    "job_id": 147547088987,
+    "job_status": "success",
+    "started_at": "2026-12-08T14:50:16Z",
+    "completed_at": "2026-12-08T14:51:20Z",
+    "release": {
+      "id": 473887111,
+      "tag_name": "helper-v1.0.50",
+      "html_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/tag/helper-v1.0.50",
+      "published_at": "2026-12-08T14:51:18Z",
+      "target_commitish": "611e084861562186e5030a96075ce5b45b8ff26d"
+    },
+    "asset": {
+      "id": 850905135,
+      "name": "Asylum_Helper_1.0.50.apk",
+      "size": 1135662,
+      "digest": "sha256:c53e02a228193a37277f59aabc1e527d9c5b399f9f44cf17ad0889a9bd26ea12",
+      "browser_download_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.50/Asylum_Helper_1.0.50.apk"
+    },
+    "tag_object": {
+      "sha": "611e084861562186e5030a96075ce5b45b8ff26d",
+      "type": "commit",
+      "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/git/commits/611e084861562186e5030a96075ce5b45b8ff26d"
+    },
+    "verification": {
+      "sdk34_jdk17_build": true,
+      "runner_apksigner_verify": true,
+      "runner_package_version_code50_check": true,
+      "runner_zipalign": true,
+      "certificate_matches_49": true,
+      "certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+      "asset_digest_matches_runner_notice": true,
+      "tag_matches_pushed_source": true,
+      "original_signing_file_unchanged": true,
+      "independent_local_apk_verification": false
+    },
+    "sensitive_workflow_run_deleted": true,
+    "evidence_method": "Runner job and fail-closed verification step success plus Check annotations and release/tag API. Full run logs not downloaded; no independent local APK verification.",
+    "runner_notices": [
+      "SHA-256 c53e02a228193a37277f59aabc1e527d9c5b399f9f44cf17ad0889a9bd26ea12",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.49 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.50 собран: 1135662 байт"
+    ],
+    "deletion_confirmed_http": 404
   },
   "limits": [
     "OriginalJPEG and explicitly synthetic selected4 response frames, not recorded Android icon-tap or nativebitmap acceptance.",
