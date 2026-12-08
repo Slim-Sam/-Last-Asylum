@@ -246,7 +246,51 @@
     "bash_n_blocks": 10
   },
   "build": {
-    "status": "not_dispatched_source_push_required"
+    "source_commit": "525bbdae08add6ce6010572da7d991166740169b",
+    "run_id": 48075692078,
+    "job_id": 147509956775,
+    "job_status": "success",
+    "started_at": "2026-12-08T13:56:50Z",
+    "completed_at": "2026-12-08T13:57:41Z",
+    "release": {
+      "id": 473814290,
+      "tag_name": "helper-v1.0.49",
+      "html_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/tag/helper-v1.0.49",
+      "published_at": "2026-12-08T13:57:38Z",
+      "target_commitish": "525bbdae08add6ce6010572da7d991166740169b"
+    },
+    "asset": {
+      "id": 850695806,
+      "name": "Asylum_Helper_1.0.49.apk",
+      "size": 1131566,
+      "digest": "sha256:74fe778d9e23ce5a19553a7ca399f23575cf33415f15fe9b5b546f7a6acde111",
+      "browser_download_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.49/Asylum_Helper_1.0.49.apk"
+    },
+    "tag_object": {
+      "sha": "525bbdae08add6ce6010572da7d991166740169b",
+      "type": "commit",
+      "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/git/commits/525bbdae08add6ce6010572da7d991166740169b"
+    },
+    "verification": {
+      "sdk34_jdk17_build": true,
+      "runner_apksigner_verify": true,
+      "runner_package_version_code49_check": true,
+      "runner_zipalign": true,
+      "certificate_matches_48": true,
+      "certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+      "asset_digest_matches_runner_notice": true,
+      "tag_matches_pushed_source": true,
+      "original_signing_file_unchanged": true,
+      "independent_local_apk_verification": false
+    },
+    "sensitive_workflow_run_deleted": true,
+    "evidence_method": "Runner job/step success plus Check annotations; log download blocked at results-receiver host; package/cert/zipalign fail-closed commands in pushed workflow",
+    "runner_notices": [
+      "SHA-256 74fe778d9e23ce5a19553a7ca399f23575cf33415f15fe9b5b546f7a6acde111",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.48 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.49 собран: 1131566 байт"
+    ],
+    "deletion_confirmed_http": 404
   },
   "limits": [
     "JPEG fixtures and JVM shared-dispatch tests are not Android/native/full-route acceptance.",
