@@ -155,6 +155,21 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public int sceneModelInputWidth() {
+            try {
+                int width = getSharedPreferences("script_settings", 0).getInt("scene_model_input_width", 96);
+                return SceneUiCnn.isSupportedInputWidth(width) ? width : 96;
+            } catch (ClassCastException e) { return 96; }
+        }
+
+        @JavascriptInterface
+        public boolean setSceneModelInputWidth(int width) {
+            if (!SceneUiCnn.isSupportedInputWidth(width)) return false;
+            return getSharedPreferences("script_settings", 0).edit()
+                .putInt("scene_model_input_width", width).commit();
+        }
+
+        @JavascriptInterface
         public String loadData() {
             try {
                 InputStream in = getAssets().open("helper_data.json");

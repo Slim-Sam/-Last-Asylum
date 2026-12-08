@@ -160,7 +160,10 @@ final class SceneUiCnn {
     private final float[] w1, b1, w2, b2, w3, b3, w4, b4, wa1, ba1, wa2, ba2, wb, bb;
     private static volatile SceneUiCnn cachedInstance;
 
-    private SceneUiCnn(float[][] t) {
+    private SceneUiCnn(float[][] t) { this(t, IN_W); }
+    private SceneUiCnn(float[][] t, int width) {
+        if (!isSupportedInputWidth(width)) throw new IllegalArgumentException("Unsupported scene model input width");
+        this.inputWidth = width;
         if (t.length != 14) throw new IllegalArgumentException("Expected 14 tensors in LASCEN01, got " + t.length);
         this.w1 = t[0]; this.b1 = t[1];
         this.w2 = t[2]; this.b2 = t[3];
@@ -170,6 +173,15 @@ final class SceneUiCnn {
         this.wa2 = t[10]; this.ba2 = t[11];
         this.wb = t[12]; this.bb = t[13];
     }
+
+    // Immutable per-run view; never mutate the process-wide cached standard model.
+    private final int inputWidth;
+    static boolean isSupportedInputWidth(int width) { return width == 96 || width == 144 || width == 192; }
+    SceneUiCnn forInputWidth(int width) {
+        if (!isSupportedInputWidth(width)) throw new IllegalArgumentException("Unsupported scene model input width");
+        return new SceneUiCnn(new float[][]{w1,b1,w2,b2,w3,b3,w4,b4,wa1,ba1,wa2,ba2,wb,bb}, width);
+    }
+    String inputResolution() { return inputWidth + "x" + (inputWidth * 4 / 3); }
 
     static SceneUiCnn fromBytes(byte[] raw) {
         return new SceneUiCnn(CnnOps.unpackModel(raw, MAGIC));
@@ -187,14 +199,19 @@ final class SceneUiCnn {
     }
 
     static float[] makeCoordConvInput(Bitmap bm) {
-        float[] rgb = CnnOps.resizeCropRgb(bm, IN_H, IN_W, 0f, 0f, 1f, 1f, null);
-        float[] out = new float[IN_H * IN_W * 5];
+        return makeCoordConvInput(bm, IN_W);
+    }
+    static float[] makeCoordConvInput(Bitmap bm, int inputWidth) {
+        if (!isSupportedInputWidth(inputWidth)) throw new IllegalArgumentException("Unsupported scene model input width");
+        int inputHeight = inputWidth * 4 / 3;
+        float[] rgb = CnnOps.resizeCropRgb(bm, inputHeight, inputWidth, 0f, 0f, 1f, 1f, null);
+        float[] out = new float[inputHeight * inputWidth * 5];
         int p3 = 0;
         int p5 = 0;
-        for (int y = 0; y < IN_H; y++) {
-            float yn = (y + 0.5f) / (float) IN_H;
-            for (int x = 0; x < IN_W; x++) {
-                float xn = (x + 0.5f) / (float) IN_W;
+        for (int y = 0; y < inputHeight; y++) {
+            float yn = (y + 0.5f) / (float) inputHeight;
+            for (int x = 0; x < inputWidth; x++) {
+                float xn = (x + 0.5f) / (float) inputWidth;
                 out[p5] = rgb[p3];
                 out[p5 + 1] = rgb[p3 + 1];
                 out[p5 + 2] = rgb[p3 + 2];
@@ -207,13 +224,13 @@ final class SceneUiCnn {
         return out;
     }
 
-    private static void regionPoolRows(float[] feat, int yStart, int yEnd, float[] dst, int dstOff) {
+    private static void regionPoolRows(float[] feat, int gridWidth, int yStart, int yEnd, float[] dst, int dstOff) {
         int ch = 64;
-        int count = (yEnd - yStart) * GRID_W;
+        int count = (yEnd - yStart) * gridWidth;
         for (int c = 0; c < ch; c++) dst[dstOff + c] = 0f;
         for (int y = yStart; y < yEnd; y++) {
-            for (int x = 0; x < GRID_W; x++) {
-                int base = (y * GRID_W + x) * ch;
+            for (int x = 0; x < gridWidth; x++) {
+                int base = (y * gridWidth + x) * ch;
                 for (int c = 0; c < ch; c++) {
                     dst[dstOff + c] += feat[base + c];
                 }
@@ -224,16 +241,25 @@ final class SceneUiCnn {
     }
 
     SceneResult forwardCoordInput(float[] x5, boolean errorPlate, boolean helperOv) {
-        float[] h1 = CnnOps.conv2d(x5, IN_H, IN_W, 5, w1, b1, 3, 3, 24, 2, 2, 1, 1, true);   // 64x48x24
-        float[] h2 = CnnOps.conv2d(h1, 64, 48, 24, w2, b2, 3, 3, 36, 2, 2, 1, 1, true);      // 32x24x36
-        float[] h3 = CnnOps.conv2d(h2, 32, 24, 36, w3, b3, 3, 3, 48, 2, 2, 1, 1, true);      // 16x12x48
-        float[] feat = CnnOps.conv2d(h3, 16, 12, 48, w4, b4, 3, 3, 64, 1, 1, 1, 1, true);    // 16x12x64
+        return forwardCoordInput(x5, errorPlate, helperOv, IN_W);
+    }
+    SceneResult forwardCoordInput(float[] x5, boolean errorPlate, boolean helperOv, int inputWidth) {
+        if (!isSupportedInputWidth(inputWidth)) throw new IllegalArgumentException("Unsupported scene model input width");
+        int inputHeight = inputWidth * 4 / 3;
+        if (x5 == null || x5.length != inputHeight * inputWidth * 5) throw new IllegalArgumentException("Wrong scene tensor shape");
+        int h1Size = inputHeight / 2, w1Size = inputWidth / 2;
+        int h2Size = inputHeight / 4, w2Size = inputWidth / 4;
+        int gridHeight = inputHeight / 8, gridWidth = inputWidth / 8;
+        float[] h1 = CnnOps.conv2d(x5, inputHeight, inputWidth, 5, w1, b1, 3, 3, 24, 2, 2, 1, 1, true);
+        float[] h2 = CnnOps.conv2d(h1, h1Size, w1Size, 24, w2, b2, 3, 3, 36, 2, 2, 1, 1, true);
+        float[] h3 = CnnOps.conv2d(h2, h2Size, w2Size, 36, w3, b3, 3, 3, 48, 2, 2, 1, 1, true);
+        float[] feat = CnnOps.conv2d(h3, gridHeight, gridWidth, 48, w4, b4, 3, 3, 64, 1, 1, 1, 1, true);
 
         float[] featA = new float[256];
-        regionPoolRows(feat, 0, 16, featA, 0);
-        regionPoolRows(feat, 0, 4, featA, 64);
-        regionPoolRows(feat, 4, 12, featA, 128);
-        regionPoolRows(feat, 12, 16, featA, 192);
+        regionPoolRows(feat, gridWidth, 0, gridHeight, featA, 0);
+        regionPoolRows(feat, gridWidth, 0, gridHeight / 4, featA, 64);
+        regionPoolRows(feat, gridWidth, gridHeight / 4, 3 * gridHeight / 4, featA, 128);
+        regionPoolRows(feat, gridWidth, 3 * gridHeight / 4, gridHeight, featA, 192);
 
         float[] ha = CnnOps.dense(featA, wa1, ba1, 256, 80, true);
         int numS = SCENE_NAMES.length;
@@ -250,23 +276,23 @@ final class SceneUiCnn {
         }
 
         int numBoxC = BOX_CLASSES.length;
-        float[] boxRaw = CnnOps.conv2d(feat, GRID_H, GRID_W, 64, wb, bb, 1, 1, numBoxC * 5, 1, 1, 0, 0, false);
+        float[] boxRaw = CnnOps.conv2d(feat, gridHeight, gridWidth, 64, wb, bb, 1, 1, numBoxC * 5, 1, 1, 0, 0, false);
         Map<String, List<UiBox>> decodedBoxes = new HashMap<String, List<UiBox>>();
         int stride = numBoxC * 5;
 
         for (int c = 0; c < numBoxC; c++) {
             List<UiBox> cands = new ArrayList<UiBox>();
-            for (int gy = 0; gy < GRID_H; gy++) {
-                for (int gx = 0; gx < GRID_W; gx++) {
-                    int base = (gy * GRID_W + gx) * stride + c * 5;
+            for (int gy = 0; gy < gridHeight; gy++) {
+                for (int gx = 0; gx < gridWidth; gx++) {
+                    int base = (gy * gridWidth + gx) * stride + c * 5;
                     float score = CnnOps.sigmoid(boxRaw[base]);
                     if (score >= 0.25f) {
                         float dx = CnnOps.sigmoid(boxRaw[base + 1]);
                         float dy = CnnOps.sigmoid(boxRaw[base + 2]);
                         float bw = CnnOps.sigmoid(boxRaw[base + 3]);
                         float bh = CnnOps.sigmoid(boxRaw[base + 4]);
-                        float cx = (gx + dx) / (float) GRID_W;
-                        float cy = (gy + dy) / (float) GRID_H;
+                        float cx = (gx + dx) / (float) gridWidth;
+                        float cy = (gy + dy) / (float) gridHeight;
                         float x0 = clamp(cx - 0.5f * bw, 0f, 1f);
                         float y0 = clamp(cy - 0.5f * bh, 0f, 1f);
                         float x1 = clamp(cx + 0.5f * bw, 0f, 1f);
@@ -335,9 +361,38 @@ final class SceneUiCnn {
     }
 
     SceneResult analyze(Bitmap bm) {
+        SceneResult reference = analyzeAtWidth(bm, IN_W);
+        if (inputWidth == IN_W || reference.hasBlockingErrorModal()) return reference;
+        SceneResult detailed = analyzeAtWidth(bm, inputWidth);
+        return guardExperimentalResult(reference, detailed);
+    }
+
+    /** Larger inputs reuse trained convolutional weights: experimental, NOT a newly calibrated model.
+     * Keep standard navigation coordinates/flags and the UNION of both danger detectors.
+     * A confident standard scene conflict (especially LOCKED) must never be overridden.
+     */
+    static SceneResult guardExperimentalResult(SceneResult reference, SceneResult detailed) {
+        float[] flags = reference.flagProbs.clone();
+        for (int i = 0; i < Math.min(3, flags.length); i++) flags[i] = Math.max(flags[i], detailed.flagProbs[i]);
+        Map<String, List<UiBox>> boxes = new HashMap<String, List<UiBox>>(reference.boxesByClass);
+        for (String key : new String[]{"danger_bm_zone", "danger_bottom_spend_btn", "danger_equip_remove_replace"}) {
+            List<UiBox> union = new ArrayList<UiBox>(reference.boxes(key, 0f));
+            union.addAll(detailed.boxes(key, 0f)); boxes.put(key, union);
+        }
+        boolean conflict = !reference.scene.equals(detailed.scene)
+            && (reference.sceneConfidence >= .75f || ("HERO_CARD_LOCKED".equals(reference.scene) && reference.sceneConfidence >= .55f));
+        boolean blocked = reference.hasBlockingErrorModal() || detailed.hasBlockingErrorModal();
+        int idx = conflict || blocked ? 0 : detailed.sceneIdx;
+        return new SceneResult(idx, SCENE_NAMES[idx], conflict || blocked ? 0f : detailed.sceneConfidence,
+            detailed.runnerUpConfidence, conflict || blocked ? new float[SCENE_NAMES.length] : detailed.sceneProbs,
+            flags, reference.errorPlateDetected || detailed.errorPlateDetected,
+            reference.helperOverlayDetected || detailed.helperOverlayDetected, boxes);
+    }
+
+    private SceneResult analyzeAtWidth(Bitmap bm, int width) {
         boolean errPlate = ErrorPlate.detect(bm);
         boolean helperOv = HeroScreen.helperOverlay(bm);
-        SceneResult base = forwardCoordInput(makeCoordConvInput(bm), errPlate, helperOv);
+        SceneResult base = forwardCoordInput(makeCoordConvInput(bm, width), errPlate, helperOv, width);
         if (base.hasBlockingErrorModal()) {
             return base;
         }

@@ -16,7 +16,7 @@ STUBS = {
 'android/os/Handler.java': '''package android.os; public class Handler {public final Looper l;public Handler(Looper l){this.l=l;}public boolean post(Runnable r){if(l.reject)return false;l.tasks.add(r);return true;}public boolean postDelayed(Runnable r,long ms){return post(r);}}''',
 'android/os/HandlerThread.java': '''package android.os;public class HandlerThread {public HandlerThread(String s){}public void start(){}public Looper getLooper(){return new Looper();}public void quitSafely(){}}''',
 'android/content/Context.java': '''package android.content;import java.io.*;public class Context {public static final String WINDOW_SERVICE="window";public Context getApplicationContext(){return this;}public Object getSystemService(String s){return new android.view.WindowManager();}public File getFilesDir(){return new File(".");}public SharedPreferences getSharedPreferences(String s,int m){return new SharedPreferences();}}''',
-'android/content/SharedPreferences.java': '''package android.content;public class SharedPreferences {public boolean getBoolean(String s,boolean b){return b;}}''',
+'android/content/SharedPreferences.java': '''package android.content;public class SharedPreferences {public int getInt(String s,int n){return n;}public boolean getBoolean(String s,boolean b){return b;}}''',
 'android/util/DisplayMetrics.java': '''package android.util;public class DisplayMetrics {public int widthPixels=720,heightPixels=1280;}''',
 'android/view/WindowManager.java': '''package android.view;public class WindowManager {public WindowManager getDefaultDisplay(){return this;}public void getRealMetrics(android.util.DisplayMetrics dm){}}''',
 'android/graphics/Bitmap.java': '''package android.graphics;import java.io.*;import java.util.*;public class Bitmap {public static final List<Bitmap> all=new ArrayList<>();public final int w,h;public int recycles,quality=-1;public Bitmap(int w,int h){this.w=w;this.h=h;all.add(this);}public int getWidth(){if(recycles>0)throw new AssertionError("read recycled");return w;}public int getHeight(){return h;}public boolean isRecycled(){return recycles>0;}public void recycle(){if(++recycles!=1)throw new AssertionError("double recycle");}public static Bitmap createScaledBitmap(Bitmap b,int w,int h,boolean f){return new Bitmap(w,h);}public static class Config {public static final Config ARGB_8888=new Config();}public Bitmap copy(Config c,boolean m){if(isRecycled())throw new AssertionError("copy recycled");return new Bitmap(w,h);}public static class CompressFormat {public static final CompressFormat JPEG=new CompressFormat();}public boolean compress(CompressFormat f,int q,OutputStream o){if(isRecycled())throw new AssertionError("compress recycled");quality=q;try{o.write(new byte[]{(byte)255,(byte)216,(byte)255,1});}catch(Exception e){throw new RuntimeException(e);}return true;}}''',
@@ -24,7 +24,7 @@ STUBS = {
 PKG = 'ru/doublejoy/asylumhelper/'
 STUBS[PKG+'Dependencies.java'] = '''package ru.doublejoy.asylumhelper;
 import android.content.*;import android.graphics.*;import org.json.*;import java.io.*;import java.util.*;
-class SceneUiCnn {static SceneUiCnn get(Context c){return new SceneUiCnn();}}
+class SceneUiCnn {static SceneUiCnn get(Context c){return new SceneUiCnn();}static boolean isSupportedInputWidth(int w){return w==96||w==144||w==192;}SceneUiCnn forInputWidth(int w){return this;}String inputResolution(){return "96x128";}}
 class HeroIdCnn {static HeroIdCnn get(Context c){return new HeroIdCnn();}}
 class RuTextOcrCnn {static RuTextOcrCnn get(Context c){return new RuTextOcrCnn();}}
 class EquipmentObservationStore {EquipmentObservationStore(File f){}}
@@ -65,6 +65,11 @@ public class CaptureService {
  public interface FrameDone{void done(Bitmap b);}
 ''' + methods + '}\n'
 STUBS['capturetest/CaptureMethodsTest.java'] = (REPO / 'scripts/tests/CaptureMethodsTest.java').read_text()
+main_activity = (SRC / 'MainActivity.java').read_text()
+bridge = main_activity[main_activity.index('        @JavascriptInterface\n        public int sceneModelInputWidth()'):main_activity.index('        @JavascriptInterface\n        public String loadData()')]
+STUBS['android/webkit/JavascriptInterface.java'] = 'package android.webkit;public @interface JavascriptInterface {}'
+bridge_test = (REPO / 'scripts/tests/SceneSettingsBridgeTest.java').read_text()
+STUBS[PKG+'SceneSettingsBridgeTest.java'] = bridge_test.replace('// BRIDGE_METHODS', bridge.replace('@JavascriptInterface', '@android.webkit.JavascriptInterface'))
 STUBS[PKG+'AfterFrameReuseTest.java'] = (REPO / 'scripts/tests/AfterFrameReuseTest.java').read_text()
 with tempfile.TemporaryDirectory(prefix='after-frame-runner-') as tmp:
     root = Path(tmp)
@@ -78,3 +83,4 @@ with tempfile.TemporaryDirectory(prefix='after-frame-runner-') as tmp:
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.AfterFrameReuseTest'], check=True)
 
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'capturetest.CaptureMethodsTest', str(root / 'scans')], check=True)
+    subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.SceneSettingsBridgeTest'], check=True)

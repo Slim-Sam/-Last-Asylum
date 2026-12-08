@@ -519,6 +519,26 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn("requestNextCycle(plan.durationMs)", wait)
         self.assertIn("|| currentFrameReused) return", runner)
 
+    def test_scene_model_resolution_setting_is_real_and_per_run(self):
+        main = (SRC / "MainActivity.java").read_text()
+        runner = (SRC / "HeroInspectorRunner.java").read_text()
+        scene = (SRC / "SceneUiCnn.java").read_text()
+        html = HTML.read_text()
+        for width in (96, 144, 192):
+            self.assertIn(f'<option value="{width}"', html)
+        self.assertIn("public boolean setSceneModelInputWidth(int width)", main)
+        self.assertIn("if (!SceneUiCnn.isSupportedInputWidth(width)) return false", main)
+        self.assertIn('.putInt("scene_model_input_width", width).commit()', main)
+        start = runner[runner.index("boolean start()"):runner.index("private boolean postWorker(")]
+        self.assertIn("SceneUiCnn.get(ctx).forInputWidth(sceneWidth)", start)
+        process = runner[runner.index("private void processCapturedFrame("):runner.index("private void dispatchActionOnMain(")]
+        self.assertNotIn('getSharedPreferences', process, "A running route must not change model size")
+        self.assertIn('o.put("scene_model_input", sceneInputResolution)', runner)
+        self.assertIn("private final int inputWidth", scene)
+        self.assertIn("forwardCoordInput(makeCoordConvInput(bm, width), errPlate, helperOv, width)", scene)
+        self.assertIn("int gridHeight = inputHeight / 8, gridWidth = inputWidth / 8", scene)
+        self.assertIn("guardExperimentalResult(reference, detailed)", scene)
+
     def test_problem_screens_do_not_degrade_recognition_input(self):
         runner = (SRC / "HeroInspectorRunner.java").read_text()
         capture = (SRC / "CaptureService.java").read_text()

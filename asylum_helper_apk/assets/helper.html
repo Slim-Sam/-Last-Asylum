@@ -569,6 +569,17 @@ nav button.on span{color:#3c556e;opacity:1}
       </label>
       <div class="la-subnote">Только после того, как на следующем шаге распознан ожидаемый результат. Ошибки, неподтверждённые переходы и последний кадр сохраняются, текстовый журнал остаётся. Без галочки — сохранять всё как раньше. Настройка применяется при следующем запуске скрипта через «Авто → Герои (авто)» в игре.</div>
       <div id="script-settings-status" role="status" class="muted"></div>
+      <details style="margin-top:14px" id="recognition-settings">
+        <summary style="cursor:pointer"><b>Настройки распознавания</b></summary>
+        <label for="scene-model-resolution" style="display:block;margin-top:12px">Разрешение входа модели экрана (ширина × высота)</label>
+        <select id="scene-model-resolution" style="width:100%;margin-top:8px;padding:10px;font:inherit">
+          <option value="96" selected>96 × 128 — стандартное</option>
+          <option value="144">144 × 192 — экспериментальное</option>
+          <option value="192">192 × 256 — экспериментальное, медленнее</option>
+        </select>
+        <div class="la-subnote">Меняет реальный вход модели определения экрана в «Герои (авто)», не JPEG снимков. Применится при следующем запуске. OCR текста и размер захвата не меняются. Модель обучена на 96 × 128: больший размер требует больше времени и памяти и может распознавать хуже. В экспериментальных режимах сохраняются стандартные координаты нажатий и дополнительные проверки опасных зон; уверенный конфликт экранов вызывает остановку/ожидание.</div>
+        <div id="scene-model-settings-status" role="status" class="muted"></div>
+      </details>
     </div>
 
     <div class="la-hero-plate">
@@ -880,6 +891,40 @@ function initScriptSettings(){
   };
 }
 initScriptSettings();
+
+function initSceneModelSettings(){
+  const select = document.getElementById('scene-model-resolution');
+  const status = document.getElementById('scene-model-settings-status');
+  if (!select) return;
+  const allowed = ['96', '144', '192'];
+  let savedValue = '96';
+  try {
+    if (typeof AH.sceneModelInputWidth !== 'function' || typeof AH.setSceneModelInputWidth !== 'function') {
+      select.disabled = true;
+      if (status) status.textContent = 'Настройка доступна в обновлённом приложении.';
+      return;
+    }
+    const value = String(AH.sceneModelInputWidth());
+    if (allowed.indexOf(value) !== -1) savedValue = value;
+  } catch(e) {
+    select.disabled = true;
+    if (status) status.textContent = 'Не удалось прочитать настройку. Перезапустите Помощник.';
+    return;
+  }
+  select.disabled = false;
+  select.value = savedValue;
+  select.onchange = function(){
+    const value = select.value;
+    let saved = false;
+    try { saved = allowed.indexOf(value) !== -1 && AH.setSceneModelInputWidth(Number(value)) === true; } catch(e) {}
+    if (saved) savedValue = value;
+    else select.value = savedValue;
+    if (status) status.textContent = saved
+      ? 'Сохранено. Применится при следующем запуске «Герои (авто)».'
+      : 'Не удалось сохранить разрешение. Изменение отменено.';
+  };
+}
+initSceneModelSettings();
 
 window.triggerGoToGame = function(){
   AH.toggleOverlay();

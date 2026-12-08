@@ -88,6 +88,8 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             frames_dir = tdir / "frames"
             frames_dir.mkdir()
 
+            write_raw_rgb(Image.open(REPO / "scripts/fixtures/model_input/griffith_skill_stop_360.jpg"),
+                          frames_dir / "griffith_skill_stop_360.raw")
             for fixture in (REPO / "scripts/fixtures/emulator42").glob("*.jpg"):
                 im=Image.open(fixture).convert("RGB")
                 for width in (360,720,1080):
@@ -2375,6 +2377,7 @@ public class RouteE2ETestMain {
                 str(JAVA_SRC / "CnnOps.java"),
                 str(JAVA_SRC / "HeroIdCnn.java"),
                 str(JAVA_SRC / "SceneUiCnn.java"),
+                str(REPO / "scripts/tests/SceneInputSizeTest.java"),
                 str(JAVA_SRC / "RuTextOcrCnn.java"),
                 str(JAVA_SRC / "EquipmentObservationStore.java"),
                 str(JAVA_SRC / "VerifiedEquipmentCache.java"),
@@ -2396,6 +2399,11 @@ public class RouteE2ETestMain {
             if res.returncode != 0:
                 self.fail(f"JVM E2E failed (rc={res.returncode}):\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}")
             self.assertIn("PASS: Full 11-step CNN route", res.stdout)
+            sizes = subprocess.run([java, "-cp", f"{classes}:{json_jar}",
+                "ru.doublejoy.asylumhelper.SceneInputSizeTest", str(ASSETS), str(frames_dir)],
+                check=True, capture_output=True, text=True)
+            print(sizes.stdout)
+
             for line in res.stdout.splitlines():
                 if line.startswith(("BOUNDARY ", "RETURN ", "ROBIN ", "LOCKED_RETURN", "KHASTAR ")):
                     print(line)

@@ -8,11 +8,14 @@ const {JSDOM} = require('jsdom');
 const html = fs.readFileSync(path.join(__dirname, '../../asylum_helper_apk/assets/helper.html'), 'utf8');
 const data = fs.readFileSync(path.join(__dirname, '../../asylum_helper_apk/assets/helper_data.json'), 'utf8');
 let saved = '';
+let sceneWidth = 144, sceneSaveOk = true, sceneSaveThrows = false;
 const dom = new JSDOM(html, {
   url: 'https://helper.test/', runScripts: 'dangerously',
   beforeParse(window) {
     window.AndroidHost = {
       loadData: () => data, loadProfile: () => saved, saveProfile: s => { saved = s; return true; },
+      sceneModelInputWidth: () => sceneWidth,
+      setSceneModelInputWidth: width => { if (sceneSaveThrows) throw new Error('write failure'); if (!sceneSaveOk) return false; sceneWidth=width; return true; },
       getScans: () => '[]', toggleOverlay: () => false, toast: () => {}, testEquipmentStorage: () => 'Тест пройден',
       exportDecisionReport: id => { window.exportedDecisionReport = id; },
       reportSessions: () => JSON.stringify({ok:true,sessions:[{id:'abc',created_ms:1700000000000}]}),
@@ -22,6 +25,28 @@ const dom = new JSDOM(html, {
   }
 });
 const w = dom.window, doc = w.document;
+const resolution = doc.getElementById('scene-model-resolution');
+assert.deepStrictEqual([...resolution.options].map(o=>o.value), ['96','144','192']);
+assert.strictEqual(resolution.value,'144','previously saved model input is loaded');
+assert.strictEqual(resolution.disabled,false);
+resolution.value='192'; resolution.dispatchEvent(new w.Event('change'));
+assert.strictEqual(sceneWidth,192,'numeric preset reaches native bridge');
+sceneSaveOk=false; resolution.value='96'; resolution.dispatchEvent(new w.Event('change'));
+assert.strictEqual(resolution.value,'192','failed native commit restores prior selection');
+assert.strictEqual(sceneWidth,192);
+sceneSaveThrows=true; resolution.value='144'; resolution.dispatchEvent(new w.Event('change'));
+assert.strictEqual(resolution.value,'192','bridge exception also restores prior selection');
+sceneSaveThrows=false; sceneSaveOk=true;
+w.initSceneModelSettings(); assert.strictEqual(resolution.value,'192','reinitialization restores persisted preset');
+sceneWidth=720; w.initSceneModelSettings(); assert.strictEqual(resolution.value,'96','unknown stored values safely display standard');
+const getter=w.AndroidHost.sceneModelInputWidth;
+w.AndroidHost.sceneModelInputWidth=()=>{throw new Error('read failure');}; w.initSceneModelSettings();
+assert.strictEqual(resolution.disabled,true,'unreadable setting is not silently editable');
+w.AndroidHost.sceneModelInputWidth=undefined; w.initSceneModelSettings();
+assert.strictEqual(resolution.disabled,true,'older APK without bridge cannot pretend to save input settings');
+w.AndroidHost.sceneModelInputWidth=getter;sceneWidth=96; w.initSceneModelSettings();
+assert.strictEqual(resolution.disabled,false);
+
 doc.querySelector('[onclick="testEquipmentStorage()"]').click();
 assert.strictEqual(doc.getElementById('equipment-test-result').textContent, 'Тест пройден');
 assert.match(doc.querySelector('#s-scan').textContent, /Герои \(авто\)/i);
@@ -80,4 +105,4 @@ assert.strictEqual(saved,beforeSquadRender,'Rendering squads is read-only');
 w.eval('ACTIVE_SQUAD=1;renderSquadView();');
 assert(doc.querySelector('#squad-view').textContent.includes('Нет подтверждённых'));
 dom.window.close();
-console.log('OK: profile rows round-trip, optimizer names, escaping and quoted roster names');
+console.log('OK: model resolution presets/load/save/rollback/errors; profile rows round-trip, optimizer names, escaping and quoted roster names');
