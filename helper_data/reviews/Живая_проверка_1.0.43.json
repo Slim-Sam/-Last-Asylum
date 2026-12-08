@@ -1,0 +1,217 @@
+{
+  "version_context": "1.0.43 confirmed by14:26 downloaded/verified updater record and new skill_tab_confirmation evidence",
+  "sources": [
+    {
+      "commit": "1ef13934ed6228d8f8d25c93cc723e5d0f1b6dcf",
+      "path": "helper_data/logs/log_20261208_143615_f84973c3.json",
+      "blob_sha": "59ab21a61b2b9237b2a8c7db2b3ba73681585b62",
+      "sha256": "3c9fa05d5bf1284f1078816db6e0b0fc57dba5023841b0dce45a871aee3f86c8",
+      "bytes": 1353087
+    },
+    {
+      "commit": "a72573af788a255dd72301a842ebd74fde0c2a0b",
+      "path": "helper_data/scans/screens_20261208_143613_b5a168ef.zip",
+      "blob_sha": "3c0914d1250c779a3a1271754ed8ae57c91572df",
+      "sha256": "9d72d59869e43e4ca3711e52d5803e9b6c523ab1d604f85589b62492a74c3a10",
+      "bytes": 1390664
+    }
+  ],
+  "new_reports_only": [
+    {
+      "id": "f90f51ca-7317-4cdb-bbba-45a6e307a080",
+      "report_steps": 40,
+      "native_dimensions": [
+        720,
+        1280
+      ],
+      "journal_steps": 42,
+      "warm_cache_skips": 16,
+      "last_step": {
+        "number": 40,
+        "created_ms": 1796715366871,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_STARS (p=0.6354655), topBanner=0.00, errModal=false",
+        "decision": "Шаг 9: не подтверждена вкладка «Навык»: ожидалась сцена HERO_CARD_SKILL, получена HERO_CARD_STARS — стоп без отметки полноты",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "d7959a3c0210d091171de9f78ac4f2f285f9220ea6918e61d946bdafa27ad066",
+        "outcome": {
+          "actual": "none",
+          "verification": "not_applicable",
+          "explanation": "Шаг 9: не подтверждена вкладка «Навык»: ожидалась сцена HERO_CARD_SKILL, получена HERO_CARD_STARS — стоп без отметки полноты",
+          "completed_ms": 1796715366947
+        }
+      }
+    },
+    {
+      "id": "c98fe6d0-5c08-4964-8692-423f04ccad28",
+      "report_steps": 74,
+      "native_dimensions": [
+        720,
+        1280
+      ],
+      "journal_steps": 81,
+      "warm_cache_skips": 14,
+      "last_step": {
+        "number": 74,
+        "created_ms": 1796715014699,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_STARS (p=0.6342909), topBanner=0.00, errModal=false",
+        "decision": "Шаг 9: не подтверждена вкладка «Навык»: ожидалась сцена HERO_CARD_SKILL, получена HERO_CARD_STARS — стоп без отметки полноты",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "c2c33cb83e733276d0266d3f7bcaead462ec62c3c24da4ecac27d4a86fd13327",
+        "outcome": {
+          "actual": "none",
+          "verification": "not_applicable",
+          "explanation": "Шаг 9: не подтверждена вкладка «Навык»: ожидалась сцена HERO_CARD_SKILL, получена HERO_CARD_STARS — стоп без отметки полноты",
+          "completed_ms": 1796715014768
+        }
+      }
+    }
+  ],
+  "cnn_hero_count": 17,
+  "complete_count": 16,
+  "incomplete": [
+    "Селия"
+  ],
+  "squad_counts": {
+    "1": 5,
+    "2": 4,
+    "3": 4,
+    "": 4
+  },
+  "verified_new_skill_confirmations": [
+    {
+      "name": "Гриффит",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          5,
+          5,
+          5,
+          1,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_tab_confirmation": {
+        "method": "two_frames_active_tab_identity_description_four_badges",
+        "scene_confidence": 0.6374052166938782,
+        "scene_threshold": 0.75,
+        "matching_observations": 2,
+        "evidence": "Гриффит:0:5/30:5:5:5:1"
+      }
+    },
+    {
+      "name": "Хастар",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          5,
+          5,
+          5,
+          5,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_tab_confirmation": {
+        "method": "two_frames_active_tab_identity_description_four_badges",
+        "scene_confidence": 0.6056482195854187,
+        "scene_threshold": 0.75,
+        "matching_observations": 2,
+        "evidence": "Хастар:0:5/30:5:5:5:5"
+      }
+    }
+  ],
+  "visually_reviewed": [
+    {
+      "file": "cnn_step_1796715014771_81.jpg",
+      "sha256": "04885c1458844b68652d0a477d27b1b16451c764edfd34eb6d56303876ab02e7"
+    },
+    {
+      "file": "cnn_step_1796715366951_42.jpg",
+      "sha256": "382078dd9b7ecafcc81de9738865e4cb9f1cc8a1b9fdc78a5da8283ee585d31d"
+    },
+    {
+      "file": "cnn_step_1796715363720_39.jpg",
+      "sha256": "069b7e4d85a10deb046ac18824bff58d79eb5df3585f208724ab5f8279ddb055"
+    },
+    {
+      "file": "cnn_step_1796714932019_42.jpg",
+      "sha256": "00525079a0f79e8f6bb13b1c93cb678bbd9dd18eb8c445257cbddf5c2d24ad9a"
+    },
+    {
+      "file": "cnn_step_1796714975282_62.jpg",
+      "sha256": "194d304e6d3b0c81126b67549f5eb836ce94cd222631d170371a3b7f2eaa0499"
+    }
+  ],
+  "read_only_replay": {
+    "method": "Real Java SceneUiCnn/RuTextOcrCnn/EquipmentTable/HeroInspectorEngine under JVM Android stubs; actual exported miniJPEG360x640, not native bitmap720x1280",
+    "command": "PYTHONPATH=/tmp/review42/deps python /tmp/review43/probe.py",
+    "log_sha256": "ac3c8519080e4f8c96f94aff5561b5b6103eb0c0987f3eeb29b17b5721320c87",
+    "results": [
+      "FILE cnn_step_1796715014771_81.jpg.raw scene=HERO_CARD_STARS p=0.49153107 skill=0.43701175 stars=0.49153107 strict=0:15/30:15:15:12:11 active=2 name=Селия",
+      "attempt 0 wait Шаг 9: жду подтверждения вкладки «Навык» (1/2): ожидалась сцена HERO_CARD_SKILL, получена HERO_CARD_STARS",
+      "attempt 1 wait Шаг 9: жду подтверждения вкладки «Навык» (2/2): ожидалась сцена HERO_CARD_SKILL, получена HERO_CARD_STARS",
+      "attempt 2 stop Шаг 9: не подтверждена вкладка «Навык»: ожидалась сцена HERO_CARD_SKILL, получена HERO_CARD_STARS — стоп без отметки полноты",
+      "skills_read_directly={\"max_level\":30,\"stars\":[3,3,3,3,1],\"slot5_unlocked\":true,\"levels\":[15,15,12,11,1]}",
+      "FILE cnn_step_1796715366951_42.jpg.raw scene=HERO_CARD_STARS p=0.49241567 skill=0.4360683 stars=0.49241567 strict=0:15/30:15:15:12:11 active=2 name=Селия",
+      "attempt 0 wait Шаг 9: жду подтверждения вкладки «Навык» (1/2): ожидалась сцена HERO_CARD_SKILL, получена HERO_CARD_STARS",
+      "attempt 1 wait Шаг 9: жду подтверждения вкладки «Навык» (2/2): ожидалась сцена HERO_CARD_SKILL, получена HERO_CARD_STARS",
+      "attempt 2 stop Шаг 9: не подтверждена вкладка «Навык»: ожидалась сцена HERO_CARD_SKILL, получена HERO_CARD_STARS — стоп без отметки полноты",
+      "skills_read_directly={\"max_level\":30,\"stars\":[3,3,3,3,1],\"slot5_unlocked\":true,\"levels\":[15,15,12,11,1]}"
+    ],
+    "application_source_changed": false,
+    "local_compile_note": "Initial scratch probe failed Context constructor mismatch; corrected scratch harness only; actual probe succeeded with5 compiler warnings."
+  },
+  "conclusions": {
+    "griffith_and_hastar_native_fix_accepted": true,
+    "emulator_full_roster_complete": false,
+    "celia_skill_tab_visually_open_but_native_best_class_stars": true,
+    "celia_native_stars_confidence": [
+      0.6342909,
+      0.6354655
+    ],
+    "celia_levels_read_in_jvm": [
+      15,
+      15,
+      12,
+      11,
+      1
+    ],
+    "celia_stars_read_in_jvm": [
+      3,
+      3,
+      3,
+      3,
+      1
+    ],
+    "celia_max_level_read_in_jvm": 30,
+    "two_frame_path_ineligible_due_to_wrong_best_class": true,
+    "mini_scores_not_exact_native_scores": true,
+    "loading_placeholder_path_exercised_in_new_runs": false,
+    "new_phone43_report_available": false,
+    "application_source_changed": false,
+    "apk_built": false
+  }
+}
