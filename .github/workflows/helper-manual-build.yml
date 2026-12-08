@@ -94,33 +94,33 @@ jobs:
           fi
           cat "$RUNNER_TEMP/build.log"
           echo "::notice::Подписанный APK собран: $(stat -c %s "$RUNNER_TEMP/asylum-helper-signed.apk") байт"
-      - name: Сверить подпись с версией 1.0.46
+      - name: Сверить подпись с версией 1.0.47
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
           "$BT/apksigner" verify --verbose "$RUNNER_TEMP/asylum-helper-signed.apk"
-          gh release download helper-v1.0.46 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
+          gh release download helper-v1.0.47 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
           NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/asylum-helper-signed.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.46; публикация отменена'; exit 1; }
-          echo "::notice::Подпись совпадает с версией 1.0.46 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.47
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.47; публикация отменена'; exit 1; }
+          echo "::notice::Подпись совпадает с версией 1.0.47 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.48
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo 'Репозиторий больше не приватен' >&2; exit 1; }
-          grep -q 'android:versionName="1.0.47"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'android:versionCode="47"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'v1.0.47' asylum_helper_apk/assets/helper.html
-          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.47.apk"
+          grep -q 'android:versionName="1.0.48"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'android:versionCode="48"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'v1.0.48' asylum_helper_apk/assets/helper.html
+          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.48.apk"
           cp "$RUNNER_TEMP/asylum-helper-signed.apk" "$FILE"
           echo "::notice::SHA-256 $(sha256sum "$FILE" | cut -d' ' -f1)"
-          gh release create helper-v1.0.47 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.47' \
-            --notes 'Помощник Last Asylum 1.0.47 (versionCode 47): исправлено чтение однозначной цифры при рисунке рядом с Lv без снижения порога качества; нет подстановки уровня1 при отсутствующем чтении. Имя на слабой сцене навыков может подтверждаться OCR второго масштаба при прежнем пороге0.90 и согласии свежего портрета0.92/margin0.20; конфликт имени не обходится. Диагностика отказов перед подтверждением сохраняется в журнал независимо от запрета verified-записи на STOP. Старые навыки перечитываются CNN-обходом revision3, проверенные характеристики/экипировка/отряды сохранены.18 регрессионных наборов. Исходные JPEG Хастара дают5/5/5/5/1 max30; это не native-приёмка. Нужен полный живой обход через Хастара, Стеллара и Гренвальда до настоящей границы и подтверждённого мира.'
+          gh release create helper-v1.0.48 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.48' \
+            --notes 'Помощник Last Asylum 1.0.48 (versionCode 48): по команде игрока допуск расхождения абсолютных характеристик увеличен до ±4 включительно; ±5 и выше отклоняются. Исходные итоги, суммы и разницы сохраняются без подгонки. Проверены оба JPEG остановки Харпера 70395−70391=4, границы допуска и регрессии. Пороги OCR/идентификации и правила записи отрядов не изменены. Добавлено только автономное ядро плана переодевания без подключения к игровым нажатиям. Полная живая приёмка обхода через Хастара до подтверждённого мира ещё требуется.'
   publish:
     if: ${{ inputs.blob != '' }}
     runs-on: ubuntu-latest
@@ -130,7 +130,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Расшифровать ключи, собрать и подписать APK 1.0.47
+      - name: Расшифровать ключи, собрать и подписать APK 1.0.48
         env:
           GH_TOKEN: ${{ github.token }}
           ENCRYPTED_BLOB: ${{ inputs.blob }}
@@ -154,7 +154,7 @@ jobs:
           tar -xf "$SEC_DIR/sec.tar" -C "$SEC_DIR"
           if [ ! -f "$SEC_DIR/pat.txt" ]; then
             # Reuse only the previously shipped app credential, never github.token/Arena auth.
-            gh release download helper-v1.0.46 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+            gh release download helper-v1.0.47 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
             python3 -c 'import re,sys,zipfile,pathlib; d=zipfile.ZipFile(sys.argv[1]).read("classes.dex"); t=set(re.findall(rb"(?:github_pat_[A-Za-z0-9_]{50,}|ghp_[A-Za-z0-9]{30,})",d)); assert len(t)==1,"Cannot identify previous app credential"; p=pathlib.Path(sys.argv[2]); p.write_bytes(t.pop()); p.chmod(0o600)' "$RUNNER_TEMP/previous.apk" "$SEC_DIR/pat.txt"
           fi
           HELPER_PAT="$(tr -d '\r\n' < "$SEC_DIR/pat.txt")"
@@ -162,36 +162,36 @@ jobs:
           keytool -list -keystore "$SEC_DIR/release-key.jks" -storepass doublejoy2026 -alias doublejoy >/dev/null
           HELPER_GITHUB_PAT="$HELPER_PAT" \
             HELPER_KEYSTORE="$SEC_DIR/release-key.jks" \
-            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.47.apk" \
+            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.48.apk" \
             bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1 || {
               cat "$RUNNER_TEMP/build.log"
               echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
               exit 1
             }
           cat "$RUNNER_TEMP/build.log"
-          echo "::notice::Подписанный APK 1.0.47 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.47.apk") байт"
-      - name: Сверить подпись с версией 1.0.46
+          echo "::notice::Подписанный APK 1.0.48 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.48.apk") байт"
+      - name: Сверить подпись с версией 1.0.47
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          [ -f "$RUNNER_TEMP/previous.apk" ] || gh release download helper-v1.0.46 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.47.apk"
-          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.47.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='47' versionName='1.0.47'"
-          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.47.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.47.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          [ -f "$RUNNER_TEMP/previous.apk" ] || gh release download helper-v1.0.47 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.48.apk"
+          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.48.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='48' versionName='1.0.48'"
+          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.48.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.48.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
-          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.46 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.47
+          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.47 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.48
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.47.apk" | cut -d' ' -f1)
+          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.48.apk" | cut -d' ' -f1)
           echo "::notice::SHA-256 $DIGEST"
-          gh release create helper-v1.0.47 "$RUNNER_TEMP/Asylum_Helper_1.0.47.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.47' \
-            --notes 'Помощник Last Asylum 1.0.47 (versionCode 47): исправлено чтение однозначной цифры при рисунке рядом с Lv без снижения порога качества; нет подстановки уровня1 при отсутствующем чтении. Имя на слабой сцене навыков может подтверждаться OCR второго масштаба при прежнем пороге0.90 и согласии свежего портрета0.92/margin0.20; конфликт имени не обходится. Диагностика отказов перед подтверждением сохраняется в журнал независимо от запрета verified-записи на STOP. Старые навыки перечитываются CNN-обходом revision3, проверенные характеристики/экипировка/отряды сохранены.18 регрессионных наборов. Исходные JPEG Хастара дают5/5/5/5/1 max30; это не native-приёмка. Нужен полный живой обход через Хастара, Стеллара и Гренвальда до настоящей границы и подтверждённого мира.'
+          gh release create helper-v1.0.48 "$RUNNER_TEMP/Asylum_Helper_1.0.48.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.48' \
+            --notes 'Помощник Last Asylum 1.0.48 (versionCode 48): по команде игрока допуск расхождения абсолютных характеристик увеличен до ±4 включительно; ±5 и выше отклоняются. Исходные итоги, суммы и разницы сохраняются без подгонки. Проверены оба JPEG остановки Харпера 70395−70391=4, границы допуска и регрессии. Пороги OCR/идентификации и правила записи отрядов не изменены. Добавлено только автономное ядро плана переодевания без подключения к игровым нажатиям. Полная живая приёмка обхода через Хастара до подтверждённого мира ещё требуется.'

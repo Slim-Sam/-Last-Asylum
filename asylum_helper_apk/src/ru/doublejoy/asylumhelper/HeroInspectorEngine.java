@@ -3599,7 +3599,7 @@ final class HeroInspectorEngine {
         }
 
         if (totalVal < 0L) return null;
-        // Player's absolute-stat tolerance is 0..3 inclusive. Never widen it to fit the observed sum.
+        // Player's absolute-stat tolerance is 0..4 inclusive. Never widen it to fit the observed sum.
         final long tol = ABS_STAT_TOLERANCE;
         recordStatSumCheck(statKey, totalVal, bonusSum, "stat_popup");
         if (Math.abs(bonusSum - totalVal) > tol && Math.abs(bonusSum - totalVal) <= 10L) return null;
@@ -3634,7 +3634,7 @@ final class HeroInspectorEngine {
         }
         if (Math.abs(bonusSum - totalVal) > tol) {
             // 2) Если одна из строк бонусов прочитана с пограничным кропом (например «9» -> «8»),
-            // пробуем альтернативный отступ для каждой строки и принимаем, только если сумма сошлась в <= 3!
+            // пробуем альтернативный отступ для каждой строки и принимаем, только если сумма сошлась в пределах ABS_STAT_TOLERANCE!
             for (int i = 1; i < rows.size(); i++) {
                 float[] nb = rowBoxes[i];
                 if (nb == null) continue;
