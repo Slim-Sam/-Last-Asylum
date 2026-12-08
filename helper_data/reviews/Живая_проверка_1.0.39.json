@@ -1,0 +1,1516 @@
+{
+  "request": "Проверяй отчет",
+  "app_version": "1.0.39",
+  "source_dates_are_not_review_date": true,
+  "sources": [
+    {
+      "commit": "d380675a88f4866480e1cd54b41f1498cc703e1b",
+      "date": "2026-12-08T01:04:11Z",
+      "path": "helper_data/logs/log_20261208_080409_872cbc7e.json",
+      "sha": "36972d66a7fe22f761ceaf00730607c0e126aa82",
+      "sha256": "e0cc3024935efef48dd23b29d9096842ba3790041c3c0958319f341c654cc431",
+      "bytes": 1347634,
+      "git_blob_verified": true
+    },
+    {
+      "commit": "cea5b3164c0764944099ae67744362cd173aa53d",
+      "date": "2026-12-08T01:04:02Z",
+      "path": "helper_data/logs/log_20261208_080400_20f76c18.json",
+      "sha": "77bfa769764e49296d33851d4636d17fe3b033d9",
+      "sha256": "d9fc770eda46ffceefface84aa5ffa988eb56b31c405c6caa2e356b8f308ece9",
+      "bytes": 1347634,
+      "git_blob_verified": true
+    },
+    {
+      "commit": "daaf62e004ab8f10ab02685e8a7f102f0baf7e56",
+      "date": "2026-12-08T01:03:58Z",
+      "path": "helper_data/scans/screens_20261208_080356_f6134e8c.zip",
+      "sha": "ce555612860920fd3e7a27cb054f19bccd65b3be",
+      "sha256": "e04b2d2b6f3056bed7521d150c900dcb26447602a2e32e48dbdcac3eead60c2a",
+      "bytes": 915976,
+      "git_blob_verified": true
+    },
+    {
+      "commit": "3a9bee530d5b96145f8ed87828fce01952959e8c",
+      "date": "2026-12-08T01:02:18Z",
+      "path": "helper_data/logs/log_20261208_080215_9063d322.json",
+      "sha": "ceb9acbf909e6fae7fd2e0e49c2c424b16a97c27",
+      "sha256": "1ecb10f778987e014ea6f5208b8d09d7813a7d2a33ea9c58affd42cdbd4539be",
+      "bytes": 1318413,
+      "git_blob_verified": true
+    },
+    {
+      "commit": "ecc0138510e7bd094aad2f75c75e71666c241799",
+      "date": "2026-12-08T01:02:14Z",
+      "path": "helper_data/scans/screens_20261208_080212_07f0e6b2.zip",
+      "sha": "4ac03888743c71625f30a0d333fe5029b785f062",
+      "sha256": "4a1f905b2ba6400dc6f62495ae9592bc2ce3f92caa0399fa279214fb78ed8ec3",
+      "bytes": 515363,
+      "git_blob_verified": true
+    }
+  ],
+  "screenshots": [
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691514821_3.jpg",
+      "sha256": "81f90e14a8620278bbea12ba93a4068d34efbd51714af65e415e8de503c10fd6"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691517169_4.jpg",
+      "sha256": "184eda8b3b3ef8709396d1ee6f3a2d48dfae821ebf8a8b58fc5479ccdf8aa872"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691519442_5.jpg",
+      "sha256": "36eefb2034e31f1ec31c4eb6b0ec1e83f9bb389ab939245098cb4b30241999ce"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691521711_6.jpg",
+      "sha256": "cc83cc0386d552634605b75d39b187bd7f1c555ec8cf419c4977afdc25da3f9a"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691523979_7.jpg",
+      "sha256": "0e29bd45335f140215e47820104a2d63f1f23985926b08c4d650093db3f90e9e"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691526215_8.jpg",
+      "sha256": "1f52c2174cc17730773848e9c2f14aa8ec3625220f99fdeacfe79f7fd9bf2e2c"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691528479_9.jpg",
+      "sha256": "6f1432bbacdce9571760bf33068ef88c7766470459c3b7e4b9fede17948840cf"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691562926_21.jpg",
+      "sha256": "2d71246c1893f3a3c66b21ec9bb0f1485c60ab9f5c37699f1a21270174623580"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691610104_38.jpg",
+      "sha256": "f1f2f18bc332cbcc1ce6224ef921917667bcfc52de03b04f40343ba0fc1b6cdc"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691622283_43.jpg",
+      "sha256": "c3f04438d048c6b521e204b4a7f06c55ed375a7847c3001c7f341a085b152bf7"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691624570_44.jpg",
+      "sha256": "e7cf3a3a03153f1682555a637d2e33705229511befe9fc898018585bdb169a4e"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691626726_45.jpg",
+      "sha256": "75572065933fe442176531fb58ac7d30aab585287f24249e0cb46dbbc4993abc"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691628702_46.jpg",
+      "sha256": "a182868b2f6ebac0979d62e9e44400a09a684cc55047a59ae3d450c65a29af7e"
+    },
+    {
+      "archive": "screens_20261208_080212_07f0e6b2.zip",
+      "file": "cnn_step_1796691635412_51.jpg",
+      "sha256": "072dcd11b8a436d05b0e5a2df75c1b4fccd9fef7d58a2511fe1e41398ee43b65"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691763907_3.jpg",
+      "sha256": "3d07ca0ca87ebbf61f0e0ea6fbb6cc73b05b3c2cacecf07ed5f36d85f88a6860"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691766414_4.jpg",
+      "sha256": "575da9a16d347998dcc4b8bd34b8f73f323d69150daaf8dd1dbebfd358de0326"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691768757_5.jpg",
+      "sha256": "5543f185e486c490c847d71da095394f9316113480834494fd0f26e8acc5d6b9"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691771134_6.jpg",
+      "sha256": "516c955890e899d8c73808a6dbf9b0fc9553b267648037a3a6201030c58c6826"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691773495_7.jpg",
+      "sha256": "172c35464cf10bf624c0e684c438696b872e4138d9aa0be7b24619e514059ab9"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691775847_8.jpg",
+      "sha256": "f0149f7c36d74dd6ed7788aaf6679cb68ea5c256044db4edf28bff1fa221b4f7"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691778186_9.jpg",
+      "sha256": "84f923cc0964adca08901596382c3ad77fb63873dfd99947ea016394ecd8a8a4"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691780569_10.jpg",
+      "sha256": "08d714e0837a8265c17954cec9af34407969ca6a4bfc3ff771fca6f6c7b4ef92"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691782941_11.jpg",
+      "sha256": "81dc1a5c894e81380057fd8ca00c059c5d05d19be919e9ce94e004100e56f636"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691785327_12.jpg",
+      "sha256": "4e3aca84d590d3af73c215718b072b851b3a351d176c6f0dd22548f9c8c23926"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691787670_13.jpg",
+      "sha256": "b0be05a10b3f2c54bd84be30bb5488681a06230dccd7835c30f8c88f125f7d4e"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691790021_14.jpg",
+      "sha256": "b26d0775aa4398e94719d77522cdf533a43ada60f0eeca9060b3649ceac890a8"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691792365_15.jpg",
+      "sha256": "8cfef7c2d252a341fb0eb6813761f530a1761af9482b9e9a699c57362fe98100"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691794732_16.jpg",
+      "sha256": "4785b6037170723810657e83c51f3d582fd2c4614a48e6ff16317d114a5489c1"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691797071_17.jpg",
+      "sha256": "3a570b55a41f45acda22e2a3dd0054a1177c4375bb7d48b2579cac907a8ef1cd"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691799410_18.jpg",
+      "sha256": "90124fbb85228a942c98f5095007dd79c35c72d06cc8e002a8fd4b48d1b52bea"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691801802_19.jpg",
+      "sha256": "66768415d22706b4c29012637a1c357692e03fbe10858fac1f4b64243135cc6f"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691804214_20.jpg",
+      "sha256": "13cd6103969e791fe87e4a338322a8fa27013ee98ddbb0cea4f358e7b035889f"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691806581_21.jpg",
+      "sha256": "6ad0ebafc83b119ffa67905abc9a08fe1fafcf0d55d29ca2cce4ccdc73558b4a"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691808926_22.jpg",
+      "sha256": "0487921e2f5170f52b1b416940fb701424487722cefefb834a912578c69ad9f5"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691811289_23.jpg",
+      "sha256": "93a9bd0fc11f2becb77db287ca595aea9f9d85237ed42180aa271b86a5939827"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691813662_24.jpg",
+      "sha256": "792d0d0cac18ba6fd344e204387a2fae298cbe2b8762648ca2220e2118a88618"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691816090_25.jpg",
+      "sha256": "824464722e3c01f3a327e9e6855d84c42d34d1e55f4be74a99075ccab202c03e"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691818439_26.jpg",
+      "sha256": "91638509996cb2648073d09ac39503fbddad83cfc9b5f7aeb88dd2dbb1bfab7f"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691820779_27.jpg",
+      "sha256": "1f42ad32a434e95bf9543da3406a97ac6898f440edd8d5f24d9547c2c26d3cdb"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691823206_28.jpg",
+      "sha256": "77184350fea9132f3df0a36bf912049fbfd5a2765b695d2fdcd3c03dea0bd546"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691825566_29.jpg",
+      "sha256": "7329dec9b255922f0f61cd99be7510d8fa0fd3372c33c9137eb42c2890f9350b"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691827806_30.jpg",
+      "sha256": "9d8b71e5d53251c3a309639ff97a9265abff4219ba7a04cff363c96b7bb78439"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691829860_31.jpg",
+      "sha256": "b5992b3dd43e9c83ba147def695ba18dfc986552be6e446c661597f54157736f"
+    },
+    {
+      "archive": "screens_20261208_080356_f6134e8c.zip",
+      "file": "cnn_step_1796691832188_32.jpg",
+      "sha256": "564d250076dcfacea18c2043e22714994e74bbd0be88c356eb500bacc7b369e3"
+    }
+  ],
+  "visual_review": {
+    "contact_sheets": 6,
+    "images_on_sheets": 44,
+    "native_additional": [
+      "cnn_step_1796691820779_27.jpg",
+      "cnn_step_1796691827806_30.jpg",
+      "cnn_step_1796691832188_32.jpg",
+      "cnn_step_1796691635412_51.jpg"
+    ],
+    "skills_tab_screens_not_available": true
+  },
+  "sessions": [
+    {
+      "id": "08597af0-634d-499d-b3a2-0afcc2ba2b24",
+      "first_hero": "Селия",
+      "heroes_visited": 11,
+      "journal_entries": 51,
+      "decisions": 48,
+      "world_visually_confirmed": true,
+      "coverage": "partial_roster",
+      "full_inspections": [
+        "Кафа",
+        "Робин"
+      ],
+      "cache_skips": 9
+    },
+    {
+      "id": "85a433b9-ff50-46bc-9d52-797f77f14837",
+      "first_hero": "Марлена",
+      "heroes_visited": 27,
+      "journal_entries": 32,
+      "decisions": 32,
+      "world_visually_confirmed": true,
+      "coverage": "full_available_sequence_in_this_session",
+      "cache_skips": 27
+    }
+  ],
+  "arithmetic": [
+    {
+      "hero": "Марлена",
+      "stat": "attack",
+      "card": 98711,
+      "total": 98711,
+      "calculated_bonus_sum": 98710,
+      "stored_bonus_sum": 98710,
+      "difference": 1,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Марлена",
+      "stat": "health",
+      "card": 8491446,
+      "total": 8491446,
+      "calculated_bonus_sum": 8491444,
+      "stored_bonus_sum": 8491444,
+      "difference": 2,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Марлена",
+      "stat": "defense",
+      "card": 74766,
+      "total": 74766,
+      "calculated_bonus_sum": 74764,
+      "stored_bonus_sum": 74764,
+      "difference": 2,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Марлена",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Даскал",
+      "stat": "attack",
+      "card": 62655,
+      "total": 62655,
+      "calculated_bonus_sum": 62654,
+      "stored_bonus_sum": 62654,
+      "difference": 1,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Даскал",
+      "stat": "health",
+      "card": 12842884,
+      "total": 12842884,
+      "calculated_bonus_sum": 12842883,
+      "stored_bonus_sum": 12842883,
+      "difference": 1,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Даскал",
+      "stat": "defense",
+      "card": 79709,
+      "total": 79709,
+      "calculated_bonus_sum": 79707,
+      "stored_bonus_sum": 79707,
+      "difference": 2,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Даскал",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Синтия",
+      "stat": "attack",
+      "card": 67690,
+      "total": 67690,
+      "calculated_bonus_sum": 67689,
+      "stored_bonus_sum": 67689,
+      "difference": 1,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Синтия",
+      "stat": "health",
+      "card": 7176695,
+      "total": 7176695,
+      "calculated_bonus_sum": 7176692,
+      "stored_bonus_sum": 7176692,
+      "difference": 3,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Синтия",
+      "stat": "defense",
+      "card": 58170,
+      "total": 58170,
+      "calculated_bonus_sum": 58168,
+      "stored_bonus_sum": 58168,
+      "difference": 2,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Синтия",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Анни",
+      "stat": "attack",
+      "card": 66854,
+      "total": 66854,
+      "calculated_bonus_sum": 66853,
+      "stored_bonus_sum": 66853,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Анни",
+      "stat": "health",
+      "card": 6714872,
+      "total": 6714872,
+      "calculated_bonus_sum": 6714870,
+      "stored_bonus_sum": 6714870,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Анни",
+      "stat": "defense",
+      "card": 55205,
+      "total": 55205,
+      "calculated_bonus_sum": 55203,
+      "stored_bonus_sum": 55203,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Анни",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Клэр",
+      "stat": "attack",
+      "card": 63456,
+      "total": 63456,
+      "calculated_bonus_sum": 63455,
+      "stored_bonus_sum": 63455,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Клэр",
+      "stat": "health",
+      "card": 6711426,
+      "total": 6711426,
+      "calculated_bonus_sum": 6711424,
+      "stored_bonus_sum": 6711424,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Клэр",
+      "stat": "defense",
+      "card": 54408,
+      "total": 54408,
+      "calculated_bonus_sum": 54407,
+      "stored_bonus_sum": 54407,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Клэр",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "attack",
+      "card": 66682,
+      "total": 66682,
+      "calculated_bonus_sum": 66681,
+      "stored_bonus_sum": 66681,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "health",
+      "card": 6912959,
+      "total": 6912959,
+      "calculated_bonus_sum": 6912957,
+      "stored_bonus_sum": 6912957,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "defense",
+      "card": 56636,
+      "total": 56636,
+      "calculated_bonus_sum": 56634,
+      "stored_bonus_sum": 56634,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "attack",
+      "card": 45220,
+      "total": 45220,
+      "calculated_bonus_sum": 45220,
+      "stored_bonus_sum": 45220,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "health",
+      "card": 8426299,
+      "total": 8426299,
+      "calculated_bonus_sum": 8426297,
+      "stored_bonus_sum": 8426297,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "defense",
+      "card": 53665,
+      "total": 53665,
+      "calculated_bonus_sum": 53664,
+      "stored_bonus_sum": 53664,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Джокер",
+      "stat": "attack",
+      "card": 56672,
+      "total": 56672,
+      "calculated_bonus_sum": 56671,
+      "stored_bonus_sum": 56671,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Джокер",
+      "stat": "health",
+      "card": 6291887,
+      "total": 6291887,
+      "calculated_bonus_sum": 6291886,
+      "stored_bonus_sum": 6291886,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Джокер",
+      "stat": "defense",
+      "card": 49954,
+      "total": 49954,
+      "calculated_bonus_sum": 49953,
+      "stored_bonus_sum": 49953,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Джокер",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Белла",
+      "stat": "attack",
+      "card": 41442,
+      "total": 41442,
+      "calculated_bonus_sum": 41441,
+      "stored_bonus_sum": 41441,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Белла",
+      "stat": "health",
+      "card": 7341287,
+      "total": 7341287,
+      "calculated_bonus_sum": 7341286,
+      "stored_bonus_sum": 7341286,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Белла",
+      "stat": "defense",
+      "card": 47995,
+      "total": 47995,
+      "calculated_bonus_sum": 47992,
+      "stored_bonus_sum": 47992,
+      "difference": 3,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Белла",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Люциус",
+      "stat": "attack",
+      "card": 41373,
+      "total": 41373,
+      "calculated_bonus_sum": 41372,
+      "stored_bonus_sum": 41372,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Люциус",
+      "stat": "health",
+      "card": 7424362,
+      "total": 7424362,
+      "calculated_bonus_sum": 7424360,
+      "stored_bonus_sum": 7424360,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Люциус",
+      "stat": "defense",
+      "card": 48162,
+      "total": 48162,
+      "calculated_bonus_sum": 48160,
+      "stored_bonus_sum": 48160,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Люциус",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Гриффит",
+      "stat": "attack",
+      "card": 42867,
+      "total": 42867,
+      "calculated_bonus_sum": 42867,
+      "stored_bonus_sum": 42867,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Гриффит",
+      "stat": "health",
+      "card": 7348094,
+      "total": 7348094,
+      "calculated_bonus_sum": 7348093,
+      "stored_bonus_sum": 7348093,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Гриффит",
+      "stat": "defense",
+      "card": 49058,
+      "total": 49058,
+      "calculated_bonus_sum": 49056,
+      "stored_bonus_sum": 49056,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Гриффит",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Хастар",
+      "stat": "attack",
+      "card": 41856,
+      "total": 41856,
+      "calculated_bonus_sum": 41855,
+      "stored_bonus_sum": 41855,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Хастар",
+      "stat": "health",
+      "card": 7145372,
+      "total": 7145372,
+      "calculated_bonus_sum": 7145370,
+      "stored_bonus_sum": 7145370,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Хастар",
+      "stat": "defense",
+      "card": 48283,
+      "total": 48283,
+      "calculated_bonus_sum": 48280,
+      "stored_bonus_sum": 48280,
+      "difference": 3,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Хастар",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Селия",
+      "stat": "attack",
+      "card": 47679,
+      "total": 47679,
+      "calculated_bonus_sum": 47678,
+      "stored_bonus_sum": 47678,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Селия",
+      "stat": "health",
+      "card": 6214485,
+      "total": 6214485,
+      "calculated_bonus_sum": 6214482,
+      "stored_bonus_sum": 6214482,
+      "difference": 3,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Селия",
+      "stat": "defense",
+      "card": 46707,
+      "total": 46707,
+      "calculated_bonus_sum": 46706,
+      "stored_bonus_sum": 46706,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Селия",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Эш",
+      "stat": "attack",
+      "card": 51033,
+      "total": 51033,
+      "calculated_bonus_sum": 51032,
+      "stored_bonus_sum": 51032,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Эш",
+      "stat": "health",
+      "card": 6094199,
+      "total": 6094199,
+      "calculated_bonus_sum": 6094197,
+      "stored_bonus_sum": 6094197,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Эш",
+      "stat": "defense",
+      "card": 47301,
+      "total": 47301,
+      "calculated_bonus_sum": 47299,
+      "stored_bonus_sum": 47299,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Эш",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Стеллар",
+      "stat": "attack",
+      "card": 45663,
+      "total": 45663,
+      "calculated_bonus_sum": 45662,
+      "stored_bonus_sum": 45662,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Стеллар",
+      "stat": "health",
+      "card": 6133440,
+      "total": 6133440,
+      "calculated_bonus_sum": 6133438,
+      "stored_bonus_sum": 6133438,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Стеллар",
+      "stat": "defense",
+      "card": 45701,
+      "total": 45701,
+      "calculated_bonus_sum": 45698,
+      "stored_bonus_sum": 45698,
+      "difference": 3,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Стеллар",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Дюран",
+      "stat": "attack",
+      "card": 38831,
+      "total": 38831,
+      "calculated_bonus_sum": 38830,
+      "stored_bonus_sum": 38830,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Дюран",
+      "stat": "health",
+      "card": 6775495,
+      "total": 6775495,
+      "calculated_bonus_sum": 6775493,
+      "stored_bonus_sum": 6775493,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Дюран",
+      "stat": "defense",
+      "card": 44728,
+      "total": 44728,
+      "calculated_bonus_sum": 44726,
+      "stored_bonus_sum": 44726,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Дюран",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Кессо",
+      "stat": "attack",
+      "card": 47351,
+      "total": 47351,
+      "calculated_bonus_sum": 47350,
+      "stored_bonus_sum": 47350,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Кессо",
+      "stat": "health",
+      "card": 5784138,
+      "total": 5784138,
+      "calculated_bonus_sum": 5784136,
+      "stored_bonus_sum": 5784136,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Кессо",
+      "stat": "defense",
+      "card": 44270,
+      "total": 44270,
+      "calculated_bonus_sum": 44269,
+      "stored_bonus_sum": 44269,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Кессо",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Сивир",
+      "stat": "attack",
+      "card": 47034,
+      "total": 47034,
+      "calculated_bonus_sum": 47034,
+      "stored_bonus_sum": 47034,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Сивир",
+      "stat": "health",
+      "card": 5716503,
+      "total": 5716503,
+      "calculated_bonus_sum": 5716502,
+      "stored_bonus_sum": 5716502,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Сивир",
+      "stat": "defense",
+      "card": 43955,
+      "total": 43955,
+      "calculated_bonus_sum": 43953,
+      "stored_bonus_sum": 43953,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Сивир",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Гренвальд",
+      "stat": "attack",
+      "card": 48768,
+      "total": 48768,
+      "calculated_bonus_sum": 48767,
+      "stored_bonus_sum": 48767,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Гренвальд",
+      "stat": "health",
+      "card": 5501598,
+      "total": 5501598,
+      "calculated_bonus_sum": 5501596,
+      "stored_bonus_sum": 5501596,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Гренвальд",
+      "stat": "defense",
+      "card": 43030,
+      "total": 43030,
+      "calculated_bonus_sum": 43028,
+      "stored_bonus_sum": 43028,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Гренвальд",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Бестар",
+      "stat": "attack",
+      "card": 47133,
+      "total": 47133,
+      "calculated_bonus_sum": 47132,
+      "stored_bonus_sum": 47132,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Бестар",
+      "stat": "health",
+      "card": 5624510,
+      "total": 5624510,
+      "calculated_bonus_sum": 5624508,
+      "stored_bonus_sum": 5624508,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Бестар",
+      "stat": "defense",
+      "card": 43735,
+      "total": 43735,
+      "calculated_bonus_sum": 43732,
+      "stored_bonus_sum": 43732,
+      "difference": 3,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Бестар",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Кафа",
+      "stat": "attack",
+      "card": 39655,
+      "total": 39655,
+      "calculated_bonus_sum": 39653,
+      "stored_bonus_sum": 39653,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Кафа",
+      "stat": "health",
+      "card": 5227503,
+      "total": 5227503,
+      "calculated_bonus_sum": 5227500,
+      "stored_bonus_sum": 5227500,
+      "difference": 3,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Кафа",
+      "stat": "defense",
+      "card": 39077,
+      "total": 39077,
+      "calculated_bonus_sum": 39075,
+      "stored_bonus_sum": 39075,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Кафа",
+      "stat": "leadership",
+      "card": 364,
+      "total": 364,
+      "calculated_bonus_sum": 364,
+      "stored_bonus_sum": 364,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Уильям",
+      "stat": "attack",
+      "card": 32891,
+      "total": 32891,
+      "calculated_bonus_sum": 32890,
+      "stored_bonus_sum": 32890,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Уильям",
+      "stat": "health",
+      "card": 4893345,
+      "total": 4893345,
+      "calculated_bonus_sum": 4893343,
+      "stored_bonus_sum": 4893343,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Уильям",
+      "stat": "defense",
+      "card": 35188,
+      "total": 35188,
+      "calculated_bonus_sum": 35185,
+      "stored_bonus_sum": 35185,
+      "difference": 3,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Уильям",
+      "stat": "leadership",
+      "card": 254,
+      "total": 254,
+      "calculated_bonus_sum": 254,
+      "stored_bonus_sum": 254,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Робин",
+      "stat": "attack",
+      "card": 34058,
+      "total": 34058,
+      "calculated_bonus_sum": 34057,
+      "stored_bonus_sum": 34057,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Робин",
+      "stat": "health",
+      "card": 4956515,
+      "total": 4956515,
+      "calculated_bonus_sum": 4956513,
+      "stored_bonus_sum": 4956513,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Робин",
+      "stat": "defense",
+      "card": 35992,
+      "total": 35992,
+      "calculated_bonus_sum": 35990,
+      "stored_bonus_sum": 35990,
+      "difference": 2,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Робин",
+      "stat": "leadership",
+      "card": 296,
+      "total": 296,
+      "calculated_bonus_sum": 296,
+      "stored_bonus_sum": 296,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Зоя",
+      "stat": "attack",
+      "card": 93226,
+      "total": 93226,
+      "calculated_bonus_sum": 93225,
+      "stored_bonus_sum": 93225,
+      "difference": 1,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Зоя",
+      "stat": "health",
+      "card": 7800852,
+      "total": 7800852,
+      "calculated_bonus_sum": 7800849,
+      "stored_bonus_sum": 7800849,
+      "difference": 3,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Зоя",
+      "stat": "defense",
+      "card": 66439,
+      "total": 66439,
+      "calculated_bonus_sum": 66437,
+      "stored_bonus_sum": 66437,
+      "difference": 2,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Зоя",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Артур",
+      "stat": "attack",
+      "card": 57581,
+      "total": 57581,
+      "calculated_bonus_sum": 57580,
+      "stored_bonus_sum": 57580,
+      "difference": 1,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Артур",
+      "stat": "health",
+      "card": 11268406,
+      "total": 11268406,
+      "calculated_bonus_sum": 11268404,
+      "stored_bonus_sum": 11268404,
+      "difference": 2,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Артур",
+      "stat": "defense",
+      "card": 71665,
+      "total": 71665,
+      "calculated_bonus_sum": 71664,
+      "stored_bonus_sum": 71664,
+      "difference": 1,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Артур",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Харпер",
+      "stat": "attack",
+      "card": 70347,
+      "total": 70347,
+      "calculated_bonus_sum": 70345,
+      "stored_bonus_sum": 70345,
+      "difference": 2,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Харпер",
+      "stat": "health",
+      "card": 8109448,
+      "total": 8109448,
+      "calculated_bonus_sum": 8109445,
+      "stored_bonus_sum": 8109445,
+      "difference": 3,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Харпер",
+      "stat": "defense",
+      "card": 63669,
+      "total": 63669,
+      "calculated_bonus_sum": 63667,
+      "stored_bonus_sum": 63667,
+      "difference": 2,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Харпер",
+      "stat": "leadership",
+      "card": 454,
+      "total": 454,
+      "calculated_bonus_sum": 454,
+      "stored_bonus_sum": 454,
+      "difference": 0,
+      "source": null,
+      "accepted": true
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "attack",
+      "card": 43682,
+      "total": 43682,
+      "calculated_bonus_sum": 43682,
+      "stored_bonus_sum": 43682,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "health",
+      "card": 7538627,
+      "total": 7538627,
+      "calculated_bonus_sum": 7538627,
+      "stored_bonus_sum": 7538627,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "defense",
+      "card": 49860,
+      "total": 49860,
+      "calculated_bonus_sum": 49859,
+      "stored_bonus_sum": 49859,
+      "difference": 1,
+      "source": "chart_dialog",
+      "accepted": true
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "leadership",
+      "card": 444,
+      "total": 444,
+      "calculated_bonus_sum": 444,
+      "stored_bonus_sum": 444,
+      "difference": 0,
+      "source": "chart_dialog",
+      "accepted": true
+    }
+  ],
+  "confirmed_defects": [
+    {
+      "field": "roster_start",
+      "description": "Uses first visible portrait without rewinding to roster start; first session omitted 16 preceding heroes"
+    },
+    {
+      "hero": "Кафа",
+      "field": "level",
+      "stored": "1150",
+      "visually_read": "110",
+      "screen": "cnn_step_1796691820779_27.jpg",
+      "present_in_all_three_logs": true
+    }
+  ],
+  "source_or_apk_changes": false
+}
