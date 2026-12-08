@@ -128,9 +128,10 @@ final class HeroInspectorEngine {
         final String scene, flag, previousHero;
         final float flagValue;
         final float[] chartBefore;
-        ScreenshotExpectation(String scene, String flag, float flagValue, String previousHero, float[] chartBefore) {
+        final boolean retainEvidence;
+        ScreenshotExpectation(String scene, String flag, float flagValue, String previousHero, float[] chartBefore, boolean retainEvidence) {
             this.scene = scene; this.flag = flag; this.flagValue = flagValue;
-            this.previousHero = previousHero; this.chartBefore = chartBefore;
+            this.previousHero = previousHero; this.chartBefore = chartBefore; this.retainEvidence=retainEvidence;
         }
     }
 
@@ -171,7 +172,8 @@ final class HeroInspectorEngine {
             } else if (target.startsWith("Карточка первого героя «")) scene = "HERO_CARD_STATS";
         }
         // Unknown action/expectation: retain diagnostics, never guess success.
-        return scene == null ? null : new ScreenshotExpectation(scene, flag, flagValue, previousHero, chart);
+        return scene == null ? null : new ScreenshotExpectation(scene, flag, flagValue, previousHero, chart,
+            target.startsWith("Вкладка «") && HeroScreen.active(before,HeroScreen.tabs(before))==2);
     }
 
     boolean screenshotExpectationObserved(ScreenshotExpectation expected, Bitmap current, PlannedAction next) {
@@ -343,6 +345,7 @@ final class HeroInspectorEngine {
             // A tab switch on an owned hero cannot establish the end of the roster,
             // even if the erroneous LOCKED prediction is very confident.
             skillEvidenceFrames=0;
+            if(curHeroObs!=null)try {curHeroObs.put("skill_read_audit",EquipmentTable.skillReadAudit(bm,ocrCnn,curHeroNameRu));}catch(JSONException ignored) {}
             return PlannedAction.stop(seen,"Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка");
         }
 
@@ -1076,12 +1079,16 @@ final class HeroInspectorEngine {
                 fastHero.put("leadership", popupTotalOrFallback(cachedPopups, "leadership", stats.leadership));
             } catch (JSONException ignored) {
             }
-            if (!hasCompleteSkills(fastHero)) {
+            if (!hasCompleteSkills(fastHero) || needsSkillRefresh(fastHero)) {
                 curHeroObs = fastHero;
                 try {
                     curHeroObs.put("inspection_complete", false);
                     curHeroObs.remove("skipped_unchanged_hero");
                     curHeroObs.remove("skills");
+                    curHeroObs.remove("skill_tab_confirmation");
+                    curHeroObs.remove("skill_read_audit");
+                    curHeroObs.remove("skill_reader_revision");
+                    curHeroObs.put("skill_revalidation_required",true);
                     curHeroObs.put("subtabs", new JSONObject());
                 } catch (JSONException ignored) {
                 }
@@ -1673,6 +1680,13 @@ final class HeroInspectorEngine {
 
     private static String heroTabLabel(int index) {
         return new String[]{"Характеристики", "Звёзды", "Навык", "Пробуждение"}[index];
+    }
+
+    static final int SKILL_READER_REVISION=2;
+
+    static boolean needsSkillRefresh(JSONObject hero) {
+        return hero!=null && hero.has("skill_tab_confirmation")
+            && hero.optInt("skill_reader_revision",0)<SKILL_READER_REVISION;
     }
 
     static boolean hasCompleteSkills(JSONObject hero) { return ProfileDb.hasCompleteSkills(hero); }
@@ -3736,14 +3750,22 @@ final class HeroInspectorEngine {
             bm, ocrCnn, curHeroHasExclWeapon,
             curHeroNameRu != null && !curHeroNameRu.isEmpty() ? curHeroNameRu : curHeroRarity
         );
-        if(requireStrictEvidence && !EquipmentTable.skillsMatchStrictEvidence(sk,
-                EquipmentTable.strictSkillEvidenceKey(bm,ocrCnn,curHeroNameRu))) {
+        JSONObject audit=EquipmentTable.skillReadAudit(bm,ocrCnn,curHeroNameRu);
+        try {curHeroObs.put("skill_read_audit",audit);}catch(JSONException ignored) {}
+        if(EquipmentTable.skillEvidenceConflicts(sk,audit) || (requireStrictEvidence
+                && !EquipmentTable.skillsMatchStrictEvidence(sk,
+                    EquipmentTable.strictSkillEvidenceKey(bm,ocrCnn,curHeroNameRu)))) {
             curHeroObs.remove("skills");
+            curHeroObs.remove("skill_tab_confirmation");
+            curHeroObs.remove("skill_reader_revision");
+            try {curHeroObs.put("inspection_complete",false).put("skill_revalidation_required",true);}catch(JSONException ignored) {}
             return;
         }
         if (sk != null) {
             try {
                 curHeroObs.put("skills", sk);
+                curHeroObs.put("skill_reader_revision",SKILL_READER_REVISION);
+                curHeroObs.remove("skill_revalidation_required");
             } catch (JSONException ignored) {
             }
         }

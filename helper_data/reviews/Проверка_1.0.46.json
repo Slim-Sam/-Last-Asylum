@@ -1,0 +1,310 @@
+{
+  "version": "1.0.46",
+  "version_code": 46,
+  "previous_release": "helper-v1.0.45",
+  "authorization": "Исправляй, проверяй, собирай",
+  "suites": [
+    {
+      "suite": "app_updater",
+      "command": [
+        "python",
+        "scripts/test_app_updater.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 4.59,
+      "log_sha256": "50b7fd5ca276d52058c375b216d63295eddb9923f6ba0476995310da3a536317",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "crash_diagnostics",
+      "command": [
+        "python",
+        "scripts/test_crash_diagnostics.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.91,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report",
+      "command": [
+        "python",
+        "scripts/test_decision_report.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 4.37,
+      "log_sha256": "7a68713865e5be1dc22d393271aa42fd09803cba018a00a0a499794f6906d5c4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_observations",
+      "command": [
+        "python",
+        "scripts/test_equipment_observations.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.79,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_profile",
+      "command": [
+        "python",
+        "scripts/test_helper_profile.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.77,
+      "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_upload",
+      "command": [
+        "python",
+        "scripts/test_helper_upload.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 5.44,
+      "log_sha256": "dcf4a94755c8bc9ef062ff4b2e3577cbd3e35784d64f6a69a7dc0ee616925428",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "benchmark_vision",
+      "command": [
+        "python",
+        "scripts/test_benchmark_vision.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.49,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "cnn_vision_and_route",
+      "command": [
+        "python",
+        "scripts/test_cnn_vision_and_route.py"
+      ],
+      "exit_code": 0,
+      "seconds": 195.35,
+      "log_sha256": "b77d8e29768e5308b9d4a92ace6c0efba0915b2136c4854001456e558e0143f2",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report_capture_guard",
+      "command": [
+        "python",
+        "scripts/test_decision_report_capture_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.1,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_route_guard",
+      "command": [
+        "python",
+        "scripts/test_equipment_route_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.05,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_table_and_icons",
+      "command": [
+        "python",
+        "scripts/test_equipment_table_and_icons.py"
+      ],
+      "exit_code": 0,
+      "seconds": 8.41,
+      "log_sha256": "7d74d70120461315641d7d06fceafb9979d7017af9a9767f66cf05ea05b407fa",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_safety",
+      "command": [
+        "python",
+        "scripts/test_helper_safety.py"
+      ],
+      "exit_code": 0,
+      "seconds": 3.25,
+      "log_sha256": "a6c9315098e94dcf75011c70cdb3fbe55757db070a493b5d8364c6ee8f00b05e",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "hero_screen",
+      "command": [
+        "python",
+        "scripts/test_hero_screen.py"
+      ],
+      "exit_code": 0,
+      "seconds": 3.59,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "video_recording",
+      "command": [
+        "python",
+        "scripts/test_video_recording.py"
+      ],
+      "exit_code": 0,
+      "seconds": 3.51,
+      "log_sha256": "913eb7c2de3fdf814017a87025e3ebab7400ae0230f5a588e89c82ab9195ce02",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_write_authority",
+      "command": [
+        "python",
+        "scripts/test_squad_write_authority.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.09,
+      "log_sha256": "7b783c2f7caad9f63a121a5e77a4aecfda0ba92b155027c17be06a85c898582c",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "account_map",
+      "command": [
+        "node",
+        "scripts/test_account_map.cjs"
+      ],
+      "exit_code": 0,
+      "seconds": 35.58,
+      "log_sha256": "0126b761d23069ff17046be179646ff4e5ece08b77c8b324d29c65f0fd566d0a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_ui",
+      "command": [
+        "node",
+        "scripts/tests/helper_ui_test.js"
+      ],
+      "exit_code": 0,
+      "seconds": 2.31,
+      "log_sha256": "1f90e6d2fd356263d6ad47a6a3818c221abf144132f0464bba4116e5bb6b8d59",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_native_masks",
+      "command": [
+        "python",
+        "scripts/test_squad_native_masks.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 6.69,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "passed": true,
+      "skipped": false
+    }
+  ],
+  "checks": {
+    "workflow_yaml": true,
+    "workflow_bash_blocks": 10,
+    "version_synchronization": true,
+    "diff_check": true,
+    "four_fixture_sha256": true
+  },
+  "fixes": {
+    "single_digit_evidence_mode_no_wide_glyph_split": true,
+    "no_strict_multidigit_modulo_truncation": true,
+    "left_artwork_single_crop_left": 0.62,
+    "left_artwork_base_reject": 18,
+    "less_sharp_single_requires_natural_template_agreement_max_reject": 31,
+    "strict_multi_requires_selected_description_or_template_proof": true,
+    "native_strict_rejection_cannot_be_rescued_by_scale": true,
+    "above360_requires_native_strict_and_at_least_one_positive_scale": [
+      360,
+      400
+    ],
+    "every_positive_strict_scale_and_recorded_read_must_agree": true,
+    "normal_skill_scene_rejects_any_positive_strict_contradiction": true,
+    "old_confirmed_skill_cache_refresh_revision": 2,
+    "cache_migration_only_through_cnn_traversal": true,
+    "cached_stat_popups_equipment_preserved": true,
+    "same_bm_partial_revalidation_clears_old_skills_and_complete_marker": true,
+    "all_skill_read_attempts_audited": true,
+    "audit_contains": [
+      "native_key when readable",
+      "width360_key/width400_key when readable",
+      "description_level/max/selected_slot",
+      "four strict values",
+      "full_raw/full_value",
+      "template_value/reject",
+      "layout edges",
+      "bounded source-pixel white masks"
+    ],
+    "accepted_skill_images_retained_on_tab_departure": true,
+    "scene_model_changed": false,
+    "scene_model_sha256": "289f22745c85999839a4129bbfb0a2d3da569618a93ccbd422cad77bc8a7b5fb"
+  },
+  "regression": {
+    "fixtures": "scripts/fixtures/emulator45/sources.json",
+    "source": "4 unchanged exported360x640 JPEG from live45 native720x1280",
+    "exact_native_bitmap_replay": false,
+    "synthetic_upscales": [
+      720,
+      1080
+    ],
+    "synthetic_unreadable_allowed_only_STOP_no_skills_no_world": true,
+    "original360_two_clean_grenvald_images": "strict0:3/15:3:3:3:3; shared dispatcher WAIT then safe TAP stats; levels3/3/3/3/0 max15",
+    "dispatcher_injection": "recorded native LOCKED/confidences .68499964/.5911782 on actual exported JPEG pixels, not actual native scene replay",
+    "negative_banner_and_stars_stop": true,
+    "positive_multi_digit_celia_and_sr_robin_retained": true,
+    "scale4_versus14_conflict_unit_tests": true,
+    "cache_revision_and_same_bm_stats_preservation_tests": true,
+    "accepted_retention_guard_test": true,
+    "stellar45_accepted_bitmap_missing": true,
+    "native14_exact_reproduction": false,
+    "native_device46_full_route_acceptance_pending": true
+  },
+  "preserved": [
+    "CNN weights/global0.55/0.75",
+    "real locked boundary",
+    "verified world return",
+    "squad authority1–4",
+    "Schema3",
+    "verified equipment/stat cache",
+    "rounding absolute <=3"
+  ],
+  "limitations": [
+    "The unavailable accepted native Stellar45 image cannot be visually audited or exactly reproduced.",
+    "Agreement of readers/scales is not ground truth; live native retest remains mandatory.",
+    "Some bilinear JPEG upscales remain ambiguous and intentionally STOP rather than force a pass.",
+    "Normal confident SKILL without any positive strict alternative is not certified by this patch; its image/audit is now retained.",
+    "Standalone JVM tests use Android stubs, not native Android pixels."
+  ],
+  "build": {
+    "status": "not_dispatched_yet"
+  }
+}

@@ -496,6 +496,9 @@ final class HeroInspectorRunner {
         // WAIT is not proof of success. Keep the candidate until a stable accepted step.
         if (HeroInspectorEngine.ACT_WAIT.equals(next.kind)) return;
         pendingCleanup = null;
+        // A successful return from Skill does not prove the OCR digits were right.
+        // Keep that accepted frame, its native badge audit and mini for later review.
+        if(previous.expected.retainEvidence)return;
         if (!engine.screenshotExpectationObserved(previous.expected, current, next)) return;
         try {
             reportStore.pruneConfirmedImages(previous.session, previous.step, previous.expected.scene);

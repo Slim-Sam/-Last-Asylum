@@ -577,13 +577,19 @@ final class ProfileDb {
                 String prevBm = prevCnn != null ? prevCnn.optString("bm", "").trim() : "";
                 String nextBm = verifiedExtra.optString("bm", "").trim();
                 boolean bmChanged = !nextBm.isEmpty() && !nextBm.equals(prevBm);
-                if (!prevMarkedComplete || nextComplete) {
+                if (prevCnn == null || (!prevMarkedComplete && !verifiedExtra.optBoolean("skill_revalidation_required",false)) || nextComplete) {
                     target.put("cnn_verified", new JSONObject(verifiedExtra.toString()));
-                } else if ((bmChanged || !prevComplete) && prevCnn != null) {
+                } else if ((bmChanged || !prevComplete || verifiedExtra.optBoolean("skill_revalidation_required",false)) && prevCnn != null) {
                     // БМ героя изменилась, но новый обход ещё на промежуточном шаге: обновляем БМ и уже сверенные
                     // поля, не стирая прежние stat_popups / equipment_slots до завершения полного осмотра.
                     prevCnn.put("bm", nextBm);
                     prevCnn.put("inspection_complete", false);
+                    if(verifiedExtra.optBoolean("skill_revalidation_required",false)) {
+                        prevCnn.put("skill_revalidation_required",true);
+                        prevCnn.remove("skills");prevCnn.remove("skill_tab_confirmation");
+                        prevCnn.remove("skill_reader_revision");prevCnn.remove("skill_read_audit");
+                    }
+                    if(verifiedExtra.has("skill_read_audit"))prevCnn.put("skill_read_audit",verifiedExtra.optJSONObject("skill_read_audit"));
                     JSONObject nextPop = verifiedExtra.optJSONObject("stat_popups");
                     if (nextPop != null && nextPop.length() > 0) {
                         JSONObject prevPop = prevCnn.optJSONObject("stat_popups");

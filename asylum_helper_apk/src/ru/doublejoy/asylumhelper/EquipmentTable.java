@@ -1327,6 +1327,33 @@ final class EquipmentTable {
     }
 
     static String strictSkillEvidenceKey(Bitmap bm, RuTextOcrCnn ocr, String hero) {
+        String nativeKey=strictSkillEvidenceAtScale(bm,ocr,hero);
+        if(nativeKey==null || bm.getWidth()<=360)return nativeKey;
+        JSONObject originalReading=readHeroSkillsTab(bm,ocr,false,hero);
+        String matched=null;
+        for(int width:new int[]{360,400}) {
+            Bitmap small=Bitmap.createScaledBitmap(bm,width,Math.round(bm.getHeight()*width/(float)bm.getWidth()),true);
+            try {
+                String other=strictSkillEvidenceAtScale(small,ocr,hero);
+                if(other!=null) {
+                    // Every positive scale must agree; never select a convenient
+                    // 4 while another positive reader says14. Native rejection
+                    // is not rescued by downscaling.
+                    if(nativeKey!=null && agreeSkillEvidence(nativeKey,other)==null)return null;
+                    if(matched!=null && agreeSkillEvidence(matched,other)==null)return null;
+                    if(!skillsMatchStrictEvidence(originalReading,other))return null;
+                    matched=other;
+                }
+            } finally { small.recycle(); }
+        }
+        return matched;
+    }
+
+    static String agreeSkillEvidence(String primary, String secondary) {
+        return primary!=null && primary.equals(secondary) ? primary : null;
+    }
+
+    private static String strictSkillEvidenceAtScale(Bitmap bm, RuTextOcrCnn ocr, String hero) {
         if(bm==null || ocr==null || isTrueSrHero(hero))return null;
         int[][] tabs=HeroScreen.tabs(bm);
         if(tabs==null || tabs.length<3 || HeroScreen.active(bm,tabs)!=2)return null;
@@ -1337,12 +1364,58 @@ final class EquipmentTable {
         if(selected<0 || selected>=4)return null;
         StringBuilder evidence=new StringBuilder().append(selected).append(':').append(desc[0]).append('/').append(desc[1]);
         for(int i=0;i<4;i++) {
-            int value=readSkillIconBadgeLv(bm,ocr,squares[i],desc[1],-1,true);
+            int value=readSkillIconBadgeLvLayout(bm,ocr,squares[i],desc[1],i==selected?desc[0]:-1,true,true,true,null);
             if(value<1 || value>desc[1])return null;
             if(i==selected && value!=desc[0])return null;
             evidence.append(':').append(value);
         }
         return evidence.toString();
+    }
+
+    static JSONObject skillReadAudit(Bitmap bm, RuTextOcrCnn ocr, String hero) {
+        JSONObject out=new JSONObject();
+        try {
+            out.put("input_width",bm.getWidth()).put("input_height",bm.getHeight())
+                .put("native_key",strictSkillEvidenceAtScale(bm,ocr,hero));
+            if(bm.getWidth()>360)for(int width:new int[]{360,400}) {
+                Bitmap small=Bitmap.createScaledBitmap(bm,width,Math.round(bm.getHeight()*width/(float)bm.getWidth()),true);
+                try { out.put("width"+width+"_key",strictSkillEvidenceAtScale(small,ocr,hero)); }
+                finally { small.recycle(); }
+            }
+            float[][] squares=refineFiveSkillSquares(bm);
+            int[] desc=readDescSelectedAndMaxLv(bm);int max=desc[1];
+            int selected=findSelectedSkillIdx(bm,squares);out.put("description_level",desc[0]).put("description_max",desc[1]).put("selected_slot",selected);JSONArray badges=new JSONArray();
+            for(int i=0;i<4;i++) {
+                float[] b=squares[i];JSONObject d=new JSONObject();
+                int value=readSkillIconBadgeLvLayout(bm,ocr,b,max,i==selected?desc[0]:-1,true,true,true,d);
+                int x=Math.round((b[0]+.16f*(b[2]-b[0]))*bm.getWidth());
+                int y=Math.round((b[1]+.045f*(b[3]-b[1]))*bm.getHeight());
+                int w=Math.min(256,Math.max(1,Math.round(.69f*(b[2]-b[0])*bm.getWidth())));
+                int h=Math.min(64,Math.max(1,Math.round(.225f*(b[3]-b[1])*bm.getHeight())));
+                w=Math.min(w,bm.getWidth()-x);h=Math.min(h,bm.getHeight()-y);
+                int[] px=new int[w*h];bm.getPixels(px,0,w,x,y,w,h);JSONArray rows=new JSONArray();
+                for(int yy=0;yy<h;yy++) {StringBuilder row=new StringBuilder();
+                    for(int xx=0;xx<w;xx++) {int c=px[yy*w+xx],r=(c>>16)&255,g=(c>>8)&255,bl=c&255;
+                        row.append(Math.min(r,Math.min(g,bl))>=165 && Math.max(r,Math.max(g,bl))-Math.min(r,Math.min(g,bl))<=48?'1':'0');}
+                    rows.put(row.toString());}
+                d.put("slot",i+1).put("strict_value",value).put("pixel_x",x).put("pixel_y",y)
+                    .put("pixel_width",w).put("pixel_height",h).put("native_white_mask",rows);
+                badges.put(d);
+            }
+            out.put("badges",badges);
+        } catch(Exception ignored) {}
+        return out;
+    }
+
+    // The normal SKILL scene must not bypass a positive contradicting read
+    // merely because its scene classifier was more confident than LOCKED.
+    static boolean skillEvidenceConflicts(JSONObject skills, JSONObject audit) {
+        if(audit==null)return false;
+        for(String key:new String[]{"native_key","width360_key","width400_key"}) {
+            String evidence=audit.optString(key,"");
+            if(!evidence.isEmpty() && !skillsMatchStrictEvidence(skills,evidence))return true;
+        }
+        return false;
     }
 
     static boolean skillsMatchStrictEvidence(JSONObject skills, String evidence) {
@@ -1671,10 +1744,10 @@ final class EquipmentTable {
     }
 
     private static int readSkillIconBadgeLv(Bitmap bm, RuTextOcrCnn ocr, float[] box, int maxCap, int descHint, boolean strict) {
-        return readSkillIconBadgeLvLayout(bm,ocr,box,maxCap,descHint,strict,true);
+        return readSkillIconBadgeLvLayout(bm,ocr,box,maxCap,descHint,strict,true,false,null);
     }
 
-    private static int readSkillIconBadgeLvLayout(Bitmap bm, RuTextOcrCnn ocr, float[] box, int maxCap, int descHint, boolean strict, boolean allowLeftArtwork) {
+    private static int readSkillIconBadgeLvLayout(Bitmap bm, RuTextOcrCnn ocr, float[] box, int maxCap, int descHint, boolean strict, boolean allowLeftArtwork, boolean evidenceMode, JSONObject audit) {
         int W = bm.getWidth(), H = bm.getHeight();
         int sx0 = Math.max(0, Math.round(box[0] * W));
         int sy0 = Math.max(0, Math.round(box[1] * H));
@@ -1730,7 +1803,7 @@ final class EquipmentTable {
         ).rawText;
         int vFull = parseSkillFullLvTail(fullRaw, cap, singleDigit);
 
-        int bx0 = Math.round((singleDigit ? 0.585f : 0.525f) * sw);
+        int bx0 = Math.round((singleDigit ? (leftArtwork && evidenceMode ? 0.620f : 0.585f) : 0.525f) * sw);
         int bx1 = Math.round((singleDigit ? 0.740f : 0.835f) * sw);
         int by0 = Math.round(0.080f * sh);
         int by1 = Math.round(0.250f * sh);
@@ -1746,34 +1819,47 @@ final class EquipmentTable {
             }
         }
         float[] rej = new float[1];
-        int rawTmpl = parseSkillIntSafe(matchSkillLvInk(ink, bw, bh, "digits_only", rej));
+        int rawTmpl = parseSkillIntSafe(matchSkillLvInk(ink, bw, bh, singleDigit && evidenceMode ? "single_digit" : "digits_only", rej));
         // Retry a tighter right edge only when artwork makes the normal glyph unreliable.
         if (singleDigit && rej[0] > 31f) {
             int tightW = Math.round(0.725f * sw) - bx0;
             boolean[] tight = new boolean[tightW * bh];
             for (int y = 0; y < bh; y++) System.arraycopy(ink, y * bw, tight, y * tightW, tightW);
             float[] tightRej = new float[1];
-            int retry = parseSkillIntSafe(matchSkillLvInk(tight, tightW, bh, "digits_only", tightRej));
+            int retry = parseSkillIntSafe(matchSkillLvInk(tight, tightW, bh, evidenceMode ? "single_digit" : "digits_only", tightRej));
             if (retry >= 1 && retry <= 9 && tightRej[0] < rej[0]) {
                 rawTmpl = retry;
                 rej[0] = tightRej[0];
-                if (tightRej[0] <= 32f && descHint < 1) return retry;
+                if (tightRej[0] <= 32f && descHint < 1 && !evidenceMode) return retry;
             }
         }
         if (singleDigit && rawTmpl >= 10) {
-            rawTmpl = rawTmpl % 10;
+            rawTmpl = evidenceMode ? -1 : rawTmpl % 10;
         }
         if (rawTmpl >= 11 && rawTmpl % 10 == 1 && fullRaw != null && fullRaw.endsWith("0") && (rawTmpl - 1) <= cap) {
             rawTmpl = rawTmpl - 1;
         }
         int vTmpl = (rawTmpl >= 1 && rawTmpl <= cap) ? rawTmpl : -1;
 
-        if(leftArtwork && (vTmpl<1 || vTmpl>9 || rej[0]>18f || (vFull>0 && vFull!=vTmpl))) {
+        if(audit!=null)try {
+            audit.put("single_digit",singleDigit).put("left_artwork",leftArtwork)
+                .put("left",uLeft).put("right",uRight).put("full_raw",fullRaw==null?"":fullRaw)
+                .put("full_value",vFull).put("template_value",vTmpl).put("template_reject",rej[0]);
+        } catch(JSONException ignored) {}
+        // Agreement of TWO readers may confirm a less sharp one-digit glyph.
+        // This is not a blanket increase of the artwork threshold18.
+        boolean agreedSingle=evidenceMode && vFull==vTmpl && vTmpl>=1 && vTmpl<=9 && rej[0]<=31f;
+        if(leftArtwork && (vTmpl<1 || vTmpl>9 || (rej[0]>18f && !agreedSingle) || (vFull>0 && vFull!=vTmpl))) {
             // Ambiguous layout with no strong clean digit proof is NOT strict
             // evidence. Do not fall back to a permissive multi-digit guess here.
             if(strict)return -1;
-            return readSkillIconBadgeLvLayout(bm,ocr,box,maxCap,descHint,strict,false);
+            return readSkillIconBadgeLvLayout(bm,ocr,box,maxCap,descHint,strict,false,evidenceMode,audit);
         }
+        // Lv letters/artwork alone must not become an accepted two-digit level.
+        boolean describedDigit=descHint>=1 && (vFull==descHint || vTmpl==descHint);
+        boolean verifiedMulti=(vFull>=10 && vFull==vTmpl && rej[0]<=31f) || (vTmpl>=10 && rej[0]<=25f);
+        if(evidenceMode && !singleDigit && !describedDigit && !verifiedMulti)return -1;
+        if(evidenceMode && descHint>=1 && !describedDigit)return -1;
         if (descHint >= 1 && descHint <= cap) {
             if (vFull >= 1 && vFull == vTmpl && vFull != descHint) return vFull;
             return descHint;
@@ -1849,7 +1935,7 @@ final class EquipmentTable {
                 int[] g = gs.get(i);
                 if ((g[3] - g[2]) >= 0.62f * maxH) cand.add(g);
             }
-        } else if ("digits_only".equals(mode)) {
+        } else if ("digits_only".equals(mode) || "single_digit".equals(mode)) {
             for (int i = 0; i < gs.size(); i++) {
                 int[] g = gs.get(i);
                 if ((g[3] - g[2]) >= 0.65f * maxH && g[2] <= 0.40f * bh) cand.add(g);
@@ -1882,7 +1968,7 @@ final class EquipmentTable {
             int[] g = cand.get(i);
             int gx0 = g[0], gx1 = g[1], gy0 = g[2], gy1 = g[3];
             int gw = gx1 - gx0, gh = gy1 - gy0;
-            if (gw >= 1.04f * gh && gw >= 6) {
+            if (!"single_digit".equals(mode) && gw >= 1.04f * gh && gw >= 6) {
                 int mid = gx0 + gw / 2;
                 int half = Math.max(2, gw / 3);
                 int bestX = mid, bestScore = Integer.MAX_VALUE;

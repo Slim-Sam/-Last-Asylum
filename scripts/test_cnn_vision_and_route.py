@@ -115,6 +115,11 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 for width in (360,720,1080):
                     write_raw_rgb(damaged.resize((width,round(width*damaged.height/damaged.width)),Image.Resampling.BILINEAR),
                                   frames_dir / ("em44_missing_"+kind+"_"+str(width)+".raw"))
+            for fixture in (REPO / "scripts/fixtures/emulator45").glob("*.jpg"):
+                im=Image.open(fixture).convert("RGB")
+                for width in (360,720,1080):
+                    write_raw_rgb(im.resize((width,round(width*im.height/im.width)),Image.Resampling.BILINEAR),
+                                  frames_dir / ("em45_"+fixture.stem+"_"+str(width)+".raw"))
             skill=Image.open(REPO / "scripts/fixtures/emulator42/skill_1.jpg").convert("RGB")
             for kind,box in {"badge":(.035,.115,.20,.235),"description":(.15,.576,.67,.614),"tabs":(0,.95,1,1)}.items():
                 damaged=skill.copy();ImageDraw.Draw(damaged).rectangle(tuple(round(v*(skill.width if i%2==0 else skill.height)) for i,v in enumerate(box)),fill=(0,0,0))
@@ -1161,6 +1166,47 @@ public class RouteE2ETestMain {
                 check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(e),"No independent proof must retain locked refusal: "+negative);
             }
         }
+        check(EquipmentTable.agreeSkillEvidence("0:4/25:4:4:14:4","0:4/25:4:4:4:4")==null,"Conflicting native14 versus scaled4 must not become proof");
+        check(EquipmentTable.agreeSkillEvidence("0:4/25:4:4:14:4",null)==null,"Missing second scale must not become proof");
+        JSONObject normalWrong14=new JSONObject().put("levels",new org.json.JSONArray("[4,4,14,4,1]")).put("max_level",25);
+        check(EquipmentTable.skillEvidenceConflicts(normalWrong14,new JSONObject().put("width360_key","0:4/25:4:4:4:4")),"Normal SKILL must also reject positive scaled4 versus accepted14");
+        check(!EquipmentTable.skillEvidenceConflicts(normalWrong14,new JSONObject().put("native_key","0:4/25:4:4:14:4")),"Matching positive audit is not a conflict");
+        for(int width:new int[]{360,720,1080}) {
+            for(int image=1;image<=2;image++) {
+                Bitmap b=loadRaw(new File(framesDir,"em45_grenvald_skill_"+image+"_"+width+".raw"));
+                String evidence=EquipmentTable.strictSkillEvidenceKey(b,ocr,"Гренвальд");
+                SceneUiCnn.SceneResult actual=scene.analyze(b);
+                float confidence=image==1?.68499964f:.5911782f;
+                SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",confidence,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+                HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Гренвальд");tabPending.setInt(e,2);
+                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"grenvald_first");
+                if(width>360 && evidence==null) {
+                    check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Ambiguous synthetic upscale must fail closed "+width);continue;
+                }
+                check("0:3/15:3:3:3:3".equals(evidence),"Grenvald strict proof "+width+" "+evidence);
+                check(HeroInspectorEngine.ACT_WAIT.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"First Grenvald must wait/no skills");
+                a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"grenvald_second");
+                check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Grenvald must reach skill reader "+width+" "+a.decisionReason);checkSafeTap(a,r);
+                JSONObject obs=e.currentPartialHeroRecord();
+                check("[3,3,3,3,0]".equals(obs.getJSONObject("skills").getJSONArray("levels").toString())&&obs.getJSONObject("skills").getInt("max_level")==15,"Grenvald exact levels and cap");
+                check(obs.getInt("skill_reader_revision")==HeroInspectorEngine.SKILL_READER_REVISION&&!HeroInspectorEngine.needsSkillRefresh(obs),"Fresh revision must be reusable");
+                JSONObject audit=obs.getJSONObject("skill_read_audit");
+                check(audit.getInt("input_width")==width&&audit.getJSONArray("badges").length()==4,"Export native badge audit");
+                JSONObject badge=audit.getJSONArray("badges").getJSONObject(1);
+                check(badge.getInt("strict_value")==3&&badge.getJSONArray("native_white_mask").length()>0&&badge.has("template_reject"),"Audit must expose right-top digit and native mask");
+                HeroInspectorEngine.ScreenshotExpectation expect=e.screenshotExpectation(a,b);
+                check(expect!=null&&expect.retainEvidence,"Accepted skill frame MUST survive cleanup");
+                check(!returningField.getBoolean(e)&&a.completedHeroRecord==null,"No full-hero/world success yet");
+            }
+            for(String negative:new String[]{"grenvald_banner","grenvald_stars"}) {
+                Bitmap b=loadRaw(new File(framesDir,"em45_"+negative+"_"+width+".raw"));SceneUiCnn.SceneResult actual=scene.analyze(b);
+                SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",.7737231f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+                HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Гренвальд");tabPending.setInt(e,2);
+                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"grenvald_negative");
+                check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(e),"Banner/stars must STOP without false boundary");
+                check(e.currentPartialHeroRecord().has("skill_read_audit"),"Rejected skill must retain diagnostic too");
+            }
+        }
         for(int n=3;n<=29;n++)check(!HeroScreen.loadingPortrait(loadRaw(new File(framesDir,String.format("card_%02d_720.raw",n)))),"Real loaded hero mistaken for loading: "+n);
         check(!EquipmentTable.hasStrictSkillEvidence(fLocked,ocr,"Гриффит")
             && !EquipmentTable.hasStrictSkillEvidence(fErr,ocr,"Гриффит")
@@ -1335,6 +1381,18 @@ public class RouteE2ETestMain {
         cacheRootField.setAccessible(true);
         JSONObject cacheRoot = (JSONObject) cacheRootField.get(eqCache);
         JSONObject cachedMarlena = cacheRoot.getJSONObject("heroes").getJSONObject("H01").getJSONObject("hero_snapshot");
+        cachedMarlena.put("skill_tab_confirmation",new JSONObject().put("evidence","historical14"));
+        cachedMarlena.remove("skill_reader_revision");
+        check(HeroInspectorEngine.needsSkillRefresh(cachedMarlena),"Old confirmations require reread regardless of complete marker");
+        HeroInspectorEngine staleSkills=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);landToTop(staleSkills,fListAll,liveLower);
+        HeroInspectorEngine.PlannedAction staleAction=staleSkills.step(fMarlena,"stale_confirmed_skills");
+        check(staleAction.completedHeroRecord==null&&staleAction.decisionReason.contains("Шаг 9"),"Stale proof must refresh tabs, not skip hero or reopen gear");
+        JSONObject staleObs=staleSkills.currentPartialHeroRecord();
+        check(staleObs.optBoolean("skill_revalidation_required")&&!staleObs.has("skills")&&!staleObs.has("skill_tab_confirmation")&&!staleObs.optBoolean("inspection_complete"),"No old14/complete/proof during refresh");
+        check(staleObs.has("stat_popups")&&staleObs.has("equipment_slots"),"Skill reread preserves verified stats/equipment");
+        cachedMarlena.put("skill_reader_revision",HeroInspectorEngine.SKILL_READER_REVISION);
+        check(!HeroInspectorEngine.needsSkillRefresh(cachedMarlena),"Current revision must not cause endless refresh");
+        cachedMarlena.remove("skill_tab_confirmation");
         cachedMarlena.remove("skills");
         HeroInspectorEngine oldCacheEng = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
         landToTop(oldCacheEng, fListAll, liveLower);
@@ -1884,6 +1942,12 @@ public class RouteE2ETestMain {
 
         check(uiArthurAfterPartial.getJSONObject("skills").getJSONArray("levels").getInt(0) == 35
             && uiArthurAfterPartial.getInt("awaken_level") == 21, "Partial update must preserve skills/awakening");
+
+        pdb.upsertVerifiedHeroByName("H03",10007,"Артур","UR","150","3800000","24783","5868878","34829","350",
+            new JSONObject().put("bm","3800000").put("inspection_complete",false).put("skill_revalidation_required",true));
+        JSONObject uiRevalidate=pdb.verifiedHeroesUiJson().getJSONArray("heroes").getJSONObject(0);
+        check(!uiRevalidate.optBoolean("inspection_complete")&&!uiRevalidate.has("skills"),"Suspect old skills cannot stay marked complete/visible during same-BM revalidation");
+        check("71633".equals(uiRevalidate.getString("defense")),"Revalidation must retain verified stats");
 
         // Game-client network desync guard ([-10013] zeroed global Building/Crow/StarSystem/Tech bonuses at high BM)
         JSONObject desyncedAtkPopup = new JSONObject()

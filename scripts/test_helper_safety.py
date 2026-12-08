@@ -649,6 +649,8 @@ t.box.checked=false;t.box.onchange();assert.equal(t.box.checked,true);
         cleanup = runner[runner.index("private void cleanupPreviousSuccessfulStep("):runner.index("private synchronized boolean ensureReportSession()")]
         self.assertIn("!cleanupSuccessfulScreens", cleanup)
         self.assertIn("ACT_WAIT", cleanup)
+        self.assertIn("previous.expected.retainEvidence",cleanup)
+        self.assertLess(cleanup.index("previous.expected.retainEvidence"),cleanup.index("pruneConfirmedImages"))
         self.assertLess(cleanup.index("screenshotExpectationObserved"), cleanup.index("pruneConfirmedImages"))
         capture = runner[runner.index("private void processCapturedFrame("):runner.index("private void dispatchActionOnMain(")]
         self.assertGreater(capture.index("if (stepNum > 0) cleanupPreviousSuccessfulStep"), capture.index("beginReportStep("))

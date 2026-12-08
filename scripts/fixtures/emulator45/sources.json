@@ -1,0 +1,34 @@
+[
+  {
+    "file": "grenvald_skill_1.jpg",
+    "member": "screens/cnn_step_1796720599875_102.jpg",
+    "sha256": "dde9e065eacf59b950cdaacf567a8aae07d0fc72b5daac447e385f83304099b1",
+    "archive_path": "helper_data/scans/screens_20261208_161330_24fa95c9.zip",
+    "archive_commit": "019f855fdb842fe52a28049a381229836774fc99",
+    "archive_blob_sha": "51a25ff5be3a15e3cddf38dba75da4a07f16430e"
+  },
+  {
+    "file": "grenvald_skill_2.jpg",
+    "member": "screens/cnn_step_1796720757070_47.jpg",
+    "sha256": "a010f324ac37676de496470d6b5b4ab00ac8d79e81030a9210822b1803a9ff6b",
+    "archive_path": "helper_data/scans/screens_20261208_161330_24fa95c9.zip",
+    "archive_commit": "019f855fdb842fe52a28049a381229836774fc99",
+    "archive_blob_sha": "51a25ff5be3a15e3cddf38dba75da4a07f16430e"
+  },
+  {
+    "file": "grenvald_banner.jpg",
+    "member": "screens/cnn_step_1796721144413_48.jpg",
+    "sha256": "fcbd84be89da1a2f9fe36b4ffa5c0176c1f923e7c2e09188d3ba953075f68efc",
+    "archive_path": "helper_data/scans/screens_20261208_161330_24fa95c9.zip",
+    "archive_commit": "019f855fdb842fe52a28049a381229836774fc99",
+    "archive_blob_sha": "51a25ff5be3a15e3cddf38dba75da4a07f16430e"
+  },
+  {
+    "file": "grenvald_stars.jpg",
+    "member": "screens/cnn_step_1796720753619_44.jpg",
+    "sha256": "eddc6bd653bb1bf95b199bc7e3ff10c2728e8c39b80792d0ff281934460821b2",
+    "archive_path": "helper_data/scans/screens_20261208_161330_24fa95c9.zip",
+    "archive_commit": "019f855fdb842fe52a28049a381229836774fc99",
+    "archive_blob_sha": "51a25ff5be3a15e3cddf38dba75da4a07f16430e"
+  }
+]
