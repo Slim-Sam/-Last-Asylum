@@ -209,16 +209,11 @@ public class CaptureService extends Service {
      *  Масштабированная копия создаётся синхронно ДО возврата из saveMini, чтобы вызывающий поток
      *  мог безопасно вызвать src.recycle() без гонки с нативным Skia в потоке helper-capture. */
     public static boolean saveMini(android.graphics.Bitmap src, String name) {
-        return saveMini(src, name, false);
-    }
-    /** Problem/skill evidence: retain capture resolution, never upscale or feed JPEG back to OCR. */
-    public static boolean saveMini(android.graphics.Bitmap src, String name, boolean detailed) {
         CaptureService s = instance;
         if (s == null || !s.ready || src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) return false;
         final android.graphics.Bitmap ownedSmall;
         try {
-            int w = Math.min(src.getWidth(), detailed ? CAP_MAX_W : 360);
-            int h = Math.max(1, Math.round(src.getHeight() * ((float) w / src.getWidth())));
+            int w = 360, h = Math.max(1, Math.round(src.getHeight() * (360f / src.getWidth())));
             android.graphics.Bitmap scaled = android.graphics.Bitmap.createScaledBitmap(src, w, h, true);
             if (scaled == null) return false;
             if (scaled == src) {
@@ -239,7 +234,7 @@ public class CaptureService extends Service {
                 try {
                     boolean ok;
                     try (java.io.FileOutputStream f = new java.io.FileOutputStream(tmp)) {
-                        ok = ownedSmall.compress(android.graphics.Bitmap.CompressFormat.JPEG, detailed ? 90 : 42, f);
+                        ok = ownedSmall.compress(android.graphics.Bitmap.CompressFormat.JPEG, 42, f);
                     }
                     if (ok) tmp.renameTo(dst);
                 } finally {

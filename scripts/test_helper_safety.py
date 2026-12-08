@@ -541,11 +541,14 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         runner = (SRC / "HeroInspectorRunner.java").read_text()
         capture = (SRC / "CaptureService.java").read_text()
         process = runner[runner.index("private void processCapturedFrame("):runner.index("private void dispatchActionOnMain(")]
-        self.assertLess(process.index("engine.step(beforeBm, srcRef)"), process.index("compressJpeg(beforeBm, currentFrameDetailed)"))
-        self.assertIn("detailed ? CaptureService.CAP_MAX_W : REPORT_JPEG_MAX_W", runner)
-        self.assertIn("detailed ? 90 : 60", runner)
-        self.assertIn("Math.min(src.getWidth(), detailed ? CAP_MAX_W : 360)", capture)
-        self.assertIn("detailed ? 90 : 42", capture)
+        self.assertLess(process.index("engine.step(beforeBm, srcRef)"), process.index("compressJpeg(beforeBm)"))
+        self.assertNotIn("currentFrameDetailed", runner)
+        self.assertNotIn("boolean detailed", runner)
+        self.assertIn("int sw = REPORT_JPEG_MAX_W", runner)
+        self.assertIn("target.compress(Bitmap.CompressFormat.JPEG, 60, bos)", runner)
+        self.assertIn("int w = 360", capture)
+        self.assertIn("CompressFormat.JPEG, 42, f", capture)
+        self.assertNotIn("boolean detailed", capture)
         self.assertIn('o.put("frame_origin", currentFrameReused ? "after_reused" : "fresh_capture")', runner)
 
     def test_skill_failure_diagnostics_do_not_write_verified_hero(self):

@@ -20,7 +20,7 @@ public class AfterFrameReuseTest {
         // Pending tasks own no additional bitmaps at scenario exit; discard only future capture requests.
         for(Bitmap b:Bitmap.all)ok(b.recycles==1,"all delivered/scaled frames released exactly once");
         Bitmap.all.clear();MAIN.tasks.clear();MAIN.reject=false;SystemClock.now=1000;
-        work=new Looper();CaptureService.grabs=0;CaptureService.next=null;CaptureService.qualities.clear();
+        work=new Looper();CaptureService.grabs=0;CaptureService.next=null;CaptureService.minis=0;
         CaptureService.ready=true;CaptureService.video=false;AutoTapService.fg="game";ProfileDb.steps.clear();
         runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String s){}public void onFinished(boolean b,String s,int n){}});
         engine=new HeroInspectorEngine(null,null,null,null,null);set("engine",engine);set("worker",new Handler(work));
@@ -48,7 +48,7 @@ public class AfterFrameReuseTest {
         ok(engine.calls==1&&engine.input==after&&after.recycles==1&&CaptureService.grabs==1,"after serves as next before, no second capture or double recycle");
         JSONObject step=ProfileDb.steps.get(0);
         ok(step.getString("frame_origin").equals("after_reused")&&step.getLong("frame_capture_id")==1&&engine.source.endsWith(":frame:1"),"same capture provenance, no fake independent observation");
-        ok(CaptureService.qualities.get(0),"WAIT keeps high quality evidence");
+        ok(CaptureService.minis==1,"WAIT keeps legacy mini evidence");
         MAIN.one();MAIN.one(); // WAIT continuation/hide, new capture scheduled, never re-analyse old bitmap
         CaptureService.next=new Bitmap(720,1280);MAIN.one();work.one();
         ok(CaptureService.grabs==2&&engine.calls==2&&engine.source.endsWith(":frame:2"),"WAIT always obtains an independent capture");
@@ -61,12 +61,13 @@ public class AfterFrameReuseTest {
         runner.stopByUser();MAIN.one();ok(nextAfter.recycles==1,"next owned after released on stop");
         reset();after.recycle();Bitmap critical=new Bitmap(720,1280);engine.next.kind="stop";
         call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},critical,7L,1000L,false);
-        ok(engine.input==critical&&critical.quality==90&&critical.recycles==1,"STOP uses original RGB for recognition, native JPEG90 only for output");
-        ok(ProfileDb.steps.get(0).getString("screen_quality").equals("capture_width_jpeg90"),"STOP quality recorded");
+        ok(engine.input==critical&&critical.quality==-1&&critical.recycles==1,"STOP uses original RGB for recognition; diagnostic output is a scaled copy");
+        ok(!ProfileDb.steps.get(0).has("screen_quality"),"no removed high-quality diagnostic mode");
+        Bitmap stopJpeg=Bitmap.all.get(Bitmap.all.size()-1);ok(stopJpeg.w==640&&stopJpeg.quality==60&&stopJpeg.recycles==1,"STOP report stays legacy640/JPEG60");
         reset();capture("Вкладка «Звёзды»",false,false);
-        ok(after.recycles==1&&engine.calls==0&&after.quality==90,"unconfirmed after saved native quality, never reused");
+        ok(after.recycles==1&&engine.calls==0&&after.quality==-1,"unconfirmed after never encoded at increased native quality, never reused");
         reset();capture("Вкладка «Звёзды»",true,true);
-        ok(after.recycles==1&&engine.calls==0&&after.quality==90,"retained skill evidence forces fresh next capture");
+        ok(after.recycles==1&&engine.calls==0&&after.quality==-1,"retained skill evidence forces fresh next capture, no quality increase");
         reset();capture("Вкладка «Навык»",true,false);ok(after.recycles==1&&engine.calls==0,"skill arrivals never reused");
         reset();engine.verifyDelay=751;capture("Вкладка «Звёзды»",true,false);
         ok(after.recycles==1&&engine.calls==0,"slow verification/encoding falls back to new capture");
@@ -103,15 +104,18 @@ public class AfterFrameReuseTest {
         boolean posted=(Boolean)invokeReuse(after,1,1000);ok(!posted,"rejected main post leaves ownership with caller");after.recycle();
         reset();after.recycle(); // no capture in this scenario
         Bitmap source=new Bitmap(720,1280);
-        Method jpeg=HeroInspectorRunner.class.getDeclaredMethod("compressJpeg",Bitmap.class,boolean.class);jpeg.setAccessible(true);
-        jpeg.invoke(null,source,true);ok(source.quality==90&&!source.isRecycled(),"critical evidence keeps native width/90 without recycling source");
-        jpeg.invoke(null,source,false);Bitmap scaled=Bitmap.all.get(Bitmap.all.size()-1);
-        ok(scaled.w==640&&scaled.quality==60&&scaled.recycles==1,"ordinary report remains compact");source.recycle();
-        Bitmap high=new Bitmap(1080,1920);jpeg.invoke(null,high,true);
-        Bitmap highScaled=Bitmap.all.get(Bitmap.all.size()-1);
-        ok(highScaled.w==720&&highScaled.h==1280&&highScaled.quality==90&&highScaled.recycles==1,"critical large inputs keep aspect ratio and bounded 720 width");high.recycle();
+        Method jpeg=HeroInspectorRunner.class.getDeclaredMethod("compressJpeg",Bitmap.class);jpeg.setAccessible(true);
+        jpeg.invoke(null,source);Bitmap scaled=Bitmap.all.get(Bitmap.all.size()-1);
+        ok(source.quality==-1&&!source.isRecycled()&&scaled.w==640&&scaled.quality==60&&scaled.recycles==1,"all report output stays legacy640/JPEG60; source owned by caller");source.recycle();
+        for(int width:new int[]{240,360,1080}) {
+            Bitmap input=new Bitmap(width,width*16/9);jpeg.invoke(null,input);
+            Bitmap encoded=Bitmap.all.get(Bitmap.all.size()-1);
+            ok(encoded.w==Math.min(width,640)&&encoded.quality==60,"report never upscales or increases quality");
+            if(encoded!=input)ok(encoded.recycles==1,"scaled output released");
+            input.recycle();
+        }
         reset();after.recycle();
-        System.out.println("OK actual runner: after->before once, verification/provenance, WAIT fresh, age/stop/environment/rejected-post guards, bitmap ownership and critical JPEG quality");
+        System.out.println("OK actual runner: after->before once, verification/provenance, WAIT fresh, age/stop/environment/rejected-post guards, bitmap ownership; legacy diagnostic JPEG sizes/quality retained");
     }
     static Object invokeReuse(Bitmap b,long id,long t)throws Exception {Method m=HeroInspectorRunner.class.getDeclaredMethod("scheduleAfterFrameReuse",Bitmap.class,long.class,long.class);m.setAccessible(true);return m.invoke(runner,b,id,t);}
 }

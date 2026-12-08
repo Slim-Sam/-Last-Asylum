@@ -52,7 +52,7 @@ final class HeroInspectorRunner {
     private int currentSessionSteps = 0;
     private long capturedFrameNumber = 0; // Allocated at capture delivery, never at reuse/analysis.
     private long currentFrameId, currentFrameAcquiredAt;
-    private boolean currentFrameReused, currentFrameDetailed;
+    private boolean currentFrameReused;
     private volatile int inFlightStepNum = -1;
     private int totalLoggedSteps = 0;
 
@@ -206,11 +206,9 @@ final class HeroInspectorRunner {
                 : ("cnn_live:" + System.currentTimeMillis() + ":frame:" + frameId);
 
             final HeroInspectorEngine.PlannedAction plan = engine.step(beforeBm, srcRef);
-            currentFrameDetailed = HeroInspectorEngine.ACT_STOP.equals(plan.kind)
-                || HeroInspectorEngine.ACT_WAIT.equals(plan.kind) || engine.currentSkillDiagnostic() != null;
             // JPEG is diagnostic output only; step() above always sees the uncompressed captured bitmap.
             final byte[] beforeJpeg = HeroInspectorEngine.ACT_WAIT.equals(plan.kind)
-                ? null : compressJpeg(beforeBm, currentFrameDetailed);
+                ? null : compressJpeg(beforeBm);
 
             // Как только личность и статы героя подтверждены двухфакторно на Шаге 4 — сразу фиксируем базовую запись,
             // чтобы при ранней остановке обхода подтверждённая карточка не терялась; при защитном ACT_STOP запись запрещена.
@@ -399,7 +397,7 @@ final class HeroInspectorRunner {
                                             if (stopped) return;
                                             boolean verified = engine.screenshotExpectationObserved(inFlightExpectation, afterBm, plan);
                                             boolean retain = inFlightExpectation != null && inFlightExpectation.retainEvidence;
-                                            byte[] afterJpeg = compressJpeg(afterBm, !verified || retain);
+                                            byte[] afterJpeg = compressJpeg(afterBm);
                                             finishReportCaptured(stepNum, afterJpeg, verified,
                                                 verified ? "Целевой экран подтверждён: " + plan.targetLabel
                                                     : "Жест выполнен; кадр после сохранён, цель пока не подтверждена: " + plan.targetLabel);
@@ -523,7 +521,6 @@ final class HeroInspectorRunner {
             o.put("frame_capture_id", currentFrameId);
             o.put("frame_origin", currentFrameReused ? "after_reused" : "fresh_capture");
             o.put("frame_age_ms", Math.max(0L, android.os.SystemClock.elapsedRealtime() - currentFrameAcquiredAt));
-            o.put("screen_quality", currentFrameDetailed ? "capture_width_jpeg90" : "mini360_jpeg42");
             if (currentSessionId != null) o.put("report_session", currentSessionId);
             if (reportStepNum > 0) o.put("report_step", reportStepNum);
             o.put("found", seen);
@@ -533,7 +530,7 @@ final class HeroInspectorRunner {
             if(diagnostic!=null)o.put("skill_diagnostic",diagnostic);
             if (withMini && beforeBm != null && !beforeBm.isRecycled()) {
                 String miniName = "cnn_step_" + System.currentTimeMillis() + "_" + totalLoggedSteps + ".jpg";
-                if (CaptureService.saveMini(beforeBm, miniName, currentFrameDetailed)) {
+                if (CaptureService.saveMini(beforeBm, miniName)) {
                     o.put("screen", miniName);
                     if (reportStepNum > 0) inFlightMiniName = miniName;
                 }
@@ -690,22 +687,21 @@ final class HeroInspectorRunner {
         });
     }
 
-    private static byte[] compressJpeg(Bitmap bm, boolean detailed) throws IOException {
+    private static byte[] compressJpeg(Bitmap bm) throws IOException {
         Bitmap target = bm;
         try {
             int w = bm.getWidth();
             int h = bm.getHeight();
-            int maxWidth = detailed ? CaptureService.CAP_MAX_W : REPORT_JPEG_MAX_W;
-            if (w > maxWidth && h > 0) {
-                int sw = maxWidth;
-                int sh = Math.max(1, Math.round(h * ((float) sw / w)));
+            if (w > REPORT_JPEG_MAX_W && h > 0) {
+                int sw = REPORT_JPEG_MAX_W;
+                int sh = Math.max(1, Math.round(h * ((float) REPORT_JPEG_MAX_W / w)));
                 Bitmap scaled = Bitmap.createScaledBitmap(bm, sw, sh, true);
                 if (scaled != null) {
                     target = scaled;
                 }
             }
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            if (!target.compress(Bitmap.CompressFormat.JPEG, detailed ? 90 : 60, bos)) {
+            if (!target.compress(Bitmap.CompressFormat.JPEG, 60, bos)) {
                 throw new IOException("Не удалось сжать JPEG кадра");
             }
             return bos.toByteArray();
