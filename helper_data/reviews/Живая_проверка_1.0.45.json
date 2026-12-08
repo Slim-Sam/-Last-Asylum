@@ -1,0 +1,798 @@
+{
+  "version_context": {
+    "version": "1.0.45",
+    "update_record": [
+      {
+        "t": "08.12 15:57",
+        "what": "Обновление APK: скачана и проверена версия v1.0.45 (1097 КБ)"
+      }
+    ],
+    "source_used_for_scratch_replay": "5c046aebf39ca20f46a93c9c8c5cdcb3fb781e01",
+    "device_dates_are_source_labels_not_analysis_date": true
+  },
+  "sources": [
+    {
+      "commit": "594987f7c677f2899e312928fdc936a50f01343c",
+      "path": "helper_data/logs/log_20261208_161333_47079c91.json",
+      "blob_sha": "d2d496dcaacd8a80e80a0ac6936ef97d45e0f6c2",
+      "sha256": "b2d3ae892da59afb9ff3b876c4d0ca0bac5e02c13a6ea0e8ca14ed713bfcf745",
+      "bytes": 1383199
+    },
+    {
+      "commit": "019f855fdb842fe52a28049a381229836774fc99",
+      "path": "helper_data/scans/screens_20261208_161330_24fa95c9.zip",
+      "blob_sha": "51a25ff5be3a15e3cddf38dba75da4a07f16430e",
+      "sha256": "86f9fd4d1ba949d5352e5e01d66bfeb22197d8c60b48c317ec36604743fc0235",
+      "bytes": 2340767
+    }
+  ],
+  "screens": {
+    "total_jpegs": 94,
+    "visually_reviewed_count": 10,
+    "viewed": [
+      {
+        "member": "screens/cnn_step_1796720595916_99.jpg",
+        "sha256": "5d58da1bd9a5ec64316eaa04de4ed5143caf2de1953a76efbee26ab063d8eaae"
+      },
+      {
+        "member": "screens/cnn_step_1796720599875_102.jpg",
+        "sha256": "dde9e065eacf59b950cdaacf567a8aae07d0fc72b5daac447e385f83304099b1"
+      },
+      {
+        "member": "screens/cnn_step_1796720753619_44.jpg",
+        "sha256": "eddc6bd653bb1bf95b199bc7e3ff10c2728e8c39b80792d0ff281934460821b2"
+      },
+      {
+        "member": "screens/cnn_step_1796720757070_47.jpg",
+        "sha256": "a010f324ac37676de496470d6b5b4ab00ac8d79e81030a9210822b1803a9ff6b"
+      },
+      {
+        "member": "screens/cnn_step_1796721136532_44.jpg",
+        "sha256": "d3923e17126e9425e0e31ab5b962593fd4a6148c9c043752d25dcf381e7bfd39"
+      },
+      {
+        "member": "screens/cnn_step_1796721142583_47.jpg",
+        "sha256": "c716a91e3f8accac269a097f2524dd4d4abd6e3ef249fc258d38e43c19456f26"
+      },
+      {
+        "member": "screens/cnn_step_1796721144413_48.jpg",
+        "sha256": "fcbd84be89da1a2f9fe36b4ffa5c0176c1f923e7c2e09188d3ba953075f68efc"
+      },
+      {
+        "member": "screens/cnn_step_1796720469825_44.jpg",
+        "sha256": "53f6d2039369b307c5a67a8f5d53efda7f468f457de793cf733d0fa54beb85a0"
+      },
+      {
+        "member": "screens/cnn_step_1796720514076_64.jpg",
+        "sha256": "1ae05885c9f46e6d1b0a57a7b21b688796de1ec618cbee5b0ac555434df63a21"
+      },
+      {
+        "member": "screens/cnn_step_1796720554463_82.jpg",
+        "sha256": "29da38a8c2db06ea9f973413725c01bf09256eceb113a54bf29ec64558df4786"
+      }
+    ],
+    "stellar45_skill_frame_pruned": true
+  },
+  "new_sessions": [
+    {
+      "id": "75d10316-a65b-4544-8d9a-2bc9648a5463",
+      "first_local_time": "15:59:38",
+      "last_local_time": "16:03:19",
+      "journal_steps": 102,
+      "report_steps": 97,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "warm_cache_skips": 18,
+      "last_journal": {
+        "t": "16:03:19",
+        "phase": "cnn",
+        "report_session": "75d10316-a65b-4544-8d9a-2bc9648a5463",
+        "report_step": 97,
+        "found": "scene=HERO_CARD_LOCKED (p=0.68499964), topBanner=0.00, errModal=false",
+        "verdict": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+        "tap": "СТОП: нажатия запрещены",
+        "screen": "cnn_step_1796720599875_102.jpg"
+      },
+      "last_report": {
+        "number": 97,
+        "created_ms": 1796720599456,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_LOCKED (p=0.68499964), topBanner=0.00, errModal=false",
+        "decision": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "ed2680c488522591af47507bc70925b6b2bd3adc12eccf36e5e264984791bcbe",
+        "outcome": {
+          "actual": "none",
+          "verification": "not_applicable",
+          "explanation": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+          "completed_ms": 1796720599724
+        }
+      },
+      "final_journal_tail": [
+        {
+          "t": "16:03:13",
+          "phase": "cnn",
+          "report_session": "75d10316-a65b-4544-8d9a-2bc9648a5463",
+          "report_step": 95,
+          "found": "scene=HERO_CARD_STATS (p=0.9994923), topBanner=0.01, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Звёзды» героя «Гренвальд»",
+          "tap": "TAP (0.500, 0.968) · Вкладка «Звёзды»",
+          "screen_pruned": true
+        },
+        {
+          "t": "16:03:15",
+          "phase": "cnn",
+          "report_session": "75d10316-a65b-4544-8d9a-2bc9648a5463",
+          "report_step": 96,
+          "found": "scene=HERO_CARD_STARS (p=0.9952453), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Навык» героя «Гренвальд»",
+          "tap": "TAP (0.813, 0.968) · Вкладка «Навык»",
+          "screen": "cnn_step_1796720595916_99.jpg"
+        },
+        {
+          "t": "16:03:17",
+          "phase": "cnn",
+          "report_session": "75d10316-a65b-4544-8d9a-2bc9648a5463",
+          "found": "scene=HERO_CARD_SKILL (p=0.5001452), topBanner=0.00, errModal=false",
+          "verdict": "Экран в переходном состоянии (HERO_CARD_SKILL) — жду стабилизации (1/3)",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "16:03:18",
+          "phase": "cnn",
+          "report_session": "75d10316-a65b-4544-8d9a-2bc9648a5463",
+          "found": "scene=HERO_CARD_LOCKED (p=0.54531676), topBanner=0.00, errModal=false",
+          "verdict": "Экран в переходном состоянии (HERO_CARD_LOCKED) — жду стабилизации (2/3)",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "16:03:19",
+          "phase": "cnn",
+          "report_session": "75d10316-a65b-4544-8d9a-2bc9648a5463",
+          "report_step": 97,
+          "found": "scene=HERO_CARD_LOCKED (p=0.68499964), topBanner=0.00, errModal=false",
+          "verdict": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+          "tap": "СТОП: нажатия запрещены",
+          "screen": "cnn_step_1796720599875_102.jpg"
+        }
+      ]
+    },
+    {
+      "id": "045f15f4-2bf4-419a-9bf1-ded1266e1d0f",
+      "first_local_time": "16:04:20",
+      "last_local_time": "16:05:57",
+      "journal_steps": 47,
+      "report_steps": 45,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "warm_cache_skips": 21,
+      "last_journal": {
+        "t": "16:05:57",
+        "phase": "cnn",
+        "report_session": "045f15f4-2bf4-419a-9bf1-ded1266e1d0f",
+        "report_step": 45,
+        "found": "scene=HERO_CARD_LOCKED (p=0.5911782), topBanner=0.00, errModal=false",
+        "verdict": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+        "tap": "СТОП: нажатия запрещены",
+        "screen": "cnn_step_1796720757070_47.jpg"
+      },
+      "last_report": {
+        "number": 45,
+        "created_ms": 1796720756956,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_LOCKED (p=0.5911782), topBanner=0.00, errModal=false",
+        "decision": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "526768809425e15951208e10f2920718ad686319f5c3bf0609687ee6400d9f37",
+        "outcome": {
+          "actual": "none",
+          "verification": "not_applicable",
+          "explanation": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+          "completed_ms": 1796720757068
+        }
+      },
+      "final_journal_tail": [
+        {
+          "t": "16:05:51",
+          "phase": "cnn",
+          "report_session": "045f15f4-2bf4-419a-9bf1-ded1266e1d0f",
+          "report_step": 43,
+          "found": "scene=HERO_CARD_STATS (p=0.9994992), topBanner=0.01, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Звёзды» героя «Гренвальд»",
+          "tap": "TAP (0.500, 0.968) · Вкладка «Звёзды»",
+          "screen_pruned": true
+        },
+        {
+          "t": "16:05:53",
+          "phase": "cnn",
+          "report_session": "045f15f4-2bf4-419a-9bf1-ded1266e1d0f",
+          "report_step": 44,
+          "found": "scene=HERO_CARD_STARS (p=0.9953467), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Навык» героя «Гренвальд»",
+          "tap": "TAP (0.813, 0.968) · Вкладка «Навык»",
+          "screen": "cnn_step_1796720753619_44.jpg"
+        },
+        {
+          "t": "16:05:55",
+          "phase": "cnn",
+          "report_session": "045f15f4-2bf4-419a-9bf1-ded1266e1d0f",
+          "found": "scene=HERO_CARD_SKILL (p=0.49719575), topBanner=0.00, errModal=false",
+          "verdict": "Экран в переходном состоянии (HERO_CARD_SKILL) — жду стабилизации (1/3)",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "16:05:56",
+          "phase": "cnn",
+          "report_session": "045f15f4-2bf4-419a-9bf1-ded1266e1d0f",
+          "found": "scene=HERO_CARD_LOCKED (p=0.51933634), topBanner=0.00, errModal=false",
+          "verdict": "Экран в переходном состоянии (HERO_CARD_LOCKED) — жду стабилизации (2/3)",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "16:05:57",
+          "phase": "cnn",
+          "report_session": "045f15f4-2bf4-419a-9bf1-ded1266e1d0f",
+          "report_step": 45,
+          "found": "scene=HERO_CARD_LOCKED (p=0.5911782), topBanner=0.00, errModal=false",
+          "verdict": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+          "tap": "СТОП: нажатия запрещены",
+          "screen": "cnn_step_1796720757070_47.jpg"
+        }
+      ]
+    },
+    {
+      "id": "2b460871-a8f6-41f0-a781-6b826ccf298c",
+      "first_local_time": "16:10:45",
+      "last_local_time": "16:12:24",
+      "journal_steps": 46,
+      "report_steps": 46,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "warm_cache_skips": 21,
+      "last_journal": {
+        "t": "16:12:24",
+        "phase": "cnn",
+        "report_session": "2b460871-a8f6-41f0-a781-6b826ccf298c",
+        "report_step": 46,
+        "found": "scene=HERO_CARD_LOCKED (p=0.7737231), topBanner=0.00, errModal=false",
+        "verdict": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+        "tap": "СТОП: нажатия запрещены",
+        "screen": "cnn_step_1796721144413_48.jpg"
+      },
+      "last_report": {
+        "number": 46,
+        "created_ms": 1796721144301,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_LOCKED (p=0.7737231), topBanner=0.00, errModal=false",
+        "decision": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "735fe2c38224806b163bfab2fdb35994417aa493943e709f059945e0df0a1b86",
+        "outcome": {
+          "actual": "none",
+          "verification": "not_applicable",
+          "explanation": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+          "completed_ms": 1796721144410
+        }
+      },
+      "final_journal_tail": [
+        {
+          "t": "16:12:16",
+          "phase": "cnn",
+          "report_session": "2b460871-a8f6-41f0-a781-6b826ccf298c",
+          "report_step": 42,
+          "found": "scene=HERO_STATS_DIALOG (p=0.99), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 5: страница 13 диаграммы прочитана (открылась снизу); плавно прокручиваю вверх с перекрытием",
+          "tap": "SWIPE (0.500, 0.360) · Таблица параметров (прокрутка вверх 13)",
+          "screen": "cnn_step_1796721136532_44.jpg"
+        },
+        {
+          "t": "16:12:19",
+          "phase": "cnn",
+          "report_session": "2b460871-a8f6-41f0-a781-6b826ccf298c",
+          "report_step": 43,
+          "found": "scene=HERO_STATS_DIALOG (p=0.99), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 5: диаграмма характеристик прокручена снизу вверх до самого начала (шагов: 13) (все 4 базовых показателя и проценты сверены из диаграммы без лишних кликов); закрываю кнопкой «✕»",
+          "tap": "TAP (0.921, 0.162) · Кнопка «✕» таблицы параметров",
+          "screen_pruned": true
+        },
+        {
+          "t": "16:12:20",
+          "phase": "cnn",
+          "report_session": "2b460871-a8f6-41f0-a781-6b826ccf298c",
+          "report_step": 44,
+          "found": "scene=HERO_CARD_STATS (p=0.9994479), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Звёзды» героя «Гренвальд»",
+          "tap": "TAP (0.500, 0.968) · Вкладка «Звёзды»",
+          "screen_pruned": true
+        },
+        {
+          "t": "16:12:22",
+          "phase": "cnn",
+          "report_session": "2b460871-a8f6-41f0-a781-6b826ccf298c",
+          "report_step": 45,
+          "found": "scene=HERO_CARD_STARS (p=0.98948544), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Навык» героя «Гренвальд»",
+          "tap": "TAP (0.813, 0.968) · Вкладка «Навык»",
+          "screen": "cnn_step_1796721142583_47.jpg"
+        },
+        {
+          "t": "16:12:24",
+          "phase": "cnn",
+          "report_session": "2b460871-a8f6-41f0-a781-6b826ccf298c",
+          "report_step": 46,
+          "found": "scene=HERO_CARD_LOCKED (p=0.7737231), topBanner=0.00, errModal=false",
+          "verdict": "Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка",
+          "tap": "СТОП: нажатия запрещены",
+          "screen": "cnn_step_1796721144413_48.jpg"
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "root_heroes": 28,
+    "cnn_heroes": 22,
+    "marked_complete": 21,
+    "not_all_marked_complete_data_independently_validated": true,
+    "incomplete": [
+      "Гренвальд"
+    ],
+    "squad_counts": {
+      "1": 5,
+      "2": 5,
+      "3": 5,
+      "": 7
+    },
+    "squad_changes_for_preexisting_heroes": [],
+    "key_heroes": [
+      {
+        "name": "Стеллар",
+        "hero_code": "H27",
+        "hero_id": 20005,
+        "rarity": "SSR",
+        "inspection_complete": true,
+        "skills": {
+          "levels": [
+            4,
+            4,
+            14,
+            4,
+            1
+          ],
+          "stars": [
+            2,
+            2,
+            3,
+            2,
+            1
+          ],
+          "max_level": 25,
+          "slot5_unlocked": true
+        },
+        "skill_tab_confirmation": {
+          "method": "two_frames_active_tab_identity_description_four_badges",
+          "observed_scene": "HERO_CARD_SKILL",
+          "confirmed_tab": "HERO_CARD_SKILL",
+          "scene_confidence": 0.6823720335960388,
+          "scene_threshold": 0.75,
+          "matching_observations": 2,
+          "evidence": "Стеллар:0:4/25:4:4:14:4"
+        },
+        "stat_sum_checks": {
+          "attack": {
+            "total": 45684,
+            "bonus_sum": 45683,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 45684,
+            "original_bonus_sum": 45683,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 6141840,
+            "bonus_sum": 6141838,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 6141840,
+            "original_bonus_sum": 6141838,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 45722,
+            "bonus_sum": 45720,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 45722,
+            "original_bonus_sum": 45720,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 448,
+            "bonus_sum": 448,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 448,
+            "original_bonus_sum": 448,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "3",
+        "squad_source": "hero_inspector",
+        "skipped_unchanged_hero": true,
+        "bm": "1980566"
+      },
+      {
+        "name": "Кессо",
+        "hero_code": "H23",
+        "hero_id": 10005,
+        "rarity": "SSR",
+        "inspection_complete": true,
+        "skills": {
+          "levels": [
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "stars": [
+            2,
+            2,
+            2,
+            1,
+            0
+          ],
+          "max_level": 15,
+          "slot5_unlocked": false
+        },
+        "skill_tab_confirmation": {
+          "method": "two_frames_active_tab_identity_description_four_badges",
+          "observed_scene": "HERO_CARD_SKILL",
+          "confirmed_tab": "HERO_CARD_SKILL",
+          "scene_confidence": 0.7287943959236145,
+          "scene_threshold": 0.75,
+          "matching_observations": 2,
+          "evidence": "Кессо:0:1/15:1:1:1:1"
+        },
+        "stat_sum_checks": {
+          "attack": {
+            "total": 47351,
+            "bonus_sum": 47350,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 47351,
+            "original_bonus_sum": 47350,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 5784138,
+            "bonus_sum": 5784136,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 5784138,
+            "original_bonus_sum": 5784136,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 44271,
+            "bonus_sum": 44270,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 44271,
+            "original_bonus_sum": 44270,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 454,
+            "bonus_sum": 454,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 454,
+            "original_bonus_sum": 454,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "",
+        "squad_source": "hero_inspector",
+        "skipped_unchanged_hero": true,
+        "bm": "1879405"
+      },
+      {
+        "name": "Сивир",
+        "hero_code": "H24",
+        "hero_id": 20009,
+        "rarity": "SSR",
+        "inspection_complete": true,
+        "skills": {
+          "levels": [
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "stars": [
+            2,
+            2,
+            2,
+            1,
+            0
+          ],
+          "max_level": 15,
+          "slot5_unlocked": false
+        },
+        "skill_tab_confirmation": null,
+        "stat_sum_checks": {
+          "attack": {
+            "total": 47034,
+            "bonus_sum": 47034,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 47034,
+            "original_bonus_sum": 47034,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 5716503,
+            "bonus_sum": 5716502,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 5716503,
+            "original_bonus_sum": 5716502,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 43956,
+            "bonus_sum": 43954,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 43956,
+            "original_bonus_sum": 43954,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 454,
+            "bonus_sum": 454,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 454,
+            "original_bonus_sum": 454,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "",
+        "squad_source": "hero_inspector",
+        "skipped_unchanged_hero": true,
+        "bm": "1856385"
+      },
+      {
+        "name": "Гренвальд",
+        "hero_code": "H28",
+        "hero_id": 30004,
+        "rarity": "SSR",
+        "inspection_complete": false,
+        "skills": null,
+        "skill_tab_confirmation": null,
+        "stat_sum_checks": {
+          "attack": {
+            "total": 48789,
+            "bonus_sum": 48788,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 48789,
+            "original_bonus_sum": 48788,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 5509998,
+            "bonus_sum": 5509996,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 5509998,
+            "original_bonus_sum": 5509996,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 43052,
+            "bonus_sum": 43050,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 43052,
+            "original_bonus_sum": 43050,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 448,
+            "bonus_sum": 448,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 448,
+            "original_bonus_sum": 448,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "",
+        "squad_source": "hero_inspector",
+        "skipped_unchanged_hero": null,
+        "bm": "1853408"
+      }
+    ]
+  },
+  "read_only_replay": {
+    "method": "Real Java SceneUiCnn/RuTextOcrCnn/EquipmentTable/HeroInspectorEngine under JVMAndroid stubs on original exported miniJPEG360x640; reflective handler; not exact native bitmap or full step replay",
+    "command": "PYTHONPATH=/tmp/review42/deps python /tmp/review45/probe.py",
+    "log_sha256": "9429086b8680478cead6ca9e5e45b2be2b296d054bff3d441dcf055560f5d573",
+    "results": [
+      "FILE cnn_step_1796720599875_102.jpg.raw scene=HERO_CARD_LOCKED p=0.6181604 skill=0.3256262 stars=0.050820585 strict=null active=2 name=Гренвальд conf=0.9986271 banner=false flags=[0.08818549, 1.48570445E-8, 2.7039632E-5, 0.11245674, 0.91698897, 0.33853066]",
+      "attempt 0 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 1 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 2 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "strict_badges=3,-1,3,3,",
+      "skills_read_directly={\"max_level\":15,\"stars\":[2,2,2,1,0],\"slot5_unlocked\":false,\"levels\":[3,3,3,3,0]}",
+      "FILE cnn_step_1796720757070_47.jpg.raw scene=HERO_CARD_LOCKED p=0.49650648 skill=0.45456922 stars=0.044736322 strict=null active=2 name=Гренвальд conf=0.9986696 banner=false flags=[0.065317094, 1.9619492E-8, 3.347609E-5, 0.1176206, 0.93687487, 0.3452231]",
+      "attempt 0 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 1 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 2 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "strict_badges=3,-1,3,3,",
+      "skills_read_directly={\"max_level\":15,\"stars\":[2,2,2,1,0],\"slot5_unlocked\":false,\"levels\":[3,3,3,3,0]}",
+      "FILE cnn_step_1796721144413_48.jpg.raw scene=HERO_CARD_LOCKED p=0.6734844 skill=0.2828882 stars=0.034561656 strict=null active=2 name=null conf=0.0 banner=true flags=[0.2719217, 2.9424987E-9, 1.4756252E-5, 0.1043553, 0.8847887, 0.3049741]",
+      "attempt 0 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 1 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 2 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "strict_badges=3,-1,3,3,",
+      "skills_read_directly={\"max_level\":15,\"stars\":[2,2,2,1,0],\"slot5_unlocked\":false,\"levels\":[3,3,3,3,0]}"
+    ],
+    "instrumented_scratch_copy_only": {
+      "command": "PYTHONPATH=/tmp/review42/deps python /tmp/review45/debug.py",
+      "log_sha256": "00e6e13aadbd400d9ee01ae4aa99219de9b200dd28fe4df364130c43db6acc35",
+      "representative_badges": [
+        "BADGE box=[0.041666668, 0.11875, 0.19166666, 0.203125] single=true art=false l=0.2962963 r=0.7175926 raw=lv.3 full=3 tmpl=3 reject=24.739365 strict=true",
+        "BADGE box=[0.8055556, 0.11875, 0.95555556, 0.203125] single=true art=true l=0.25 r=0.712963 raw=,0.3 full=3 tmpl=3 reject=29.811699 strict=true"
+      ],
+      "second_badge_rejection_on_jpeg": {
+        "left": 0.25,
+        "right": 0.712963,
+        "leftArtwork": true,
+        "full_value": 3,
+        "template_value": 3,
+        "template_reject": 29.811699,
+        "required_max_reject": 18
+      }
+    },
+    "stellar_perturbation_experiment": {
+      "source": "scripts/fixtures/emulator44/stellar_skill_1.jpg scaled720x1280, bilinear affine shifts",
+      "dx": [
+        -0.5,
+        0,
+        0.5
+      ],
+      "dy": [
+        -1,
+        -0.5,
+        0,
+        0.5,
+        1
+      ],
+      "cases": 15,
+      "all_returned_strict_third4": true,
+      "native_saved14_not_reproduced_by_these_synthetic_shifts": true,
+      "command": "PYTHONPATH=/tmp/review42/deps python /tmp/review45/stellar_perturb.py",
+      "log_sha256": "07e9070dcab00509d9a3c5f76d793ad88c4961439c632bedc896c0314b7d07cb",
+      "results": [
+        "SHIFT shift_-0.5_-1.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_0_-1.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_0.5_-1.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_-0.5_-0.5.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_0_-0.5.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_0.5_-0.5.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_-0.5_0.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_0_0.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_0.5_0.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_-0.5_0.5.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_0_0.5.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_0.5_0.5.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_-0.5_1.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_0_1.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}",
+        "SHIFT shift_0.5_1.raw strict=0:4/25:4:4:4:4 ordinary={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,4,4,1]}"
+      ]
+    }
+  },
+  "conclusions": {
+    "stellar_route_advanced": true,
+    "stellar_native_wait_best_class": "HERO_CARD_LOCKED",
+    "stellar_native_wait_confidence": 0.6149144,
+    "stellar_native_second_best_class": "HERO_CARD_SKILL",
+    "stellar_native_second_confidence": 0.68237203,
+    "stellar_native_saved_levels": [
+      4,
+      4,
+      14,
+      4,
+      1
+    ],
+    "stellar_native_saved_evidence": "Стеллар:0:4/25:4:4:14:4",
+    "stellar_previous44_visual_levels": [
+      4,
+      4,
+      4,
+      4,
+      1
+    ],
+    "stellar_bm_unchanged": "1980566",
+    "stellar45_digit_correctness_not_accepted": true,
+    "stellar_actual45_skill_image_unavailable_cannot_prove_digit_from_same_frame": true,
+    "stellar14_reused_from_cache_next_two_sessions": true,
+    "fresh_skill_reinspection_needed_not_manual_data_or_squad_correction": true,
+    "new_kesso_sivir_marked_complete": true,
+    "grenvald_terminal_skill_visually_open": true,
+    "grenvald_native_confidences": [
+      0.68499964,
+      0.5911782,
+      0.7737231
+    ],
+    "grenvald_mini_strict_badges": [
+      3,
+      -1,
+      3,
+      3
+    ],
+    "grenvald_mini_ordinary_levels": [
+      3,
+      3,
+      3,
+      3,
+      0
+    ],
+    "grenvald_mini_max_level": 15,
+    "grenvald_third_terminal_banner_name_occlusion_in_replay": true,
+    "native_exact_failed_corroboration_subcondition_not_logged": true,
+    "full_roster_world_success": false,
+    "fresh_phone45_report_found": false,
+    "loading_placeholder_fix_exercised": false,
+    "app_source_changed": false,
+    "build_started": false
+  }
+}
