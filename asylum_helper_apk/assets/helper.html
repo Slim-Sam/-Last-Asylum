@@ -545,7 +545,7 @@ nav button.on span{color:#3c556e;opacity:1}
 <header>
   <div class="brand-mark" aria-hidden="true">LA</div>
   <h1>
-    Карта профиля <small id="ver">v1.0.39</small>
+    Карта профиля <small id="ver">v1.0.40</small>
     <span class="hdr-sub">[KTG] SlimSam · #35 · Свят. 30 · VIP 9</span>
   </h1>
   <button class="act gray" id="updbtn" onclick="window.triggerUpdateApk()">Обновить</button>
@@ -1147,7 +1147,31 @@ function jumpToHero(name){
   }, 60);
 }
 
+// Historical SQUADS_DATA below is reference material, never a DB writer.
 function renderSquadView(){
+  const host = document.getElementById('squad-view');
+  if (!host) return;
+  const heroes = ((VERIFIED_DB && VERIFIED_DB.heroes) || []).filter(h =>
+    h.squad_source === 'hero_inspector' && String(h.squad) === String(ACTIVE_SQUAD));
+  const badge = document.getElementById('sq-hdr-badge');
+  if (badge) badge.textContent = 'Отряд ' + ACTIVE_SQUAD + ' · данные нейрообхода';
+  const unknown = ((VERIFIED_DB && VERIFIED_DB.heroes) || []).filter(h => h.squad_source !== 'hero_inspector').length;
+  const sum = heroes.reduce((total,h) => total + parseDigits(h.bm), 0);
+  host.innerHTML = '<div class="muted">Состав обновляет только скрипт обхода героев. Порядок ниже — не позиции в бою. ' +
+    'Это последние подтверждённые назначения; непрочитанное значение сохраняется. ' +
+    (unknown ? 'Без подтверждённого назначения: ' + unknown + '.' : '') + '</div>' +
+    (heroes.length ? '<div class="sq-grid">' + heroes.map(h =>
+      '<button class="sq-hero" data-jump-hero="' + esc(h.name) + '"><b>' + esc(h.name) +
+      '</b><div>БМ ' + fmtInt(parseDigits(h.bm)) + '</div><small>' + esc(h.squad_updated || '') + '</small></button>'
+    ).join('') + '</div><div class="la-row"><span>Личная БМ подтверждённых героев</span><b>' + fmtInt(sum) + '</b></div>' :
+      '<p>Нет подтверждённых скриптом героев этого отряда. Запусти обход героев.</p>') +
+    '<div class="muted">Сумма героев — не полная БМ отряда: солдаты, Ворон и чертёж здесь не пересчитываются. Частичный обход не подтверждает полный состав.</div>';
+  host.querySelectorAll('[data-jump-hero]').forEach(el => {
+    el.onclick = () => jumpToHero(el.getAttribute('data-jump-hero'));
+  });
+}
+
+function renderSquadSnapshotView(){
   const host = document.getElementById('squad-view');
   if (!host) return;
   const sq = SQUADS_DATA[ACTIVE_SQUAD] || SQUADS_DATA[1];
@@ -1277,10 +1301,10 @@ if (heroSearchEl) {
 
 /* ---------- Построение полного разбора героя (все 4 плоских + ~16 процентных параметров) ---------- */
 function squadIndexOfHero(name){
-  for (const k of [1,2,3]){
-    if (SQUADS_DATA[k].heroes.some(h=>h.name===name)) return k;
-  }
-  return 0;
+  const h = findDbHero(name);
+  if (!h || h.squad_source !== 'hero_inspector') return 0;
+  const value = String(h.squad);
+  return /^[1-9]$/.test(value) ? Number(value) : 0;
 }
 
 function buildBaselinePctSections(h, cls){

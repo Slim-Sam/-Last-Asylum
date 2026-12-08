@@ -45,6 +45,22 @@ public class ProfileTest {
   gs.put(new org.json.JSONObject().put("fp",new org.json.JSONArray("[11,20,30]")));
   if(p.gearByFp(new int[]{10,20,30},"Марлена")!=null)throw new AssertionError("ambiguous gear matched");
   if(p.gearByFp(null,"Марлена")!=null)throw new AssertionError("null gear matched");
+  org.json.JSONObject attack=new org.json.JSONObject().put("name","Марлена").put("squad","9").put("squad_observed",true).put("squad_source","hero_inspector");
+  org.json.JSONObject verified=p.upsertVerifiedHeroByName("H01",1,"Марлена","UR","150","100","10","20","30","40",attack);
+  if(verified.has("squad") || verified.getJSONObject("cnn_verified").has("squad"))throw new AssertionError("generic upsert injected squad");
+  if(!p.updateSquadFromHeroInspection("H01","Марлена","2"))throw new AssertionError("script assignment rejected");
+  p.upsertVerifiedHeroByName("H01",1,"Марлена","UR","150","100","10","20","30","40",attack);
+  if(!"2".equals(verified.getString("squad")) || !"2".equals(verified.getJSONObject("cnn_verified").getString("squad")))throw new AssertionError("generic cache replaced squad");
+  if(p.updateSquadFromHeroInspection("H01","Марлена",null) || p.updateSquadFromHeroInspection("H01","Марлена","12") || p.updateSquadFromHeroInspection("WRONG","Марлена","1") || p.updateSquadFromHeroInspection("H01","Другой","1"))throw new AssertionError("invalid observation accepted");
+  if(!"2".equals(verified.getString("squad")))throw new AssertionError("unknown cleared assignment");
+  if(!p.updateSquadFromHeroInspection("H01","Марлена",""))throw new AssertionError("confirmed absence rejected");
+  if(!"".equals(verified.getString("squad")))throw new AssertionError("confirmed absence not saved");
+  p.updateSquadFromHeroInspection("H01","Марлена","3");
+  java.lang.reflect.Field singleton=ProfileDb.class.getDeclaredField("instance");singleton.setAccessible(true);singleton.set(null,null);
+  p=ProfileDb.get(new C(d));
+  org.json.JSONArray summary=p.cnnVerifiedSummary();
+  boolean found=false;for(int i=0;i<summary.length();i++){org.json.JSONObject row=summary.getJSONObject(i);if("Марлена".equals(row.optString("name"))){found=true;if(!"3".equals(row.optString("squad")))throw new AssertionError("reload changed assignment");}}
+  if(!found)throw new AssertionError("assignment not exported");
   System.out.println("OK unreadable profile kept; valid profile saved; uncertain hero and gear fingerprints rejected; no inferred transfer (JVM stubs)");
  }
 }'''

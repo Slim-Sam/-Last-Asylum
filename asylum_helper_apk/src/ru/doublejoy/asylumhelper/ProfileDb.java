@@ -51,7 +51,7 @@ final class ProfileDb {
             while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
             db = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
             JSONArray hs = arr(db, "heroes");
-            for (int i = 0; i < hs.length(); i++) { JSONObject h = hs.optJSONObject(i); if (h != null) { h.put("seed", true); h.put("slots", h.optJSONObject("slots") == null ? new JSONObject() : h.optJSONObject("slots")); } }
+            for (int i = 0; i < hs.length(); i++) { JSONObject h = hs.optJSONObject(i); if (h != null) { h.remove("squad"); JSONObject seedCnn = h.optJSONObject("cnn_verified"); if (seedCnn != null) seedCnn.remove("squad"); h.put("seed", true); h.put("slots", h.optJSONObject("slots") == null ? new JSONObject() : h.optJSONObject("slots")); } }
             save();
         } catch (Exception e) { throw new IllegalStateException("Не удалось создать профиль; работа остановлена", e); }
     }
@@ -431,14 +431,34 @@ final class ProfileDb {
         } catch (Exception ignored) {}
     }
 
-    /** Отряд героя (цифра в правом верхнем углу карточки); null = вне отрядов. */
-    public synchronized void setSquad(JSONObject hero, String squad) {
-        if (hero == null) return;
+    /** Sole assignment-writing API. Called ONLY by HeroInspectorRunner after a
+     * fresh identified card observation, never by imports, generic upserts or caches.
+     * null/unknown preserves the previous assignment; empty is a confirmed absence. */
+    synchronized boolean updateSquadFromHeroInspection(String code, String name, String value) {
+        if (code == null || code.isEmpty() || name == null || name.isEmpty()
+                || value == null || !(value.isEmpty() || value.matches("[1-9]"))) return false;
+        JSONArray hs = arr(db, "heroes");
+        JSONObject target = null;
+        for (int i=0; i<hs.length(); i++) {
+            JSONObject h = hs.optJSONObject(i);
+            if (h != null && code.equals(h.optString("hero_code")) && name.equals(h.optString("name"))) {
+                if (target != null) return false;
+                target = h;
+            }
+        }
+        if (target == null) return false;
         try {
-            if (squad == null || squad.isEmpty()) hero.put("squad", ""); else hero.put("squad", squad);
-            hero.put("updated", now());
+            target.put("squad", value);
+            target.put("squad_source", "hero_inspector");
+            target.put("squad_updated", now());
+            JSONObject cv = target.optJSONObject("cnn_verified");
+            if (cv != null) {
+                cv.put("squad", value);
+                cv.put("squad_source", "hero_inspector");
+            }
             save();
-        } catch (Exception ignored) {}
+            return true;
+        } catch (org.json.JSONException e) { return false; }
     }
 
     public synchronized int gearCount() { return arr(db, "gear").length(); }
@@ -524,6 +544,16 @@ final class ProfileDb {
             if (def != null && !def.isEmpty()) target.put("def", def);
             if (lead != null && !lead.isEmpty()) target.put("lead", lead);
             if (verifiedExtra != null) {
+                // Generic data updates cannot carry assignments, even when marked complete.
+                // Keep the current DB assignment; only the dedicated runner path may change it.
+                verifiedExtra = new JSONObject(verifiedExtra.toString());
+                verifiedExtra.remove("squad");
+                verifiedExtra.remove("squad_observed");
+                verifiedExtra.remove("squad_source");
+                if (target.has("squad")) {
+                    verifiedExtra.put("squad", target.optString("squad"));
+                    if (target.has("squad_source")) verifiedExtra.put("squad_source", target.optString("squad_source"));
+                }
                 JSONObject prevCnn = target.optJSONObject("cnn_verified");
                 boolean prevMarkedComplete = prevCnn != null && prevCnn.optBoolean("inspection_complete", false);
                 boolean prevComplete = prevMarkedComplete && hasCompleteSkills(prevCnn) && hasVerifiedStatSums(prevCnn);
@@ -927,6 +957,8 @@ final class ProfileDb {
                 card.put("hero_code", cv != null ? cv.optString("hero_code", h.optString("hero_code", "")) : h.optString("hero_code", ""));
                 card.put("rarity", cv != null ? cv.optString("rarity", h.optString("rarity", "")) : h.optString("rarity", ""));
                 card.put("squad", h.optString("squad", ""));
+                card.put("squad_source", h.optString("squad_source", ""));
+                card.put("squad_updated", h.optString("squad_updated", ""));
                 card.put("level", cv != null ? cv.optString("level", h.optString("level", "")) : h.optString("level", ""));
                 String bm = cv != null && !cv.optString("bm", "").isEmpty()
                     ? cv.optString("bm", "") : h.optString("power", "");

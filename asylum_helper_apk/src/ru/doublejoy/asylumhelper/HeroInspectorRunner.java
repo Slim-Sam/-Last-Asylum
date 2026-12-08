@@ -448,6 +448,10 @@ final class HeroInspectorRunner {
                 rec.optString("leadership", ""),
                 rec
             );
+            if (updated != null && rec.optBoolean("squad_observed", false)) {
+                db.updateSquadFromHeroInspection(code, rec.optString("name", ""),
+                    rec.has("squad") ? rec.optString("squad", "") : null);
+            }
             if (updated != null && !code.isEmpty() && countedHeroCodes.add(code)) {
                 heroesSaved++;
             }

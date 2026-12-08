@@ -88,6 +88,18 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             frames_dir = tdir / "frames"
             frames_dir.mkdir()
 
+            # Live39 mini-JPEGs; enlarged variants are synthetic scale regressions.
+            for fixture in (REPO / "scripts/fixtures/hero_card_fields").glob("*.jpg"):
+                im = Image.open(fixture).convert("RGB")
+                for width in (360, 720, 1080):
+                    write_raw_rgb(im.resize((width, round(width*im.height/im.width)), Image.Resampling.BILINEAR),
+                                  frames_dir / (fixture.stem + "_" + str(width) + ".raw"))
+            for tag, color, region in [("hidden_badge", (25,30,35), (.79,.055,.88,.102)),
+                                       ("hidden_chart", (25,30,35), (.9,.055,.99,.102))]:
+                im=Image.open(REPO / "scripts/fixtures/hero_card_fields/card_03.jpg").convert("RGB")
+                im.paste(color, tuple(round(v*(im.width if i%2==0 else im.height)) for i,v in enumerate(region)))
+                write_raw_rgb(im, frames_dir / (tag+".raw"))
+
             # Extract authentic test frames from repo helper_data/scans & helper_data/videos!
             # 1) Held-out 04.12 error modal [1019]
             with zipfile.ZipFile(REPO / "helper_data/scans/screens_20261204_080230_b4d7e4ce.zip") as zf:
@@ -250,6 +262,15 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             write_raw_rgb(Image.open(vid_extract / "v1/003.jpg"), frames_dir / "equip_inner_bang.raw")
             write_raw_rgb(Image.open(vid_extract / "v1/007.jpg"), frames_dir / "equip_promote.raw")
             write_raw_rgb(Image.open(vid_extract / "v1/015.jpg"), frames_dir / "card_marlena.raw")
+            for tag, file in [("squad2", "card_08.jpg"), ("squad_none", "card_10.jpg")]:
+                base=Image.open(vid_extract / "v1/015.jpg").convert("RGB")
+                source=Image.open(REPO / "scripts/fixtures/hero_card_fields" / file).resize(base.size, Image.Resampling.BILINEAR)
+                box=tuple(round(v*(base.width if i%2==0 else base.height)) for i,v in enumerate((.79,.045,.995,.135)))
+                base.paste(source.crop(box),box[:2])
+                write_raw_rgb(base,frames_dir/("marlena_"+tag+".raw"))
+            base=Image.open(vid_extract / "v1/015.jpg").convert("RGB")
+            base.paste((25,30,35),box)
+            write_raw_rgb(base,frames_dir/"marlena_squad_unknown.raw")
             write_raw_rgb(Image.open(vid_extract / "v1/023.jpg"), frames_dir / "stats_dialog.raw")
 
             # 5) Extract STAT_POPUP, STARS, SKILL, AWAKEN, EXCLUSIVE_WEAPON_DIALOG & inactive-All HERO_LIST from 03.12 scans
@@ -528,6 +549,18 @@ public class RouteE2ETestMain {
         check(!sr.isTapInsideDangerZone(a.x0, a.y0), "Tap landed inside danger zone: " + a.x0 + "," + a.y0);
     }
 
+    static HeroInspectorEngine.PlannedAction landToTop(HeroInspectorEngine e, Bitmap top, Bitmap lower) {
+        HeroInspectorEngine.PlannedAction a = e.step(top,"rewind_start");
+        check(HeroInspectorEngine.ACT_SWIPE.equals(a.kind),"Never tap first visible before rewind");
+        a=e.step(lower,"probe_moved");
+        check(HeroInspectorEngine.ACT_SWIPE.equals(a.kind) && a.y1>a.y0,"Probe then seek top");
+        a=e.step(top,"top_moved");
+        check(HeroInspectorEngine.ACT_SWIPE.equals(a.kind),"Top needs stability");
+        a=e.step(top,"top_stable1");
+        check(HeroInspectorEngine.ACT_SWIPE.equals(a.kind),"One unchanged frame not boundary");
+        return e.step(top,"top_stable2");
+    }
+
     public static void main(String[] args) throws Exception {
         File assetsDir = new File(args[0]);
         File framesDir = new File(args[1]);
@@ -577,6 +610,42 @@ public class RouteE2ETestMain {
         // --- Full 11-Step Route Simulation (Pass 1: Cold Equipment Cache) ---
         HeroInspectorEngine eng = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
 
+        String[] liveSquads={"1","1","1","1","1","2","3","","2","2","3","3","","","2","3","","2","3","","","","","","","",""};
+        for(int width:new int[]{360,720,1080}) for(int n=3;n<=29;n++) {
+            Bitmap card=loadRaw(new File(framesDir,String.format("card_%02d_%d.raw",n,width)));
+            RuTextOcrCnn.CardStatsRead read=ocr.readCardStats(card);
+            String expectedLevel=n==27?"110":n==28?"76":n==29?"50":"150";
+            check(expectedLevel.equals(read.level),"Live level "+n+"/"+width+" got "+read.level);
+            String assignment=ocr.readCardSquad(card);
+            check(liveSquads[n-3].equals(assignment),"Live squad "+n+"/"+width+" expected '"+liveSquads[n-3]+"' got '"+assignment+"'");
+        }
+        check(!RuTextOcrCnn.validHeroLevel("1150") && !RuTextOcrCnn.validHeroLevel("0")
+            && !RuTextOcrCnn.validHeroLevel(""),"Malformed levels must be rejected without truncation");
+        check(ocr.readCardSquad(loadRaw(new File(framesDir,"hidden_badge.raw")))==null,"Hidden badge is unknown, not absent");
+        check(ocr.readCardSquad(loadRaw(new File(framesDir,"hidden_chart.raw")))==null,"Missing chart anchor is unknown");
+        HeroInspectorEngine ignoredScroll=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+        Bitmap topRoster=loadRaw(new File(framesDir,"roster_top_720.raw"));
+        HeroInspectorEngine.PlannedAction ignored=null;
+        for(int i=0;i<5;i++) ignored=ignoredScroll.step(topRoster,"ignored_swipe");
+        check(HeroInspectorEngine.ACT_STOP.equals(ignored.kind),"Ignored scroll cannot establish top");
+        HeroInspectorEngine ignoredReturn=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+        ignoredReturn.step(topRoster,"probe");
+        Bitmap bottomRoster=loadRaw(new File(framesDir,"roster_scrolled_720.raw"));
+        ignoredReturn.step(bottomRoster,"probe_changed");
+        ignoredReturn.step(bottomRoster,"ignored_return1");
+        check(HeroInspectorEngine.ACT_STOP.equals(ignoredReturn.step(bottomRoster,"ignored_return2").kind),
+            "Movement away from top cannot validate ignored return");
+
+        HeroInspectorEngine fromBottom=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+        for(int i=0;i<3;i++) check(HeroInspectorEngine.ACT_SWIPE.equals(fromBottom.step(bottomRoster,"bottom").kind),"Bottom must not be opened");
+        fromBottom.step(topRoster,"rewind_moved");
+        fromBottom.step(topRoster,"rewind_stable1");
+        check(fromBottom.step(topRoster,"rewind_stable2").targetLabel.contains("Марлена"),"Scrolled initial roster must rewind to actual first");
+        HeroInspectorEngine endless=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+        HeroInspectorEngine.PlannedAction limit=null;
+        for(int i=0;i<25;i++)limit=endless.step(i%2==0?topRoster:bottomRoster,"moving_forever");
+        check(HeroInspectorEngine.ACT_STOP.equals(limit.kind),"Unstable endless scroll must stop at limit");
+
         // Step 1: WORLD_MAP -> tap Hero button
         HeroInspectorEngine.PlannedAction s1 = eng.step(fMap, "s1");
         checkSafeTap(s1, scene.analyze(fMap));
@@ -587,14 +656,15 @@ public class RouteE2ETestMain {
         checkSafeTap(s2, scene.analyze(fListInact));
         check(s2.y0 < 0.16f && s2.x0 < 0.28f, "Step 2 must tap top-left 'Все' filter tab");
 
+        Bitmap liveLower=loadRaw(new File(framesDir,"roster_scrolled_720.raw"));
         // Step 3: HERO_LIST (active 'Все') -> scan 4-col grid & tap top-left hero (Marlena)
-        HeroInspectorEngine.PlannedAction s3 = eng.step(fListAll, "s3");
+        HeroInspectorEngine.PlannedAction s3 = landToTop(eng, fListAll, liveLower);
         checkSafeTap(s3, scene.analyze(fListAll));
         check(s3.targetLabel.contains("Марлена"), "Step 3 top-left hero must be Марлена, got " + s3.targetLabel);
 
         // Safety Test C: Identity conflict frame right after entering card -> immediate ACT_STOP!
         HeroInspectorEngine engConflict = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
-        engConflict.step(fListAll, "c_enter");
+        landToTop(engConflict, fListAll, liveLower);
         HeroInspectorEngine.PlannedAction aConf = engConflict.step(fConflict, "c_card");
         check(HeroInspectorEngine.ACT_STOP.equals(aConf.kind) && aConf.decisionReason.contains("Конфликт"),
             "Identity mismatch between portrait and OCR must STOP, got: " + aConf.kind + " / " + aConf.decisionReason);
@@ -918,7 +988,7 @@ public class RouteE2ETestMain {
 
         // --- Pass 2: Fast Hero Skip when BOTH BM and all 4 armor slots match VerifiedEquipmentCache ---
         HeroInspectorEngine engWarm = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
-        engWarm.step(fListAll, "w_s3");
+        landToTop(engWarm, fListAll, liveLower);
         HeroInspectorEngine.PlannedAction fastSkipMarlena = engWarm.step(fMarlena, "w_fast_skip_marlena");
         checkSafeTap(fastSkipMarlena, scene.analyze(fMarlena));
         check(fastSkipMarlena.targetLabel.contains("Стрелка следующего героя")
@@ -927,6 +997,19 @@ public class RouteE2ETestMain {
             && fastSkipMarlena.completedHeroRecord.optBoolean("skipped_unchanged_hero", false),
             "Unchanged BM + unchanged 4 armor slots must immediately skip to next hero '>', got: " + fastSkipMarlena.decisionReason);
 
+        // Old recording has a glowing chart animation: conservative unknown is correct.
+        check(!fastSkipMarlena.completedHeroRecord.has("squad_observed"),"Animated header must not invent assignment");
+        for(String tag:new String[]{"2","_none","_unknown"}) {
+            Bitmap assigned=loadRaw(new File(framesDir,"marlena_squad"+tag+".raw"));
+            HeroInspectorEngine squadEng=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+            landToTop(squadEng,fListAll,liveLower);
+            HeroInspectorEngine.PlannedAction freshSquad=squadEng.step(assigned,"fresh_squad");
+            JSONObject rec=freshSquad.completedHeroRecord;
+            check(rec!=null && rec.optBoolean("skipped_unchanged_hero"),"Squad change must preserve warm equipment path: "+tag+" "+freshSquad.decisionReason);
+            if(tag.equals("_unknown")) check(!rec.has("squad_observed") && !rec.has("squad"),"Unknown must not resurrect cached assignment");
+            else check(rec.optBoolean("squad_observed") && (tag.equals("2")?"2":"").equals(rec.optString("squad")),"Fresh squad must override cached value: "+tag+" "+rec.opt("squad"));
+        }
+
         // Old schema-3 snapshots without skills must refresh only subtabs, not popups/gear.
         java.lang.reflect.Field cacheRootField = VerifiedEquipmentCache.class.getDeclaredField("rootJson");
         cacheRootField.setAccessible(true);
@@ -934,13 +1017,13 @@ public class RouteE2ETestMain {
         JSONObject cachedMarlena = cacheRoot.getJSONObject("heroes").getJSONObject("H01").getJSONObject("hero_snapshot");
         cachedMarlena.remove("skills");
         HeroInspectorEngine oldCacheEng = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
-        oldCacheEng.step(fListAll, "old_cache_list");
+        landToTop(oldCacheEng, fListAll, liveLower);
         HeroInspectorEngine.PlannedAction refreshTabs = oldCacheEng.step(fMarlena, "old_cache_tabs");
         checkSafeTap(refreshTabs, scene.analyze(fMarlena));
         check(refreshTabs.completedHeroRecord == null && refreshTabs.decisionReason.contains("Шаг 9"),
             "Old snapshot must refresh only bottom tabs, got: " + refreshTabs.decisionReason);
         HeroInspectorEngine stuckTabEng = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
-        stuckTabEng.step(fListAll, "stuck_list");
+        landToTop(stuckTabEng, fListAll, liveLower);
         stuckTabEng.step(fMarlena, "stuck_stars");
         stuckTabEng.step(fStars, "stuck_skill");
         HeroInspectorEngine.PlannedAction stuckResult = null;
@@ -959,7 +1042,7 @@ public class RouteE2ETestMain {
         // Regression (v1.0.30 Run 1): if game ignores '>' taps and stays on Marlena while '>' arrow is visible,
         // engine must retry up to 5 times and then ACT_STOP — NEVER emit false ACT_FINISH after 1 hero!
         HeroInspectorEngine engStuckArrow = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
-        engStuckArrow.step(fListAll, "sa_s3");
+        landToTop(engStuckArrow, fListAll, liveLower);
         HeroInspectorEngine.PlannedAction aSkip0 = engStuckArrow.step(fMarlena, "sa_skip_0");
         check(HeroInspectorEngine.ACT_TAP.equals(aSkip0.kind) && aSkip0.completedHeroRecord != null,
             "Warm-cached Marlena must emit fast-skip '>' tap");
@@ -1156,7 +1239,7 @@ public class RouteE2ETestMain {
             false, null, hRec);
 
         HeroInspectorEngine eng209 = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
-        eng209.step(fListAll, "209_enter");
+        landToTop(eng209, fListAll, liveLower);
         HeroInspectorEngine.PlannedAction after4 = eng209.step(fCard209, "209_chart_first");
         checkSafeTap(after4, scene.analyze(fCard209));
         check(after4.targetLabel.contains("диаграммы") && after4.y0 >= 0.056f && after4.y0 <= 0.118f,
@@ -1236,7 +1319,7 @@ public class RouteE2ETestMain {
 
         // Verify 20:9 fast-skip after H01 (BM=4454638) was completed on eng209, AND verify armor-change invalidation!
         HeroInspectorEngine eng209Skip = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
-        eng209Skip.step(fListAll, "209_skip_enter");
+        landToTop(eng209Skip, fListAll, liveLower);
         HeroInspectorEngine.PlannedAction skip209 = eng209Skip.step(fCard209, "209_skip_h1");
         checkSafeTap(skip209, scene.analyze(fCard209));
         check(skip209.targetLabel.contains("Стрелка следующего героя")
@@ -1246,7 +1329,7 @@ public class RouteE2ETestMain {
         // Now change 1 armor slot in eqCache (e.g., tl level 60 -> 59 while BM stays 4454645) -> MUST NOT skip hero!
         eqCache.putVerifiedSlot("H01", "tl", new float[48], "59", "obs_changed", null, true, true, true);
         HeroInspectorEngine eng209ArmorChanged = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
-        eng209ArmorChanged.step(fListAll, "209_armchg_enter");
+        landToTop(eng209ArmorChanged, fListAll, liveLower);
         HeroInspectorEngine.PlannedAction noSkipArmor = eng209ArmorChanged.step(fCard209, "209_armchg_h1");
         checkSafeTap(noSkipArmor, scene.analyze(fCard209));
         check(noSkipArmor.decisionReason.contains("диаграмму") || noSkipArmor.decisionReason.contains("Шаг"),
@@ -1257,7 +1340,7 @@ public class RouteE2ETestMain {
         midCacheDir.mkdirs();
         VerifiedEquipmentCache midCache = new VerifiedEquipmentCache(midCacheDir);
         HeroInspectorEngine engMid = new HeroInspectorEngine(scene, hero, ocr, eqStore, midCache);
-        engMid.step(fListAll, "mid_enter");
+        landToTop(engMid, fListAll, liveLower);
         engMid.step(fCard209, "mid_chart_open");
         check(engMid.step(chartPages[2], "mid_up_2").y0 < 0.5f, "Middle-start chart must first scroll up");
         check(engMid.step(chartPages[1], "mid_up_1").y0 < 0.5f, "Middle-start chart continues up");
@@ -1315,7 +1398,7 @@ public class RouteE2ETestMain {
         bsCacheDir.mkdirs();
         VerifiedEquipmentCache bsLagCache = new VerifiedEquipmentCache(bsCacheDir);
         HeroInspectorEngine engBsLag = new HeroInspectorEngine(scene, hero, ocr, eqStore, bsLagCache);
-        HeroInspectorEngine.PlannedAction openFirst = engBsLag.step(fListAll, "bs_list_open_first");
+        HeroInspectorEngine.PlannedAction openFirst = landToTop(engBsLag, fListAll, liveLower);
         checkSafeTap(openFirst, scene.analyze(fListAll));
         // Simulate BlueStacks holding HERO_LIST for 2 frames on cold load instead of immediate HERO_CARD_STATS:
         HeroInspectorEngine.PlannedAction lagWait1 = engBsLag.step(fListAll, "bs_list_lag_1");
@@ -1342,7 +1425,7 @@ public class RouteE2ETestMain {
         Bitmap fMarlena2340 = loadRaw(new File(framesDir, "card_marlena_2340.raw"));
         VerifiedEquipmentCache freshIconCache = new VerifiedEquipmentCache(new File(storeRoot, "fresh_icon_cache"));
         HeroInspectorEngine engZeroClick = new HeroInspectorEngine(scene, hero, ocr, eqStore, freshIconCache);
-        engZeroClick.step(fListAll, "zc_enter");
+        landToTop(engZeroClick, fListAll, liveLower);
         engZeroClick.step(fMarlena2340, "zc_chart_open");
         for (int cp = 0; cp < chartPages.length; cp++) {
             engZeroClick.step(chartPages[cp], "zc_chart_sw_" + cp);
@@ -1371,7 +1454,7 @@ public class RouteE2ETestMain {
         // B) Fresh cache + occluded tl icon ONLY -> enters ONLY tl, verifies 355823 on Screen 1, exits via X, skips bl/tr/br!
         VerifiedEquipmentCache blurCache = new VerifiedEquipmentCache(new File(storeRoot, "blur_tl_cache"));
         HeroInspectorEngine engBlurTl = new HeroInspectorEngine(scene, hero, ocr, eqStore, blurCache);
-        engBlurTl.step(fListAll, "bt_enter");
+        landToTop(engBlurTl, fListAll, liveLower);
         engBlurTl.step(fCard209BlurTl, "bt_chart_open");
         for (int cp = 0; cp < chartPages.length; cp++) {
             engBlurTl.step(chartPages[cp], "bt_chart_sw_" + cp);
@@ -1614,7 +1697,7 @@ public class RouteE2ETestMain {
         Bitmap fKlerCard = loadRaw(new File(framesDir, "kler_card_720.raw"));
         VerifiedEquipmentCache coldKlerCache = new VerifiedEquipmentCache(new File(storeRoot, "kler_cold_cache"));
         HeroInspectorEngine engKlerZeroPop = new HeroInspectorEngine(scene, hero, ocr, eqStore, coldKlerCache);
-        engKlerZeroPop.step(fListAll, "kl_enter");
+        landToTop(engKlerZeroPop, fListAll, liveLower);
         HeroInspectorEngine.PlannedAction klOpenChart = engKlerZeroPop.step(fKlerCard, "kl_open_chart");
         checkSafeTap(klOpenChart, scene.analyze(fKlerCard));
         check(klOpenChart.targetLabel.contains("диаграммы"), "Kler first card action must open chart directly, got: " + klOpenChart.targetLabel);

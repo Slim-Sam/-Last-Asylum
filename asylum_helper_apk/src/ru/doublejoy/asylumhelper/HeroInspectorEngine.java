@@ -197,6 +197,9 @@ final class HeroInspectorEngine {
 
     // Состояние маршрута (шаги 1..11)
     private boolean enteredThroughRoster = false;
+    private String previousRosterGrid = null;
+    private int rosterSwipes = 0, rosterStableFrames = 0;
+    private boolean rosterProbeDown = true, rosterMovementSeen = false, rosterTopMovementSeen = false;
     private int firstHeroOpenRetries = 0;
     private int settleRetries = 0;
     private int nextHeroRetries = 0;
@@ -420,6 +423,8 @@ final class HeroInspectorEngine {
             if (grid.isEmpty()) {
                 return PlannedAction.stop(seen, "Список героев открыт, но сетка портретов не подтверждена моделью — стоп");
             }
+            PlannedAction rewind = rewindRoster(grid, seen);
+            if (rewind != null) return rewind;
             HeroIdCnn.GridDetection topHero = grid.get(0);
             enteredThroughRoster = true;
             firstHeroOpenRetries = 0;
@@ -433,6 +438,40 @@ final class HeroInspectorEngine {
         }
 
         return PlannedAction.stop(seen, "Неожиданная сцена до входа в список героев (" + sr.scene + ") — стоп");
+    }
+
+    /** Do not confuse first visible portrait with first roster hero. A bidirectional
+     * probe proves scrolling works before two unchanged top-seeking swipes may
+     * establish a boundary. Failed gestures and non-scrollable/unknown lists stop. */
+    private PlannedAction rewindRoster(List<HeroIdCnn.GridDetection> grid, String seen) {
+        StringBuilder signature = new StringBuilder();
+        for (HeroIdCnn.GridDetection d : grid) {
+            signature.append(d.col).append(':').append(d.match.classIdx).append('@')
+                .append(Math.round(d.tapY * 100)).append(';');
+        }
+        String current = signature.toString();
+        boolean same = current.equals(previousRosterGrid);
+        if (previousRosterGrid != null && !same) {
+            rosterMovementSeen = true;
+            if (!rosterProbeDown) rosterTopMovementSeen = true;
+        }
+        rosterStableFrames = same ? rosterStableFrames + 1 : 0;
+        previousRosterGrid = current;
+        if (rosterProbeDown && (rosterMovementSeen || rosterStableFrames >= 2)) {
+            rosterProbeDown = false;
+            rosterStableFrames = 0;
+        } else if (!rosterProbeDown && rosterStableFrames >= 2) {
+            if (rosterTopMovementSeen) return null;
+            return PlannedAction.stop(seen, "Прокрутка списка не подтверждена — начало списка неизвестно, стоп без успеха");
+        }
+        if (++rosterSwipes > 24) {
+            return PlannedAction.stop(seen, "Не удалось подтвердить начало списка за 24 жеста — стоп без успеха");
+        }
+        return PlannedAction.swipe(.50f, rosterProbeDown ? .70f : .35f,
+            .50f, rosterProbeDown ? .35f : .78f, 650L, seen,
+            rosterProbeDown ? "Проверяю движение списка перед возвратом в начало"
+                : "Возвращаю список героев в начало; проверяю границу новым кадром",
+            "Прокрутка списка героев");
     }
 
     private PlannedAction stepHeroInspection(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String sourceRef) {
@@ -895,6 +934,7 @@ final class HeroInspectorEngine {
         nextHeroRetries = 0;
 
         RuTextOcrCnn.CardStatsRead stats = ocrCnn.readCardStats(bm);
+        String observedSquad = ocrCnn.readCardSquad(bm);
         if (!stats.crossCheckedOk) {
             return PlannedAction.stop(seen, "Сводные численные параметры героя «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» не прошли перекрёстную проверку OCR — стоп");
         }
@@ -954,6 +994,13 @@ final class HeroInspectorEngine {
                 fastHero.put("rarity", curHeroRarity);
                 fastHero.put("bm", stats.bm);
                 fastHero.put("level", stats.level);
+                // Old snapshot is never evidence of a NEW assignment.
+                fastHero.remove("squad");
+                fastHero.remove("squad_observed");
+                if (observedSquad != null) {
+                    fastHero.put("squad", observedSquad);
+                    fastHero.put("squad_observed", true);
+                }
                 fastHero.put("attack", popupTotalOrFallback(cachedPopups, "attack", stats.attack));
                 fastHero.put("health", popupTotalOrFallback(cachedPopups, "health", stats.health));
                 fastHero.put("defense", popupTotalOrFallback(cachedPopups, "defense", stats.defense));
@@ -1003,6 +1050,10 @@ final class HeroInspectorEngine {
             curHeroObs.put("banner_occluded", nr.occludedByBanner);
             curHeroObs.put("bm", stats.bm);
             curHeroObs.put("level", stats.level);
+            if (observedSquad != null) {
+                curHeroObs.put("squad", observedSquad);
+                curHeroObs.put("squad_observed", true);
+            }
             curHeroObs.put("attack", stats.attack);
             curHeroObs.put("health", stats.health);
             curHeroObs.put("defense", stats.defense);

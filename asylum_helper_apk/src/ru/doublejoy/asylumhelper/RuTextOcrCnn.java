@@ -526,11 +526,14 @@ final class RuTextOcrCnn {
             int ry0 = lvBands.get(0)[0], ry1 = lvBands.get(0)[1];
             List<int[]> cs = colClusters(bm, lvX0, lvX1, ry0, ry1, 2, 2, 3);
             if (!cs.isEmpty()) {
-                int lx0 = Math.max(0, cs.get(0)[0] - 5);
-                int lx1 = Math.min(w, cs.get(cs.size() - 1)[1] + 5);
+                // Padding follows display scale: a fixed 5px at 1080 tightly crops Lv.110
+                // and changes the CNN strip aspect (real regression: 110 -> 1150).
+                int pad = Math.max(3, Math.round(w * (5f / 360f)));
+                int lx0 = Math.max(0, cs.get(0)[0] - pad);
+                int lx1 = Math.min(w, cs.get(cs.size() - 1)[1] + pad);
                 out.put("level", new float[]{
-                    lx0 / (float) w, Math.max(0, ry0 - 5) / (float) h,
-                    lx1 / (float) w, Math.min(h, ry1 + 5) / (float) h
+                    lx0 / (float) w, Math.max(0, ry0 - pad) / (float) h,
+                    lx1 / (float) w, Math.min(h, ry1 + pad) / (float) h
                 });
             }
         }
@@ -599,10 +602,60 @@ final class RuTextOcrCnn {
         String hpVal = verifiedDigits(bm, boxes.get("health"), lines.get("health"), 1);
         String defVal = verifiedDigits(bm, boxes.get("defense"), lines.get("defense"), 1);
         String leadVal = verifiedDigits(bm, boxes.get("leadership"), lines.get("leadership"), 1);
-        boolean ok = !bmVal.isEmpty() && !lvVal.isEmpty() && !atkVal.isEmpty()
+        boolean ok = !bmVal.isEmpty() && validHeroLevel(lvVal) && !atkVal.isEmpty()
             && !hpVal.isEmpty() && !defVal.isEmpty() && !leadVal.isEmpty()
             && isPlausibleHeroCardStats(bmVal, atkVal, hpVal, defVal, leadVal);
         return new CardStatsRead(bmVal, lvVal, atkVal, hpVal, defVal, leadVal, ok, lines);
+    }
+
+    /** null = uncertain (keep DB), "" = positively absent, digit = observed assignment.
+     * Only call on an identified, unobstructed HERO_CARD_STATS frame. */
+    String readCardSquad(Bitmap bm) {
+        // Match the validated small-header geometry; scale ONLY for this read.
+        if (bm.getWidth() != 360) {
+            Bitmap normalized = Bitmap.createScaledBitmap(bm, 360,
+                Math.round(bm.getHeight()*360f/bm.getWidth()), true);
+            try { return readCardSquad(normalized); }
+            finally { normalized.recycle(); }
+        }
+        if (hasTopBannerOcclusion(bm)) return null;
+        float[] name = locateHeroNameBox(bm);
+        if (name == null) return null;
+        int w = bm.getWidth(), h = bm.getHeight();
+        float cy = (name[1] + name[3]) * .5f;
+        int y0 = Math.max(0, Math.round(cy*h - .032f*w));
+        int y1 = Math.min(h, Math.round(cy*h + .032f*w));
+        // The chart button is a separate positive anchor, not an inferred missing digit.
+        int[] anchor = squadInkCounts(bm, .915f, .965f, y0, y1);
+        if (anchor[0] < anchor[2]*.35f || anchor[1] < anchor[2]*.06f) return null;
+        int[] badge = squadInkCounts(bm, .805f, .865f, y0, y1);
+        if (badge[0] < badge[2]*.12f && badge[1] == 0) return "";
+        if (badge[0] < badge[2]*.40f || badge[1] < 5) return null;
+        float[] reject = {Float.MAX_VALUE};
+        String value = DigitOcr.read(bm, .805f, y0/(float)h, .865f, y1/(float)h, 1, reject);
+        // Template read is deliberately confined to the badge; do not let CTC
+        // hallucinations on a tiny single character overwrite a known assignment.
+        if (!value.matches("[1-9]") || reject[0] > 16f) return null;
+        return value;
+    }
+
+    private static int[] squadInkCounts(Bitmap bm, float left, float right, int y0, int y1) {
+        int x0 = Math.round(left*bm.getWidth()), x1 = Math.round(right*bm.getWidth());
+        int[] p = new int[(x1-x0)*(y1-y0)];
+        bm.getPixels(p,0,x1-x0,x0,y0,x1-x0,y1-y0);
+        int dark=0,white=0;
+        for (int c:p) {
+            int r=(c>>16)&255,g=(c>>8)&255,b=c&255;
+            if(r<65 && g<85 && b<105) dark++;
+            if(r>=195 && g>=195 && b>=195 && Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))<40) white++;
+        }
+        return new int[]{dark,white,p.length};
+    }
+
+    // Catalogue-supported hero levels; never truncate a malformed OCR number.
+    static boolean validHeroLevel(String value) {
+        try { int n = Integer.parseInt(value); return value.matches("[1-9][0-9]{0,2}") && n <= 150; }
+        catch (Exception e) { return false; }
     }
 
     private static boolean isPlausibleHeroCardStats(String bm, String atk, String hp, String def, String lead) {

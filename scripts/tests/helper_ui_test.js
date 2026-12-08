@@ -24,7 +24,7 @@ const dom = new JSDOM(html, {
 const w = dom.window, doc = w.document;
 doc.querySelector('[onclick="testEquipmentStorage()"]').click();
 assert.strictEqual(doc.getElementById('equipment-test-result').textContent, 'Тест пройден');
-assert.match(doc.querySelector('#s-scan').textContent, /автообход героев выключен/i);
+assert.match(doc.querySelector('#s-scan').textContent, /Герои \(авто\)/i);
 w.refreshDecisionReports();
 doc.querySelector('#decision-report-list button').click();
 assert.match(doc.querySelector('#decision-report-content').textContent,/Действий в игре не было/);
@@ -49,15 +49,33 @@ doc.querySelectorAll('#ph .row').forEach(row => row.remove());
 w.restoreProfile();
 assert.strictEqual(doc.querySelector('#ph .row input').value, name);
 w.optRun();
-assert.match(doc.getElementById('optout').textContent, /Из твоего профиля приоритет сезона: Эш/);
+assert.match(doc.getElementById('optout').textContent, /Сезонные дамагеры по монстрам:.*Эш/);
 const custom = `O'Neil "<x>"`;
 doc.getElementById('custhero').value = custom;
 w.addCustHero();
 let roster = [...doc.querySelectorAll('[data-roster]')].find(el => el.dataset.roster === custom);
 assert(roster && roster.textContent.includes(custom));
 assert.strictEqual(roster.querySelector('x'), null);
+const selectedBefore = roster.classList.contains('g');
 roster.click();
 roster = [...doc.querySelectorAll('[data-roster]')].find(el => el.dataset.roster === custom);
-assert(roster.textContent.startsWith('✕'), 'quoted name must toggle correctly');
+assert.notStrictEqual(roster.classList.contains('g'), selectedBefore, 'quoted name must toggle correctly');
+// Current squad view must be DB-derived and must never write assignments.
+const beforeSquadRender = saved;
+w.eval(`VERIFIED_DB={ok:true,heroes:[
+ {name:'Новый <герой>',squad:'2',squad_source:'hero_inspector',bm:'123',squad_updated:'сейчас'},
+ {name:'Старый',squad:'2',bm:'999'},
+ {name:'Снят',squad:'',squad_source:'hero_inspector',bm:'100'}]};
+ ACTIVE_SQUAD=2;renderSquadView();`);
+assert(doc.querySelector('#squad-view').textContent.includes('Новый <герой>'));
+assert(!doc.querySelector('#squad-view').textContent.includes('Старый'));
+assert(!doc.querySelector('#squad-view').textContent.includes('Снят'));
+assert.strictEqual(doc.querySelector('#squad-view герой'), null);
+assert.strictEqual(w.squadIndexOfHero('Новый <герой>'),2);
+assert.strictEqual(w.squadIndexOfHero('Старый'),0);
+assert.strictEqual(w.squadIndexOfHero('Снят'),0);
+assert.strictEqual(saved,beforeSquadRender,'Rendering squads is read-only');
+w.eval('ACTIVE_SQUAD=1;renderSquadView();');
+assert(doc.querySelector('#squad-view').textContent.includes('Нет подтверждённых'));
 dom.window.close();
 console.log('OK: profile rows round-trip, optimizer names, escaping and quoted roster names');
