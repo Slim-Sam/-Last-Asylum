@@ -247,7 +247,204 @@
     "diff_check": true
   },
   "build": {
-    "status": "not_yet_dispatched"
+    "status": "published_verified_on_runner_and_api",
+    "source_commit": "0aabb6909dccbdf114aff2091066ae73287eac92",
+    "source_pushed_before_dispatch": true,
+    "run": {
+      "id": 48064064936,
+      "head_sha": "0aabb6909dccbdf114aff2091066ae73287eac92",
+      "head_branch": "arena/28e24731-last-asylum",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Slim-Sam/-Last-Asylum/actions/runs/48064064936",
+      "created_at": "2026-12-08T12:52:08Z",
+      "updated_at": "2026-12-08T12:53:16Z"
+    },
+    "jobs": [
+      {
+        "id": 147469362591,
+        "name": "publish",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-08T12:52:13Z",
+            "completed_at": "2026-12-08T12:52:15Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-08T12:52:15Z",
+            "completed_at": "2026-12-08T12:52:43Z"
+          },
+          {
+            "name": "Run actions/setup-java@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-08T12:52:43Z",
+            "completed_at": "2026-12-08T12:52:43Z"
+          },
+          {
+            "name": "Расшифровать ключи, собрать и подписать APK 1.0.48",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-08T12:52:43Z",
+            "completed_at": "2026-12-08T12:53:07Z"
+          },
+          {
+            "name": "Сверить подпись с версией 1.0.47",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-08T12:53:07Z",
+            "completed_at": "2026-12-08T12:53:08Z"
+          },
+          {
+            "name": "Опубликовать закрытый релиз 1.0.48",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-08T12:53:08Z",
+            "completed_at": "2026-12-08T12:53:12Z"
+          },
+          {
+            "name": "Post Run actions/setup-java@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-08T12:53:12Z",
+            "completed_at": "2026-12-08T12:53:12Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-08T12:53:12Z",
+            "completed_at": "2026-12-08T12:53:13Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-08T12:53:13Z",
+            "completed_at": "2026-12-08T12:53:13Z"
+          }
+        ]
+      },
+      {
+        "id": 147469364556,
+        "name": "release",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      }
+    ],
+    "annotations": [
+      {
+        "annotation_level": "warning",
+        "title": "",
+        "message": "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+      },
+      {
+        "annotation_level": "notice",
+        "title": "",
+        "message": "SHA-256 d6ebae4b6e88ddae147bfdb700b7c952047b0f02ec9983e183d8ee39d8b16e68"
+      },
+      {
+        "annotation_level": "notice",
+        "title": "",
+        "message": "Подпись v1/v2/v3 совпадает с версией 1.0.47 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)"
+      },
+      {
+        "annotation_level": "notice",
+        "title": "",
+        "message": "Подписанный APK 1.0.48 собран: 1131566 байт"
+      },
+      {
+        "annotation_level": "warning",
+        "title": "",
+        "message": "setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5."
+      }
+    ],
+    "release": {
+      "id": 473732738,
+      "tag_name": "helper-v1.0.48",
+      "target_commitish": "0aabb6909dccbdf114aff2091066ae73287eac92",
+      "html_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/tag/helper-v1.0.48",
+      "published_at": "2026-12-08T12:53:12Z",
+      "assets": [
+        {
+          "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/releases/assets/850453817",
+          "id": 850453817,
+          "node_id": "RA_kwDOWAlYt84ysOU5",
+          "name": "Asylum_Helper_1.0.48.apk",
+          "label": "",
+          "uploader": {
+            "login": "github-actions[bot]",
+            "id": 41898282,
+            "node_id": "MDM6Qm90NDE4OTgyODI=",
+            "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+            "html_url": "https://github.com/apps/github-actions",
+            "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+            "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+            "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+            "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+            "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+            "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+            "type": "Bot",
+            "user_view_type": "public",
+            "site_admin": false
+          },
+          "content_type": "application/vnd.android.package-archive",
+          "state": "uploaded",
+          "size": 1131566,
+          "digest": "sha256:d6ebae4b6e88ddae147bfdb700b7c952047b0f02ec9983e183d8ee39d8b16e68",
+          "download_count": 0,
+          "created_at": "2026-12-08T12:53:10Z",
+          "updated_at": "2026-12-08T12:53:11Z",
+          "browser_download_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.48/Asylum_Helper_1.0.48.apk"
+        }
+      ]
+    },
+    "tag": {
+      "ref": "refs/tags/helper-v1.0.48",
+      "node_id": "REF_kwDOWAlYt7hyZWZzL3RhZ3MvaGVscGVyLXYxLjAuNDg",
+      "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/git/refs/tags/helper-v1.0.48",
+      "object": {
+        "sha": "0aabb6909dccbdf114aff2091066ae73287eac92",
+        "type": "commit",
+        "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/git/commits/0aabb6909dccbdf114aff2091066ae73287eac92"
+      }
+    },
+    "verification": {
+      "sdk34_jdk17_build": true,
+      "runner_apksigner_verify": true,
+      "runner_package_version_code48_check": true,
+      "runner_zipalign": true,
+      "certificate_matches_47": true,
+      "certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+      "asset_digest_matches_runner_notice": true,
+      "tag_matches_pushed_source": true,
+      "original_signing_file_unchanged": true,
+      "independent_local_apk_verification": false
+    },
+    "sensitive_workflow_run_deleted": true,
+    "deletion_confirmed_http": 404
   },
   "limits": [
     "Authentic Harper JPEG regression is not native bitmap replay.",
