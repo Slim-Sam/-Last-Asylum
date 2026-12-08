@@ -1272,17 +1272,20 @@ final class EquipmentTable {
         int selIdx = findSelectedSkillIdx(bm, sq);
         int maxLv = desc[1];
 
+        // The selected support skill has its own Lv.1/1, not a combat cap.
+        int badgeCap = selIdx == 4 && maxLv == 1 ? 40 : maxLv;
         int[] lvs = new int[5];
         for (int i = 0; i < (isSr ? 3 : 4); i++) {
             int hint = (i == selIdx && desc[0] >= 1) ? desc[0] : -1;
-            int v = readSkillIconBadgeLv(bm, ocr, sq[i], maxLv, hint, isSr);
+            int v = readSkillIconBadgeLv(bm, ocr, sq[i], badgeCap, hint, isSr);
             if (v < 1) return null; // Missing evidence is not Lv.1, for ANY rarity.
             lvs[i] = v;
         }
         boolean u5 = isSkillSlotUnlocked(bm, sq[4]);
         lvs[4] = u5 ? 1 : 0;
 
-        if (maxLv <= 1) {
+        // Preserve an observed combat Lv.1/1: never invent cap10 and stars.
+        if (maxLv < 1 || (maxLv == 1 && selIdx == 4)) {
             int mx = 1;
             for (int i = 0; i < 4; i++) {
                 if (lvs[i] > mx) mx = lvs[i];
@@ -1358,7 +1361,7 @@ final class EquipmentTable {
         int[][] tabs=HeroScreen.tabs(bm);
         if(tabs==null || tabs.length<3 || HeroScreen.active(bm,tabs)!=2)return null;
         int[] desc=readDescSelectedAndMaxLv(bm);
-        if(desc[0]<1 || desc[1]<5 || desc[1]>40 || desc[0]>desc[1])return null;
+        if(desc[0]<1 || !(desc[1]==1 || (desc[1]>=5 && desc[1]<=40)) || desc[0]>desc[1])return null;
         float[][] squares=refineFiveSkillSquares(bm);
         int selected=findSelectedSkillIdx(bm,squares);
         if(selected<0 || selected>=4)return null;
@@ -1387,7 +1390,7 @@ final class EquipmentTable {
             int selected=findSelectedSkillIdx(bm,squares);out.put("description_level",desc[0]).put("description_max",desc[1]).put("selected_slot",selected);JSONArray badges=new JSONArray();
             for(int i=0;i<4;i++) {
                 float[] b=squares[i];JSONObject d=new JSONObject();
-                int value=readSkillIconBadgeLvLayout(bm,ocr,b,max,i==selected?desc[0]:-1,true,true,true,d);
+                int value=readSkillIconBadgeLvLayout(bm,ocr,b,selected==4 && max==1?40:max,i==selected?desc[0]:-1,true,true,true,d);
                 int x=Math.round((b[0]+.16f*(b[2]-b[0]))*bm.getWidth());
                 int y=Math.round((b[1]+.045f*(b[3]-b[1]))*bm.getHeight());
                 int w=Math.min(256,Math.max(1,Math.round(.69f*(b[2]-b[0])*bm.getWidth())));
@@ -1762,7 +1765,7 @@ final class EquipmentTable {
             sw *= 2;
             sh *= 2;
         }
-        int cap = maxCap >= 5 ? maxCap : 40;
+        int cap = maxCap == 1 || maxCap >= 5 ? maxCap : 40;
 
         int uxMin = sw, uxMax = 0;
         for (int x = Math.round(0.18f * sw); x < Math.round(0.84f * sw); x++) {
@@ -1863,6 +1866,34 @@ final class EquipmentTable {
             if(av>=1 && av<=9 && av==an && ar[0]<=18f) {
                 singleDigit=true;vTmpl=av;vFull=an;rej[0]=ar[0];fullRaw=af;
             }
+        }
+
+        // A low-quality wide badge may include grey-white artwork across a digit.
+        // Re-segment the SAME two-digit band with stricter white masks, not a
+        // trailing-digit crop. Require both masks to agree at <=18, never replace
+        // a positive natural multi-digit read or a sharp original template.
+        if(!singleDigit && uLeft<.262f && vFull<10 && vTmpl>=10 && rej[0]>18f) {
+            int ax0=Math.round(.525f*sw),ax1=Math.round(.835f*sw);
+            int ay0=Math.round(.10f*sh),ay1=Math.round(.24f*sh);
+            int aw=ax1-ax0,ah=ay1-ay0;
+            int agreed=-1;float worst=0f;boolean valid=aw>0 && ah>=8;
+            for(int threshold:new int[]{185,205}) {
+                if(!valid)break;
+                boolean[] clean=new boolean[aw*ah];
+                for(int yy=0;yy<ah;yy++)for(int xx=0;xx<aw;xx++) {
+                    int c=sub[(ay0+yy)*sw+ax0+xx],r=(c>>16)&255,g=(c>>8)&255,bl=c&255;
+                    clean[yy*aw+xx]=Math.min(r,Math.min(g,bl))>=threshold
+                        && Math.max(r,Math.max(g,bl))-Math.min(r,Math.min(g,bl))<=48;
+                }
+                float[] quality=new float[1];
+                int candidate=parseSkillIntSafe(matchSkillLvInk(clean,aw,ah,"digits_only",quality));
+                if(candidate<10 || candidate>cap || quality[0]>18f
+                        || (agreed>=0 && agreed!=candidate))valid=false;
+                agreed=candidate;worst=Math.max(worst,quality[0]);
+            }
+            if(audit!=null)try {audit.put("clean_multi_value",valid?agreed:-1)
+                .put("clean_multi_reject",worst).put("clean_multi_agreement",valid);}catch(JSONException ignored) {}
+            if(valid) {vTmpl=agreed;rej[0]=worst;}
         }
 
         if(audit!=null)try {

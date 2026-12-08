@@ -1684,7 +1684,7 @@ final class HeroInspectorEngine {
         return new String[]{"Характеристики", "Звёзды", "Навык", "Пробуждение"}[index];
     }
 
-    static final int SKILL_READER_REVISION=3;
+    static final int SKILL_READER_REVISION=4;
 
     static boolean needsSkillRefresh(JSONObject hero) {
         return hero!=null && (hero.has("skills") || hero.has("skill_tab_confirmation"))

@@ -125,6 +125,23 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 for width in (360,720,1080):
                     write_raw_rgb(im.resize((width,round(width*im.height/im.width)),Image.Resampling.BILINEAR),
                                   frames_dir / ("em46_"+fixture.stem+"_"+str(width)+".raw"))
+            for fixture in (REPO / "scripts/fixtures/emulator48").glob("*.jpg"):
+                im=Image.open(fixture).convert("RGB")
+                for width in (360,720,1080):
+                    write_raw_rgb(im.resize((width,round(width*im.height/im.width)),Image.Resampling.BILINEAR),
+                                  frames_dir / ("em48_"+fixture.stem+"_"+str(width)+".raw"))
+            (frames_dir / "native48.json").write_bytes((REPO / "scripts/fixtures/emulator48/native_skill_masks.json").read_bytes())
+            lucius=Image.open(REPO / "scripts/fixtures/emulator48/lucius_skill_1.jpg").convert("RGB")
+            for kind,box in {"badge":(.79,.249,.98,.281),"description":(.15,.576,.67,.614),"tabs":(0,.95,1,1),"name":(.36,.005,.64,.055)}.items():
+                damaged=lucius.copy();ImageDraw.Draw(damaged).rectangle(tuple(round(v*(lucius.width if i%2==0 else lucius.height)) for i,v in enumerate(box)),fill=(0,0,0))
+                for width in (360,720):
+                    write_raw_rgb(damaged.resize((width,round(width*damaged.height/damaged.width)),Image.Resampling.BILINEAR),frames_dir / ("em48_missing_"+kind+"_"+str(width)+".raw"))
+            cynthia=Image.open(REPO / "scripts/fixtures/emulator48/cynthia_skill.jpg").convert("RGB")
+            for level,x0 in [(12,16),(14,290)]:
+                changed=lucius.copy();changed.paste(cynthia.crop((x0,76,x0+55,132)),(290,158))
+                for width in (360,720):
+                    write_raw_rgb(changed.resize((width,round(width*changed.height/changed.width)),Image.Resampling.BILINEAR),frames_dir / ("em48_real"+str(level)+"_"+str(width)+".raw"))
+
             khastar=Image.open(REPO / "scripts/fixtures/emulator46/khastar_skill_1.jpg").convert("RGB")
             for kind,box in {"badge":(.79,.118,.98,.146),"name":(.36,.005,.64,.055)}.items():
                 damaged=khastar.copy();ImageDraw.Draw(damaged).rectangle(tuple(round(v*(khastar.width if i%2==0 else khastar.height)) for i,v in enumerate(box)),fill=(0,0,0))
@@ -909,6 +926,7 @@ public class RouteE2ETestMain {
         for (String[] sc : skillCases) {
             JSONObject sk = EquipmentTable.readHeroSkillsTab(loadRaw(new File(framesDir, sc[0]+".raw")),
                 ocr, Boolean.parseBoolean(sc[4]), sc[5]);
+            check(sk!=null,"Null skills: "+sc[0]);
             check(sk.getJSONArray("levels").toString().equals("["+sc[1]+"]")
                 && sk.getJSONArray("stars").toString().equals("["+sc[2]+"]")
                 && sk.getInt("max_level") == Integer.parseInt(sc[3])
@@ -1220,6 +1238,64 @@ public class RouteE2ETestMain {
                 check(e.currentPartialHeroRecord().has("skill_read_audit"),"Rejected skill must retain diagnostic too");
             }
         }
+        for(int width:new int[]{360,720,1080}) {
+            for(int image=1;image<=3;image++) {
+                Bitmap b=loadRaw(new File(framesDir,"em48_lucius_skill_"+image+"_"+width+".raw"));
+                String key=EquipmentTable.strictSkillEvidenceKey(b,ocr,"Люциус");
+                check("0:11/30:11:11:11:11".equals(key),"Lucius strict consistent11 at "+width+"/"+image+": "+key);
+                JSONObject sk=EquipmentTable.readHeroSkillsTab(b,ocr,false,"Люциус");
+                check(sk!=null && sk.getJSONArray("levels").toString().equals("[11,11,11,11,1]") && sk.getInt("max_level")==30,"Lucius exact skills, no14");
+                SceneUiCnn.SceneResult actual=scene.analyze(b);
+                SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",.75526804f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+                HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Люциус");tabPending.setInt(e,2);
+                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"lucius48");
+                check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Lucius must advance safely: "+a.decisionReason);checkSafeTap(a,r);
+                check(e.currentPartialHeroRecord().getJSONObject("skills").getJSONArray("levels").toString().equals("[11,11,11,11,1]"),"Dispatcher must save exact Lucius skills");
+                check(a.completedHeroRecord==null&&!returningField.getBoolean(e),"Skill read is not full-route completion");
+            }
+            Bitmap u=loadRaw(new File(framesDir,"em48_ulfrid_skill_"+width+".raw"));
+            JSONObject us=EquipmentTable.readHeroSkillsTab(u,ocr,false,"Ульфрид");
+            check(us!=null && us.getInt("max_level")==1 && us.getJSONArray("levels").toString().equals("[1,1,1,1,0]")
+                && us.getJSONArray("stars").toString().equals("[0,0,0,0,0]"),"Ulfrid1/1 must not invent cap10 or stars: "+us);
+            check("0:1/1:1:1:1:1".equals(EquipmentTable.strictSkillEvidenceKey(u,ocr,"Ульфрид")),"Real cap1 must supply strict evidence");
+        }
+        for(int width:new int[]{360,720}) {
+            for(int level:new int[]{12,14}) {
+                Bitmap b=loadRaw(new File(framesDir,"em48_real"+level+"_"+width+".raw"));
+                JSONObject sk=EquipmentTable.readHeroSkillsTab(b,ocr,false,"Люциус");
+                check(sk!=null && sk.getJSONArray("levels").getInt(3)==level,"True pasted"+level+" must not become11: "+sk);
+            }
+            for(String negative:new String[]{"badge","description","tabs","name","wrong_hero"}) {
+                String path=negative.equals("wrong_hero")?"em48_lucius_skill_1_"+width+".raw":"em48_missing_"+negative+"_"+width+".raw";
+                Bitmap b=loadRaw(new File(framesDir,path));
+                if(!negative.equals("name")&&!negative.equals("wrong_hero"))check(!EquipmentTable.hasStrictSkillEvidence(b,ocr,"Люциус"),"Missing evidence cannot become11: "+negative);
+                SceneUiCnn.SceneResult actual=scene.analyze(b);
+                // Low confidence exercises strict identity+tab+badge corroboration.
+                SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",.70f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+                HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,negative.equals("wrong_hero")?"Марлена":"Люциус");tabPending.setInt(e,2);
+                HeroInspectorEngine.PlannedAction a=null;for(int n=0;n<5;n++)a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"lucius48_negative");
+                check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Lucius negative must stop: "+negative+"/"+width);
+            }
+        }
+        // Binary165 native masks cannot reconstruct RGB185/205: replay only the
+        // preserved digit band and prove its contaminated wrong14 stays rejected.
+        JSONObject masks=new JSONObject(new String(java.nio.file.Files.readAllBytes(new File(framesDir,"native48.json").toPath()),"UTF-8"));
+        java.lang.reflect.Method matchMask=EquipmentTable.class.getDeclaredMethod("matchSkillLvInk",boolean[].class,int.class,int.class,String.class,float[].class);matchMask.setAccessible(true);
+        check(masks.getJSONArray("frames").length()==3,"Three independent STOP diagnostics retained");
+        for(int n=0;n<3;n++) {
+            JSONObject badge=masks.getJSONArray("frames").getJSONObject(n).getJSONObject("diagnostic").getJSONArray("badges").getJSONObject(3);
+            check(badge.getInt("strict_value")==-1 && badge.getDouble("template_reject")>25,"Do not waive old native rejection");
+            JSONArray rows=badge.getJSONArray("native_white_mask");
+            // Native square108: band(.525,.10)-(.835,.24), mask origin(.16,.045).
+            boolean[] band=new boolean[33*15];for(int y=0;y<15;y++)for(int x=0;x<33;x++)band[y*33+x]=rows.getString(y+6).charAt(x+40)=='1';
+            float[] quality=new float[1];String candidate=(String)matchMask.invoke(null,band,33,15,"digits_only",quality);
+            check("14".equals(candidate)&&quality[0]>25,"Native artwork wrong14 must fail stricter18, not be accepted");
+        }
+        JSONObject rev3=new JSONObject().put("skill_reader_revision",3).put("skills",new JSONObject());
+        check(HeroInspectorEngine.needsSkillRefresh(rev3),"All revision3 skills must reread, including old inferred cap10");
+
         for(int width:new int[]{360,720,1080})for(int image=1;image<=2;image++) {
             Bitmap b=loadRaw(new File(framesDir,"em46_khastar_skill_"+image+"_"+width+".raw"));
             SceneUiCnn.SceneResult actual=scene.analyze(b);
