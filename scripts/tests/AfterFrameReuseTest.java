@@ -1,0 +1,117 @@
+package ru.doublejoy.asylumhelper;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.os.*;
+import java.lang.reflect.*;
+import org.json.JSONObject;
+
+public class AfterFrameReuseTest {
+    static final Looper MAIN=Looper.getMainLooper();
+    static Looper work;
+    static HeroInspectorEngine engine;
+    static HeroInspectorRunner runner;
+    static Bitmap after;
+    static void ok(boolean b,String why){if(!b)throw new AssertionError(why);}
+    static void set(String n,Object value)throws Exception{Field f=HeroInspectorRunner.class.getDeclaredField(n);f.setAccessible(true);f.set(runner,value);}
+    static Object get(String n)throws Exception{Field f=HeroInspectorRunner.class.getDeclaredField(n);f.setAccessible(true);return f.get(runner);}
+    static void call(String n,Class<?>[] types,Object... args)throws Exception{Method m=HeroInspectorRunner.class.getDeclaredMethod(n,types);m.setAccessible(true);m.invoke(runner,args);}
+    static void reset()throws Exception {
+        // Pending tasks own no additional bitmaps at scenario exit; discard only future capture requests.
+        for(Bitmap b:Bitmap.all)ok(b.recycles==1,"all delivered/scaled frames released exactly once");
+        Bitmap.all.clear();MAIN.tasks.clear();MAIN.reject=false;SystemClock.now=1000;
+        work=new Looper();CaptureService.grabs=0;CaptureService.next=null;CaptureService.qualities.clear();
+        CaptureService.ready=true;CaptureService.video=false;AutoTapService.fg="game";ProfileDb.steps.clear();
+        runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String s){}public void onFinished(boolean b,String s,int n){}});
+        engine=new HeroInspectorEngine(null,null,null,null,null);set("engine",engine);set("worker",new Handler(work));
+        set("inFlightExpectation",new HeroInspectorEngine.ScreenshotExpectation());
+        after=new Bitmap(720,1280);CaptureService.next=after;
+    }
+    static void capture(String target,boolean verified,boolean retain)throws Exception {
+        engine.verified=verified;
+        HeroInspectorEngine.ScreenshotExpectation ex=(HeroInspectorEngine.ScreenshotExpectation)get("inFlightExpectation");ex.retainEvidence=retain;
+        HeroInspectorEngine.PlannedAction plan=new HeroInspectorEngine.PlannedAction();plan.kind="tap";plan.targetLabel=target;
+        call("confirmAfterFrame",new Class<?>[]{int.class,HeroInspectorEngine.PlannedAction.class},-1,plan);
+        MAIN.one();MAIN.one(); // settle, hide, actual after-capture callback
+        ok(CaptureService.grabs==1,"post-action capture still required");work.one(); // verify/archive and hand off or release
+    }
+    public static void main(String[] args)throws Exception {
+        ok(AfterFramePolicy.fresh(0,750)&&!AfterFramePolicy.fresh(0,751)&&!AfterFramePolicy.fresh(5,4),"monotonic age bounds inclusive");
+        for(String target:new String[]{"Вкладка «Звёзды»","Вкладка «Пробуждение»","Вкладка «Характеристики»","Кнопка диаграммы параметров","Кнопка «✕» таблицы параметров"})
+            ok(AfterFramePolicy.reusable("tap",target,true,false,1000,1750),"navigation allowlist");
+        for(String target:new String[]{"Вкладка «Навык»","Стрелка следующего героя «>»","Карточка первого героя «Марлена»","Слот снаряжения «Шлем»","Неизвестно","Кнопка «Мир»"})
+            ok(!AfterFramePolicy.reusable("tap",target,true,false,0,1),"no sensitive/unknown targets");
+        ok(!AfterFramePolicy.reusable("swipe","Кнопка диаграммы параметров",true,false,0,1),"no scrolling inertia");
+        reset();capture("Вкладка «Звёзды»",true,false);
+        ok(after.recycles==0&&engine.checks==1&&engine.calls==0,"verification preserved, ownership transferred without analysis yet");
+        MAIN.one();work.one(); // environment gate then consume same bitmap once; engine returns WAIT
+        ok(engine.calls==1&&engine.input==after&&after.recycles==1&&CaptureService.grabs==1,"after serves as next before, no second capture or double recycle");
+        JSONObject step=ProfileDb.steps.get(0);
+        ok(step.getString("frame_origin").equals("after_reused")&&step.getLong("frame_capture_id")==1&&engine.source.endsWith(":frame:1"),"same capture provenance, no fake independent observation");
+        ok(CaptureService.qualities.get(0),"WAIT keeps high quality evidence");
+        MAIN.one();MAIN.one(); // WAIT continuation/hide, new capture scheduled, never re-analyse old bitmap
+        CaptureService.next=new Bitmap(720,1280);MAIN.one();work.one();
+        ok(CaptureService.grabs==2&&engine.calls==2&&engine.source.endsWith(":frame:2"),"WAIT always obtains an independent capture");
+        reset();capture("Вкладка «Звёзды»",true,false);
+        engine.next.kind="tap";engine.next.targetLabel="Вкладка «Пробуждение»";
+        MAIN.one();work.one();ok(after.recycles==1,"reused frame consumed by next action plan");
+        MAIN.one();MAIN.one();MAIN.one(); // dispatch, gesture completion, settle
+        Bitmap nextAfter=new Bitmap(720,1280);CaptureService.next=nextAfter;MAIN.one();work.one();
+        ok(CaptureService.grabs==2&&engine.checks==2,"each subsequent action still captures/verifies a NEW after");
+        runner.stopByUser();MAIN.one();ok(nextAfter.recycles==1,"next owned after released on stop");
+        reset();after.recycle();Bitmap critical=new Bitmap(720,1280);engine.next.kind="stop";
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},critical,7L,1000L,false);
+        ok(engine.input==critical&&critical.quality==90&&critical.recycles==1,"STOP uses original RGB for recognition, native JPEG90 only for output");
+        ok(ProfileDb.steps.get(0).getString("screen_quality").equals("capture_width_jpeg90"),"STOP quality recorded");
+        reset();capture("Вкладка «Звёзды»",false,false);
+        ok(after.recycles==1&&engine.calls==0&&after.quality==90,"unconfirmed after saved native quality, never reused");
+        reset();capture("Вкладка «Звёзды»",true,true);
+        ok(after.recycles==1&&engine.calls==0&&after.quality==90,"retained skill evidence forces fresh next capture");
+        reset();capture("Вкладка «Навык»",true,false);ok(after.recycles==1&&engine.calls==0,"skill arrivals never reused");
+        reset();engine.verifyDelay=751;capture("Вкладка «Звёзды»",true,false);
+        ok(after.recycles==1&&engine.calls==0,"slow verification/encoding falls back to new capture");
+        reset();capture("Вкладка «Звёзды»",true,false);SystemClock.now+=751;MAIN.one();
+        ok(after.recycles==1&&engine.calls==0,"expiry while queued on main releases frame");
+        reset();capture("Вкладка «Звёзды»",true,false);MAIN.one();SystemClock.now+=751;work.one();
+        ok(after.recycles==1&&engine.calls==0,"expiry on worker also checked");
+        reset();capture("Вкладка «Звёзды»",true,false);runner.stopByUser();MAIN.one();
+        ok(after.recycles==1&&engine.calls==0,"stop before main handoff releases frame");
+        reset();capture("Вкладка «Звёзды»",true,false);MAIN.one();runner.stopByUser();work.one();
+        ok(after.recycles==1&&engine.calls==0,"stop after worker handoff releases frame");
+        reset();capture("Вкладка «Звёзды»",true,false);AutoTapService.fg="other.app";MAIN.one();
+        ok(after.recycles==1&&engine.calls==0,"foreground change stops reuse");
+        reset();capture("Вкладка «Звёзды»",true,false);CaptureService.video=true;MAIN.one();
+        ok(after.recycles==1&&engine.calls==0,"video change stops reuse");
+        reset();capture("Вкладка «Звёзды»",true,false);work.reject=true;MAIN.one();
+        ok(after.recycles==1&&engine.calls==0,"rejected worker post releases frame");
+        reset();work.reject=true;
+        HeroInspectorEngine.PlannedAction rejectedPlan=new HeroInspectorEngine.PlannedAction();rejectedPlan.kind="tap";rejectedPlan.targetLabel="Вкладка «Звёзды»";
+        call("confirmAfterFrame",new Class<?>[]{int.class,HeroInspectorEngine.PlannedAction.class},-1,rejectedPlan);MAIN.one();MAIN.one();
+        ok(after.recycles==1&&!runner.running(),"rejected initial after worker stops without leaking bitmap");
+        reset();capture("Вкладка «Звёзды»",true,false); // main queue receives owned frame
+        Object expected=get("inFlightExpectation");
+        Class<?> pc=Class.forName("ru.doublejoy.asylumhelper.HeroInspectorRunner$PendingCleanup");
+        Constructor<?> ctor=pc.getDeclaredConstructors()[0];ctor.setAccessible(true);
+        Object pending=ctor.newInstance("unused",1,null,expected);set("pendingCleanup",pending);
+        java.io.File temp=java.nio.file.Files.createTempDirectory("runner-cleanup-boundary").toFile();
+        DecisionReportStore reportStore=new DecisionReportStore(temp);set("reportStore",reportStore);set("currentFrameReused",true);
+        call("cleanupPreviousSuccessfulStep",new Class<?>[]{Bitmap.class,HeroInspectorEngine.PlannedAction.class},after,rejectedPlan);
+        ok(get("pendingCleanup")==pending,"same after-frame cannot authorize deletion as an independent next observation");
+        set("reportStore",null);MAIN.one();work.one(); // consume/release owned frame before next scenario
+        reset();engine.verified=true;MAIN.reject=true;
+        // Test failed initial handoff without sending a gesture/capture through the main queue.
+        boolean posted=(Boolean)invokeReuse(after,1,1000);ok(!posted,"rejected main post leaves ownership with caller");after.recycle();
+        reset();after.recycle(); // no capture in this scenario
+        Bitmap source=new Bitmap(720,1280);
+        Method jpeg=HeroInspectorRunner.class.getDeclaredMethod("compressJpeg",Bitmap.class,boolean.class);jpeg.setAccessible(true);
+        jpeg.invoke(null,source,true);ok(source.quality==90&&!source.isRecycled(),"critical evidence keeps native width/90 without recycling source");
+        jpeg.invoke(null,source,false);Bitmap scaled=Bitmap.all.get(Bitmap.all.size()-1);
+        ok(scaled.w==640&&scaled.quality==60&&scaled.recycles==1,"ordinary report remains compact");source.recycle();
+        Bitmap high=new Bitmap(1080,1920);jpeg.invoke(null,high,true);
+        Bitmap highScaled=Bitmap.all.get(Bitmap.all.size()-1);
+        ok(highScaled.w==720&&highScaled.h==1280&&highScaled.quality==90&&highScaled.recycles==1,"critical large inputs keep aspect ratio and bounded 720 width");high.recycle();
+        reset();after.recycle();
+        System.out.println("OK actual runner: after->before once, verification/provenance, WAIT fresh, age/stop/environment/rejected-post guards, bitmap ownership and critical JPEG quality");
+    }
+    static Object invokeReuse(Bitmap b,long id,long t)throws Exception {Method m=HeroInspectorRunner.class.getDeclaredMethod("scheduleAfterFrameReuse",Bitmap.class,long.class,long.class);m.setAccessible(true);return m.invoke(runner,b,id,t);}
+}

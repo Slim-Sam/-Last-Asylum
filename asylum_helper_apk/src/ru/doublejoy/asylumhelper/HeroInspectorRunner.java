@@ -50,7 +50,9 @@ final class HeroInspectorRunner {
     private DecisionReportStore reportStore;
     private String currentSessionId;
     private int currentSessionSteps = 0;
-    private long capturedFrameNumber = 0;
+    private long capturedFrameNumber = 0; // Allocated at capture delivery, never at reuse/analysis.
+    private long currentFrameId, currentFrameAcquiredAt;
+    private boolean currentFrameReused, currentFrameDetailed;
     private volatile int inFlightStepNum = -1;
     private int totalLoggedSteps = 0;
 
@@ -149,9 +151,9 @@ final class HeroInspectorRunner {
             cb.onOverlayRestore();
             return;
         }
-        boolean asked = CaptureService.grabFrame(new CaptureService.FrameDone() {
+        boolean asked = CaptureService.grabTimedFrame(new CaptureService.TimedFrameDone() {
             @Override
-            public void done(final Bitmap bitmap) {
+            public void done(final Bitmap bitmap, final long acquiredAt) {
                 if (stopped) {
                     if (bitmap != null) bitmap.recycle();
                     cb.onOverlayRestore();
@@ -172,10 +174,11 @@ final class HeroInspectorRunner {
                     return;
                 }
                 cb.onOverlayRestore();
+                final long frameId = ++capturedFrameNumber;
                 boolean posted = postWorker(new Runnable() {
                     @Override
                     public void run() {
-                        processCapturedFrame(bitmap);
+                        processCapturedFrame(bitmap, frameId, acquiredAt, false);
                     }
                 });
                 if (!posted) {
@@ -190,18 +193,24 @@ final class HeroInspectorRunner {
         }
     }
 
-    private void processCapturedFrame(Bitmap beforeBm) {
+    private void processCapturedFrame(Bitmap beforeBm, long frameId, long acquiredAt, boolean reused) {
         try {
             if (stopped) return;
             final int w = beforeBm.getWidth();
             final int h = beforeBm.getHeight();
-            final byte[] beforeJpeg = compressJpeg(beforeBm);
-            long frameNumber = ++capturedFrameNumber;
+            currentFrameId = frameId;
+            currentFrameAcquiredAt = acquiredAt;
+            currentFrameReused = reused;
             String srcRef = currentSessionId != null
-                ? ("decision_report:" + currentSessionId + ":" + (currentSessionSteps + 1) + ":frame:" + frameNumber)
-                : ("cnn_live:" + System.currentTimeMillis() + ":frame:" + frameNumber);
+                ? ("decision_report:" + currentSessionId + ":" + (currentSessionSteps + 1) + ":frame:" + frameId)
+                : ("cnn_live:" + System.currentTimeMillis() + ":frame:" + frameId);
 
             final HeroInspectorEngine.PlannedAction plan = engine.step(beforeBm, srcRef);
+            currentFrameDetailed = HeroInspectorEngine.ACT_STOP.equals(plan.kind)
+                || HeroInspectorEngine.ACT_WAIT.equals(plan.kind) || engine.currentSkillDiagnostic() != null;
+            // JPEG is diagnostic output only; step() above always sees the uncompressed captured bitmap.
+            final byte[] beforeJpeg = HeroInspectorEngine.ACT_WAIT.equals(plan.kind)
+                ? null : compressJpeg(beforeBm, currentFrameDetailed);
 
             // Как только личность и статы героя подтверждены двухфакторно на Шаге 4 — сразу фиксируем базовую запись,
             // чтобы при ранней остановке обхода подтверждённая карточка не терялась; при защитном ACT_STOP запись запрещена.
@@ -241,7 +250,7 @@ final class HeroInspectorRunner {
             }
 
             if (HeroInspectorEngine.ACT_WAIT.equals(plan.kind)) {
-                logStepToProfileDb(beforeBm, -1, plan.seenSummary, plan.decisionReason, "ожидание " + plan.durationMs + " мс", engine.retainSkillDescriptionFrame());
+                logStepToProfileDb(beforeBm, -1, plan.seenSummary, plan.decisionReason, "ожидание " + plan.durationMs + " мс", true);
                 main.post(new Runnable() {
                     @Override
                     public void run() {
@@ -372,30 +381,38 @@ final class HeroInspectorRunner {
                             finishReportUnverified(stepNum, "Обход остановлен перед снимком «после»");
                             return;
                         }
-                        boolean asked = CaptureService.grabFrame(new CaptureService.FrameDone() {
+                        boolean asked = CaptureService.grabTimedFrame(new CaptureService.TimedFrameDone() {
                             @Override
-                            public void done(final Bitmap afterBm) {
+                            public void done(final Bitmap afterBm, final long acquiredAt) {
                                 cb.onOverlayRestore();
                                 if (afterBm == null) {
                                     finishReportFailed(stepNum, null, "Не получен кадр «после» действия");
                                     stopInternal(false, "Не удалось подтвердить экран после действия");
                                     return;
                                 }
+                                final long frameId = ++capturedFrameNumber;
                                 boolean posted = postWorker(new Runnable() {
                                     @Override
                                     public void run() {
+                                        boolean transferred = false;
                                         try {
-                                            byte[] afterJpeg = compressJpeg(afterBm);
+                                            if (stopped) return;
                                             boolean verified = engine.screenshotExpectationObserved(inFlightExpectation, afterBm, plan);
+                                            boolean retain = inFlightExpectation != null && inFlightExpectation.retainEvidence;
+                                            byte[] afterJpeg = compressJpeg(afterBm, !verified || retain);
                                             finishReportCaptured(stepNum, afterJpeg, verified,
                                                 verified ? "Целевой экран подтверждён: " + plan.targetLabel
                                                     : "Жест выполнен; кадр после сохранён, цель пока не подтверждена: " + plan.targetLabel);
+                                            if (AfterFramePolicy.reusable(plan.kind, plan.targetLabel, verified, retain,
+                                                    acquiredAt, android.os.SystemClock.elapsedRealtime())) {
+                                                transferred = scheduleAfterFrameReuse(afterBm, frameId, acquiredAt);
+                                            }
                                         } catch (Throwable e) {
-                                            finishReportUnverifiedSync(stepNum, "Ошибка сжатия кадра «после»: " + e.getMessage());
+                                            finishReportUnverifiedSync(stepNum, "Ошибка проверки/сохранения кадра «после»: " + e.getMessage());
                                         } finally {
-                                            afterBm.recycle();
+                                            if (!transferred) afterBm.recycle();
                                         }
-                                        main.post(new Runnable() {
+                                        if (!transferred) main.post(new Runnable() {
                                             @Override
                                             public void run() {
                                                 requestNextCycle(80L);
@@ -405,6 +422,7 @@ final class HeroInspectorRunner {
                                 });
                                 if (!posted) {
                                     afterBm.recycle();
+                                    stopInternal(false, "Рабочий поток остановлен после действия");
                                 }
                             }
                         });
@@ -417,6 +435,32 @@ final class HeroInspectorRunner {
                 }, HIDE_DELAY_MS);
             }
         }, ACTION_SETTLE_MS);
+    }
+
+    /** Ownership transfers only when post succeeds; no cached frame survives a WAIT or another action. */
+    private boolean scheduleAfterFrameReuse(final Bitmap frame, final long frameId, final long acquiredAt) {
+        return main.post(new Runnable() {
+            @Override public void run() {
+                if (stopped || !checkEnvironmentSafe()) { frame.recycle(); return; }
+                if (!AfterFramePolicy.fresh(acquiredAt, android.os.SystemClock.elapsedRealtime())) {
+                    frame.recycle(); requestNextCycle(80L); return;
+                }
+                boolean posted = postWorker(new Runnable() {
+                    @Override public void run() {
+                        if (stopped || !AfterFramePolicy.fresh(acquiredAt, android.os.SystemClock.elapsedRealtime())) {
+                            frame.recycle();
+                            if (!stopped) main.post(new Runnable() {
+                                @Override public void run() { requestNextCycle(80L); }
+                            });
+                            return;
+                        }
+                        // Same capture id: never invent a second independent optical observation.
+                        processCapturedFrame(frame, frameId, acquiredAt, true);
+                    }
+                });
+                if (!posted) { frame.recycle(); stopInternal(false, "Рабочий поток нейрообхода остановлен"); }
+            }
+        });
     }
 
     private boolean checkEnvironmentSafe() {
@@ -475,6 +519,10 @@ final class HeroInspectorRunner {
             JSONObject o = new JSONObject();
             o.put("t", new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date()));
             o.put("phase", "cnn");
+            o.put("frame_capture_id", currentFrameId);
+            o.put("frame_origin", currentFrameReused ? "after_reused" : "fresh_capture");
+            o.put("frame_age_ms", Math.max(0L, android.os.SystemClock.elapsedRealtime() - currentFrameAcquiredAt));
+            o.put("screen_quality", currentFrameDetailed ? "capture_width_jpeg90" : "mini360_jpeg42");
             if (currentSessionId != null) o.put("report_session", currentSessionId);
             if (reportStepNum > 0) o.put("report_step", reportStepNum);
             o.put("found", seen);
@@ -484,7 +532,7 @@ final class HeroInspectorRunner {
             if(diagnostic!=null)o.put("skill_diagnostic",diagnostic);
             if (withMini && beforeBm != null && !beforeBm.isRecycled()) {
                 String miniName = "cnn_step_" + System.currentTimeMillis() + "_" + totalLoggedSteps + ".jpg";
-                if (CaptureService.saveMini(beforeBm, miniName)) {
+                if (CaptureService.saveMini(beforeBm, miniName, currentFrameDetailed)) {
                     o.put("screen", miniName);
                     if (reportStepNum > 0) inFlightMiniName = miniName;
                 }
@@ -496,7 +544,8 @@ final class HeroInspectorRunner {
 
     private void cleanupPreviousSuccessfulStep(Bitmap current, HeroInspectorEngine.PlannedAction next) {
         PendingCleanup previous = pendingCleanup;
-        if (!cleanupSuccessfulScreens || previous == null || stopped || reportStore == null) return;
+        if (!cleanupSuccessfulScreens || previous == null || stopped || reportStore == null || currentFrameReused) return;
+        // Reusing the confirming after-frame is NOT an independent next-frame cleanup proof.
         // WAIT is not proof of success. Keep the candidate until a stable accepted step.
         if (HeroInspectorEngine.ACT_WAIT.equals(next.kind)) return;
         pendingCleanup = null;
@@ -640,21 +689,22 @@ final class HeroInspectorRunner {
         });
     }
 
-    private static byte[] compressJpeg(Bitmap bm) throws IOException {
+    private static byte[] compressJpeg(Bitmap bm, boolean detailed) throws IOException {
         Bitmap target = bm;
         try {
             int w = bm.getWidth();
             int h = bm.getHeight();
-            if (w > REPORT_JPEG_MAX_W && h > 0) {
-                int sw = REPORT_JPEG_MAX_W;
-                int sh = Math.max(1, Math.round(h * ((float) REPORT_JPEG_MAX_W / w)));
+            int maxWidth = detailed ? CaptureService.CAP_MAX_W : REPORT_JPEG_MAX_W;
+            if (w > maxWidth && h > 0) {
+                int sw = maxWidth;
+                int sh = Math.max(1, Math.round(h * ((float) sw / w)));
                 Bitmap scaled = Bitmap.createScaledBitmap(bm, sw, sh, true);
                 if (scaled != null) {
                     target = scaled;
                 }
             }
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            if (!target.compress(Bitmap.CompressFormat.JPEG, 60, bos)) {
+            if (!target.compress(Bitmap.CompressFormat.JPEG, detailed ? 90 : 60, bos)) {
                 throw new IOException("Не удалось сжать JPEG кадра");
             }
             return bos.toByteArray();

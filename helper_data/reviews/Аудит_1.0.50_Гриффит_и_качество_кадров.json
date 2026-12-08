@@ -1,0 +1,361 @@
+{
+  "scope": "Review uploaded 1.0.50 diagnostics; prepare selective after->before reuse and higher-quality evidence; NO APK build",
+  "uploads": [
+    {
+      "path": "helper_data/logs/log_20261208_220938_b0a00f31.json",
+      "commit": "933ea8f445726ce58eac2b258f1632fa35558678",
+      "bytes": 1595279,
+      "sha256": "96f2b0306db660e85ce4df36e48c7db50ccc9b98d592c1bdd9516d57fbadcd9e"
+    },
+    {
+      "path": "helper_data/scans/screens_20261208_220933_da3cfe11.zip",
+      "commit": "710d2a039052d24c85a5e37d4bbf09f0ba9b017e",
+      "bytes": 2976592,
+      "sha256": "8a07c9875e6594565ffc76e0988af77dc75dbae4919a4bfb413344599a0d181b"
+    }
+  ],
+  "zip": {
+    "crc_all_pass": true,
+    "jpeg_count": 110,
+    "visually_inspected_jpegs": [
+      "cnn_step_1796742562169_68.jpg",
+      "cnn_step_1796741622254_9.jpg",
+      "cnn_step_1796742043506_4.jpg"
+    ]
+  },
+  "sessions": [
+    {
+      "id": "638cfe57-3553-4da7-b7c4-5edaf44169c8",
+      "steps": 64,
+      "stop": "Экран не подтверждён моделью после ожидания — нажатия запрещены",
+      "scene": "scene=HERO_CARD_SKILL (p=0.40864435), topBanner=0.00, errModal=false"
+    },
+    {
+      "id": "62cea43d-4f56-460e-8123-1f903504eeb6",
+      "steps": 47,
+      "stop": "Экран не подтверждён моделью после ожидания — нажатия запрещены",
+      "scene": "scene=HERO_CARD_SKILL (p=0.36887932), topBanner=0.00, errModal=false"
+    },
+    {
+      "id": "043b7ba3-c17d-4135-b3c6-7be21d9b2456",
+      "steps": 1,
+      "stop": "Экран не подтверждён моделью после ожидания — нажатия запрещены",
+      "scene": "scene=HERO_CARD_STARS (p=0.3441948), topBanner=0.00, errModal=false"
+    },
+    {
+      "id": "a950c3ec-b78e-4b5f-93e7-a2e2432bf7b8",
+      "steps": 105,
+      "stop": "Экран не подтверждён моделью после ожидания — нажатия запрещены",
+      "scene": "scene=HERO_CARD_LOCKED (p=0.47497874), topBanner=0.00, errModal=false"
+    },
+    {
+      "id": "037b4f26-f5dd-4927-95f0-ce96d5d26143",
+      "steps": 8,
+      "stop": "Ожидалась карточка характеристик героя HERO_CARD_STATS, получено EQUIPMENT_DIALOG — стоп",
+      "scene": "scene=EQUIPMENT_DIALOG (p=0.99860233), topBanner=0.00, errModal=false"
+    }
+  ],
+  "profile": {
+    "heroes": 27,
+    "cnn_records": 15,
+    "complete": 14,
+    "partial": [
+      "Гриффит"
+    ],
+    "assistant_modified_profile": false
+  },
+  "last_wait_confidences": [
+    0.34937626,
+    0.39379475,
+    0.4178703,
+    0.40864435
+  ],
+  "quality": {
+    "native_audit_size": [
+      720,
+      1280
+    ],
+    "old_mini_size": [
+      360,
+      640
+    ],
+    "old_mini_jpeg": 42,
+    "normal_report_width": 640,
+    "normal_report_jpeg": 60,
+    "new_critical_width_cap": 720,
+    "new_critical_jpeg": 90,
+    "live_input": "uncompressed RGB bitmap, capture width cap 720; SceneUiCNN trained input 96x128; OCR uses crops",
+    "model_or_capture_cap_changed": false
+  },
+  "reuse": {
+    "max_acquisition_age_ms": 750,
+    "only_confirmed_allowlisted_taps": true,
+    "wait_requires_new_capture": true,
+    "skill_proofs_require_new_captures": true,
+    "reused_frame_cannot_authorize_independent_cleanup": true,
+    "capture_id_allocated_at_delivery": true,
+    "extra_bitmap_copy_for_reuse": false
+  },
+  "suites": [
+    {
+      "suite": "app_updater",
+      "command": [
+        "python",
+        "scripts/test_app_updater.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.59,
+      "log_sha256": "c2a7b4d70425b47bfe662ea34840d547c95b7aa95518821494a143b9aa4f3a64",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "crash_diagnostics",
+      "command": [
+        "python",
+        "scripts/test_crash_diagnostics.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.3,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report",
+      "command": [
+        "python",
+        "scripts/test_decision_report.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.72,
+      "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_observations",
+      "command": [
+        "python",
+        "scripts/test_equipment_observations.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.17,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_profile",
+      "command": [
+        "python",
+        "scripts/test_helper_profile.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.34,
+      "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_upload",
+      "command": [
+        "python",
+        "scripts/test_helper_upload.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 2.41,
+      "log_sha256": "35b681e06db869aeabb572b51c13801cb2b9f3bb64b4214379e9a22afd0e5543",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "benchmark_vision",
+      "command": [
+        "python",
+        "scripts/test_benchmark_vision.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.19,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "cnn_vision_and_route",
+      "command": [
+        "python",
+        "scripts/test_cnn_vision_and_route.py"
+      ],
+      "exit_code": 0,
+      "seconds": 218.68,
+      "log_sha256": "8b686d690a66669e0b14379c10ca56008d8a74ea8a59dc1b694943e302821bdf",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report_capture_guard",
+      "command": [
+        "python",
+        "scripts/test_decision_report_capture_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.05,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_route_guard",
+      "command": [
+        "python",
+        "scripts/test_equipment_route_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.05,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_table_and_icons",
+      "command": [
+        "python",
+        "scripts/test_equipment_table_and_icons.py"
+      ],
+      "exit_code": 0,
+      "seconds": 4.61,
+      "log_sha256": "38c744daaab9a5e606c222c0d62e8fb4c7c7f7645fc47596c9a70f58c6877720",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_safety",
+      "command": [
+        "python",
+        "scripts/test_helper_safety.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.6,
+      "log_sha256": "619f3b204087c06db5a2cb1989bc9751df7b21d57ad0e17df05ef42c71e30442",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "hero_screen",
+      "command": [
+        "python",
+        "scripts/test_hero_screen.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.42,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "video_recording",
+      "command": [
+        "python",
+        "scripts/test_video_recording.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.41,
+      "log_sha256": "b110663422511da440c1468549929ab2c1fe37ae94af4b8db9f60d67217db71b",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_write_authority",
+      "command": [
+        "python",
+        "scripts/test_squad_write_authority.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.09,
+      "log_sha256": "80d9e44244d53696fcc36eaf83701b638c05d5d742f4912e1788e107ad5a2bb7",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "account_map",
+      "command": [
+        "node",
+        "scripts/test_account_map.cjs"
+      ],
+      "exit_code": 0,
+      "seconds": 25.16,
+      "log_sha256": "0126b761d23069ff17046be179646ff4e5ece08b77c8b324d29c65f0fd566d0a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_ui",
+      "command": [
+        "node",
+        "scripts/tests/helper_ui_test.js"
+      ],
+      "exit_code": 0,
+      "seconds": 0.99,
+      "log_sha256": "1f90e6d2fd356263d6ad47a6a3818c221abf144132f0464bba4116e5bb6b8d59",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_native_masks",
+      "command": [
+        "python",
+        "scripts/test_squad_native_masks.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 2.63,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_transfer_plan",
+      "command": [
+        "python",
+        "scripts/test_equipment_transfer_plan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.27,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "after_frame_reuse",
+      "command": [
+        "python3",
+        "scripts/test_after_frame_reuse.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.66,
+      "log_sha256": "6a52b54d2adf5b62421e865f76f2082b88e3f6e55c28dfb85a1b04e33923bf35",
+      "passed": true,
+      "skipped": false
+    }
+  ],
+  "result": {
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "helper_safety_tests": 27,
+    "after_frame_reuse_expanded_cases_rerun_after_full_suite": true,
+    "android_compilation": false,
+    "apk_built": false,
+    "on_device_test": false,
+    "griffith_classifier_fixed": false,
+    "world_finish_proven": false
+  }
+}

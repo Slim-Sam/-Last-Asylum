@@ -196,6 +196,11 @@ public class CaptureService extends Service {
     /** Обход героев: полный кадр (копия) для распознавания; потребитель обязан вызвать bitmap.recycle(). */
     public interface FrameDone { void done(android.graphics.Bitmap frame); }
     public static boolean grabFrame(FrameDone cb) {
+        return grabTimedFrame((bitmap, acquiredAt) -> cb.done(bitmap));
+    }
+    /** Monotonic acquisition time travels WITH the bitmap, including main-queue delays. */
+    public interface TimedFrameDone { void done(android.graphics.Bitmap frame, long acquiredAt); }
+    public static boolean grabTimedFrame(TimedFrameDone cb) {
         CaptureService s = instance;
         return s != null && s.ready && s.worker.post(() -> s.frame(cb));
     }
@@ -204,11 +209,16 @@ public class CaptureService extends Service {
      *  Масштабированная копия создаётся синхронно ДО возврата из saveMini, чтобы вызывающий поток
      *  мог безопасно вызвать src.recycle() без гонки с нативным Skia в потоке helper-capture. */
     public static boolean saveMini(android.graphics.Bitmap src, String name) {
+        return saveMini(src, name, false);
+    }
+    /** Problem/skill evidence: retain capture resolution, never upscale or feed JPEG back to OCR. */
+    public static boolean saveMini(android.graphics.Bitmap src, String name, boolean detailed) {
         CaptureService s = instance;
         if (s == null || !s.ready || src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) return false;
         final android.graphics.Bitmap ownedSmall;
         try {
-            int w = 360, h = Math.max(1, Math.round(src.getHeight() * (360f / src.getWidth())));
+            int w = Math.min(src.getWidth(), detailed ? CAP_MAX_W : 360);
+            int h = Math.max(1, Math.round(src.getHeight() * ((float) w / src.getWidth())));
             android.graphics.Bitmap scaled = android.graphics.Bitmap.createScaledBitmap(src, w, h, true);
             if (scaled == null) return false;
             if (scaled == src) {
@@ -229,7 +239,7 @@ public class CaptureService extends Service {
                 try {
                     boolean ok;
                     try (java.io.FileOutputStream f = new java.io.FileOutputStream(tmp)) {
-                        ok = ownedSmall.compress(android.graphics.Bitmap.CompressFormat.JPEG, 42, f);
+                        ok = ownedSmall.compress(android.graphics.Bitmap.CompressFormat.JPEG, detailed ? 90 : 42, f);
                     }
                     if (ok) tmp.renameTo(dst);
                 } finally {
@@ -257,7 +267,8 @@ public class CaptureService extends Service {
     }
 
     /** Как thumb(), но отдаёт весь кадр; новых кадров нет, пока экран не меняется, — отдаётся последний. */
-    private void frame(FrameDone cb) {
+    private void frame(TimedFrameDone cb) {
+        final long acquiredAt = android.os.SystemClock.elapsedRealtime();
         Bitmap result = null;
         if (!closing && reader != null && !recording && !capturing) {
             Image img = null;
@@ -276,7 +287,7 @@ public class CaptureService extends Service {
             }
         }
         final Bitmap out = result;
-        main.post(() -> cb.done(out));
+        if (!main.post(() -> cb.done(out, acquiredAt)) && out != null) out.recycle();
     }
     private static Bitmap toBitmap(Image img) {
         int w = img.getWidth(), h = img.getHeight();

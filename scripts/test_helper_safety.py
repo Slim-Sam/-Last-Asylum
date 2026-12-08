@@ -425,7 +425,7 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         4) OverlayService.passTouches/hideForCapture переключаются на UI-поток;
         5) CrashDiagnostics сохраняет стек непойманных исключений и ApplicationExitInfo для журнала."""
         cap = (SRC / "CaptureService.java").read_text()
-        save_mini = cap[cap.index("public static boolean saveMini("):cap.index("private void frame(FrameDone cb)")]
+        save_mini = cap[cap.index("public static boolean saveMini("):cap.index("private void frame(TimedFrameDone cb)")]
         before_post, after_post = save_mini.split("s.worker.post(", 1)
         self.assertIn("Bitmap.createScaledBitmap(src,", before_post)
         self.assertIn("src.copy(", before_post)
@@ -511,8 +511,24 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
     def test_selected_description_wait_frames_are_fresh_and_retained(self):
         runner = (SRC / "HeroInspectorRunner.java").read_text()
         self.assertIn("++capturedFrameNumber", runner)
-        self.assertIn('":frame:" + frameNumber', runner)
-        self.assertIn("engine.retainSkillDescriptionFrame()", runner)
+        self.assertIn('":frame:" + frameId', runner)
+        process = runner[runner.index("private void processCapturedFrame("):runner.index("private void dispatchActionOnMain(")]
+        self.assertNotIn("++capturedFrameNumber", process)
+        wait = process[process.index("if (HeroInspectorEngine.ACT_WAIT.equals(plan.kind)) {"):]
+        self.assertIn('"ожидание " + plan.durationMs + " мс", true)', wait)
+        self.assertIn("requestNextCycle(plan.durationMs)", wait)
+        self.assertIn("|| currentFrameReused) return", runner)
+
+    def test_problem_screens_do_not_degrade_recognition_input(self):
+        runner = (SRC / "HeroInspectorRunner.java").read_text()
+        capture = (SRC / "CaptureService.java").read_text()
+        process = runner[runner.index("private void processCapturedFrame("):runner.index("private void dispatchActionOnMain(")]
+        self.assertLess(process.index("engine.step(beforeBm, srcRef)"), process.index("compressJpeg(beforeBm, currentFrameDetailed)"))
+        self.assertIn("detailed ? CaptureService.CAP_MAX_W : REPORT_JPEG_MAX_W", runner)
+        self.assertIn("detailed ? 90 : 60", runner)
+        self.assertIn("Math.min(src.getWidth(), detailed ? CAP_MAX_W : 360)", capture)
+        self.assertIn("detailed ? 90 : 42", capture)
+        self.assertIn('o.put("frame_origin", currentFrameReused ? "after_reused" : "fresh_capture")', runner)
 
     def test_skill_failure_diagnostics_do_not_write_verified_hero(self):
         runner = (SRC / "HeroInspectorRunner.java").read_text()
