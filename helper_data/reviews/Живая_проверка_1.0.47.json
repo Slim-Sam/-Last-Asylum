@@ -1,0 +1,289 @@
+{
+  "version": "1.0.47",
+  "analysis_date_utc": "2026-12-06",
+  "device_dates_are_source_labels": true,
+  "sources": [
+    {
+      "commit": "909e0cca739a0c8076a5bd89193d19623057ff07",
+      "path": "helper_data/logs/log_20261208_193826_3802e5c6.json",
+      "blob_sha": "7247430e690756b4ec4ea740f00dd39189c81462",
+      "bytes": 637893,
+      "sha256": "f6677461de5587d56ebc499c8dfafe91e062bb7a3de49ee41eb5c3d91459fa51"
+    },
+    {
+      "commit": "c17c6c465fc06ba302e2d2ef9205b643d3540ada",
+      "path": "helper_data/scans/screens_20261208_193821_4785c509.zip",
+      "blob_sha": "26942b388e561a2005beba0e9547542eb2b772ba",
+      "bytes": 901854,
+      "sha256": "40d3db2f83a04d23643460ab91124157cbf15ad833b5bf3fda1864d535e0510d"
+    }
+  ],
+  "checks": {
+    "zip_crc_ok": true,
+    "jpeg_count": 33,
+    "journal_steps": 157,
+    "root_heroes": 26,
+    "cnn_heroes": 6
+  },
+  "recent_changes": [
+    {
+      "t": "08.12 19:20",
+      "what": "Обновление APK: скачана и проверена версия v1.0.47 (1101 КБ)"
+    },
+    {
+      "t": "08.12 19:21",
+      "what": "Прошлое завершение процесса: OTHER (status=0, pss=28 МБ, desc=isolated not needed)"
+    },
+    {
+      "t": "08.12 19:22",
+      "what": "Нейрообход CNN запущен"
+    },
+    {
+      "t": "08.12 19:27",
+      "what": "Нейрообход CNN завершён (стоп, шагов 108, героев 5): Не сошлась сумма «Атака»: прочитанный итог 70395, сумма бонусов 70391, разница +4, допустимо ±3 — стоп без записи"
+    },
+    {
+      "t": "08.12 19:32",
+      "what": "Нейрообход CNN запущен"
+    },
+    {
+      "t": "08.12 19:34",
+      "what": "Нейрообход CNN завершён (стоп, шагов 49, героев 5): Не сошлась сумма «Атака»: прочитанный итог 70395, сумма бонусов 70391, разница +4, допустимо ±3 — стоп без записи"
+    }
+  ],
+  "stop_steps": [
+    {
+      "t": "19:27:34",
+      "phase": "cnn",
+      "report_session": "2bcbbac4-2773-4488-9dde-d52e47fd3576",
+      "report_step": 104,
+      "found": "scene=STAT_POPUP (p=0.9998468), topBanner=0.00, errModal=false",
+      "verdict": "Не сошлась сумма «Атака»: прочитанный итог 70395, сумма бонусов 70391, разница +4, допустимо ±3 — стоп без записи",
+      "tap": "СТОП: нажатия запрещены",
+      "screen": "cnn_step_1796732854184_108.jpg"
+    },
+    {
+      "t": "19:34:46",
+      "phase": "cnn",
+      "report_session": "623709d2-ba42-4559-b3f8-3d93d0292b81",
+      "report_step": 46,
+      "found": "scene=STAT_POPUP (p=0.99972093), topBanner=0.00, errModal=false",
+      "verdict": "Не сошлась сумма «Атака»: прочитанный итог 70395, сумма бонусов 70391, разница +4, допустимо ±3 — стоп без записи",
+      "tap": "СТОП: нажатия запрещены",
+      "screen": "cnn_step_1796733286670_49.jpg"
+    }
+  ],
+  "harper_stat_sum_checks": {
+    "attack": {
+      "total": 70395,
+      "bonus_sum": 70391,
+      "difference": 4,
+      "tolerance": 3,
+      "original_total": 70395,
+      "original_bonus_sum": 70391,
+      "original_difference": 4,
+      "accepted": false,
+      "source": "stat_popup"
+    },
+    "health": {
+      "total": 8116987,
+      "bonus_sum": 8116985,
+      "difference": 2,
+      "tolerance": 3,
+      "original_total": 8116987,
+      "original_bonus_sum": 8116985,
+      "original_difference": 2,
+      "accepted": true,
+      "source": "chart_dialog"
+    },
+    "defense": {
+      "total": 63717,
+      "bonus_sum": 63715,
+      "difference": 2,
+      "tolerance": 3,
+      "original_total": 63717,
+      "original_bonus_sum": 63715,
+      "original_difference": 2,
+      "accepted": true,
+      "source": "chart_dialog"
+    },
+    "leadership": {
+      "total": 454,
+      "bonus_sum": 454,
+      "difference": 0,
+      "tolerance": 3,
+      "original_total": 454,
+      "original_bonus_sum": 454,
+      "original_difference": 0,
+      "accepted": true,
+      "source": "chart_dialog"
+    }
+  },
+  "visual_attack_rows": [
+    27132,
+    7747,
+    6728,
+    4585,
+    24169,
+    30,
+    0,
+    0,
+    0
+  ],
+  "heroes": [
+    {
+      "name": "Марлена",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          35,
+          35,
+          35,
+          35,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 35,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Даскал",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          23,
+          30,
+          21,
+          30,
+          1
+        ],
+        "stars": [
+          4,
+          3,
+          3,
+          4,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Синтия",
+      "inspection_complete": false,
+      "skills": null,
+      "skill_reader_revision": null
+    },
+    {
+      "name": "Зоя",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          24,
+          24,
+          24,
+          24,
+          1
+        ],
+        "stars": [
+          2,
+          2,
+          3,
+          2,
+          1
+        ],
+        "max_level": 25,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Артур",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          25,
+          30,
+          25,
+          30,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Харпер",
+      "inspection_complete": false,
+      "skills": null,
+      "skill_reader_revision": null
+    }
+  ],
+  "skill_diagnostic_steps": [
+    {
+      "t": "19:23:51",
+      "report_session": "2bcbbac4-2773-4488-9dde-d52e47fd3576",
+      "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Пробуждение» героя «Марлена»",
+      "native_key": "0:35/35:35:35:35:35"
+    },
+    {
+      "t": "19:24:49",
+      "report_session": "2bcbbac4-2773-4488-9dde-d52e47fd3576",
+      "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Характеристики» героя «Даскал»",
+      "native_key": "0:23/30:23:30:21:30"
+    },
+    {
+      "t": "19:25:42",
+      "report_session": "2bcbbac4-2773-4488-9dde-d52e47fd3576",
+      "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Пробуждение» героя «Артур»",
+      "native_key": "0:25/30:25:30:25:30"
+    },
+    {
+      "t": "19:26:39",
+      "report_session": "2bcbbac4-2773-4488-9dde-d52e47fd3576",
+      "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Характеристики» героя «Зоя»",
+      "native_key": null
+    },
+    {
+      "t": "19:33:46",
+      "report_session": "623709d2-ba42-4559-b3f8-3d93d0292b81",
+      "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Пробуждение» героя «Марлена»",
+      "native_key": "0:35/35:35:35:35:35"
+    }
+  ],
+  "viewed_screens": [
+    {
+      "member": "screens/cnn_step_1796732854184_108.jpg",
+      "sha256": "4809e8c38d5b4de98586f415068282f1bb6e079e3ef715c805dbb7aedd6c68a2"
+    },
+    {
+      "member": "screens/cnn_step_1796733286670_49.jpg",
+      "sha256": "95776eb3fd56038113f5edfd31178932bd8fcfe65062d54d98bce91db89a76d8"
+    }
+  ],
+  "limits": [
+    "Only two STOP JPEGs viewed manually, not all 33 images.",
+    "No native bitmap replay, Android execution, full regression tests or build performed.",
+    "Khastar/Stellar/Grenwald/locked boundary/confirmed WORLD not reached in these runs.",
+    "CNN observations subset differs from previous report; not proof of deleted heroes or lost data.",
+    "No profile, skills, equipment or squad assignments modified by this analysis.",
+    "Absolute tolerance remains 3."
+  ]
+}
