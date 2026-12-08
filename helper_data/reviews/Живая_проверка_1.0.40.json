@@ -1941,5 +1941,1580 @@
   },
   "new_apk_built": false,
   "app_source_changed": false,
-  "manual_assignment_write": false
+  "manual_assignment_write": false,
+  "followup_1051_1052": {
+    "sources": [
+      {
+        "commit": "14a289a658154e5208ddae751197db7383a80efc",
+        "date": "2026-12-08T03:52:48Z",
+        "path": "helper_data/logs/log_20261208_105244_f0006788.json",
+        "blob_sha": "34829c541998b9c90272a30c395ad48634999797",
+        "sha256": "2d739fe2feae0c6b58d274c05bb3d7ccdd5891ec939453cd662e8876b1b4bb2a",
+        "bytes": 1684645,
+        "url": "https://github.com/Slim-Sam/-Last-Asylum/blob/14a289a658154e5208ddae751197db7383a80efc/helper_data/logs/log_20261208_105244_f0006788.json"
+      },
+      {
+        "commit": "4fbecc53828293e238d2b153d0af2cbaa03d13a5",
+        "date": "2026-12-08T03:51:23Z",
+        "path": "helper_data/logs/log_20261208_105117_532a2537.json",
+        "blob_sha": "a5261877b2b294d49c3ed18aef815886a723b482",
+        "sha256": "c3d27c5dfa40bb856c8f3bd7cde7c79efa00f35cb8db8812254609f007ccadee",
+        "bytes": 1684645,
+        "url": "https://github.com/Slim-Sam/-Last-Asylum/blob/4fbecc53828293e238d2b153d0af2cbaa03d13a5/helper_data/logs/log_20261208_105117_532a2537.json"
+      },
+      {
+        "commit": "bc7b749249c33fb27f433b18bd77fd1240f32a5a",
+        "date": "2026-12-08T03:51:15Z",
+        "path": "helper_data/scans/screens_20261208_105112_8d6948ec.zip",
+        "blob_sha": "19d2d86bb337135466147bec04f728ec70d8c176",
+        "sha256": "776e078363014b6ab68ed18822f0f29530c3ef75aca57e65842af841642d7015",
+        "bytes": 1220556,
+        "url": "https://github.com/Slim-Sam/-Last-Asylum/blob/bc7b749249c33fb27f433b18bd77fd1240f32a5a/helper_data/scans/screens_20261208_105112_8d6948ec.zip"
+      }
+    ],
+    "new_unique_sessions": 1,
+    "two_exports_differ_only_at": [
+      "created_utc_ms",
+      "profile.diagnostics.jvm_heap.total_mb",
+      "profile.diagnostics.jvm_heap.used_mb"
+    ],
+    "session": {
+      "id": "f0b182c9-c2bf-40a7-b155-d6989b6ec992",
+      "created_ms": 1796701699466,
+      "last_decision_ms": 1796701797773,
+      "decisions": 37,
+      "journal_steps": 39,
+      "transition_waits": [
+        {
+          "t": "10:49:55",
+          "found": "scene=UNKNOWN (p=0.5850549), topBanner=0.00, errModal=false",
+          "verdict": "Экран в переходном состоянии (UNKNOWN) — жду стабилизации (1/3)"
+        },
+        {
+          "t": "10:49:56",
+          "found": "scene=UNKNOWN (p=0.7085625), topBanner=0.00, errModal=false",
+          "verdict": "Экран в переходном состоянии (UNKNOWN) — жду стабилизации (2/3)"
+        }
+      ],
+      "warm_skips": [
+        "Марлена",
+        "Даскал",
+        "Артур",
+        "Зоя",
+        "Харпер",
+        "Синтия",
+        "Анни",
+        "Клэр",
+        "Красная Леди",
+        "Шэдоу",
+        "Джокер",
+        "Ульфрид",
+        "Белла",
+        "Люциус",
+        "Гриффит",
+        "Хастар",
+        "Селия",
+        "Эш",
+        "Стеллар",
+        "Кессо",
+        "Сивир",
+        "Гренвальд",
+        "Бестар",
+        "Дюран",
+        "Кафа",
+        "Робин",
+        "Уильям"
+      ],
+      "detailed_inspections": 0,
+      "terminal_decision": "Первый закрытый герой подтверждён; выход на карту мира проверен новым кадром — обход завершён",
+      "scene_path_at_finish": [
+        "HERO_CARD_LOCKED",
+        "HERO_LIST",
+        "CITY",
+        "UNKNOWN",
+        "UNKNOWN",
+        "WORLD_MAP"
+      ],
+      "world_visually_confirmed": true
+    },
+    "visual_review": {
+      "all_screens": 37,
+      "contact_sheets": 5,
+      "original_size_jpeg_rechecks": [
+        "cnn_step_1796701798101_39.jpg",
+        "cnn_step_1796701735599_12.jpg",
+        "cnn_step_1796701782636_31.jpg"
+      ],
+      "native_capture_size": [
+        720,
+        1560
+      ],
+      "report_jpeg_size": [
+        360,
+        780
+      ],
+      "files": [
+        {
+          "file": "cnn_step_1796701699783_1.jpg",
+          "sha256": "68b83be5415b53ea9b8e3506e2e5ddb134f8b0ef1fb8604ee6cf5e0f185c56c4"
+        },
+        {
+          "file": "cnn_step_1796701703530_2.jpg",
+          "sha256": "a8bda269b133db633bde84d0773ec1ab30db2e89cb8b399937ea841b27f54fde"
+        },
+        {
+          "file": "cnn_step_1796701707852_3.jpg",
+          "sha256": "078686f28c7e4692d8f86276a58f6cf5fd3e820c4e3ea26dc3e01c5c676a7b97"
+        },
+        {
+          "file": "cnn_step_1796701712158_4.jpg",
+          "sha256": "cff43703cb8efda2827c6690f16185446a26b7d66811ea87668a55d899aaa14e"
+        },
+        {
+          "file": "cnn_step_1796701716513_5.jpg",
+          "sha256": "6647f2b850421efe157fff5c8ce7d73b122a02a30a23cd546a403db84209ffed"
+        },
+        {
+          "file": "cnn_step_1796701720951_6.jpg",
+          "sha256": "0141c1e241d4da6f2a939a7bf0193586a3f151b50af91a767a287364bf94ae42"
+        },
+        {
+          "file": "cnn_step_1796701723362_7.jpg",
+          "sha256": "dc204df9d705745ab0021e787329649c08e44dda17ff3591dcdffdc8024beded"
+        },
+        {
+          "file": "cnn_step_1796701725904_8.jpg",
+          "sha256": "b6736b8f3e9bb525a9b86d3572d071f2d3d98300073217794e520e1b8d1c2a66"
+        },
+        {
+          "file": "cnn_step_1796701728329_9.jpg",
+          "sha256": "91d09f81430195e58bbb7a0b0900c87432e0fda261301cd98a4d8d4e6d1fdc56"
+        },
+        {
+          "file": "cnn_step_1796701730769_10.jpg",
+          "sha256": "7b5de1cbfcc2c4617469fa428864694f98999d3ede69c1ef0b40739b96aa0563"
+        },
+        {
+          "file": "cnn_step_1796701733204_11.jpg",
+          "sha256": "decf6374ccaf9ccbd805f089101d5f610d845a361e636fa38fdfd666d6b3eb0b"
+        },
+        {
+          "file": "cnn_step_1796701735599_12.jpg",
+          "sha256": "111fb70920f8e348408276ade4fad98d154590cfccd513db392d54a138662437"
+        },
+        {
+          "file": "cnn_step_1796701738019_13.jpg",
+          "sha256": "865ebc504376fcfbfbd89d6ec062ab89dec2a32994a581ba95ed0b1b173937bf"
+        },
+        {
+          "file": "cnn_step_1796701740464_14.jpg",
+          "sha256": "bfced0b218653bfa4bce86c9ace462225f609978dd9b790e94d9a37efb732dbb"
+        },
+        {
+          "file": "cnn_step_1796701742907_15.jpg",
+          "sha256": "c17617884708a50f35a00d088df8a4b9d1b300f2dbd54d99ae5f6034c2770b3b"
+        },
+        {
+          "file": "cnn_step_1796701745397_16.jpg",
+          "sha256": "7490224dac312f9919c3558b28e2119ddcb585c9285aa6ef9c0ede0edd156ca7"
+        },
+        {
+          "file": "cnn_step_1796701747840_17.jpg",
+          "sha256": "e57aabeb7569332e5d9add85314bcbe91d484cd7d9de5a1df11ea19cc8995245"
+        },
+        {
+          "file": "cnn_step_1796701750331_18.jpg",
+          "sha256": "25697907656f7bcb951a5e0f3574fb991b62bb0c0f3be86c97985c91a8c47298"
+        },
+        {
+          "file": "cnn_step_1796701752741_19.jpg",
+          "sha256": "964a89e3dbd0c6c351663bfb6f0cd848af8496a622918546836688b65c4c2928"
+        },
+        {
+          "file": "cnn_step_1796701755202_20.jpg",
+          "sha256": "a56106ef9b9bc467035e98b8e38f287d5b04c7bec600fcee829a48c6368188fc"
+        },
+        {
+          "file": "cnn_step_1796701757635_21.jpg",
+          "sha256": "7a23575d2cc1b7ef3cb6c080129a10ccf2efddd0e4297e9af8fd64b16a4ca4f3"
+        },
+        {
+          "file": "cnn_step_1796701760031_22.jpg",
+          "sha256": "17491663062ea7a15734fd91d03d7bae1d20a0a7ef99b1be132e6d1ef3d1db56"
+        },
+        {
+          "file": "cnn_step_1796701762472_23.jpg",
+          "sha256": "44b34901c5e55371c8d314a4421413d41c68814b5a74a29967de161c3874544b"
+        },
+        {
+          "file": "cnn_step_1796701764873_24.jpg",
+          "sha256": "edbb011e5af727d20b9ce6e40ac355f42605df000afed0b23eb40e81993f3ad7"
+        },
+        {
+          "file": "cnn_step_1796701767300_25.jpg",
+          "sha256": "52cf407bfa04704814e027d9b44d21587dee49cb07ad50cda266219bd0f35c7d"
+        },
+        {
+          "file": "cnn_step_1796701769767_26.jpg",
+          "sha256": "08da0dc26677b8ba713af0738e9ce840cad49e6c66ec92558648f43e2319b7d2"
+        },
+        {
+          "file": "cnn_step_1796701772191_27.jpg",
+          "sha256": "d3aebfa7450f234071df4e3625ffdc41b29c74973b5f9f9ce00e23a3a6a7bb81"
+        },
+        {
+          "file": "cnn_step_1796701774683_28.jpg",
+          "sha256": "23a3c80ed05c0e73f08e8b5be59fe5669c7ba28e26110f6b0d6ae4292b355016"
+        },
+        {
+          "file": "cnn_step_1796701777111_29.jpg",
+          "sha256": "a8a01e95d3848d15d82e838f91ae01840c2ba83387d347406074456c5307cd44"
+        },
+        {
+          "file": "cnn_step_1796701779790_30.jpg",
+          "sha256": "9d80db346405fc298b6da8d4dcb5ae3441bdb071730b0f922fda71e86aea8853"
+        },
+        {
+          "file": "cnn_step_1796701782636_31.jpg",
+          "sha256": "3057ac2fafeb64b6dc20ec798af6e88eb558c924f476c85c9123d1dc2ddbf433"
+        },
+        {
+          "file": "cnn_step_1796701785087_32.jpg",
+          "sha256": "6bdd592b22ff23a3c6e1b2a15b10a50faa48df442e679fa2075475587ed51012"
+        },
+        {
+          "file": "cnn_step_1796701787569_33.jpg",
+          "sha256": "f23bbbf97af18ba66c0876de030ac88db97b694f76d54a71ae55be124c38b8ee"
+        },
+        {
+          "file": "cnn_step_1796701789838_34.jpg",
+          "sha256": "7f372b38b8b745169da3025b9b9e904abe6a9817bcc2962b97f212f13e55c896"
+        },
+        {
+          "file": "cnn_step_1796701791916_35.jpg",
+          "sha256": "3c4c9c583f0f8d54152b1e52f640a443e775adf95b259d5450c7969db7600f13"
+        },
+        {
+          "file": "cnn_step_1796701793982_36.jpg",
+          "sha256": "1ce2ede5f24b84ca6df11a890ff94f2304868a9eade89b49e49a76563315c00d"
+        },
+        {
+          "file": "cnn_step_1796701798101_39.jpg",
+          "sha256": "42955417d1837a6fe7bf7eb2e22f63dff75793067a8a22222be460da92c1f31b"
+        }
+      ]
+    },
+    "cnn_heroes_diff_from_previous": [
+      {
+        "hero": "Харпер",
+        "field": "skipped_unchanged_hero",
+        "before": null,
+        "before_field_present": false,
+        "after": true
+      }
+    ],
+    "root_hero_summary_unchanged": true,
+    "squad_confirmation_gap_unchanged": true,
+    "squad2_without_source": [
+      "Синтия",
+      "Красная Леди",
+      "Шэдоу",
+      "Гриффит",
+      "Эш"
+    ],
+    "arithmetic": [
+      {
+        "hero": "Марлена",
+        "stat": "attack",
+        "total": 98711,
+        "sum": 98710,
+        "difference": 1,
+        "stored_sum": 98710,
+        "card_value": "98711",
+        "accepted": true
+      },
+      {
+        "hero": "Марлена",
+        "stat": "health",
+        "total": 8491446,
+        "sum": 8491444,
+        "difference": 2,
+        "stored_sum": 8491444,
+        "card_value": "8491446",
+        "accepted": true
+      },
+      {
+        "hero": "Марлена",
+        "stat": "defense",
+        "total": 74766,
+        "sum": 74764,
+        "difference": 2,
+        "stored_sum": 74764,
+        "card_value": "74766",
+        "accepted": true
+      },
+      {
+        "hero": "Марлена",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Даскал",
+        "stat": "attack",
+        "total": 62655,
+        "sum": 62654,
+        "difference": 1,
+        "stored_sum": 62654,
+        "card_value": "62655",
+        "accepted": true
+      },
+      {
+        "hero": "Даскал",
+        "stat": "health",
+        "total": 12842884,
+        "sum": 12842883,
+        "difference": 1,
+        "stored_sum": 12842883,
+        "card_value": "12842884",
+        "accepted": true
+      },
+      {
+        "hero": "Даскал",
+        "stat": "defense",
+        "total": 79709,
+        "sum": 79707,
+        "difference": 2,
+        "stored_sum": 79707,
+        "card_value": "79709",
+        "accepted": true
+      },
+      {
+        "hero": "Даскал",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Синтия",
+        "stat": "attack",
+        "total": 67711,
+        "sum": 67710,
+        "difference": 1,
+        "stored_sum": 67710,
+        "card_value": "67711",
+        "accepted": true
+      },
+      {
+        "hero": "Синтия",
+        "stat": "health",
+        "total": 7185095,
+        "sum": 7185092,
+        "difference": 3,
+        "stored_sum": 7185092,
+        "card_value": "7185095",
+        "accepted": true
+      },
+      {
+        "hero": "Синтия",
+        "stat": "defense",
+        "total": 58191,
+        "sum": 58189,
+        "difference": 2,
+        "stored_sum": 58189,
+        "card_value": "58191",
+        "accepted": true
+      },
+      {
+        "hero": "Синтия",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Анни",
+        "stat": "attack",
+        "total": 66875,
+        "sum": 66874,
+        "difference": 1,
+        "stored_sum": 66874,
+        "card_value": "66875",
+        "accepted": true
+      },
+      {
+        "hero": "Анни",
+        "stat": "health",
+        "total": 6723272,
+        "sum": 6723270,
+        "difference": 2,
+        "stored_sum": 6723270,
+        "card_value": "6723272",
+        "accepted": true
+      },
+      {
+        "hero": "Анни",
+        "stat": "defense",
+        "total": 55226,
+        "sum": 55224,
+        "difference": 2,
+        "stored_sum": 55224,
+        "card_value": "55226",
+        "accepted": true
+      },
+      {
+        "hero": "Анни",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Клэр",
+        "stat": "attack",
+        "total": 63456,
+        "sum": 63455,
+        "difference": 1,
+        "stored_sum": 63455,
+        "card_value": "63456",
+        "accepted": true
+      },
+      {
+        "hero": "Клэр",
+        "stat": "health",
+        "total": 6711426,
+        "sum": 6711424,
+        "difference": 2,
+        "stored_sum": 6711424,
+        "card_value": "6711426",
+        "accepted": true
+      },
+      {
+        "hero": "Клэр",
+        "stat": "defense",
+        "total": 54408,
+        "sum": 54407,
+        "difference": 1,
+        "stored_sum": 54407,
+        "card_value": "54408",
+        "accepted": true
+      },
+      {
+        "hero": "Клэр",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Красная Леди",
+        "stat": "attack",
+        "total": 66703,
+        "sum": 66702,
+        "difference": 1,
+        "stored_sum": 66702,
+        "card_value": "66703",
+        "accepted": true
+      },
+      {
+        "hero": "Красная Леди",
+        "stat": "health",
+        "total": 6921359,
+        "sum": 6921357,
+        "difference": 2,
+        "stored_sum": 6921357,
+        "card_value": "6921359",
+        "accepted": true
+      },
+      {
+        "hero": "Красная Леди",
+        "stat": "defense",
+        "total": 56657,
+        "sum": 56655,
+        "difference": 2,
+        "stored_sum": 56655,
+        "card_value": "56657",
+        "accepted": true
+      },
+      {
+        "hero": "Красная Леди",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Шэдоу",
+        "stat": "attack",
+        "total": 45241,
+        "sum": 45241,
+        "difference": 0,
+        "stored_sum": 45241,
+        "card_value": "45241",
+        "accepted": true
+      },
+      {
+        "hero": "Шэдоу",
+        "stat": "health",
+        "total": 8434699,
+        "sum": 8434697,
+        "difference": 2,
+        "stored_sum": 8434697,
+        "card_value": "8434699",
+        "accepted": true
+      },
+      {
+        "hero": "Шэдоу",
+        "stat": "defense",
+        "total": 53686,
+        "sum": 53685,
+        "difference": 1,
+        "stored_sum": 53685,
+        "card_value": "53686",
+        "accepted": true
+      },
+      {
+        "hero": "Шэдоу",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Джокер",
+        "stat": "attack",
+        "total": 56693,
+        "sum": 56692,
+        "difference": 1,
+        "stored_sum": 56692,
+        "card_value": "56693",
+        "accepted": true
+      },
+      {
+        "hero": "Джокер",
+        "stat": "health",
+        "total": 6300287,
+        "sum": 6300286,
+        "difference": 1,
+        "stored_sum": 6300286,
+        "card_value": "6300287",
+        "accepted": true
+      },
+      {
+        "hero": "Джокер",
+        "stat": "defense",
+        "total": 49975,
+        "sum": 49974,
+        "difference": 1,
+        "stored_sum": 49974,
+        "card_value": "49975",
+        "accepted": true
+      },
+      {
+        "hero": "Джокер",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Белла",
+        "stat": "attack",
+        "total": 41442,
+        "sum": 41441,
+        "difference": 1,
+        "stored_sum": 41441,
+        "card_value": "41442",
+        "accepted": true
+      },
+      {
+        "hero": "Белла",
+        "stat": "health",
+        "total": 7341287,
+        "sum": 7341286,
+        "difference": 1,
+        "stored_sum": 7341286,
+        "card_value": "7341287",
+        "accepted": true
+      },
+      {
+        "hero": "Белла",
+        "stat": "defense",
+        "total": 47995,
+        "sum": 47992,
+        "difference": 3,
+        "stored_sum": 47992,
+        "card_value": "47995",
+        "accepted": true
+      },
+      {
+        "hero": "Белла",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Люциус",
+        "stat": "attack",
+        "total": 41373,
+        "sum": 41372,
+        "difference": 1,
+        "stored_sum": 41372,
+        "card_value": "41373",
+        "accepted": true
+      },
+      {
+        "hero": "Люциус",
+        "stat": "health",
+        "total": 7424362,
+        "sum": 7424360,
+        "difference": 2,
+        "stored_sum": 7424360,
+        "card_value": "7424362",
+        "accepted": true
+      },
+      {
+        "hero": "Люциус",
+        "stat": "defense",
+        "total": 48162,
+        "sum": 48160,
+        "difference": 2,
+        "stored_sum": 48160,
+        "card_value": "48162",
+        "accepted": true
+      },
+      {
+        "hero": "Люциус",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Гриффит",
+        "stat": "attack",
+        "total": 42888,
+        "sum": 42888,
+        "difference": 0,
+        "stored_sum": 42888,
+        "card_value": "42888",
+        "accepted": true
+      },
+      {
+        "hero": "Гриффит",
+        "stat": "health",
+        "total": 7356494,
+        "sum": 7356493,
+        "difference": 1,
+        "stored_sum": 7356493,
+        "card_value": "7356494",
+        "accepted": true
+      },
+      {
+        "hero": "Гриффит",
+        "stat": "defense",
+        "total": 49079,
+        "sum": 49077,
+        "difference": 2,
+        "stored_sum": 49077,
+        "card_value": "49079",
+        "accepted": true
+      },
+      {
+        "hero": "Гриффит",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Хастар",
+        "stat": "attack",
+        "total": 41877,
+        "sum": 41876,
+        "difference": 1,
+        "stored_sum": 41876,
+        "card_value": "41877",
+        "accepted": true
+      },
+      {
+        "hero": "Хастар",
+        "stat": "health",
+        "total": 7153772,
+        "sum": 7153770,
+        "difference": 2,
+        "stored_sum": 7153770,
+        "card_value": "7153772",
+        "accepted": true
+      },
+      {
+        "hero": "Хастар",
+        "stat": "defense",
+        "total": 48304,
+        "sum": 48301,
+        "difference": 3,
+        "stored_sum": 48301,
+        "card_value": "48304",
+        "accepted": true
+      },
+      {
+        "hero": "Хастар",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Селия",
+        "stat": "attack",
+        "total": 47679,
+        "sum": 47678,
+        "difference": 1,
+        "stored_sum": 47678,
+        "card_value": "47679",
+        "accepted": true
+      },
+      {
+        "hero": "Селия",
+        "stat": "health",
+        "total": 6214485,
+        "sum": 6214482,
+        "difference": 3,
+        "stored_sum": 6214482,
+        "card_value": "6214485",
+        "accepted": true
+      },
+      {
+        "hero": "Селия",
+        "stat": "defense",
+        "total": 46707,
+        "sum": 46706,
+        "difference": 1,
+        "stored_sum": 46706,
+        "card_value": "46707",
+        "accepted": true
+      },
+      {
+        "hero": "Селия",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Эш",
+        "stat": "attack",
+        "total": 51054,
+        "sum": 51053,
+        "difference": 1,
+        "stored_sum": 51053,
+        "card_value": "51054",
+        "accepted": true
+      },
+      {
+        "hero": "Эш",
+        "stat": "health",
+        "total": 6102599,
+        "sum": 6102597,
+        "difference": 2,
+        "stored_sum": 6102597,
+        "card_value": "6102599",
+        "accepted": true
+      },
+      {
+        "hero": "Эш",
+        "stat": "defense",
+        "total": 47322,
+        "sum": 47320,
+        "difference": 2,
+        "stored_sum": 47320,
+        "card_value": "47322",
+        "accepted": true
+      },
+      {
+        "hero": "Эш",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Стеллар",
+        "stat": "attack",
+        "total": 45684,
+        "sum": 45683,
+        "difference": 1,
+        "stored_sum": 45683,
+        "card_value": "45684",
+        "accepted": true
+      },
+      {
+        "hero": "Стеллар",
+        "stat": "health",
+        "total": 6141840,
+        "sum": 6141838,
+        "difference": 2,
+        "stored_sum": 6141838,
+        "card_value": "6141840",
+        "accepted": true
+      },
+      {
+        "hero": "Стеллар",
+        "stat": "defense",
+        "total": 45722,
+        "sum": 45719,
+        "difference": 3,
+        "stored_sum": 45719,
+        "card_value": "45722",
+        "accepted": true
+      },
+      {
+        "hero": "Стеллар",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Дюран",
+        "stat": "attack",
+        "total": 38831,
+        "sum": 38830,
+        "difference": 1,
+        "stored_sum": 38830,
+        "card_value": "38831",
+        "accepted": true
+      },
+      {
+        "hero": "Дюран",
+        "stat": "health",
+        "total": 6775495,
+        "sum": 6775493,
+        "difference": 2,
+        "stored_sum": 6775493,
+        "card_value": "6775495",
+        "accepted": true
+      },
+      {
+        "hero": "Дюран",
+        "stat": "defense",
+        "total": 44728,
+        "sum": 44726,
+        "difference": 2,
+        "stored_sum": 44726,
+        "card_value": "44728",
+        "accepted": true
+      },
+      {
+        "hero": "Дюран",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Кессо",
+        "stat": "attack",
+        "total": 47351,
+        "sum": 47350,
+        "difference": 1,
+        "stored_sum": 47350,
+        "card_value": "47351",
+        "accepted": true
+      },
+      {
+        "hero": "Кессо",
+        "stat": "health",
+        "total": 5784138,
+        "sum": 5784136,
+        "difference": 2,
+        "stored_sum": 5784136,
+        "card_value": "5784138",
+        "accepted": true
+      },
+      {
+        "hero": "Кессо",
+        "stat": "defense",
+        "total": 44270,
+        "sum": 44269,
+        "difference": 1,
+        "stored_sum": 44269,
+        "card_value": "44270",
+        "accepted": true
+      },
+      {
+        "hero": "Кессо",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Сивир",
+        "stat": "attack",
+        "total": 47034,
+        "sum": 47034,
+        "difference": 0,
+        "stored_sum": 47034,
+        "card_value": "47034",
+        "accepted": true
+      },
+      {
+        "hero": "Сивир",
+        "stat": "health",
+        "total": 5716503,
+        "sum": 5716502,
+        "difference": 1,
+        "stored_sum": 5716502,
+        "card_value": "5716503",
+        "accepted": true
+      },
+      {
+        "hero": "Сивир",
+        "stat": "defense",
+        "total": 43955,
+        "sum": 43953,
+        "difference": 2,
+        "stored_sum": 43953,
+        "card_value": "43955",
+        "accepted": true
+      },
+      {
+        "hero": "Сивир",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Гренвальд",
+        "stat": "attack",
+        "total": 48789,
+        "sum": 48788,
+        "difference": 1,
+        "stored_sum": 48788,
+        "card_value": "48789",
+        "accepted": true
+      },
+      {
+        "hero": "Гренвальд",
+        "stat": "health",
+        "total": 5509998,
+        "sum": 5509996,
+        "difference": 2,
+        "stored_sum": 5509996,
+        "card_value": "5509998",
+        "accepted": true
+      },
+      {
+        "hero": "Гренвальд",
+        "stat": "defense",
+        "total": 43051,
+        "sum": 43049,
+        "difference": 2,
+        "stored_sum": 43049,
+        "card_value": "43051",
+        "accepted": true
+      },
+      {
+        "hero": "Гренвальд",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Бестар",
+        "stat": "attack",
+        "total": 47154,
+        "sum": 47153,
+        "difference": 1,
+        "stored_sum": 47153,
+        "card_value": "47154",
+        "accepted": true
+      },
+      {
+        "hero": "Бестар",
+        "stat": "health",
+        "total": 5632910,
+        "sum": 5632908,
+        "difference": 2,
+        "stored_sum": 5632908,
+        "card_value": "5632910",
+        "accepted": true
+      },
+      {
+        "hero": "Бестар",
+        "stat": "defense",
+        "total": 43756,
+        "sum": 43753,
+        "difference": 3,
+        "stored_sum": 43753,
+        "card_value": "43756",
+        "accepted": true
+      },
+      {
+        "hero": "Бестар",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      },
+      {
+        "hero": "Кафа",
+        "stat": "attack",
+        "total": 39676,
+        "sum": 39675,
+        "difference": 1,
+        "stored_sum": 39675,
+        "card_value": "39676",
+        "accepted": true
+      },
+      {
+        "hero": "Кафа",
+        "stat": "health",
+        "total": 5235903,
+        "sum": 5235900,
+        "difference": 3,
+        "stored_sum": 5235900,
+        "card_value": "5235903",
+        "accepted": true
+      },
+      {
+        "hero": "Кафа",
+        "stat": "defense",
+        "total": 39098,
+        "sum": 39096,
+        "difference": 2,
+        "stored_sum": 39096,
+        "card_value": "39098",
+        "accepted": true
+      },
+      {
+        "hero": "Кафа",
+        "stat": "leadership",
+        "total": 368,
+        "sum": 368,
+        "difference": 0,
+        "stored_sum": 368,
+        "card_value": "368",
+        "accepted": true
+      },
+      {
+        "hero": "Уильям",
+        "stat": "attack",
+        "total": 32891,
+        "sum": 32890,
+        "difference": 1,
+        "stored_sum": 32890,
+        "card_value": "32891",
+        "accepted": true
+      },
+      {
+        "hero": "Уильям",
+        "stat": "health",
+        "total": 4893345,
+        "sum": 4893343,
+        "difference": 2,
+        "stored_sum": 4893343,
+        "card_value": "4893345",
+        "accepted": true
+      },
+      {
+        "hero": "Уильям",
+        "stat": "defense",
+        "total": 35188,
+        "sum": 35185,
+        "difference": 3,
+        "stored_sum": 35185,
+        "card_value": "35188",
+        "accepted": true
+      },
+      {
+        "hero": "Уильям",
+        "stat": "leadership",
+        "total": 254,
+        "sum": 254,
+        "difference": 0,
+        "stored_sum": 254,
+        "card_value": "254",
+        "accepted": true
+      },
+      {
+        "hero": "Робин",
+        "stat": "attack",
+        "total": 34079,
+        "sum": 34078,
+        "difference": 1,
+        "stored_sum": 34078,
+        "card_value": "34079",
+        "accepted": true
+      },
+      {
+        "hero": "Робин",
+        "stat": "health",
+        "total": 4964915,
+        "sum": 4964913,
+        "difference": 2,
+        "stored_sum": 4964913,
+        "card_value": "4964915",
+        "accepted": true
+      },
+      {
+        "hero": "Робин",
+        "stat": "defense",
+        "total": 36013,
+        "sum": 36011,
+        "difference": 2,
+        "stored_sum": 36011,
+        "card_value": "36013",
+        "accepted": true
+      },
+      {
+        "hero": "Робин",
+        "stat": "leadership",
+        "total": 300,
+        "sum": 300,
+        "difference": 0,
+        "stored_sum": 300,
+        "card_value": "300",
+        "accepted": true
+      },
+      {
+        "hero": "Зоя",
+        "stat": "attack",
+        "total": 93226,
+        "sum": 93225,
+        "difference": 1,
+        "stored_sum": 93225,
+        "card_value": "93226",
+        "accepted": true
+      },
+      {
+        "hero": "Зоя",
+        "stat": "health",
+        "total": 7800852,
+        "sum": 7800849,
+        "difference": 3,
+        "stored_sum": 7800849,
+        "card_value": "7800852",
+        "accepted": true
+      },
+      {
+        "hero": "Зоя",
+        "stat": "defense",
+        "total": 66439,
+        "sum": 66437,
+        "difference": 2,
+        "stored_sum": 66437,
+        "card_value": "66439",
+        "accepted": true
+      },
+      {
+        "hero": "Зоя",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Артур",
+        "stat": "attack",
+        "total": 57581,
+        "sum": 57580,
+        "difference": 1,
+        "stored_sum": 57580,
+        "card_value": "57581",
+        "accepted": true
+      },
+      {
+        "hero": "Артур",
+        "stat": "health",
+        "total": 11268406,
+        "sum": 11268404,
+        "difference": 2,
+        "stored_sum": 11268404,
+        "card_value": "11268406",
+        "accepted": true
+      },
+      {
+        "hero": "Артур",
+        "stat": "defense",
+        "total": 71665,
+        "sum": 71664,
+        "difference": 1,
+        "stored_sum": 71664,
+        "card_value": "71665",
+        "accepted": true
+      },
+      {
+        "hero": "Артур",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Харпер",
+        "stat": "attack",
+        "total": 70347,
+        "sum": 70345,
+        "difference": 2,
+        "stored_sum": 70345,
+        "card_value": "70347",
+        "accepted": true
+      },
+      {
+        "hero": "Харпер",
+        "stat": "health",
+        "total": 8109448,
+        "sum": 8109445,
+        "difference": 3,
+        "stored_sum": 8109445,
+        "card_value": "8109448",
+        "accepted": true
+      },
+      {
+        "hero": "Харпер",
+        "stat": "defense",
+        "total": 63669,
+        "sum": 63667,
+        "difference": 2,
+        "stored_sum": 63667,
+        "card_value": "63669",
+        "accepted": true
+      },
+      {
+        "hero": "Харпер",
+        "stat": "leadership",
+        "total": 454,
+        "sum": 454,
+        "difference": 0,
+        "stored_sum": 454,
+        "card_value": "454",
+        "accepted": true
+      },
+      {
+        "hero": "Ульфрид",
+        "stat": "attack",
+        "total": 43703,
+        "sum": 43703,
+        "difference": 0,
+        "stored_sum": 43703,
+        "card_value": "43703",
+        "accepted": true
+      },
+      {
+        "hero": "Ульфрид",
+        "stat": "health",
+        "total": 7547027,
+        "sum": 7547027,
+        "difference": 0,
+        "stored_sum": 7547027,
+        "card_value": "7547027",
+        "accepted": true
+      },
+      {
+        "hero": "Ульфрид",
+        "stat": "defense",
+        "total": 49881,
+        "sum": 49880,
+        "difference": 1,
+        "stored_sum": 49880,
+        "card_value": "49881",
+        "accepted": true
+      },
+      {
+        "hero": "Ульфрид",
+        "stat": "leadership",
+        "total": 448,
+        "sum": 448,
+        "difference": 0,
+        "stored_sum": 448,
+        "card_value": "448",
+        "accepted": true
+      }
+    ],
+    "ocr_probe_report_jpegs": {
+      "method": "Same unmodified Java OCR and ImageIO Bitmap stub as first review; report JPEGs, not full native Android capture",
+      "passed": 27,
+      "total": 27,
+      "threshold": 16,
+      "does_not_reproduce_device_failure": true,
+      "results": [
+        {
+          "file": "cnn_step_1796701723362_7.jpg",
+          "result": "1",
+          "template_value": "1",
+          "reject": 12.538464,
+          "raw": "cnn_step_1796701723362_7.jpg result=1 digit=1 reject=12.538464 badge=[383, 48, 504] anchor=[196, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701725904_8.jpg",
+          "result": "1",
+          "template_value": "1",
+          "reject": 12.538464,
+          "raw": "cnn_step_1796701725904_8.jpg result=1 digit=1 reject=12.538464 badge=[378, 48, 504] anchor=[195, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701728329_9.jpg",
+          "result": "1",
+          "template_value": "1",
+          "reject": 12.538464,
+          "raw": "cnn_step_1796701728329_9.jpg result=1 digit=1 reject=12.538464 badge=[359, 48, 504] anchor=[177, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701730769_10.jpg",
+          "result": "1",
+          "template_value": "1",
+          "reject": 12.538464,
+          "raw": "cnn_step_1796701730769_10.jpg result=1 digit=1 reject=12.538464 badge=[383, 48, 504] anchor=[196, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701733204_11.jpg",
+          "result": "1",
+          "template_value": "1",
+          "reject": 12.538464,
+          "raw": "cnn_step_1796701733204_11.jpg result=1 digit=1 reject=12.538464 badge=[359, 48, 483] anchor=[177, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701735599_12.jpg",
+          "result": "2",
+          "template_value": "2",
+          "reject": 15.862309,
+          "raw": "cnn_step_1796701735599_12.jpg result=2 digit=2 reject=15.862309 badge=[346, 62, 504] anchor=[196, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701738019_13.jpg",
+          "result": "3",
+          "template_value": "3",
+          "reject": 11.617143,
+          "raw": "cnn_step_1796701738019_13.jpg result=3 digit=3 reject=11.617143 badge=[325, 65, 483] anchor=[178, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701740464_14.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701740464_14.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[178, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701742907_15.jpg",
+          "result": "2",
+          "template_value": "2",
+          "reject": 15.862309,
+          "raw": "cnn_step_1796701742907_15.jpg result=2 digit=2 reject=15.862309 badge=[342, 62, 504] anchor=[195, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701745397_16.jpg",
+          "result": "2",
+          "template_value": "2",
+          "reject": 15.862309,
+          "raw": "cnn_step_1796701745397_16.jpg result=2 digit=2 reject=15.862309 badge=[321, 62, 483] anchor=[177, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701747840_17.jpg",
+          "result": "3",
+          "template_value": "3",
+          "reject": 11.617143,
+          "raw": "cnn_step_1796701747840_17.jpg result=3 digit=3 reject=11.617143 badge=[341, 65, 504] anchor=[195, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701750331_18.jpg",
+          "result": "3",
+          "template_value": "3",
+          "reject": 11.617143,
+          "raw": "cnn_step_1796701750331_18.jpg result=3 digit=3 reject=11.617143 badge=[320, 65, 504] anchor=[177, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701752741_19.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701752741_19.jpg result=NONE digit= reject=0.0 badge=[0, 0, 504] anchor=[195, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701755202_20.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701755202_20.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[177, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701757635_21.jpg",
+          "result": "2",
+          "template_value": "2",
+          "reject": 15.862309,
+          "raw": "cnn_step_1796701757635_21.jpg result=2 digit=2 reject=15.862309 badge=[321, 62, 483] anchor=[177, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701760031_22.jpg",
+          "result": "3",
+          "template_value": "3",
+          "reject": 11.617143,
+          "raw": "cnn_step_1796701760031_22.jpg result=3 digit=3 reject=11.617143 badge=[320, 65, 483] anchor=[177, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701762472_23.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701762472_23.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[178, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701764873_24.jpg",
+          "result": "2",
+          "template_value": "2",
+          "reject": 15.862309,
+          "raw": "cnn_step_1796701764873_24.jpg result=2 digit=2 reject=15.862309 badge=[346, 62, 504] anchor=[196, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701767300_25.jpg",
+          "result": "3",
+          "template_value": "3",
+          "reject": 11.617143,
+          "raw": "cnn_step_1796701767300_25.jpg result=3 digit=3 reject=11.617143 badge=[320, 65, 483] anchor=[177, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701769767_26.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701769767_26.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[178, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701772191_27.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701772191_27.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[177, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701774683_28.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701774683_28.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[177, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701777111_29.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701777111_29.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[177, 115, 414]"
+        },
+        {
+          "file": "cnn_step_1796701779790_30.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701779790_30.jpg result=NONE digit= reject=0.0 badge=[0, 0, 504] anchor=[177, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701782636_31.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701782636_31.jpg result=NONE digit= reject=0.0 badge=[0, 0, 504] anchor=[196, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701785087_32.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701785087_32.jpg result=NONE digit= reject=0.0 badge=[0, 0, 504] anchor=[196, 115, 432]"
+        },
+        {
+          "file": "cnn_step_1796701787569_33.jpg",
+          "result": "NONE",
+          "template_value": "",
+          "reject": 0.0,
+          "raw": "cnn_step_1796701787569_33.jpg result=NONE digit= reject=0.0 badge=[0, 0, 504] anchor=[196, 115, 432]"
+        }
+      ]
+    },
+    "heap_first": {
+      "used_mb": 21,
+      "total_mb": 28,
+      "max_mb": 256
+    },
+    "heap_second": {
+      "max_mb": 256,
+      "total_mb": 26,
+      "used_mb": 12
+    },
+    "process_exit_reasons_unchanged": true,
+    "app_source_changed": false,
+    "apk_built": false,
+    "manual_assignments_written": false
+  }
 }
