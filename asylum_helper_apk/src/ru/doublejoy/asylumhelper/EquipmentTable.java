@@ -1345,6 +1345,18 @@ final class EquipmentTable {
         return evidence.toString();
     }
 
+    static boolean skillsMatchStrictEvidence(JSONObject skills, String evidence) {
+        if(skills==null || evidence==null)return false;
+        String[] parts=evidence.split(":");
+        if(parts.length!=6)return false;
+        String[] desc=parts[1].split("/");
+        JSONArray levels=skills.optJSONArray("levels");
+        if(desc.length!=2 || levels==null || levels.length()<4)return false;
+        if(skills.optInt("max_level",-1)!=parseSkillIntSafe(desc[1]))return false;
+        for(int i=0;i<4;i++)if(levels.optInt(i,-1)!=parseSkillIntSafe(parts[i+2]))return false;
+        return true;
+    }
+
     private static boolean isTrueSrHero(String s) {
         if (s == null) return false;
         return "SR".equals(s)
@@ -1659,6 +1671,10 @@ final class EquipmentTable {
     }
 
     private static int readSkillIconBadgeLv(Bitmap bm, RuTextOcrCnn ocr, float[] box, int maxCap, int descHint, boolean strict) {
+        return readSkillIconBadgeLvLayout(bm,ocr,box,maxCap,descHint,strict,true);
+    }
+
+    private static int readSkillIconBadgeLvLayout(Bitmap bm, RuTextOcrCnn ocr, float[] box, int maxCap, int descHint, boolean strict, boolean allowLeftArtwork) {
         int W = bm.getWidth(), H = bm.getHeight();
         int sx0 = Math.max(0, Math.round(box[0] * W));
         int sy0 = Math.max(0, Math.round(box[1] * H));
@@ -1694,9 +1710,15 @@ final class EquipmentTable {
                 uxMax = x;
             }
         }
+        // A neural text guess on a blank/erased badge is not positive evidence.
+        if(strict && uxMax<uxMin)return -1;
         float uLeft = uxMin / (float) sw;
         float uRight = uxMax / (float) sw;
-        boolean singleDigit = (uLeft >= 0.262f && uRight <= 0.748f);
+        // White artwork on the LEFT of Lv must not turn a one-digit label into
+        // a two-digit crop (which reads parts of Lv as 11). The right text edge
+        // proposes the alternative; a strong digit match below must confirm it.
+        boolean leftArtwork = allowLeftArtwork && uLeft < 0.262f && uRight >= 0.60f && uRight <= 0.748f;
+        boolean singleDigit = (uLeft >= 0.262f && uRight <= 0.748f) || leftArtwork;
 
         float bwNorm = box[2] - box[0], bhNorm = box[3] - box[1];
         String fullRaw = ocr.readBox(
@@ -1746,6 +1768,12 @@ final class EquipmentTable {
         }
         int vTmpl = (rawTmpl >= 1 && rawTmpl <= cap) ? rawTmpl : -1;
 
+        if(leftArtwork && (vTmpl<1 || vTmpl>9 || rej[0]>18f || (vFull>0 && vFull!=vTmpl))) {
+            // Ambiguous layout with no strong clean digit proof is NOT strict
+            // evidence. Do not fall back to a permissive multi-digit guess here.
+            if(strict)return -1;
+            return readSkillIconBadgeLvLayout(bm,ocr,box,maxCap,descHint,strict,false);
+        }
         if (descHint >= 1 && descHint <= cap) {
             if (vFull >= 1 && vFull == vTmpl && vFull != descHint) return vFull;
             return descHint;

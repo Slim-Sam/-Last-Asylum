@@ -303,6 +303,12 @@ final class HeroInspectorEngine {
             return PlannedAction.stop("Пустой или повреждённый кадр", "Кадр недоступен — автопроход остановлен");
         }
         SceneUiCnn.SceneResult sr = sceneCnn.analyze(bm);
+        return stepAnalyzed(bm,sr,sourceRef);
+    }
+
+    // Shared dispatcher also exercised by route tests with recorded native results.
+    // Production always obtains sr from sceneCnn.analyze above; never rewrites it.
+    private PlannedAction stepAnalyzed(Bitmap bm, SceneUiCnn.SceneResult sr, String sourceRef) {
         String seen = formatSeen(sr);
 
         // 1. Глобальный вентиль безопасности: модальные окна ошибок / уведомлений
@@ -326,6 +332,18 @@ final class HeroInspectorEngine {
         // 3. Посадка в список героев и вкладку «Все» (Шаги 1..3), пока обход ещё не вошёл в карточку через список
         if (!enteredThroughRoster) {
             return stepLandingToFirstHero(bm, sr, seen);
+        }
+
+        // An owned hero's already-open SKILL can look like LOCKED to the CNN.
+        // Only an in-flight skill inspection, weak LOCKED and FULL independent
+        // evidence may reach the two-observation handler. Strong/real LOCKED,
+        // landing, advancing and return-to-world retain the original boundary.
+        if (subPhase==HeroSubPhase.HERO_SUBTABS && pendingHeroTab==2 && "HERO_CARD_LOCKED".equals(sr.scene)) {
+            if(corroboratedSkillTab(bm,sr)!=null)return handleHeroSubTabs(bm,sr,seen);
+            // A tab switch on an owned hero cannot establish the end of the roster,
+            // even if the erroneous LOCKED prediction is very confident.
+            skillEvidenceFrames=0;
+            return PlannedAction.stop(seen,"Вместо навыков распознан закрытый герой, независимое чтение не подтверждено — стоп без записи и без границы списка");
         }
 
         // 4. Шаг 11: Граница закрытых героев («Получить»)
@@ -1662,8 +1680,9 @@ final class HeroInspectorEngine {
     static boolean hasVerifiedStatSums(JSONObject hero) { return ProfileDb.hasVerifiedStatSums(hero); }
 
     private String corroboratedSkillTab(Bitmap bm, SceneUiCnn.SceneResult sr) {
-        // Only the observed SKILL/STARS confusion is eligible; never UNKNOWN/LOCKED/dialogs.
-        if(pendingHeroTab!=2 || !("HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)) || sr.sceneConfidence<.55f
+        // Only skill-card confusions; strong LOCKED remains exclusively a boundary candidate.
+        if(pendingHeroTab!=2 || !("HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)
+                || ("HERO_CARD_LOCKED".equals(sr.scene) && sr.sceneConfidence<.90f)) || sr.sceneConfidence<.55f
                 || sr.hasBlockingErrorModal() || sr.helperOverlayDetected
                 || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f
                 || curHeroNameRu==null || curHeroNameRu.isEmpty())return null;
@@ -1675,7 +1694,8 @@ final class HeroInspectorEngine {
 
     private PlannedAction handleHeroSubTabs(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         if (!("HERO_CARD_STATS".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)
-                || "HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_AWAKEN".equals(sr.scene))) {
+                || "HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_AWAKEN".equals(sr.scene)
+                || ("HERO_CARD_LOCKED".equals(sr.scene) && corroboratedSkillTab(bm,sr)!=null))) {
             return PlannedAction.stop(seen, "Неожиданная сцена при обходе нижних вкладок героя: " + sr.scene + " — стоп");
         }
         boolean independentSkill=false;
@@ -1736,7 +1756,7 @@ final class HeroInspectorEngine {
             recordSubTabLines(bm, "stars");
         } else if ("HERO_CARD_SKILL".equals(sr.scene) || independentSkill) {
             recordSubTabLines(bm, "skill");
-            recordHeroSkillsTab(bm);
+            recordHeroSkillsTab(bm,independentSkill);
             if (!hasCompleteSkills(curHeroObs)) {
                 return PlannedAction.stop(seen, "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты");
             }
@@ -3710,12 +3730,17 @@ final class HeroInspectorEngine {
         }
     }
 
-    private void recordHeroSkillsTab(Bitmap bm) {
+    private void recordHeroSkillsTab(Bitmap bm, boolean requireStrictEvidence) {
         if (curHeroObs == null) return;
         JSONObject sk = EquipmentTable.readHeroSkillsTab(
             bm, ocrCnn, curHeroHasExclWeapon,
             curHeroNameRu != null && !curHeroNameRu.isEmpty() ? curHeroNameRu : curHeroRarity
         );
+        if(requireStrictEvidence && !EquipmentTable.skillsMatchStrictEvidence(sk,
+                EquipmentTable.strictSkillEvidenceKey(bm,ocrCnn,curHeroNameRu))) {
+            curHeroObs.remove("skills");
+            return;
+        }
         if (sk != null) {
             try {
                 curHeroObs.put("skills", sk);

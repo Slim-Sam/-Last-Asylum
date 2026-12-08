@@ -104,6 +104,17 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 for width in (360,720,1080):
                     write_raw_rgb(damaged.resize((width,round(width*damaged.height/damaged.width)),Image.Resampling.BILINEAR),
                                   frames_dir / ("em43_missing_"+kind+"_"+str(width)+".raw"))
+            for fixture in (REPO / "scripts/fixtures/emulator44").glob("*.jpg"):
+                im=Image.open(fixture).convert("RGB")
+                for width in (360,720,1080):
+                    write_raw_rgb(im.resize((width,round(width*im.height/im.width)),Image.Resampling.BILINEAR),
+                                  frames_dir / ("em44_"+fixture.stem+"_"+str(width)+".raw"))
+            stellar=Image.open(REPO / "scripts/fixtures/emulator44/stellar_skill_1.jpg").convert("RGB")
+            for kind,box in {"badge":(.035,.244,.20,.28),"description":(.15,.576,.67,.614),"tabs":(0,.95,1,1)}.items():
+                damaged=stellar.copy();ImageDraw.Draw(damaged).rectangle(tuple(round(v*(stellar.width if i%2==0 else stellar.height)) for i,v in enumerate(box)),fill=(0,0,0))
+                for width in (360,720,1080):
+                    write_raw_rgb(damaged.resize((width,round(width*damaged.height/damaged.width)),Image.Resampling.BILINEAR),
+                                  frames_dir / ("em44_missing_"+kind+"_"+str(width)+".raw"))
             skill=Image.open(REPO / "scripts/fixtures/emulator42/skill_1.jpg").convert("RGB")
             for kind,box in {"badge":(.035,.115,.20,.235),"description":(.15,.576,.67,.614),"tabs":(0,.95,1,1)}.items():
                 damaged=skill.copy();ImageDraw.Draw(damaged).rectangle(tuple(round(v*(skill.width if i%2==0 else skill.height)) for i,v in enumerate(box)),fill=(0,0,0))
@@ -1067,7 +1078,7 @@ public class RouteE2ETestMain {
                     if("banner".equals(forbidden))flags[2]=1f;
                     if("system".equals(forbidden))flags[1]=1f;
                     boolean imageCase=forbidden.equals("wrong_name")||forbidden.equals("wrong_pending")||forbidden.equals("low_confidence")||forbidden.equals("error")||forbidden.equals("helper")||forbidden.equals("banner")||forbidden.equals("system");
-                    SceneUiCnn.SceneResult bad=new SceneUiCnn.SceneResult(6,imageCase?"HERO_CARD_STARS":forbidden,forbidden.equals("low_confidence")?.54f:.64f,actual.runnerUpConfidence,actual.sceneProbs,flags,forbidden.equals("error"),forbidden.equals("helper"),actual.boxesByClass);
+                    SceneUiCnn.SceneResult bad=new SceneUiCnn.SceneResult(6,imageCase?"HERO_CARD_STARS":forbidden,forbidden.equals("low_confidence")?.54f:(forbidden.equals("HERO_CARD_LOCKED")?.95f:.64f),actual.runnerUpConfidence,actual.sceneProbs,flags,forbidden.equals("error"),forbidden.equals("helper"),actual.boxesByClass);
                     HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                     tabObs.set(e,new JSONObject());tabName.set(e,forbidden.equals("wrong_name")?"Марлена":"Селия");tabPending.setInt(e,forbidden.equals("wrong_pending")?3:2);
                     HeroInspectorEngine.PlannedAction a=null;
@@ -1090,6 +1101,64 @@ public class RouteE2ETestMain {
                 HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);tabObs.set(e,new JSONObject());tabName.set(e,"Селия");tabPending.setInt(e,2);
                 HeroInspectorEngine.PlannedAction a=null;for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,r,"negative_image");
                 check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Negative image must stop: "+name);
+            }
+        }
+        java.lang.reflect.Method analyzed=HeroInspectorEngine.class.getDeclaredMethod("stepAnalyzed",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);analyzed.setAccessible(true);
+        java.lang.reflect.Field returningField=HeroInspectorEngine.class.getDeclaredField("returningToWorld");returningField.setAccessible(true);
+        // Regression must cross the actual dispatcher BEFORE its locked-boundary gate,
+        // not only invoke handleHeroSubTabs. Native scores explicitly injected on JPEG.
+        for(int width:new int[]{360,720,1080}) {
+            for(int image=1;image<=3;image++) {
+                Bitmap b=loadRaw(new File(framesDir,"em44_stellar_skill_"+image+"_"+width+".raw"));
+                SceneUiCnn.SceneResult actual=scene.analyze(b);
+                check("HERO_CARD_LOCKED".equals(actual.scene),"Stellar saved confusion changed");
+                if(width==1080 && EquipmentTable.strictSkillEvidenceKey(b,ocr,"Стеллар")==null) {
+                    HeroInspectorEngine closed=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                    testGate.setBoolean(closed,true);testPhase.set(closed,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(closed,new JSONObject());tabName.set(closed,"Стеллар");tabPending.setInt(closed,2);
+                    SceneUiCnn.SceneResult rr=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",.6014f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+                    HeroInspectorEngine.PlannedAction noProof=(HeroInspectorEngine.PlannedAction)analyzed.invoke(closed,b,rr,"synthetic1080_unreadable");
+                    check(HeroInspectorEngine.ACT_STOP.equals(noProof.kind)&&!closed.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(closed),"Unreadable synthetic1080 must fail closed");
+                    continue;
+                }
+                check("0:4/25:4:4:4:4".equals(EquipmentTable.strictSkillEvidenceKey(b,ocr,"Стеллар")),"Stellar strict levels missing at "+width+"/"+image);
+                check("[4,4,4,4,1]".equals(EquipmentTable.readHeroSkillsTab(b,ocr,false,"Стеллар").getJSONArray("levels").toString()),"Stellar third4 must not be11");
+                JSONObject wrongLevels=new JSONObject().put("levels",new JSONArray("[4,4,11,4,1]")).put("max_level",25);
+                check(!EquipmentTable.skillsMatchStrictEvidence(wrongLevels,"0:4/25:4:4:4:4"),"Permissive11 must not overwrite strict4");
+                check(!EquipmentTable.skillsMatchStrictEvidence(new JSONObject().put("levels",new JSONArray("[4,4,4,4,1]")).put("max_level",30),"0:4/25:4:4:4:4"),"Wrong cap must not match strict evidence");
+                float nativeConfidence=new float[]{.6012457f,.6032393f,.60142404f}[image-1];
+                SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",nativeConfidence,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+                HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Стеллар");tabPending.setInt(e,2);
+                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"stellar_first");
+                check(HeroInspectorEngine.ACT_WAIT.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(e),"First Stellar reading must wait, NOT locked-return");
+                a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"stellar_second");
+                check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Stellar dispatcher must reach skill reader: "+width+" "+a.decisionReason);
+                checkSafeTap(a,r);
+                JSONObject obs=e.currentPartialHeroRecord();
+                check("[4,4,4,4,1]".equals(obs.getJSONObject("skills").getJSONArray("levels").toString())&&obs.getJSONObject("skills").getInt("max_level")==25,"Stellar recorded exact levels");
+                check(!returningField.getBoolean(e)&&!obs.optBoolean("inspection_complete")&&a.completedHeroRecord==null,"Skill segment is not roster/full-hero success");
+                check("HERO_CARD_LOCKED".equals(obs.getJSONObject("skill_tab_confirmation").getString("observed_scene")),"Keep actual LOCKED diagnostic");
+                check(Math.abs(obs.getJSONObject("skill_tab_confirmation").getDouble("scene_confidence")-nativeConfidence)<.00001,"Never forge Stellar confidence");
+                for(String forbidden:new String[]{"wrong_name","wrong_pending","wrong_phase","strong_locked","error","helper","system","banner","changing"}) {
+                    HeroInspectorEngine bad=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(bad,true);testPhase.set(bad,forbidden.equals("wrong_phase")?HeroInspectorEngine.HeroSubPhase.SUMMARY_AND_ID:HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);
+                    tabObs.set(bad,new JSONObject());tabName.set(bad,forbidden.equals("wrong_name")?"Селия":"Стеллар");tabPending.setInt(bad,forbidden.equals("wrong_pending")?1:2);
+                    float[] flags=actual.flagProbs.clone();if(forbidden.equals("system"))flags[1]=1;if(forbidden.equals("banner"))flags[2]=1;
+                    SceneUiCnn.SceneResult br=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",forbidden.equals("strong_locked")?.95f:nativeConfidence,actual.runnerUpConfidence,actual.sceneProbs,flags,forbidden.equals("error"),forbidden.equals("helper"),actual.boxesByClass);
+                    java.lang.reflect.Field prev=HeroInspectorEngine.class.getDeclaredField("previousSkillEvidence");prev.setAccessible(true);
+                    for(int n=0;n<5;n++) {
+                        if(forbidden.equals("changing"))prev.set(bad,"different"+n);
+                        a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(bad,b,br,"stellar_negative");
+                    }
+                    check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!bad.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(bad),"Stellar negative "+forbidden+" must STOP/no skills/no world");
+                }
+            }
+            for(String negative:new String[]{"stellar_stars","missing_badge","missing_description","missing_tabs"}) {
+                Bitmap b=loadRaw(new File(framesDir,"em44_"+negative+"_"+width+".raw"));SceneUiCnn.SceneResult actual=scene.analyze(b);
+                check(!EquipmentTable.hasStrictSkillEvidence(b,ocr,"Стеллар"),"Negative Stellar strict evidence: "+negative+"/"+width+" key="+EquipmentTable.strictSkillEvidenceKey(b,ocr,"Стеллар"));
+                SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",.6014f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
+                HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Стеллар");tabPending.setInt(e,2);
+                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"stellar_bad_image");
+                check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(e),"No independent proof must retain locked refusal: "+negative);
             }
         }
         for(int n=3;n<=29;n++)check(!HeroScreen.loadingPortrait(loadRaw(new File(framesDir,String.format("card_%02d_720.raw",n)))),"Real loaded hero mistaken for loading: "+n);
