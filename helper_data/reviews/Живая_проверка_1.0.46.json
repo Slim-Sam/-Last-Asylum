@@ -1,0 +1,1105 @@
+{
+  "version_context": {
+    "version": "1.0.46",
+    "update_record": [
+      {
+        "t": "08.12 17:22",
+        "what": "Обновление APK: скачана и проверена версия v1.0.46 (1101 КБ)"
+      }
+    ],
+    "source_used_for_read_only_replay": "72a4586ae311ea290b85b2091488fa97cca809f7",
+    "device_dates_are_source_labels_not_analysis_date": true
+  },
+  "sources": [
+    {
+      "commit": "debbf762d1ff609a81a93f4c59aea351e33455bb",
+      "path": "helper_data/logs/log_20261208_173043_7c6283a9.json",
+      "blob_sha": "16ff13199f74b8724dc5481b9f851bddef665bdd",
+      "sha256": "890d345a74d21892812db4e65933186c9c6cb39ce82d9339e5a809fb147a512c",
+      "bytes": 1278337
+    },
+    {
+      "commit": "84496457ef53085c727c10b9dbb4c6cb31cc90db",
+      "path": "helper_data/scans/screens_20261208_173040_df00549a.zip",
+      "blob_sha": "1fdf8624c52484536fd5a259b65cc07c729b64db",
+      "sha256": "3eaa1c4d9de17e1534cdb3131ba852225de170509e0ae9a6f911e6134eda483e",
+      "bytes": 1893106
+    }
+  ],
+  "screens": {
+    "total_jpegs": 52,
+    "manifest_sha256": "5cc5b23c3e2bc5849017df7564e87c3f4c7c8dbe2d72d5268579463fc79efe27",
+    "viewed_count": 4,
+    "viewed": [
+      {
+        "member": "screens/cnn_step_1796725487804_38.jpg",
+        "dimensions": [
+          360,
+          640
+        ],
+        "sha256": "d877d5929001796bbe21139c3a2b6c0837508ebe499777dda903d5d7e4cfdf64"
+      },
+      {
+        "member": "screens/cnn_step_1796725709838_29.jpg",
+        "dimensions": [
+          360,
+          640
+        ],
+        "sha256": "f4ef720738f2285138786f8ab9ac511e7a348b16d101bce3d26dc0be4dce618f"
+      },
+      {
+        "member": "screens/cnn_step_1796725477730_30.jpg",
+        "dimensions": [
+          360,
+          640
+        ],
+        "sha256": "4f8df9f3a20582f63016792428d9e020ebe2d247aa999b93c46a6c1ef49a3907"
+      },
+      {
+        "member": "screens/cnn_step_1796725482954_33.jpg",
+        "dimensions": [
+          360,
+          640
+        ],
+        "sha256": "891fae2cf0ebb1bc3ff9a3c462713e98528c0009221c20a455e0441d275426a3"
+      }
+    ]
+  },
+  "new_sessions": [
+    {
+      "id": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+      "first_local_time": "17:23:43",
+      "last_local_time": "17:24:47",
+      "journal_steps": 38,
+      "report_steps": 28,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "warm_cache_skips": 14,
+      "last_journal": {
+        "t": "17:24:47",
+        "phase": "cnn",
+        "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+        "report_step": 28,
+        "found": "scene=HERO_CARD_SKILL (p=0.663563), topBanner=0.00, errModal=false",
+        "verdict": "Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.663563 ниже порога 0.75 — стоп без отметки полноты",
+        "tap": "СТОП: нажатия запрещены",
+        "screen": "cnn_step_1796725487804_38.jpg"
+      },
+      "last_report": {
+        "number": 28,
+        "created_ms": 1796725487714,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_SKILL (p=0.663563), topBanner=0.00, errModal=false",
+        "decision": "Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.663563 ниже порога 0.75 — стоп без отметки полноты",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "5906159d71227020a9ef4191312645597ba8dcd5eebf0076d330bce367abb681",
+        "outcome": {
+          "actual": "none",
+          "verification": "not_applicable",
+          "explanation": "Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.663563 ниже порога 0.75 — стоп без отметки полноты",
+          "completed_ms": 1796725487802
+        }
+      },
+      "tail": [
+        {
+          "t": "17:24:36",
+          "phase": "cnn",
+          "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+          "found": "scene=HERO_CARD_SKILL (p=0.61959255), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: навык подтверждён геометрией и чтением; жду повторного кадра (1/2)",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "17:24:37",
+          "phase": "cnn",
+          "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+          "report_step": 24,
+          "found": "scene=HERO_CARD_SKILL (p=0.6627368), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Характеристики» героя «Гриффит»",
+          "tap": "TAP (0.187, 0.968) · Вкладка «Характеристики»",
+          "screen": "cnn_step_1796725477730_30.jpg"
+        },
+        {
+          "t": "17:24:39",
+          "phase": "cnn",
+          "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+          "report_step": 25,
+          "found": "scene=HERO_CARD_STATS (p=0.99927837), topBanner=0.01, errModal=false",
+          "verdict": "Шаг 10: осмотр героя «Гриффит» завершён; перехожу к следующему герою по правой стрелке «>»",
+          "tap": "TAP (0.927, 0.475) · Стрелка следующего героя «>»",
+          "screen": "cnn_step_1796725479469_31.jpg"
+        },
+        {
+          "t": "17:24:41",
+          "phase": "cnn",
+          "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+          "report_step": 26,
+          "found": "scene=HERO_CARD_STATS (p=0.99713933), topBanner=0.01, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Звёзды» героя «Хастар»",
+          "tap": "TAP (0.500, 0.968) · Вкладка «Звёзды»",
+          "screen_pruned": true
+        },
+        {
+          "t": "17:24:42",
+          "phase": "cnn",
+          "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+          "report_step": 27,
+          "found": "scene=HERO_CARD_STARS (p=0.99946946), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Навык» героя «Хастар»",
+          "tap": "TAP (0.813, 0.968) · Вкладка «Навык»",
+          "screen": "cnn_step_1796725482954_33.jpg"
+        },
+        {
+          "t": "17:24:44",
+          "phase": "cnn",
+          "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+          "found": "scene=HERO_CARD_SKILL (p=0.6809076), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: жду подтверждения вкладки «Навык» (1/2): уверенность p=0.6809076 ниже порога 0.75",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "17:24:45",
+          "phase": "cnn",
+          "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+          "found": "scene=HERO_CARD_SKILL (p=0.57305694), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: жду подтверждения вкладки «Навык» (2/2): уверенность p=0.57305694 ниже порога 0.75",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "17:24:46",
+          "phase": "cnn",
+          "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+          "found": "scene=HERO_CARD_STARS (p=0.475777), topBanner=0.00, errModal=false",
+          "verdict": "Экран в переходном состоянии (HERO_CARD_STARS) — жду стабилизации (1/3)",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "17:24:46",
+          "phase": "cnn",
+          "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+          "found": "scene=HERO_CARD_SKILL (p=0.4911363), topBanner=0.00, errModal=false",
+          "verdict": "Экран в переходном состоянии (HERO_CARD_SKILL) — жду стабилизации (2/3)",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "17:24:47",
+          "phase": "cnn",
+          "report_session": "8c50ead5-0f62-4f13-b6ad-28c3ca82d02e",
+          "report_step": 28,
+          "found": "scene=HERO_CARD_SKILL (p=0.663563), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.663563 ниже порога 0.75 — стоп без отметки полноты",
+          "tap": "СТОП: нажатия запрещены",
+          "screen": "cnn_step_1796725487804_38.jpg"
+        }
+      ]
+    },
+    {
+      "id": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+      "first_local_time": "17:27:36",
+      "last_local_time": "17:28:29",
+      "journal_steps": 29,
+      "report_steps": 25,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "warm_cache_skips": 15,
+      "last_journal": {
+        "t": "17:28:29",
+        "phase": "cnn",
+        "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+        "report_step": 25,
+        "found": "scene=HERO_CARD_SKILL (p=0.6472311), topBanner=0.00, errModal=false",
+        "verdict": "Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.6472311 ниже порога 0.75 — стоп без отметки полноты",
+        "tap": "СТОП: нажатия запрещены",
+        "screen": "cnn_step_1796725709838_29.jpg"
+      },
+      "last_report": {
+        "number": 25,
+        "created_ms": 1796725709749,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_SKILL (p=0.6472311), topBanner=0.00, errModal=false",
+        "decision": "Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.6472311 ниже порога 0.75 — стоп без отметки полноты",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "15e2c155e27e3b45fc83e48cb88eb40ed20ea848467d4be2a563f276f4db9da2",
+        "outcome": {
+          "actual": "none",
+          "verification": "not_applicable",
+          "explanation": "Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.6472311 ниже порога 0.75 — стоп без отметки полноты",
+          "completed_ms": 1796725709836
+        }
+      },
+      "tail": [
+        {
+          "t": "17:28:17",
+          "phase": "cnn",
+          "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+          "report_step": 20,
+          "found": "scene=HERO_CARD_STATS (p=0.9943197), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 4: у героя «Белла» БМ (2219126) и доспехи совпадают с базой — перехожу к следующему герою по стрелке «>»",
+          "tap": "TAP (0.927, 0.475) · Стрелка следующего героя «>»",
+          "screen": "cnn_step_1796725697949_20.jpg"
+        },
+        {
+          "t": "17:28:19",
+          "phase": "cnn",
+          "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+          "report_step": 21,
+          "found": "scene=HERO_CARD_STATS (p=0.99877316), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 4: у героя «Люциус» БМ (2196933) и доспехи совпадают с базой — перехожу к следующему герою по стрелке «>»",
+          "tap": "TAP (0.927, 0.475) · Стрелка следующего героя «>»",
+          "screen": "cnn_step_1796725699706_21.jpg"
+        },
+        {
+          "t": "17:28:21",
+          "phase": "cnn",
+          "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+          "report_step": 22,
+          "found": "scene=HERO_CARD_STATS (p=0.9992667), topBanner=0.01, errModal=false",
+          "verdict": "Шаг 4: у героя «Гриффит» БМ (2187422) и доспехи совпадают с базой — перехожу к следующему герою по стрелке «>»",
+          "tap": "TAP (0.927, 0.475) · Стрелка следующего героя «>»",
+          "screen": "cnn_step_1796725701464_22.jpg"
+        },
+        {
+          "t": "17:28:23",
+          "phase": "cnn",
+          "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+          "report_step": 23,
+          "found": "scene=HERO_CARD_STATS (p=0.99713886), topBanner=0.01, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Звёзды» героя «Хастар»",
+          "tap": "TAP (0.500, 0.968) · Вкладка «Звёзды»",
+          "screen_pruned": true
+        },
+        {
+          "t": "17:28:24",
+          "phase": "cnn",
+          "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+          "report_step": 24,
+          "found": "scene=HERO_CARD_STARS (p=0.99946946), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: переключаюсь на нижнюю вкладку «Навык» героя «Хастар»",
+          "tap": "TAP (0.813, 0.968) · Вкладка «Навык»",
+          "screen": "cnn_step_1796725704968_24.jpg"
+        },
+        {
+          "t": "17:28:26",
+          "phase": "cnn",
+          "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+          "found": "scene=HERO_CARD_SKILL (p=0.65155613), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: жду подтверждения вкладки «Навык» (1/2): уверенность p=0.65155613 ниже порога 0.75",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "17:28:27",
+          "phase": "cnn",
+          "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+          "found": "scene=HERO_CARD_SKILL (p=0.5730142), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: жду подтверждения вкладки «Навык» (2/2): уверенность p=0.5730142 ниже порога 0.75",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "17:28:28",
+          "phase": "cnn",
+          "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+          "found": "scene=HERO_CARD_STARS (p=0.4757797), topBanner=0.00, errModal=false",
+          "verdict": "Экран в переходном состоянии (HERO_CARD_STARS) — жду стабилизации (1/3)",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "17:28:28",
+          "phase": "cnn",
+          "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+          "found": "scene=HERO_CARD_SKILL (p=0.5129015), topBanner=0.00, errModal=false",
+          "verdict": "Экран в переходном состоянии (HERO_CARD_SKILL) — жду стабилизации (2/3)",
+          "tap": "ожидание 450 мс"
+        },
+        {
+          "t": "17:28:29",
+          "phase": "cnn",
+          "report_session": "4b441f4f-9dd9-4fd9-84cf-43c19779e8ea",
+          "report_step": 25,
+          "found": "scene=HERO_CARD_SKILL (p=0.6472311), topBanner=0.00, errModal=false",
+          "verdict": "Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.6472311 ниже порога 0.75 — стоп без отметки полноты",
+          "tap": "СТОП: нажатия запрещены",
+          "screen": "cnn_step_1796725709838_29.jpg"
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "root_heroes": 28,
+    "cnn_heroes": 22,
+    "marked_complete": 20,
+    "not_independent_validation_of_all_marked_complete": true,
+    "incomplete": [
+      "Хастар",
+      "Гренвальд"
+    ],
+    "squad_counts": {
+      "1": 5,
+      "2": 5,
+      "3": 5,
+      "": 7
+    },
+    "squad_changes_for_preexisting_heroes": [],
+    "changed_bm_heroes": [],
+    "changed_stat_popups_or_equipment": [],
+    "key_heroes": [
+      {
+        "name": "Гриффит",
+        "hero_code": "H15",
+        "rarity": "SSR",
+        "inspection_complete": true,
+        "skills": {
+          "levels": [
+            5,
+            5,
+            5,
+            1,
+            1
+          ],
+          "stars": [
+            3,
+            3,
+            3,
+            3,
+            1
+          ],
+          "max_level": 30,
+          "slot5_unlocked": true
+        },
+        "skill_tab_confirmation": {
+          "method": "two_frames_active_tab_identity_description_four_badges",
+          "observed_scene": "HERO_CARD_SKILL",
+          "confirmed_tab": "HERO_CARD_SKILL",
+          "scene_confidence": 0.6627367734909058,
+          "scene_threshold": 0.75,
+          "matching_observations": 2,
+          "evidence": "Гриффит:0:5/30:5:5:5:1"
+        },
+        "skill_reader_revision": 2,
+        "skill_revalidation_required": null,
+        "bm": "2187422",
+        "stat_sum_checks": {
+          "attack": {
+            "total": 42888,
+            "bonus_sum": 42888,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 42888,
+            "original_bonus_sum": 42888,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 7356494,
+            "bonus_sum": 7356493,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 7356494,
+            "original_bonus_sum": 7356493,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 49080,
+            "bonus_sum": 49078,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 49080,
+            "original_bonus_sum": 49078,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 448,
+            "bonus_sum": 448,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 448,
+            "original_bonus_sum": 448,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "2",
+        "squad_source": "hero_inspector",
+        "preserved_vs45": {
+          "bm": true,
+          "stat_popups": true,
+          "equipment_slots": true,
+          "stat_sum_checks": true,
+          "squad": true,
+          "skills": true
+        },
+        "saved_native_audit_without_masks": {
+          "input_width": 720,
+          "input_height": 1280,
+          "native_key": "0:5/30:5:5:5:1",
+          "width360_key": "0:5/30:5:5:5:1",
+          "width400_key": "0:5/30:5:5:5:1",
+          "description_level": 5,
+          "description_max": 30,
+          "selected_slot": 0,
+          "badges": [
+            {
+              "single_digit": true,
+              "left_artwork": false,
+              "left": 0.2916666567325592,
+              "right": 0.7268518805503845,
+              "full_raw": "у.5",
+              "full_value": 5,
+              "template_value": -1,
+              "template_reject": 10.36030387878418,
+              "slot": 1,
+              "strict_value": 5,
+              "pixel_x": 47,
+              "pixel_y": 157,
+              "pixel_width": 75,
+              "pixel_height": 24,
+              "native_mask_rows": 24,
+              "native_mask_sha256": "e479840b960b6180c8e8655b44484d437d71f397d51d634b5c137e8a2532c634"
+            },
+            {
+              "single_digit": true,
+              "left_artwork": false,
+              "left": 0.28703704476356506,
+              "right": 0.7222222089767456,
+              "full_raw": "v5",
+              "full_value": 5,
+              "template_value": 5,
+              "template_reject": 10.692222595214844,
+              "slot": 2,
+              "strict_value": 5,
+              "pixel_x": 597,
+              "pixel_y": 157,
+              "pixel_width": 75,
+              "pixel_height": 24,
+              "native_mask_rows": 24,
+              "native_mask_sha256": "f2e6c15b051cfe9c2ec5dd2d5da42fe036e465e78f6b5302a0fbd52790b5df43"
+            },
+            {
+              "single_digit": true,
+              "left_artwork": false,
+              "left": 0.2916666567325592,
+              "right": 0.7268518805503845,
+              "full_raw": ".5",
+              "full_value": 5,
+              "template_value": 5,
+              "template_reject": 9.836251258850098,
+              "slot": 3,
+              "strict_value": 5,
+              "pixel_x": 47,
+              "pixel_y": 321,
+              "pixel_width": 75,
+              "pixel_height": 24,
+              "native_mask_rows": 24,
+              "native_mask_sha256": "62f2a0eaa3c1e831d787971ebb07eea4a098119d4f154516879dd8c0deab813d"
+            },
+            {
+              "single_digit": true,
+              "left_artwork": false,
+              "left": 0.28703704476356506,
+              "right": 0.6990740895271301,
+              "full_raw": "",
+              "full_value": -1,
+              "template_value": 1,
+              "template_reject": 12.579999923706055,
+              "slot": 4,
+              "strict_value": 1,
+              "pixel_x": 597,
+              "pixel_y": 321,
+              "pixel_width": 75,
+              "pixel_height": 24,
+              "native_mask_rows": 24,
+              "native_mask_sha256": "271c24bd4a94212d170332eed2b54da22bc6b37b77336990bbaf54ffcb650d7a"
+            }
+          ]
+        }
+      },
+      {
+        "name": "Хастар",
+        "hero_code": "H16",
+        "rarity": "SSR",
+        "inspection_complete": false,
+        "skills": null,
+        "skill_tab_confirmation": null,
+        "skill_reader_revision": null,
+        "skill_revalidation_required": true,
+        "bm": "2121776",
+        "stat_sum_checks": {
+          "attack": {
+            "total": 41877,
+            "bonus_sum": 41876,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 41877,
+            "original_bonus_sum": 41876,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 7153772,
+            "bonus_sum": 7153770,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 7153772,
+            "original_bonus_sum": 7153770,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 48305,
+            "bonus_sum": 48302,
+            "difference": 3,
+            "tolerance": 3,
+            "original_total": 48305,
+            "original_bonus_sum": 48302,
+            "original_difference": 3,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 448,
+            "bonus_sum": 448,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 448,
+            "original_bonus_sum": 448,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "3",
+        "squad_source": "hero_inspector",
+        "preserved_vs45": {
+          "bm": true,
+          "stat_popups": true,
+          "equipment_slots": true,
+          "stat_sum_checks": true,
+          "squad": true,
+          "skills": false
+        }
+      },
+      {
+        "name": "Стеллар",
+        "hero_code": "H27",
+        "rarity": "SSR",
+        "inspection_complete": true,
+        "skills": {
+          "levels": [
+            4,
+            4,
+            14,
+            4,
+            1
+          ],
+          "stars": [
+            2,
+            2,
+            3,
+            2,
+            1
+          ],
+          "max_level": 25,
+          "slot5_unlocked": true
+        },
+        "skill_tab_confirmation": {
+          "method": "two_frames_active_tab_identity_description_four_badges",
+          "observed_scene": "HERO_CARD_SKILL",
+          "confirmed_tab": "HERO_CARD_SKILL",
+          "scene_confidence": 0.6823720335960388,
+          "scene_threshold": 0.75,
+          "matching_observations": 2,
+          "evidence": "Стеллар:0:4/25:4:4:14:4"
+        },
+        "skill_reader_revision": null,
+        "skill_revalidation_required": null,
+        "bm": "1980566",
+        "stat_sum_checks": {
+          "attack": {
+            "total": 45684,
+            "bonus_sum": 45683,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 45684,
+            "original_bonus_sum": 45683,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 6141840,
+            "bonus_sum": 6141838,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 6141840,
+            "original_bonus_sum": 6141838,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 45722,
+            "bonus_sum": 45720,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 45722,
+            "original_bonus_sum": 45720,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 448,
+            "bonus_sum": 448,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 448,
+            "original_bonus_sum": 448,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "3",
+        "squad_source": "hero_inspector",
+        "preserved_vs45": {
+          "bm": true,
+          "stat_popups": true,
+          "equipment_slots": true,
+          "stat_sum_checks": true,
+          "squad": true,
+          "skills": true
+        }
+      },
+      {
+        "name": "Гренвальд",
+        "hero_code": "H28",
+        "rarity": "SSR",
+        "inspection_complete": false,
+        "skills": null,
+        "skill_tab_confirmation": null,
+        "skill_reader_revision": null,
+        "skill_revalidation_required": null,
+        "bm": "1853408",
+        "stat_sum_checks": {
+          "attack": {
+            "total": 48789,
+            "bonus_sum": 48788,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 48789,
+            "original_bonus_sum": 48788,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 5509998,
+            "bonus_sum": 5509996,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 5509998,
+            "original_bonus_sum": 5509996,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 43052,
+            "bonus_sum": 43050,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 43052,
+            "original_bonus_sum": 43050,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 448,
+            "bonus_sum": 448,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 448,
+            "original_bonus_sum": 448,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "",
+        "squad_source": "hero_inspector",
+        "preserved_vs45": {
+          "bm": true,
+          "stat_popups": true,
+          "equipment_slots": true,
+          "stat_sum_checks": true,
+          "squad": true,
+          "skills": true
+        }
+      }
+    ],
+    "squad_changes_in_root_heroes": []
+  },
+  "read_only_replay": {
+    "method": "real Java SceneUiCnn/RuTextOcrCnn/EquipmentTable on original exported360x640 miniJPEG, Android stubs; no native720 or full-route replay",
+    "command": "python /tmp/review46/probe.py",
+    "log_sha256": "7485aefcbc5d7e2798e4a789316ef90451783aefe88ebcd52052431c187be116",
+    "results": [
+      {
+        "frame_and_scene": "FILE cnn_step_1796725487804_38.jpg.raw scene=HERO_CARD_SKILL p=0.7726879 strict=null active=2 name=null conf=0.89450645 banner=false",
+        "jpeg_audit": {
+          "badges": [
+            {
+              "single_digit": true,
+              "full_raw": "и5",
+              "right": 0.7222222,
+              "slot": 1,
+              "pixel_x": 24,
+              "pixel_y": 78,
+              "full_value": 5,
+              "template_reject": 16.639584,
+              "left": 0.2361111,
+              "pixel_height": 12,
+              "left_artwork": true,
+              "template_value": 5,
+              "pixel_width": 37,
+              "strict_value": 5
+            },
+            {
+              "single_digit": false,
+              "full_raw": "50",
+              "right": 0.7546296,
+              "slot": 2,
+              "pixel_x": 299,
+              "pixel_y": 78,
+              "full_value": -1,
+              "template_reject": 37.075874,
+              "left": 0.29166666,
+              "pixel_height": 12,
+              "left_artwork": false,
+              "template_value": -1,
+              "pixel_width": 37,
+              "strict_value": -1
+            },
+            {
+              "single_digit": true,
+              "full_raw": ".5",
+              "right": 0.7268519,
+              "slot": 3,
+              "pixel_x": 24,
+              "pixel_y": 160,
+              "full_value": 5,
+              "template_reject": 13.420429,
+              "left": 0.2962963,
+              "pixel_height": 12,
+              "left_artwork": false,
+              "template_value": 5,
+              "pixel_width": 37,
+              "strict_value": 5
+            },
+            {
+              "single_digit": true,
+              "full_raw": "5",
+              "right": 0.7175926,
+              "slot": 4,
+              "pixel_x": 299,
+              "pixel_y": 160,
+              "full_value": 5,
+              "template_reject": 13.827221,
+              "left": 0.29166666,
+              "pixel_height": 12,
+              "left_artwork": false,
+              "template_value": 5,
+              "pixel_width": 37,
+              "strict_value": 5
+            }
+          ],
+          "input_width": 360,
+          "selected_slot": 0,
+          "input_height": 640,
+          "description_level": 5,
+          "description_max": 30
+        },
+        "ordinary_read": {
+          "max_level": 30,
+          "stars": [
+            3,
+            3,
+            3,
+            3,
+            1
+          ],
+          "slot5_unlocked": true,
+          "levels": [
+            5,
+            1,
+            5,
+            5,
+            1
+          ]
+        }
+      },
+      {
+        "frame_and_scene": "FILE cnn_step_1796725709838_29.jpg.raw scene=HERO_CARD_SKILL p=0.75908095 strict=null active=2 name=null conf=0.8917726 banner=false",
+        "jpeg_audit": {
+          "badges": [
+            {
+              "single_digit": true,
+              "full_raw": "и5",
+              "right": 0.7222222,
+              "slot": 1,
+              "pixel_x": 24,
+              "pixel_y": 78,
+              "full_value": 5,
+              "template_reject": 16.639584,
+              "left": 0.2361111,
+              "pixel_height": 12,
+              "left_artwork": true,
+              "template_value": 5,
+              "pixel_width": 37,
+              "strict_value": 5
+            },
+            {
+              "single_digit": false,
+              "full_raw": "50",
+              "right": 0.7546296,
+              "slot": 2,
+              "pixel_x": 299,
+              "pixel_y": 78,
+              "full_value": -1,
+              "template_reject": 37.075874,
+              "left": 0.29166666,
+              "pixel_height": 12,
+              "left_artwork": false,
+              "template_value": -1,
+              "pixel_width": 37,
+              "strict_value": -1
+            },
+            {
+              "single_digit": true,
+              "full_raw": ".5",
+              "right": 0.7268519,
+              "slot": 3,
+              "pixel_x": 24,
+              "pixel_y": 160,
+              "full_value": 5,
+              "template_reject": 13.420429,
+              "left": 0.2962963,
+              "pixel_height": 12,
+              "left_artwork": false,
+              "template_value": 5,
+              "pixel_width": 37,
+              "strict_value": 5
+            },
+            {
+              "single_digit": true,
+              "full_raw": "5",
+              "right": 0.7175926,
+              "slot": 4,
+              "pixel_x": 299,
+              "pixel_y": 160,
+              "full_value": 5,
+              "template_reject": 13.827221,
+              "left": 0.29166666,
+              "pixel_height": 12,
+              "left_artwork": false,
+              "template_value": 5,
+              "pixel_width": 37,
+              "strict_value": 5
+            }
+          ],
+          "input_width": 360,
+          "selected_slot": 0,
+          "input_height": 640,
+          "description_level": 5,
+          "description_max": 30
+        },
+        "ordinary_read": {
+          "max_level": 30,
+          "stars": [
+            3,
+            3,
+            3,
+            3,
+            1
+          ],
+          "slot5_unlocked": true,
+          "levels": [
+            5,
+            1,
+            5,
+            5,
+            1
+          ]
+        }
+      },
+      {
+        "frame_and_scene": "FILE cnn_step_1796725477730_30.jpg.raw scene=HERO_CARD_SKILL p=0.70879555 strict=0:5/30:5:5:5:1 active=2 name=Гриффит conf=0.9881722 banner=false",
+        "jpeg_audit": {
+          "badges": [
+            {
+              "single_digit": true,
+              "full_raw": "5",
+              "right": 0.7222222,
+              "slot": 1,
+              "pixel_x": 24,
+              "pixel_y": 78,
+              "full_value": 5,
+              "template_reject": 30.286768,
+              "left": 0.2962963,
+              "pixel_height": 12,
+              "left_artwork": false,
+              "template_value": 6,
+              "pixel_width": 37,
+              "strict_value": 5
+            },
+            {
+              "single_digit": true,
+              "full_raw": "уv.5",
+              "right": 0.7175926,
+              "slot": 2,
+              "pixel_x": 299,
+              "pixel_y": 78,
+              "full_value": 5,
+              "template_reject": 15.83167,
+              "left": 0.29166666,
+              "pixel_height": 12,
+              "left_artwork": false,
+              "template_value": 5,
+              "pixel_width": 37,
+              "strict_value": 5
+            },
+            {
+              "single_digit": true,
+              "full_raw": "l,5",
+              "right": 0.7222222,
+              "slot": 3,
+              "pixel_x": 24,
+              "pixel_y": 160,
+              "full_value": 5,
+              "template_reject": 10.064875,
+              "left": 0.2962963,
+              "pixel_height": 12,
+              "left_artwork": false,
+              "template_value": 5,
+              "pixel_width": 37,
+              "strict_value": 5
+            },
+            {
+              "single_digit": true,
+              "full_raw": "1",
+              "right": 0.6990741,
+              "slot": 4,
+              "pixel_x": 299,
+              "pixel_y": 160,
+              "full_value": 1,
+              "template_reject": 4,
+              "left": 0.29166666,
+              "pixel_height": 12,
+              "left_artwork": false,
+              "template_value": 1,
+              "pixel_width": 37,
+              "strict_value": 1
+            }
+          ],
+          "input_width": 360,
+          "selected_slot": 0,
+          "input_height": 640,
+          "description_level": 5,
+          "description_max": 30,
+          "native_key": "0:5/30:5:5:5:1"
+        },
+        "ordinary_read": {
+          "max_level": 30,
+          "stars": [
+            3,
+            3,
+            3,
+            3,
+            1
+          ],
+          "slot5_unlocked": true,
+          "levels": [
+            5,
+            5,
+            5,
+            1,
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "code_findings": {
+    "native_exact_failed_skill_corroboration_subcondition_not_logged": true,
+    "khastar_no_native_skill_read_audit_in_export": true,
+    "early_weak_skill_refusal_precedes_recordHeroSkillsTab": true,
+    "runner_stop_does_not_persist_currentPartialHeroRecord_even_if_audit_attached": true,
+    "accepted_griffith_frame_survived_cleanup": true,
+    "future_diagnostic_path_should_not_bypass_stop_verified_write_prohibition": true
+  },
+  "conclusions": {
+    "new_native_sessions": 2,
+    "native_dimensions": [
+      720,
+      1280
+    ],
+    "both_stop_hero": "Хастар",
+    "terminal_scenes": [
+      "HERO_CARD_SKILL",
+      "HERO_CARD_SKILL"
+    ],
+    "native_terminal_confidences": [
+      0.663563,
+      0.6472311
+    ],
+    "visual_khastar_levels": [
+      5,
+      5,
+      5,
+      5,
+      1
+    ],
+    "visual_khastar_max": 30,
+    "griffith_revalidated_revision2": true,
+    "griffith_visual_saved_levels": [
+      5,
+      5,
+      5,
+      1,
+      1
+    ],
+    "griffith_skill_frame_retained": true,
+    "khastar_old_confirmed_skills_invalidated": true,
+    "khastar_stats_equipment_preserved": true,
+    "stellar_not_reached_this_version": true,
+    "stellar14_still_old_cached_not_new_acceptance": true,
+    "grenvald_not_reached_this_version": true,
+    "full_roster_native_world_success": false,
+    "fresh_phone46_report_found": false,
+    "application_source_changed": false,
+    "build_started": false
+  },
+  "next_fix_scope": [
+    "Robust positive skill/name/badge evidence for Khastar without lowering scene/identity thresholds or forcing5.",
+    "Fix layout segmentation of artwork near upper-right Lv glyph; keep true multi-digit positives and4/14 negatives.",
+    "Normal reader default1 from unread badge remains a hazard; JPEG read5/1/5/5 is NOT actual saved native46 output.",
+    "Export terminal preconfirmation diagnostics separately from verified profile writes, including failed identity/read/scale subconditions.",
+    "Retest full migration order through Stellar and Grenvald, real roster boundary and confirmed world."
+  ]
+}
