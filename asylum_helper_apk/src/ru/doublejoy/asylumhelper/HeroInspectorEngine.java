@@ -300,11 +300,45 @@ final class HeroInspectorEngine {
         return Collections.unmodifiableSet(visitedHeroCodes);
     }
 
+    private String sceneInputTrace = "not_analyzed";
+    private String resolutionCandidateScene, resolutionCandidateSource;
+    private int resolutionConfirmationAttempts;
+    String currentSceneInputTrace() { return sceneInputTrace; }
+
+    // Resizing ONE image is not two independent optical observations.
+    private PlannedAction resolutionRecoveryGate(SceneUiCnn.SceneResult sr, String sourceRef) {
+        if (!sr.resolutionRecovered) {
+            resolutionCandidateScene = resolutionCandidateSource = null;
+            if (!"UNKNOWN".equals(sr.scene) && sr.sceneConfidence >= .55f) resolutionConfirmationAttempts = 0;
+            return null;
+        }
+        if (sourceRef == null || sourceRef.trim().isEmpty())
+            return PlannedAction.stop(formatSeen(sr), "Нет источника кадра для независимой проверки разрешения — стоп");
+        if (++resolutionConfirmationAttempts > 4)
+            return PlannedAction.stop(formatSeen(sr), "Сцена на дополнительных разрешениях не подтверждена новыми кадрами — стоп");
+        if (sr.scene.equals(resolutionCandidateScene) && !sourceRef.equals(resolutionCandidateSource)) {
+            resolutionCandidateScene = resolutionCandidateSource = null;
+            resolutionConfirmationAttempts = 0;
+            return null;
+        }
+        resolutionCandidateScene = sr.scene;
+        resolutionCandidateSource = sourceRef;
+        return PlannedAction.waitSettle(formatSeen(sr), "Дополнительные разрешения согласованы; жду новый независимый кадр (1/2)");
+    }
+
     PlannedAction step(Bitmap bm, String sourceRef) {
         if (bm == null || bm.getWidth() < 64 || bm.getHeight() < 64) {
+            sceneInputTrace = "frame_unavailable";
+            resolutionCandidateScene = resolutionCandidateSource = null;
             return PlannedAction.stop("Пустой или повреждённый кадр", "Кадр недоступен — автопроход остановлен");
         }
         SceneUiCnn.SceneResult sr = sceneCnn.analyze(bm);
+        sceneInputTrace = sr.inputTrace;
+        PlannedAction resolutionGate = resolutionRecoveryGate(sr, sourceRef);
+        if (resolutionGate != null) {
+            skillDiagnostic = null; skillDescriptionMatches = 0; skillEvidenceFrames = 0;
+            return resolutionGate;
+        }
         return stepAnalyzed(bm,sr,sourceRef);
     }
 

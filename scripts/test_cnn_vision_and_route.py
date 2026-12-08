@@ -2378,6 +2378,7 @@ public class RouteE2ETestMain {
                 str(JAVA_SRC / "HeroIdCnn.java"),
                 str(JAVA_SRC / "SceneUiCnn.java"),
                 str(REPO / "scripts/tests/SceneInputSizeTest.java"),
+                str(REPO / "scripts/tests/AutoSceneResolutionTest.java"),
                 str(JAVA_SRC / "RuTextOcrCnn.java"),
                 str(JAVA_SRC / "EquipmentObservationStore.java"),
                 str(JAVA_SRC / "VerifiedEquipmentCache.java"),

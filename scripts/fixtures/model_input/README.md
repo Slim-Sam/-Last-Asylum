@@ -16,5 +16,9 @@ It is NOT used to train or relabel heroes/squads in this change.
 
 `SceneInputSizeTest.java` evaluates this and existing route fixtures
 at 96×128, 144×192 and 192×256. Larger inputs reuse the original weights without
-retraining; quality is not monotonic. The experimental runtime keeps standard
-navigation/substate evidence and both sets of danger vetoes.
+retraining; quality is not monotonic. The current runtime retries 144/192 automatically on the SAME bitmap only when
+standard inference is uncertain. Both alternatives must confidently agree;
+otherwise their scene guesses are not used. Accepted recovery keeps standard
+navigation/substate evidence and all attempted danger vetoes. A new independent
+capture must confirm a recovered scene before the route can advance. There is
+no manual-resolution setting; `forInputWidth` remains an offline probe helper.

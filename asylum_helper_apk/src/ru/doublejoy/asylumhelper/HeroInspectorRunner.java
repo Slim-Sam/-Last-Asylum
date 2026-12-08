@@ -47,7 +47,6 @@ final class HeroInspectorRunner {
     private Handler worker;
 
     private HeroInspectorEngine engine;
-    private String sceneInputResolution = "96x128";
     private DecisionReportStore reportStore;
     private String currentSessionId;
     private int currentSessionSteps = 0;
@@ -94,12 +93,7 @@ final class HeroInspectorRunner {
         cleanupSuccessfulScreens = ctx.getSharedPreferences("script_settings", 0)
             .getBoolean("heroes_cleanup_success", true);
         try {
-            int sceneWidth = 96;
-            try { sceneWidth = ctx.getSharedPreferences("script_settings", 0).getInt("scene_model_input_width", 96); }
-            catch (ClassCastException ignored) {}
-            if (!SceneUiCnn.isSupportedInputWidth(sceneWidth)) sceneWidth = 96;
-            SceneUiCnn sceneCnn = SceneUiCnn.get(ctx).forInputWidth(sceneWidth);
-            sceneInputResolution = sceneCnn.inputResolution();
+            SceneUiCnn sceneCnn = SceneUiCnn.get(ctx);
             HeroIdCnn heroCnn = HeroIdCnn.get(ctx);
             RuTextOcrCnn ocrCnn = RuTextOcrCnn.get(ctx);
             File eqDir = new File(ctx.getFilesDir(), "equipment_observations");
@@ -119,7 +113,7 @@ final class HeroInspectorRunner {
             stopInternal(false, "Не удалось загрузить нейромодели обхода: " + e.getMessage());
             return false;
         }
-        ProfileDb.get(ctx).addChange("Нейрообход CNN запущен; вход модели экрана " + sceneInputResolution);
+        ProfileDb.get(ctx).addChange("Нейрообход CNN запущен; авторазрешение 96x128 → 144x192 → 192x256 при неуверенности");
         updateStatus("Нейрообход запущен");
         requestNextCycle(120L);
         return true;
@@ -525,7 +519,7 @@ final class HeroInspectorRunner {
             JSONObject o = new JSONObject();
             o.put("t", new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date()));
             o.put("phase", "cnn");
-            o.put("scene_model_input", sceneInputResolution);
+            o.put("scene_model_input", engine.currentSceneInputTrace());
             o.put("frame_capture_id", currentFrameId);
             o.put("frame_origin", currentFrameReused ? "after_reused" : "fresh_capture");
             o.put("frame_age_ms", Math.max(0L, android.os.SystemClock.elapsedRealtime() - currentFrameAcquiredAt));
@@ -596,7 +590,7 @@ final class HeroInspectorRunner {
             if (!ensureReportSession()) return -1;
             int num = reportStore.begin(
                 currentSessionId, beforeJpeg, w, h,
-                plan.seenSummary + ", model_input=" + sceneInputResolution, plan.decisionReason, plan.kind, plan.targetLabel
+                plan.seenSummary + ", model_input=" + engine.currentSceneInputTrace(), plan.decisionReason, plan.kind, plan.targetLabel
             );
             currentSessionSteps = num;
             inFlightStepNum = num;
@@ -613,7 +607,7 @@ final class HeroInspectorRunner {
         if (reportStore == null || beforeJpeg == null) return -1;
         try {
             if (!ensureReportSession()) return -1;
-            int num = reportStore.begin(currentSessionId, beforeJpeg, w, h, seen + ", model_input=" + sceneInputResolution, reason, "none", "Нет действия");
+            int num = reportStore.begin(currentSessionId, beforeJpeg, w, h, seen + ", model_input=" + engine.currentSceneInputTrace(), reason, "none", "Нет действия");
             reportStore.finish(currentSessionId, num, "none", null, "not_applicable", reason);
             currentSessionSteps = num;
             inFlightStepNum = -1;

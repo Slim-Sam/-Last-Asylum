@@ -99,11 +99,21 @@ final class SceneUiCnn {
         final boolean errorPlateDetected;
         final boolean helperOverlayDetected;
         final Map<String, List<UiBox>> boxesByClass;
+        final String inputTrace;
+        final boolean resolutionRecovered;
 
         SceneResult(int sceneIdx, String scene, float sceneConfidence, float runnerUpConfidence,
                     float[] sceneProbs, float[] flagProbs,
                     boolean errorPlateDetected, boolean helperOverlayDetected,
                     Map<String, List<UiBox>> boxesByClass) {
+            this(sceneIdx, scene, sceneConfidence, runnerUpConfidence, sceneProbs, flagProbs,
+                errorPlateDetected, helperOverlayDetected, boxesByClass, "96x128", false);
+        }
+        SceneResult(int sceneIdx, String scene, float sceneConfidence, float runnerUpConfidence,
+                    float[] sceneProbs, float[] flagProbs, boolean errorPlateDetected, boolean helperOverlayDetected,
+                    Map<String, List<UiBox>> boxesByClass, String inputTrace, boolean resolutionRecovered) {
+            this.inputTrace = inputTrace;
+            this.resolutionRecovered = resolutionRecovered;
             this.sceneIdx = sceneIdx;
             this.scene = scene;
             this.sceneConfidence = sceneConfidence;
@@ -361,10 +371,67 @@ final class SceneUiCnn {
     }
 
     SceneResult analyze(Bitmap bm) {
-        SceneResult reference = analyzeAtWidth(bm, IN_W);
-        if (inputWidth == IN_W || reference.hasBlockingErrorModal()) return reference;
-        SceneResult detailed = analyzeAtWidth(bm, inputWidth);
-        return guardExperimentalResult(reference, detailed);
+        // Non-standard views are retained for offline probes, never exposed as an app setting.
+        if (inputWidth != IN_W) return guardExperimentalResult(analyzeStandard(bm), analyzeAtWidth(bm, inputWidth));
+        return analyzeAutomatic(bm, new ResolutionPass() {
+            @Override public SceneResult run(Bitmap image, int width) { return analyzeAtWidth(image, width); }
+        });
+    }
+
+    SceneResult analyzeStandard(Bitmap bm) { return analyzeAtWidth(bm, IN_W); }
+    interface ResolutionPass { SceneResult run(Bitmap image, int width); }
+
+    /** At most three optical resamplings of ONE bitmap. No captures, route steps or new proof ids. */
+    static SceneResult analyzeAutomatic(Bitmap bm, ResolutionPass pass) {
+        SceneResult standard = pass.run(bm, 96);
+        if (!needsResolutionRetry(standard)) return trace(standard, entry(96, standard) + ";standard", false);
+        SceneResult medium = pass.run(bm, 144);
+        if (unsafeResolution(medium)) return chooseAutomatic(standard, medium, null);
+        SceneResult large = pass.run(bm, 192);
+        return chooseAutomatic(standard, medium, large);
+    }
+    static boolean needsResolutionRetry(SceneResult sr) {
+        // Match the engine's existing global uncertainty gate. Preserve accepted .55+ paths.
+        return ("UNKNOWN".equals(sr.scene) || sr.sceneConfidence < .55f) && !unsafeResolution(sr);
+    }
+    private static boolean unsafeResolution(SceneResult sr) {
+        return sr.hasBlockingErrorModal() || sr.helperOverlayDetected
+            || sr.flag("overlay_system_or_helper") >= .55f || sr.flag("overlay_top_banner") >= .55f;
+    }
+    private static String entry(int width, SceneResult sr) {
+        return width + "x" + (width * 4 / 3) + ":" + sr.scene + "@" + sr.sceneConfidence;
+    }
+    private static SceneResult trace(SceneResult sr, String trace, boolean recovered) {
+        return new SceneResult(sr.sceneIdx, sr.scene, sr.sceneConfidence, sr.runnerUpConfidence,
+            sr.sceneProbs, sr.flagProbs, sr.errorPlateDetected, sr.helperOverlayDetected, sr.boxesByClass, trace, recovered);
+    }
+    static SceneResult chooseAutomatic(SceneResult standard, SceneResult medium, SceneResult large) {
+        if (!needsResolutionRetry(standard)) return trace(standard, entry(96, standard) + ";standard", false);
+        String inputs = entry(96, standard) + ";" + entry(144, medium)
+            + (large == null ? "" : ";" + entry(192, large));
+        SceneResult safety = guardExperimentalResult(standard, medium);
+        if (large != null) safety = guardExperimentalResult(safety, large);
+        boolean blocked = unsafeResolution(standard) || unsafeResolution(medium) || (large != null && unsafeResolution(large));
+        // NEVER choose the maximum confidence among conflicting models or infer a locked boundary.
+        boolean agree = !blocked && large != null && standard.sceneConfidence < .75f && medium.scene.equals(large.scene)
+            && !"UNKNOWN".equals(medium.scene) && !"HERO_CARD_LOCKED".equals(medium.scene)
+            && medium.sceneConfidence >= .75f && large.sceneConfidence >= .75f
+            && medium.sceneConfidence <= 1f && large.sceneConfidence <= 1f;
+        // Failed experimental probes must not contaminate existing independent native-reader paths.
+        // Only an accepted recovery consumes their danger boxes; explicit overlay/error vetoes always win.
+        if (!agree && !blocked) return trace(standard, inputs + ";no_agreement", false);
+        SceneResult winner = agree ? medium : standard;
+        int idx = blocked ? 0 : winner.sceneIdx;
+        float confidence = blocked ? 0f : (agree ? Math.min(medium.sceneConfidence, large.sceneConfidence) : winner.sceneConfidence);
+        float[] probs = winner.sceneProbs;
+        if (agree) {
+            probs = new float[winner.sceneProbs.length];
+            for (int i=0; i<probs.length; i++) probs[i] = (medium.sceneProbs[i] + large.sceneProbs[i]) * .5f;
+        } else if (blocked) probs = new float[SCENE_NAMES.length];
+        SceneResult result = new SceneResult(idx, SCENE_NAMES[idx], confidence,
+            agree ? Math.max(medium.runnerUpConfidence, large.runnerUpConfidence) : winner.runnerUpConfidence,
+            probs, safety.flagProbs, safety.errorPlateDetected, safety.helperOverlayDetected, safety.boxesByClass);
+        return trace(result, inputs + (blocked ? ";blocked" : agree ? ";agreed_144_192" : ";no_agreement"), agree);
     }
 
     /** Larger inputs reuse trained convolutional weights: experimental, NOT a newly calibrated model.

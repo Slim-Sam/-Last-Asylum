@@ -41,7 +41,7 @@ class HeroInspectorEngine {
  int calls,checks;String source;Bitmap input;boolean verified=true;long verifyDelay;PlannedAction next=new PlannedAction();
  HeroInspectorEngine(SceneUiCnn a,HeroIdCnn b,RuTextOcrCnn c,EquipmentObservationStore d,VerifiedEquipmentCache e){}
  PlannedAction step(Bitmap b,String src){calls++;input=b;source=src;return next;}
- JSONObject currentPartialHeroRecord(){return null;}JSONObject currentSkillDiagnostic(){return null;}
+ String currentSceneInputTrace(){return "96x128:test;standard";}JSONObject currentPartialHeroRecord(){return null;}JSONObject currentSkillDiagnostic(){return null;}
  ScreenshotExpectation screenshotExpectation(PlannedAction p,Bitmap b){return new ScreenshotExpectation();}
  boolean screenshotExpectationObserved(ScreenshotExpectation e,Bitmap b,PlannedAction p){checks++;android.os.SystemClock.now+=verifyDelay;return verified;}
 }
@@ -65,11 +65,7 @@ public class CaptureService {
  public interface FrameDone{void done(Bitmap b);}
 ''' + methods + '}\n'
 STUBS['capturetest/CaptureMethodsTest.java'] = (REPO / 'scripts/tests/CaptureMethodsTest.java').read_text()
-main_activity = (SRC / 'MainActivity.java').read_text()
-bridge = main_activity[main_activity.index('        @JavascriptInterface\n        public int sceneModelInputWidth()'):main_activity.index('        @JavascriptInterface\n        public String loadData()')]
-STUBS['android/webkit/JavascriptInterface.java'] = 'package android.webkit;public @interface JavascriptInterface {}'
-bridge_test = (REPO / 'scripts/tests/SceneSettingsBridgeTest.java').read_text()
-STUBS[PKG+'SceneSettingsBridgeTest.java'] = bridge_test.replace('// BRIDGE_METHODS', bridge.replace('@JavascriptInterface', '@android.webkit.JavascriptInterface'))
+STUBS[PKG+'SceneSettingsBridgeTest.java'] = (REPO / 'scripts/tests/SceneSettingsBridgeTest.java').read_text()
 STUBS[PKG+'AfterFrameReuseTest.java'] = (REPO / 'scripts/tests/AfterFrameReuseTest.java').read_text()
 with tempfile.TemporaryDirectory(prefix='after-frame-runner-') as tmp:
     root = Path(tmp)
@@ -83,4 +79,4 @@ with tempfile.TemporaryDirectory(prefix='after-frame-runner-') as tmp:
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.AfterFrameReuseTest'], check=True)
 
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'capturetest.CaptureMethodsTest', str(root / 'scans')], check=True)
-    subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.SceneSettingsBridgeTest'], check=True)
+    subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.SceneSettingsBridgeTest', str(REPO)], check=True)

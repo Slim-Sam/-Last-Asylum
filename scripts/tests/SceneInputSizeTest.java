@@ -35,8 +35,8 @@ public class SceneInputSizeTest {
             "em43_celia_skill_1_720","em48_ulfrid_skill_720","griffith_skill_stop_360"};
         for(String name:names){
             Bitmap bm=load(new File(args[1],name+".raw"));
-            SceneUiCnn.SceneResult base=standard.analyze(bm);
-            SceneUiCnn.SceneResult explicit=standard.forInputWidth(96).analyze(bm);
+            SceneUiCnn.SceneResult base=standard.analyzeStandard(bm);
+            SceneUiCnn.SceneResult explicit=standard.forInputWidth(96).analyzeStandard(bm);
             ok(base.scene.equals(explicit.scene)&&Arrays.equals(base.sceneProbs,explicit.sceneProbs)&&Arrays.equals(base.flagProbs,explicit.flagProbs),"default exact parity");
             for(int width:new int[]{96,144,192}){
                 float[] tensor=SceneUiCnn.makeCoordConvInput(bm,width);int height=width*4/3;
@@ -45,7 +45,7 @@ public class SceneInputSizeTest {
                 ok(Math.abs(tensor[tensor.length-1]-(width-.5f)/width)<1e-6f,"last x coordinate");
                 SceneUiCnn configured=standard.forInputWidth(width);
                 ok(configured.inputResolution().equals(width+"x"+height),"immutable configured view");
-                long start=System.nanoTime();SceneUiCnn.SceneResult sr=configured.analyze(bm);long elapsed=(System.nanoTime()-start)/1000000L;
+                long start=System.nanoTime();SceneUiCnn.SceneResult sr=width==96?configured.analyzeStandard(bm):configured.analyze(bm);long elapsed=(System.nanoTime()-start)/1000000L;
                 ok(Float.isFinite(sr.sceneConfidence),"finite scene output");
                 if(width!=96){
                     ok(sr.boxesByClass.get("nav_hero_button")==base.boxesByClass.get("nav_hero_button")
@@ -56,6 +56,9 @@ public class SceneInputSizeTest {
                     ok(b.x0>=0&&b.y0>=0&&b.x1<=1&&b.y1<=1&&b.x1>=b.x0&&b.y1>=b.y0,"normalized boxes independent of grid shape");
                 System.out.println("MODEL_INPUT "+name+" "+configured.inputResolution()+" "+sr.scene+" "+sr.sceneConfidence+" ms="+elapsed);
             }
+            SceneUiCnn.SceneResult automatic=standard.analyze(bm);
+            if(!SceneUiCnn.needsResolutionRetry(base))ok(Arrays.equals(base.sceneProbs,automatic.sceneProbs)&&Arrays.equals(base.flagProbs,automatic.flagProbs),"accepted standard result must not be changed");
+            System.out.println("AUTO_INPUT "+name+" "+automatic.inputTrace+" -> "+automatic.scene+" recovered="+automatic.resolutionRecovered);
             ok(standard.inputResolution().equals("96x128"),"other configured views never mutate cached standard instance");bm.recycle();
         }
         Map<String,List<SceneUiCnn.UiBox>> empty=new HashMap<>();float[] flags=new float[6];
@@ -74,6 +77,7 @@ public class SceneInputSizeTest {
         Map<String,List<SceneUiCnn.UiBox>> nav=boxes("nav_hero_button",.1f);
         SceneUiCnn.SceneResult mergedNav=SceneUiCnn.guardExperimentalResult(result(7,.8f,flags,nav),result(7,.9f,flags,boxes("nav_hero_button",.7f)));
         ok(mergedNav.box("nav_hero_button",.5f).x0==.1f,"uncalibrated dense-grid navigation coordinates never used");
+        AutoSceneResolutionTest.main(args);
         System.out.println("OK scene input presets: actual 96/144/192 tensors, variable convolution/pooling grids, default parity, normalized coordinates, isolated cached model, bounded inputs and standard safety vetoes");
     }
     static boolean sameBoxes(List<SceneUiCnn.UiBox> a,List<SceneUiCnn.UiBox> b){
