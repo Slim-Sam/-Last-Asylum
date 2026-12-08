@@ -491,6 +491,12 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertEqual(len(heroes["Даскал"]["skills"][0]["scale"]["tiers"]), 5)
         self.assertEqual([v["lv"] for v in heroes["Марлена"]["awakenSkills"]], [1, 10, 20, 30, 40])
 
+    def test_selected_description_wait_frames_are_fresh_and_retained(self):
+        runner = (SRC / "HeroInspectorRunner.java").read_text()
+        self.assertIn("++capturedFrameNumber", runner)
+        self.assertIn('":frame:" + frameNumber', runner)
+        self.assertIn("engine.retainSkillDescriptionFrame()", runner)
+
     def test_skill_failure_diagnostics_do_not_write_verified_hero(self):
         runner = (SRC / "HeroInspectorRunner.java").read_text()
         engine = (SRC / "HeroInspectorEngine.java").read_text()

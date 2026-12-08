@@ -125,6 +125,30 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                 for width in (360,720,1080):
                     write_raw_rgb(im.resize((width,round(width*im.height/im.width)),Image.Resampling.BILINEAR),
                                   frames_dir / ("em46_"+fixture.stem+"_"+str(width)+".raw"))
+            # Original49 manual selections; only the generated response frames are synthetic.
+            f49=REPO / "scripts/fixtures/emulator49"
+            for fixture in f49.glob("*.jpg"):
+                im=Image.open(fixture).convert("RGB")
+                write_raw_rgb(im,frames_dir / ("em49_"+fixture.stem+".raw"))
+            b=Image.open(f49 / "selected3.jpg").convert("RGB")
+            four=Image.open(f49 / "selected4_overlay.jpg").convert("RGB")
+            stop=Image.open(f49 / "lucius_stop.jpg").convert("RGB").resize(b.size,Image.Resampling.BILINEAR)
+            b.paste(stop.crop((0,1105,720,1280)),(0,1105)) # Remove toast, retain clean actual tabs.
+            write_raw_rgb(b,frames_dir / "em49_start.raw")
+            original=b.copy();b.paste(four.crop((0,730,720,1000)),(0,730))
+            for x,y in [(30,318),(138,318),(30,426),(138,426)]:
+                patch=original.crop((x-13,y-13,x+13,y+13))
+                b.paste(stop.crop((x-13,y-13,x+13,y+13)),(x-13,y-13))
+                b.paste(patch,(x-13+550,y-13)) # Explicit synthetic selected4 corners.
+            for width in (360,720,1080):
+                write_raw_rgb(b.resize((width,round(width*b.height/b.width)),Image.Resampling.BILINEAR),frames_dir / ("em49_selected4_"+str(width)+".raw"))
+            truncated=b.copy()
+            donor=Image.open(REPO / "scripts/fixtures/emulator48/cynthia_skill.jpg").convert("RGB").resize(b.size,Image.Resampling.BILINEAR)
+            truncated.paste(donor.crop((30,730,690,790)),(30,730))
+            write_raw_rgb(truncated,frames_dir / "em49_missing_leading.raw") # Current parser reads2, not true12: must reject.
+            for negative,box in {"center":(30,730,690,790),"stars":(590,397,679,422)}.items():
+                damaged=b.copy();ImageDraw.Draw(damaged).rectangle(box,fill=(0,0,0));write_raw_rgb(damaged,frames_dir / ("em49_missing_"+negative+".raw"))
+
             for fixture in (REPO / "scripts/fixtures/emulator48").glob("*.jpg"):
                 im=Image.open(fixture).convert("RGB")
                 for width in (360,720,1080):
@@ -1295,6 +1319,64 @@ public class RouteE2ETestMain {
         }
         JSONObject rev3=new JSONObject().put("skill_reader_revision",3).put("skills",new JSONObject());
         check(HeroInspectorEngine.needsSkillRefresh(rev3),"All revision3 skills must reread, including old inferred cap10");
+
+        { //49 real manual JPEG -> bounded selected-description state machine.
+            Bitmap start=loadRaw(new File(framesDir,"em49_start.raw"));
+            JSONObject plan=EquipmentTable.planSkillDescriptionFallback(start,ocr,"Люциус",false);
+            check(plan!=null && plan.getInt("slot")==3,"Actual49 native-size JPEG must target ONLY unresolved fourth skill: "+plan);
+            check(EquipmentTable.confirmedSelectedSkill(start)==2,"Original selected3 is not selected4 despite same Lv11");
+            for(int width:new int[]{360,720,1080}) {
+                Bitmap chosen=loadRaw(new File(framesDir,"em49_selected4_"+width+".raw"));
+                check(EquipmentTable.confirmedSelectedSkill(chosen)==3,"Four-corner selector "+width);
+                JSONObject skills=EquipmentTable.readSelectedSkillDescription(chosen,ocr,"Люциус",false,plan);
+                if(width==360) {check(skills==null,"Synthetic360 has an unreadable OTHER badge; must fail closed");continue;}
+                check(skills!=null && "[11,11,11,11,1]".equals(skills.getJSONArray("levels").toString())&&skills.getInt("max_level")==30,"Central11/30 + selected4 proof "+width+": "+skills);
+            }
+            Bitmap chosen=loadRaw(new File(framesDir,"em49_selected4_720.raw"));
+            check(EquipmentTable.readSelectedSkillDescription(start,ocr,"Люциус",false,plan)==null,"Ignored tap/old slot3 cannot prove4 even when same11/30");
+            check(EquipmentTable.planSkillDescriptionFallback(start,ocr,"Робин",false)==null,"No SR physical-slot guessing");
+            for(String neg:new String[]{"center","stars","leading"})check(EquipmentTable.readSelectedSkillDescription(loadRaw(new File(framesDir,"em49_missing_"+neg+".raw")),ocr,"Люциус",false,plan)==null,"Erased "+neg+" cannot be rescued by central reading");
+            for(String overlay:new String[]{"selected2_overlay","selected4_overlay"})check(EquipmentTable.confirmedSelectedSkill(loadRaw(new File(framesDir,"em49_"+overlay+".raw")))==-1,"Occluded corners never default to slot0");
+            SceneUiCnn.SceneResult actual=scene.analyze(start);
+            SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",.80f,actual.runnerUpConfidence,actual.sceneProbs,new float[actual.flagProbs.length],false,false,actual.boxesByClass);
+            for(String mode:new String[]{"success","ignored","duplicate","changing","blank","helper","banner","system","wrong_hero","wrong_scene","danger"}) {
+                HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Люциус");tabPending.setInt(e,2);
+                SceneUiCnn.SceneResult initial=r;
+                if(mode.equals("danger")) {
+                    java.util.Map<String,java.util.List<SceneUiCnn.UiBox>> boxes=new java.util.HashMap<String,java.util.List<SceneUiCnn.UiBox>>(r.boxesByClass);
+                    boxes.put("danger_bottom_spend_btn",java.util.Collections.singletonList(new SceneUiCnn.UiBox("danger_bottom_spend_btn",1f,.84f,.25f,.95f,.35f)));
+                    initial=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,.8f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,boxes);
+                }
+                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,start,initial,"fallback_start");
+                if(mode.equals("danger")) {check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Original danger zone must veto icon tap");continue;}
+                check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.startsWith("Значок навыка 4"),"Start fallback must tap only skill4: "+a.decisionReason);checkSafeTap(a,r);
+                check(a.y0<.4f && a.x0>.8f && !e.currentPartialHeroRecord().has("skills"),"No upgrade/arrow taps or premature skills");
+                for(int n=0;n<5;n++) {
+                    Bitmap image=mode.equals("ignored")?start:mode.equals("blank")?loadRaw(new File(framesDir,"em49_missing_center.raw")):chosen;
+                    SceneUiCnn.SceneResult rr=r;
+                    if(mode.equals("helper")||mode.equals("banner")||mode.equals("system")) {
+                        float[] flags=new float[r.flagProbs.length];if(mode.equals("banner"))flags[2]=1;if(mode.equals("system"))flags[0]=1;
+                        rr=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,.80f,r.runnerUpConfidence,r.sceneProbs,flags,false,mode.equals("helper"),r.boxesByClass);
+                    }
+                    if(mode.equals("wrong_hero"))tabName.set(e,"Марлена");
+                    if(mode.equals("wrong_scene"))rr=new SceneUiCnn.SceneResult(r.sceneIdx,"HERO_CARD_LOCKED",.95f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,r.boxesByClass);
+                    if(mode.equals("changing") && n%2==1)image=start;
+                    String source=mode.equals("duplicate")?"fallback_start":"fallback_fresh_"+n;
+                    a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,image,rr,source);
+                    if(!HeroInspectorEngine.ACT_WAIT.equals(a.kind))break;
+                    check(!e.currentPartialHeroRecord().has("skills"),"WAIT cannot expose unconfirmed skills");
+                    if(mode.equals("success"))check(e.retainSkillDescriptionFrame(),"First central WAIT proof must retain screenshot");
+                }
+                if(mode.equals("success")) {
+                    check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.equals("Вкладка «Характеристики»"),"Two fresh central reads must advance "+a.decisionReason);
+                    JSONObject obs=e.currentPartialHeroRecord();check(obs.getJSONObject("skills").getJSONArray("levels").toString().equals("[11,11,11,11,1]")&&obs.getInt("skill_reader_revision")==HeroInspectorEngine.SKILL_READER_REVISION,"Exact fallback skills");
+                    check(obs.getJSONArray("skill_description_reads").length()==2&&obs.getJSONObject("skill_tab_confirmation").getInt("slot")==4,"Keep both source-frame proofs");
+                    check(e.screenshotExpectation(a,chosen).retainEvidence,"Retain accepted central evidence");
+                }else check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Bounded fallback must STOP/no skills: "+mode+" "+a.decisionReason);
+                check(a.completedHeroRecord==null&&!returningField.getBoolean(e),"Fallback not full hero/roster success");
+            }
+        }
 
         for(int width:new int[]{360,720,1080})for(int image=1;image<=2;image++) {
             Bitmap b=loadRaw(new File(framesDir,"em46_khastar_skill_"+image+"_"+width+".raw"));

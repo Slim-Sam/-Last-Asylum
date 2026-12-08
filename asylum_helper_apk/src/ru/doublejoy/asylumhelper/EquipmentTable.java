@@ -1433,6 +1433,110 @@ final class EquipmentTable {
         return true;
     }
 
+    // Optical selection proof: inspect ALL four corners, never default to slot0.
+    // Gold stars inside an icon and red notification dots are not selection corners.
+    static int confirmedSelectedSkill(Bitmap bm) {
+        float[][] squares=refineFiveSkillSquares(bm);int selected=-1;
+        for(int i=0;i<5;i++) {
+            float[] b=squares[i];int side=Math.round((b[2]-b[0])*bm.getWidth());
+            int radius=Math.max(2,Math.round(side*.10f)),corners=0;
+            for(int cy=0;cy<2;cy++)for(int cx=0;cx<2;cx++) {
+                int x=Math.round(b[cx==0?0:2]*bm.getWidth());
+                int y=Math.round(b[cy==0?1:3]*bm.getHeight());int gold=0,total=0;
+                int x0=Math.max(0,x-radius),y0=Math.max(0,y-radius);
+                int w=Math.min(bm.getWidth(),x+radius)-x0,h=Math.min(bm.getHeight(),y+radius)-y0;
+                if(w<=0 || h<=0)continue;
+                int[] px=new int[w*h];bm.getPixels(px,0,w,x0,y0,w,h);total=px.length;
+                for(int c:px) {int r=(c>>16)&255,g=(c>>8)&255,bl=c&255;
+                    if(r>=200 && g>=120 && r-bl>=90 && g-bl>=45)gold++;}
+                if(total>0 && gold/(float)total>=.15f)corners++;
+            }
+            if(corners>=3) {if(selected>=0)return -1;selected=i;}
+        }
+        return selected;
+    }
+
+    private static boolean visibleCombatSkillStars(Bitmap bm,float[][] squares) {
+        for(int i=0;i<4;i++) {
+            float[] b=squares[i];int x=Math.round((b[0]+.15f*(b[2]-b[0]))*bm.getWidth());
+            int y=Math.round((b[1]+.78f*(b[3]-b[1]))*bm.getHeight());
+            int w=Math.max(1,Math.round(.7f*(b[2]-b[0])*bm.getWidth()));
+            int h=Math.max(1,Math.round(.2f*(b[3]-b[1])*bm.getHeight()));
+            if(x<0 || y<0 || x+w>bm.getWidth() || y+h>bm.getHeight())return false;
+            int[] px=new int[w*h];bm.getPixels(px,0,w,x,y,w,h);int gold=0;
+            for(int c:px) {int r=(c>>16)&255,g=(c>>8)&255,bl=c&255;
+                if(r>=190 && g>=115 && r-bl>=70 && g-bl>=35)gold++;}
+            if(gold/(float)px.length<.025f)return false;
+        }
+        return true;
+    }
+
+    private static boolean activeCombatSkills(Bitmap bm,String hero) {
+        if(isTrueSrHero(hero))return false; // SR physical/logical mapping is deliberately excluded.
+        int[][] tabs=HeroScreen.tabs(bm);
+        return tabs!=null && tabs.length>=3 && HeroScreen.active(bm,tabs)==2;
+    }
+
+    // A narrow fallback: exactly one visible ambiguous multi-digit combat badge.
+    // Missing/erased badges, SR layouts, support Lv1/1 and multi-slot ambiguity fail closed.
+    static JSONObject planSkillDescriptionFallback(Bitmap bm,RuTextOcrCnn ocr,String hero,boolean ew) {
+        if(!activeCombatSkills(bm,hero))return null;
+        JSONObject audit=skillReadAudit(bm,ocr,hero);int selected=confirmedSelectedSkill(bm);
+        int[] desc=readDescSelectedAndMaxLv(bm);int cap=desc[1];
+        if(selected<0 || selected>=4 || desc[0]<1 || cap<5 || cap>40 || desc[0]>cap)return null;
+        JSONArray badges=audit.optJSONArray("badges");if(badges==null || badges.length()!=4)return null;
+        int[] levels=new int[5];int target=-1;
+        for(int i=0;i<4;i++) {
+            JSONObject b=badges.optJSONObject(i);if(b==null)return null;
+            int value=b.optInt("strict_value",-1);boolean bad=value<1;
+            for(String key:new String[]{"native_key","width360_key","width400_key"}) {
+                String ev=audit.optString(key,"");String[] parts=ev.split(":");
+                if(parts.length==6 && parseSkillIntSafe(parts[i+2])!=value)bad=true;
+            }
+            if(bad) {
+                if(target>=0 || b.optBoolean("single_digit",true) || b.optInt("template_value",-1)<10)return null;
+                target=i;
+            } else if(value>cap)return null;
+            levels[i]=value;
+        }
+        if(target<0 || (selected!=target && levels[selected]!=desc[0]))return null;
+        float[][] sq=refineFiveSkillSquares(bm);if(!visibleCombatSkillStars(bm,sq))return null;
+        boolean u5=isSkillSlotUnlocked(bm,sq[4]);levels[4]=u5?1:0;
+        int[] stars=resolveSkillStars(bm,sq,cap,u5,ew,false,canHaveExclusiveWeapon(hero,ew));
+        levels[target]=0; // Never carry a guess for the target into verified skills.
+        try {
+            JSONObject plan=new JSONObject().put("slot",target).put("max_level",cap)
+                .put("levels",new JSONArray()).put("stars",new JSONArray()).put("slot5_unlocked",u5);
+            for(int n:levels)plan.getJSONArray("levels").put(n);
+            for(int n:stars)plan.getJSONArray("stars").put(n);
+            float[] b=sq[target];plan.put("tap_x",(b[0]+b[2])*.5f).put("tap_y",(b[1]+b[3])*.5f);
+            return plan;
+        }catch(JSONException ignored){return null;}
+    }
+
+    static JSONObject readSelectedSkillDescription(Bitmap bm,RuTextOcrCnn ocr,String hero,boolean ew,JSONObject plan) {
+        if(plan==null || !activeCombatSkills(bm,hero))return null;
+        int target=plan.optInt("slot",-1);if(target<0 || target>=4 || confirmedSelectedSkill(bm)!=target)return null;
+        int[] desc=readDescSelectedAndMaxLv(bm);
+        // This fallback starts only from a multi-digit badge. A central trailing
+        // digit alone (e.g. lost leading1 in12) cannot certify it.
+        if(desc[1]!=plan.optInt("max_level") || desc[0]<10 || desc[0]>desc[1])return null;
+        float[][] sq=refineFiveSkillSquares(bm);if(!visibleCombatSkillStars(bm,sq))return null;
+        boolean u5=isSkillSlotUnlocked(bm,sq[4]);
+        if(u5!=plan.optBoolean("slot5_unlocked"))return null;
+        int[] stars=resolveSkillStars(bm,sq,desc[1],u5,ew,false,canHaveExclusiveWeapon(hero,ew));
+        try {
+            JSONArray levels=new JSONArray(plan.getJSONArray("levels").toString());
+            for(int i=0;i<4;i++) {
+                if(i!=target && readSkillIconBadgeLvLayout(bm,ocr,sq[i],desc[1],-1,true,true,true,null)!=levels.getInt(i))return null;
+                if(stars[i]!=plan.getJSONArray("stars").getInt(i))return null;
+            }
+            levels.put(target,desc[0]);
+            return new JSONObject().put("levels",levels).put("stars",new JSONArray(plan.getJSONArray("stars").toString()))
+                .put("max_level",desc[1]).put("slot5_unlocked",u5);
+        }catch(JSONException ignored){return null;}
+    }
+
     private static boolean isTrueSrHero(String s) {
         if (s == null) return false;
         return "SR".equals(s)

@@ -50,6 +50,7 @@ final class HeroInspectorRunner {
     private DecisionReportStore reportStore;
     private String currentSessionId;
     private int currentSessionSteps = 0;
+    private long capturedFrameNumber = 0;
     private volatile int inFlightStepNum = -1;
     private int totalLoggedSteps = 0;
 
@@ -195,9 +196,10 @@ final class HeroInspectorRunner {
             final int w = beforeBm.getWidth();
             final int h = beforeBm.getHeight();
             final byte[] beforeJpeg = compressJpeg(beforeBm);
+            long frameNumber = ++capturedFrameNumber;
             String srcRef = currentSessionId != null
-                ? ("decision_report:" + currentSessionId + ":" + (currentSessionSteps + 1))
-                : ("cnn_live:" + System.currentTimeMillis());
+                ? ("decision_report:" + currentSessionId + ":" + (currentSessionSteps + 1) + ":frame:" + frameNumber)
+                : ("cnn_live:" + System.currentTimeMillis() + ":frame:" + frameNumber);
 
             final HeroInspectorEngine.PlannedAction plan = engine.step(beforeBm, srcRef);
 
@@ -239,7 +241,7 @@ final class HeroInspectorRunner {
             }
 
             if (HeroInspectorEngine.ACT_WAIT.equals(plan.kind)) {
-                logStepToProfileDb(beforeBm, -1, plan.seenSummary, plan.decisionReason, "ожидание " + plan.durationMs + " мс", false);
+                logStepToProfileDb(beforeBm, -1, plan.seenSummary, plan.decisionReason, "ожидание " + plan.durationMs + " мс", engine.retainSkillDescriptionFrame());
                 main.post(new Runnable() {
                     @Override
                     public void run() {

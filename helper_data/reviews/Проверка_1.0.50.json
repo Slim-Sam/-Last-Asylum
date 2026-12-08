@@ -1,0 +1,270 @@
+{
+  "version": "1.0.50",
+  "version_code": 50,
+  "change": "Bounded one-slot selected-skill central-description fallback; unique capture references and retained WAIT proof; skill reader revision5",
+  "suites": [
+    {
+      "suite": "app_updater",
+      "command": [
+        "python",
+        "scripts/test_app_updater.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.86,
+      "log_sha256": "68d0bf8355b0e0bab8abeb6db0362eb700144e5bea7fe5b6e71f5408c00fefcf",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "crash_diagnostics",
+      "command": [
+        "python",
+        "scripts/test_crash_diagnostics.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.7,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report",
+      "command": [
+        "python",
+        "scripts/test_decision_report.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.41,
+      "log_sha256": "7a68713865e5be1dc22d393271aa42fd09803cba018a00a0a499794f6906d5c4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_observations",
+      "command": [
+        "python",
+        "scripts/test_equipment_observations.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.18,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_profile",
+      "command": [
+        "python",
+        "scripts/test_helper_profile.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.4,
+      "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_upload",
+      "command": [
+        "python",
+        "scripts/test_helper_upload.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 2.07,
+      "log_sha256": "f4359850de97ca16c6ab6c3f2b7a2ec6d924aab49dc287e6be23f1010369579a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "benchmark_vision",
+      "command": [
+        "python",
+        "scripts/test_benchmark_vision.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.21,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "cnn_vision_and_route",
+      "command": [
+        "python",
+        "scripts/test_cnn_vision_and_route.py"
+      ],
+      "exit_code": 0,
+      "seconds": 226.09,
+      "log_sha256": "6aa6c4ae72361015aa59b8f4f249dce623658a8434da8d1e03b698a674e0ddac",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report_capture_guard",
+      "command": [
+        "python",
+        "scripts/test_decision_report_capture_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.05,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_route_guard",
+      "command": [
+        "python",
+        "scripts/test_equipment_route_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.05,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_table_and_icons",
+      "command": [
+        "python",
+        "scripts/test_equipment_table_and_icons.py"
+      ],
+      "exit_code": 0,
+      "seconds": 4.79,
+      "log_sha256": "bfdaf72f73ed4d74fab7b7a170be57d08a6695c3446966b94059bff3e90e17bd",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_safety",
+      "command": [
+        "python",
+        "scripts/test_helper_safety.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.81,
+      "log_sha256": "7ce563293b14d773db93e20efe50ca8807773759823fe6f95329207f62bb263a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "hero_screen",
+      "command": [
+        "python",
+        "scripts/test_hero_screen.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.39,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "video_recording",
+      "command": [
+        "python",
+        "scripts/test_video_recording.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.42,
+      "log_sha256": "5f69000070c5e2c6c35a135defd1c482bee50cbcf0b4cd7c12609e15330416e0",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_write_authority",
+      "command": [
+        "python",
+        "scripts/test_squad_write_authority.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.08,
+      "log_sha256": "64ceedfe1e18aec55c3776e3bf78a2908f379714fa40809f86c0c7e3edd1fde9",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "account_map",
+      "command": [
+        "node",
+        "scripts/test_account_map.cjs"
+      ],
+      "exit_code": 0,
+      "seconds": 28.34,
+      "log_sha256": "0126b761d23069ff17046be179646ff4e5ece08b77c8b324d29c65f0fd566d0a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_ui",
+      "command": [
+        "node",
+        "scripts/tests/helper_ui_test.js"
+      ],
+      "exit_code": 0,
+      "seconds": 1.38,
+      "log_sha256": "1f90e6d2fd356263d6ad47a6a3818c221abf144132f0464bba4116e5bb6b8d59",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_native_masks",
+      "command": [
+        "python",
+        "scripts/test_squad_native_masks.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 4.11,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_transfer_plan",
+      "command": [
+        "python",
+        "scripts/test_equipment_transfer_plan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.55,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1",
+      "passed": true,
+      "skipped": false
+    }
+  ],
+  "preflight": {
+    "version_sync": true,
+    "yaml": true,
+    "bash_n_blocks": 10,
+    "fixture49_sha256": true,
+    "diff_check": true
+  },
+  "new_cases": [
+    "Target only one ambiguous multi combat badge, remaining3 strict/stable",
+    "One icon tap with original danger veto; no resource/arrow action",
+    "Unique three-corner selection; real helper-overlay corners unknown",
+    "Two matching central Lv/max on distinct source captures; retain first WAIT mini and final frame",
+    "Ignored tap, repeated source, changing selection, missing center/stars, truncated leading digit, wrong hero/scene, helper/system/banner, bounded4 frames STOP",
+    "Synthetic720/1080 selected4 returns11/30; synthetic360 unreadable other badge fails closed",
+    "Preserve all previous route/SR/support1/1/Ulfridcap1/true12/14/stat±4/squad-authority regressions"
+  ],
+  "build": {
+    "status": "not_dispatched_source_push_required"
+  },
+  "limits": [
+    "OriginalJPEG and explicitly synthetic selected4 response frames, not recorded Android icon-tap or nativebitmap acceptance.",
+    "Fallback intentionally limited to exactly one visible ambiguous two-digit combat badge on non-SR layout. Other cases still STOP.",
+    "The inherited central parser drops leading1 on CynthiaJPEG12/30; fallback refuses a single-digit result rather than guessing12.",
+    "Star algorithm unchanged plus visibility/stability guards; no new universal star recognizer.",
+    "No live acceptance yet; Lucius to Khastar/Stellar/Grenvald/confirmed WORLD still required.",
+    "Video6-second watchdog not fixed; VideoDiagnostics version label only.",
+    "No manual profile/squad edits; stat tolerance4 and original values unchanged; equipment transfer planner offline."
+  ]
+}

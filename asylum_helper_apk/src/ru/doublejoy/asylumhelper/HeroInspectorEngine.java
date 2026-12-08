@@ -313,6 +313,7 @@ final class HeroInspectorEngine {
     private PlannedAction stepAnalyzed(Bitmap bm, SceneUiCnn.SceneResult sr, String sourceRef) {
         String seen = formatSeen(sr);
         skillDiagnostic=null;
+        skillFrameSource=sourceRef;
         if(subPhase==HeroSubPhase.HERO_SUBTABS && pendingHeroTab==2)ensureSkillDiagnostic(bm,sr);
 
         // 1. Глобальный вентиль безопасности: модальные окна ошибок / уведомлений
@@ -324,6 +325,7 @@ final class HeroInspectorEngine {
         // 2. Проверка уверенности сцены (допускаем до MAX_SETTLE_RETRIES повторов на анимацию перехода)
         if ("UNKNOWN".equals(sr.scene) || sr.sceneConfidence < 0.55f) {
             skillEvidenceFrames=0;
+            skillDescriptionMatches=0;
             if (++settleRetries <= MAX_SETTLE_RETRIES) {
                 return PlannedAction.waitSettle(seen, "Экран в переходном состоянии (" + sr.scene + ") — жду стабилизации (" + settleRetries + "/" + MAX_SETTLE_RETRIES + ")");
             }
@@ -332,6 +334,7 @@ final class HeroInspectorEngine {
         settleRetries = 0;
 
         if (returningToWorld) return stepReturnToWorld(bm, sr, seen);
+        if(skillDescriptionPlan!=null && enteredThroughRoster) return handleSkillDescriptionFallback(bm,sr,seen,sourceRef);
 
         // 3. Посадка в список героев и вкладку «Все» (Шаги 1..3), пока обход ещё не вошёл в карточку через список
         if (!enteredThroughRoster) {
@@ -1684,7 +1687,7 @@ final class HeroInspectorEngine {
         return new String[]{"Характеристики", "Звёзды", "Навык", "Пробуждение"}[index];
     }
 
-    static final int SKILL_READER_REVISION=4;
+    static final int SKILL_READER_REVISION=5;
 
     static boolean needsSkillRefresh(JSONObject hero) {
         return hero!=null && (hero.has("skills") || hero.has("skill_tab_confirmation"))
@@ -1696,6 +1699,86 @@ final class HeroInspectorEngine {
     static boolean hasVerifiedStatSums(JSONObject hero) { return ProfileDb.hasVerifiedStatSums(hero); }
 
     private JSONObject skillDiagnostic;
+    private JSONObject skillDescriptionPlan,skillDescriptionCandidate;
+    private String skillFrameSource,previousSkillDescription;
+    private int skillDescriptionAttempts,skillDescriptionMatches;
+    private boolean skillDescriptionTried;
+    private final java.util.Set<String> skillDescriptionSources=new java.util.HashSet<String>();
+
+    private boolean safeSkillDescriptionFrame(Bitmap bm,SceneUiCnn.SceneResult sr) {
+        if(subPhase!=HeroSubPhase.HERO_SUBTABS || curHeroObs==null || curHeroNameRu==null
+                || !"HERO_CARD_SKILL".equals(sr.scene) || sr.sceneConfidence<.55f
+                || sr.hasBlockingErrorModal() || sr.helperOverlayDetected
+                || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f)return false;
+        ensureSkillDiagnostic(bm,sr);
+        return skillDiagnostic.optBoolean("identity_confirmed",false);
+    }
+
+    private PlannedAction startSkillDescriptionFallback(Bitmap bm,SceneUiCnn.SceneResult sr,String seen) {
+        if(skillDescriptionTried || sr.sceneConfidence<.75f || !safeSkillDescriptionFrame(bm,sr))return null;
+        JSONObject plan=EquipmentTable.planSkillDescriptionFallback(bm,ocrCnn,curHeroNameRu,curHeroHasExclWeapon);
+        if(plan==null)return null;
+        skillDescriptionTried=true;skillDescriptionPlan=plan;skillDescriptionMatches=skillDescriptionAttempts=0;
+        previousSkillDescription=null;skillDescriptionCandidate=null;
+        skillDescriptionSources.clear();skillDescriptionSources.add(skillFrameSource);
+        curHeroObs.remove("skills");curHeroObs.remove("skill_tab_confirmation");curHeroObs.remove("skill_reader_revision");
+        int slot=plan.optInt("slot")+1;
+        return safeTap(sr,(float)plan.optDouble("tap_x"),(float)plan.optDouble("tap_y"),seen,
+            "Шаг 9: выбираю непонятный навык "+slot+" для чтения уровня из центрального описания",
+            "Значок навыка "+slot+" (резервное чтение)");
+    }
+
+    private PlannedAction stopSkillDescriptionFallback(String seen,String why) {
+        skillDescriptionPlan=null;skillDescriptionCandidate=null;
+        if(curHeroObs!=null)try {curHeroObs.remove("skills");curHeroObs.remove("skill_tab_confirmation");
+            curHeroObs.remove("skill_reader_revision");curHeroObs.put("inspection_complete",false);}
+        catch(JSONException ignored){}
+        return PlannedAction.stop(seen,"Шаг 9: резервное чтение навыка не подтверждено: "+why);
+    }
+
+    private PlannedAction handleSkillDescriptionFallback(Bitmap bm,SceneUiCnn.SceneResult sr,String seen,String source) {
+        if(!safeSkillDescriptionFrame(bm,sr))return stopSkillDescriptionFallback(seen,"герой, сцена или перекрывающее окно");
+        if(++skillDescriptionAttempts>4)return stopSkillDescriptionFallback(seen,"исчерпаны 4 кадра ожидания");
+        if(source==null || source.isEmpty() || skillDescriptionSources.contains(source)) {
+            skillDescriptionMatches=0;
+            return PlannedAction.waitSettle(seen,"Шаг 9: жду новый кадр выбранного навыка");
+        }
+        skillDescriptionSources.add(source);
+        JSONObject skills=EquipmentTable.readSelectedSkillDescription(bm,ocrCnn,curHeroNameRu,curHeroHasExclWeapon,skillDescriptionPlan);
+        if(skills==null) {skillDescriptionMatches=0;return PlannedAction.waitSettle(seen,
+            "Шаг 9: жду выбранную рамку и согласованное центральное описание ("+skillDescriptionAttempts+"/4)");}
+        String key=skills.toString();
+        skillDescriptionMatches=key.equals(previousSkillDescription)?skillDescriptionMatches+1:1;
+        previousSkillDescription=key;skillDescriptionCandidate=skills;
+        try {
+            JSONObject proof=new JSONObject().put("method","selected_icon_two_fresh_central_reads")
+                .put("slot",skillDescriptionPlan.optInt("slot")+1).put("matching_observations",skillDescriptionMatches)
+                .put("frame",source).put("skills",skills).put("attempt",skillDescriptionAttempts);
+            if(!curHeroObs.has("skill_description_reads"))curHeroObs.put("skill_description_reads",new JSONArray());
+            curHeroObs.getJSONArray("skill_description_reads").put(proof);
+            skillDiagnostic.put("selected_description",proof);
+        }catch(JSONException ignored){}
+        if(skillDescriptionMatches<2)return PlannedAction.waitSettle(seen,"Шаг 9: центральное описание прочитано; жду повторного кадра (1/2)");
+        try {curHeroObs.put("skills",skillDescriptionCandidate).put("skill_reader_revision",SKILL_READER_REVISION)
+            .put("skill_tab_confirmation",new JSONObject().put("method","selected_icon_two_fresh_central_reads")
+                .put("slot",skillDescriptionPlan.optInt("slot")+1).put("matching_observations",2)
+                .put("observed_scene",sr.scene).put("scene_confidence",sr.sceneConfidence));
+            curHeroObs.remove("skill_revalidation_required");}
+        catch(JSONException ignored){return stopSkillDescriptionFallback(seen,"ошибка сохранения доказательства");}
+        if(!hasCompleteSkills(curHeroObs))return stopSkillDescriptionFallback(seen,"неполные навыки");
+        skillDescriptionPlan=null;skillDescriptionCandidate=null;heroSkillsObserved=true;
+        pendingHeroTab=-1;subTabCursor=3;
+        int[][] tabs=HeroScreen.tabs(bm);int target=tabs!=null && tabs.length>3?3:0;
+        pendingHeroTab=target;pendingTabX=tabCenterNormX(bm,tabs,target);subTabWaitRetries=subTabTapRetries=0;
+        return safeTap(sr,pendingTabX,.968f,seen,"Шаг 9: уровень подтверждён центральным описанием; переключаюсь на «"+heroTabLabel(target)+"»",
+            "Вкладка «"+heroTabLabel(target)+"»");
+    }
+
+
+    // WAIT frames are normally diagnostic-only; preserve the first central proof too.
+    boolean retainSkillDescriptionFrame() {
+        return skillDescriptionPlan!=null && skillDiagnostic!=null && skillDiagnostic.has("selected_description");
+    }
 
     // Diagnostic-only snapshot: never a verified hero/profile write, including STOP.
     JSONObject currentSkillDiagnostic() {
@@ -1820,6 +1903,8 @@ final class HeroInspectorEngine {
             recordSubTabLines(bm, "skill");
             recordHeroSkillsTab(bm,independentSkill);
             if (!hasCompleteSkills(curHeroObs)) {
+                PlannedAction fallback=startSkillDescriptionFallback(bm,sr,seen);
+                if(fallback!=null)return fallback;
                 return PlannedAction.stop(seen, "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты");
             }
             heroSkillsObserved = true;
@@ -1952,6 +2037,9 @@ final class HeroInspectorEngine {
     }
 
     private void resetHeroState() {
+        skillDescriptionPlan=skillDescriptionCandidate=null;
+        skillDescriptionAttempts=skillDescriptionMatches=0;skillDescriptionTried=false;
+        previousSkillDescription=null;skillDescriptionSources.clear();
         portraitLoadRetries=0;
         skillEvidenceFrames=0;
         previousSkillEvidence=null;
