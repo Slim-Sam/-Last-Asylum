@@ -520,11 +520,18 @@ final class HeroInspectorRunner {
     private synchronized boolean ensureReportSession() throws IOException {
         if (reportStore == null) return false;
         if (currentSessionId == null || currentSessionSteps >= REPORT_ROLLOVER_STEPS) {
-            currentSessionId = reportStore.createSession();
+            reportStore.closeSession(currentSessionId);
+            currentSessionId = reportStore.createActiveSession();
             currentSessionSteps = 0;
             inFlightStepNum = -1;
         }
         return true;
+    }
+
+    private synchronized void disableReportStore() {
+        // No further report writes are allowed after a storage failure; release its upload lease.
+        if(reportStore!=null)try {reportStore.closeSession(currentSessionId);}catch(IOException ignored){}
+        reportStore=null;
     }
 
     private synchronized int beginReportStep(byte[] beforeJpeg, int w, int h, HeroInspectorEngine.PlannedAction plan) {
@@ -540,7 +547,7 @@ final class HeroInspectorRunner {
             return num;
         } catch (IOException e) {
             ProfileDb.get(ctx).addChange("Сбой записи шага отчёта CNN: " + e.getMessage());
-            reportStore = null;
+            disableReportStore();
             inFlightStepNum = -1;
             return -1;
         }
@@ -571,7 +578,7 @@ final class HeroInspectorRunner {
             if (inFlightStepNum == stepNum) inFlightStepNum = -1;
         } catch (IOException e) {
             ProfileDb.get(ctx).addChange("Сбой подтверждения шага отчёта CNN: " + e.getMessage());
-            reportStore = null;
+            disableReportStore();
             inFlightStepNum = -1;
         }
     }
@@ -624,7 +631,7 @@ final class HeroInspectorRunner {
                     try {
                         reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, "failed", note);
                     } catch (IOException ignored) {
-                        reportStore = null;
+                        disableReportStore();
                     } finally {
                         if (inFlightStepNum == stepNum) inFlightStepNum = -1;
                     }
@@ -672,6 +679,12 @@ final class HeroInspectorRunner {
         if (pendingStep > 0) {
             finishReportUnverified(pendingStep, "Остановлено: " + msg);
         }
+        // Queue release AFTER all already queued report writes, never race an active writer.
+        final DecisionReportStore closingStore=reportStore;
+        if(closingStore!=null)postWorker(new Runnable() {
+            @Override public void run() {synchronized(HeroInspectorRunner.this) {try {closingStore.closeSession(currentSessionId);}
+                catch(IOException e){ProfileDb.get(ctx).addChange("Не удалось закрыть отчёт для отправки");}}}
+        });
         HandlerThread wt = this.workerThread;
         this.worker = null;
         this.workerThread = null;

@@ -305,6 +305,7 @@ public class OverlayService extends Service {
             if (bitmap == null) { reportCaptureBusy=false; Toast.makeText(this,"Кадр не получен: отчёт не создан",Toast.LENGTH_LONG).show(); return; }
             new Thread(() -> {
                 String message;
+                DecisionReportStore reportStore=null;String reportSession=null;
                 try {
                     ByteArrayOutputStream bytes=new ByteArrayOutputStream();
                     if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,85,bytes)) throw new java.io.IOException("Не удалось сжать кадр");
@@ -312,14 +313,18 @@ public class OverlayService extends Service {
                     // Analyse the saved JPEG itself so report coordinates refer to that image.
                     String seen=inspectChartCandidates(jpeg);
                     DecisionReportStore store=new DecisionReportStore(getFilesDir());
-                    String session=store.createSession();
+                    reportStore=store;
+                    String session=store.createActiveSession();reportSession=session;
                     int n=store.begin(session,jpeg,bitmap.getWidth(),bitmap.getHeight(),seen,
                         "Экспериментальная модель может ошибаться; экран и маршрут не подтверждены. Нажатие запрещено.","none","Нет разрешённой цели для нажатия");
                     store.finish(session,n,"none",null,"not_applicable","Действий в игре не было. Продолжение остановлено: автоматический маршрут не готов.");
                     message="Шаг отчёта сохранён. Открой «Скан» → «Отчёты» в Помощнике.";
                 } catch (Exception | OutOfMemoryError e) {
                     message="Не удалось сохранить отчёт; автоматических действий не было.";
-                } finally { bitmap.recycle(); }
+                } finally {
+                    if(reportStore!=null)try {reportStore.closeSession(reportSession);}catch(java.io.IOException ignored){}
+                    bitmap.recycle();
+                }
                 final String result=message;
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { reportCaptureBusy=false; Toast.makeText(OverlayService.this,result,Toast.LENGTH_LONG).show(); });
             },"helper-report-save").start();

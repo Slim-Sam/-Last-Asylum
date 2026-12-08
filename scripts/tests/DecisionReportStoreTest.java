@@ -111,6 +111,44 @@ public class DecisionReportStoreTest {
         Files.write(new File(files,"decision_reports/"+clean+"/000001/images_pruned.json").toPath(),"{}".getBytes("UTF-8"));
         fail(()->r.steps(clean));
         fail(()->r.pruneConfirmedImages(clean,cleanStep,"HERO_CARD_SKILL"));
+        // New post-upload policy: full raw snapshots, never summaries, active leases and race guards.
+        String uploading=r.createActiveSession();
+        r.begin(uploading,before,720,1280,"unknown","none","none","none");
+        ok(!r.uploadableSessions().contains(uploading),"Active run must never be an upload/delete candidate");
+        fail(()->r.uploadSnapshot(uploading));r.closeSession(uploading);
+        ok(r.uploadableSessions().contains(uploading),"Closed/crashed unfinished report must be uploadable");
+        File uploadDir=new File(files,"decision_reports/"+uploading);
+        Files.write(new File(uploadDir,"extra_a.bin").toPath(),new byte[7*1024*1024]);
+        Files.write(new File(uploadDir,"extra_b.bin").toPath(),new byte[7*1024*1024]);
+        DecisionReportStore.UploadSnapshot snap=r.uploadSnapshot(uploading);
+        ok(snap.parts==2,"Large reports must split into bounded parts");
+        JSONObject receipts=new JSONObject();
+        ok(!r.removeUploaded(snap,receipts)&&uploadDir.exists(),"No ack means no deletion");
+        java.util.Set<String> archived=new java.util.HashSet<>();
+        for(int part=1;part<=snap.parts;part++) {
+            byte[] bytes=r.uploadPart(snap,part);ok(bytes.length<16*1024*1024,"Bounded upload archive");
+            try(java.util.zip.ZipInputStream zip=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(bytes))) {
+                java.util.zip.ZipEntry entry;while((entry=zip.getNextEntry())!=null)archived.add(entry.getName());
+            }
+            if(part==1) {receipts.put(snap.receipt(part),new String(new char[64]).replace('\0','a'));
+                ok(!r.removeUploaded(snap,receipts),"First confirmed part cannot delete whole report");}
+            else receipts.put(snap.receipt(part),new String(new char[64]).replace('\0','b'));
+        }
+        ok(archived.contains("raw/session.json")&&archived.contains("raw/000001/before.jpg")&&archived.contains("raw/000001/step.json")&&archived.contains("raw/extra_a.bin")&&archived.contains("raw/extra_b.bin"),"Archive contains complete raw pending evidence, not just summary");
+        File proof=new File(uploadDir,"000001/before.jpg");Files.write(proof.toPath(),new byte[]{1,2,3,4,5});
+        ok(!r.removeUploaded(snap,receipts)&&uploadDir.exists(),"Same-size changed source cannot be deleted");
+        Files.write(proof.toPath(),before);ok(r.removeUploaded(snap,receipts)&&!uploadDir.exists(),"Only complete identical acknowledged report removed");
+        String symlink=r.createSession();File outside=new File(files,"hero_profile_keep.json");Files.write(outside.toPath(),before);
+        java.nio.file.Path link=new File(files,"decision_reports/"+symlink+"/escape").toPath();
+        Files.createSymbolicLink(link,outside.toPath());fail(()->r.uploadSnapshot(symlink));
+        ok(outside.exists(),"Profile outside report root must remain untouched");
+        Files.delete(link);
+        // Simulate crash after atomic acknowledgement rename, before unlink completion.
+        DecisionReportStore.UploadSnapshot leftovers=r.uploadSnapshot(symlink);
+        File tombstone=new File(files,"decision_reports/.uploaded-"+symlink+"_"+leftovers.fingerprint);
+        ok(new File(files,"decision_reports/"+symlink).renameTo(tombstone),"simulate committed deletion phase");
+        r.finishUploadedCleanup();ok(!tombstone.exists()&&outside.exists(),"Cleanup restart only removes committed report tree");
+        System.out.println("OK full raw archive multipart, all-acks delete, partial/no ack preserve, active guard, same-size race, symlink boundary, cleanup restart");
         System.out.println("OK opt-in cleanup, durable audit, retry, compact ZIP, terminal/failed/pending preservation");
         System.out.println("OK persistent reports; pending before dispatch; no action; verified/unverified outcome; corruption; fail closed (JVM)");
     }

@@ -23,10 +23,12 @@ final class DecisionReportStore {
     private static final long MAX_STORE = 256L * 1024 * 1024, RESERVE = 64L * 1024 * 1024;
     private static final int MAX_SESSIONS = 500, MAX_STEPS = 1000;
     private final File root;
+    private static final java.util.Set<String> ACTIVE = new java.util.HashSet<>();
 
     DecisionReportStore(File filesDir) throws IOException {
         if (filesDir == null || !filesDir.isDirectory()) throw new IOException("Хранилище приложения недоступно");
-        root = new File(filesDir, "decision_reports");
+        root = new File(filesDir.getCanonicalFile(), "decision_reports");
+        if(!root.getCanonicalFile().equals(root))throw new IOException("Ссылка вместо каталога отчётов запрещена");
         synchronized (LOCK) {
             if (!root.isDirectory() && !root.mkdir() && !root.isDirectory()) throw new IOException("Не удалось создать каталог отчётов");
         }
@@ -46,6 +48,110 @@ final class DecisionReportStore {
             return id;
         }
     }
+    // Process-local leases: a killed process leaves reports eligible on restart.
+    String createActiveSession() throws IOException {
+        synchronized(LOCK) {String id=createSession();ACTIVE.add(new File(root,id).getCanonicalPath());return id;}
+    }
+    void closeSession(String id) throws IOException {
+        synchronized(LOCK) {if(validId(id))ACTIVE.remove(new File(root,id).getCanonicalPath());}
+    }
+    List<String> uploadableSessions() throws IOException {
+        synchronized(LOCK) {List<String> ids=sessionIds();
+            java.util.Iterator<String> it=ids.iterator();while(it.hasNext())
+                if(ACTIVE.contains(new File(root,it.next()).getCanonicalPath()))it.remove();
+            return ids;}
+    }
+
+    /** Full raw archive, including pending/crashed steps and staged evidence, not a summary. */
+    static final class UploadSnapshot {
+        final String session,fingerprint;final JSONArray files;final int parts;
+        UploadSnapshot(String session,String fingerprint,JSONArray files,int parts) {
+            this.session=session;this.fingerprint=fingerprint;this.files=files;this.parts=parts;
+        }
+        String receipt(int part) {return "report_"+session+"_"+fingerprint+"_"+part;}
+    }
+    private static final int UPLOAD_PART_BYTES=12*1024*1024;
+    UploadSnapshot uploadSnapshot(String id) throws IOException {
+        synchronized(LOCK) {
+            File dir=sessionDir(id);if(ACTIVE.contains(dir.getCanonicalPath()))throw new IOException("Отчёт ещё записывается");
+            JSONArray files=new JSONArray();collectUploadFiles(dir,dir,files);
+            long bytes=0;int part=1;
+            try {for(int i=0;i<files.length();i++) {JSONObject f=files.getJSONObject(i);long n=f.getLong("size");
+                if(n>UPLOAD_PART_BYTES)throw new IOException("Файл отчёта превышает размер порции");
+                if(bytes>0 && bytes+n>UPLOAD_PART_BYTES) {part++;bytes=0;}
+                f.put("part",part);bytes+=n;
+            }}catch(JSONException e){throw new IOException("Не удалось составить архив отчёта",e);}
+            return new UploadSnapshot(id,sha(files.toString().getBytes(StandardCharsets.UTF_8)),files,part);
+        }
+    }
+    private static void collectUploadFiles(File base,File dir,JSONArray files) throws IOException {
+        File[] children=dir.listFiles();if(children==null)throw new IOException("Файлы отчёта недоступны");
+        java.util.Arrays.sort(children,(a,b)->a.getName().compareTo(b.getName()));
+        for(File f:children) {
+            if(!f.getCanonicalFile().equals(f.getAbsoluteFile()) || !f.getCanonicalPath().startsWith(base.getCanonicalPath()+File.separator))
+                throw new IOException("Ссылка за пределы отчёта запрещена");
+            if(f.isDirectory())collectUploadFiles(base,f,files);
+            else if(f.isFile())try {
+                long size=f.length();if(size>UPLOAD_PART_BYTES)throw new IOException("Файл отчёта слишком большой");
+                byte[] b=read(f,UPLOAD_PART_BYTES);
+                files.put(new JSONObject().put("path",base.toURI().relativize(f.toURI()).getPath())
+                    .put("size",b.length).put("sha256",sha(b)));
+            }catch(JSONException e){throw new IOException("Не удалось прочитать отчёт",e);}
+            else throw new IOException("Необычный файл отчёта");
+        }
+    }
+    byte[] uploadPart(UploadSnapshot snapshot,int part) throws IOException {
+        synchronized(LOCK) {
+            if(part<1 || part>snapshot.parts)throw new IOException("Неверная порция отчёта");
+            File dir=sessionDir(snapshot.session);
+            if(ACTIVE.contains(dir.getCanonicalPath()))throw new IOException("Отчёт ещё записывается");
+            ByteArrayOutputStream raw=new ByteArrayOutputStream();
+            try(java.util.zip.ZipOutputStream zip=new java.util.zip.ZipOutputStream(raw)) {
+                zip.setLevel(java.util.zip.Deflater.BEST_SPEED);
+                JSONObject manifest=new JSONObject().put("schema",1).put("session",snapshot.session)
+                    .put("snapshot_sha256",snapshot.fingerprint).put("part",part).put("parts",snapshot.parts).put("files",snapshot.files);
+                entry(zip,"manifest.json",manifest.toString().getBytes(StandardCharsets.UTF_8));
+                for(int i=0;i<snapshot.files.length();i++) {
+                    JSONObject f=snapshot.files.getJSONObject(i);if(f.getInt("part")!=part)continue;
+                    File file=new File(dir,f.getString("path"));
+                    if(!file.getCanonicalFile().equals(file.getAbsoluteFile()) || !file.getCanonicalPath().startsWith(dir.getCanonicalPath()+File.separator))
+                        throw new IOException("Неверный путь отчёта");
+                    byte[] b=read(file,UPLOAD_PART_BYTES);
+                    if(b.length!=f.getLong("size") || !sha(b).equals(f.getString("sha256")))throw new IOException("Отчёт изменился при отправке");
+                    entry(zip,"raw/"+f.getString("path"),b);
+                }
+            }catch(JSONException e){throw new IOException("Не удалось собрать порцию отчёта",e);}
+            return raw.toByteArray();
+        }
+    }
+    /** Caller supplies only durable private-upload receipts, one for EVERY part. */
+    boolean removeUploaded(UploadSnapshot snapshot,JSONObject receipts) throws IOException {
+        synchronized(LOCK) {
+            for(int n=1;n<=snapshot.parts;n++)if(!receipts.optString(snapshot.receipt(n)).matches("[0-9a-f]{64}"))return false;
+            File dir=sessionDir(snapshot.session);if(ACTIVE.contains(dir.getCanonicalPath()))return false;
+            if(!uploadSnapshot(snapshot.session).fingerprint.equals(snapshot.fingerprint))return false;
+            File tombstone=new File(root,".uploaded-"+snapshot.session+"_"+snapshot.fingerprint);
+            if(tombstone.exists() || !dir.renameTo(tombstone))throw new IOException("Не удалось начать очистку отправленного отчёта");
+            deleteUploadedTree(tombstone);return true;
+        }
+    }
+    // A crash during cleanup can only leave a directory ALREADY renamed after confirmed upload.
+    void finishUploadedCleanup() throws IOException {
+        synchronized(LOCK) {File[] dirs=root.listFiles();if(dirs==null)throw new IOException("Отчёты недоступны");
+            for(File f:dirs)if(f.getName().startsWith(".uploaded-")) {
+                String name=f.getName().substring(10);int split=name.indexOf('_');
+                if(split>0 && validId(name.substring(0,split)) && name.substring(split+1).matches("[0-9a-f]{64}"))deleteUploadedTree(f);
+            }
+        }
+    }
+    private void deleteUploadedTree(File file) throws IOException {
+        if(!file.getCanonicalFile().equals(file.getAbsoluteFile()) || !file.getCanonicalPath().startsWith(root.getCanonicalPath()+File.separator))
+            throw new IOException("Очистка за пределами отчётов запрещена");
+        if(file.isDirectory()) {File[] children=file.listFiles();if(children==null)throw new IOException("Очистка недоступна");
+            for(File child:children)deleteUploadedTree(child);}
+        if(file.exists() && !file.delete())throw new IOException("Не удалось удалить отправленный отчёт");
+    }
+
     /** Commit the before-frame and plan BEFORE any game action is dispatched. */
     int begin(String session, byte[] before, int width, int height, String seen, String decision,
               String action, String target) throws IOException {
@@ -295,7 +401,9 @@ final class DecisionReportStore {
     }
     private File sessionDir(String id) throws IOException {
         if (!validId(id)) throw new IOException("Неверный отчёт");
-        File dir = new File(root,id); if (!dir.isDirectory()) throw new IOException("Отчёт не найден");
+        File dir = new File(root,id);
+        if(!dir.getCanonicalFile().equals(dir.getAbsoluteFile()))throw new IOException("Ссылка вместо отчёта запрещена");
+        if (!dir.isDirectory()) throw new IOException("Отчёт не найден");
         JSONObject meta = readJson(new File(dir,"session.json"));
         if (meta.optInt("schema") != 1 || !id.equals(meta.optString("id"))) throw new IOException("Отчёт повреждён");
         return dir;

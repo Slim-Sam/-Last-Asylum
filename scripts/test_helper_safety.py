@@ -491,6 +491,23 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertEqual(len(heroes["Даскал"]["skills"][0]["scale"]["tiers"]), 5)
         self.assertEqual([v["lv"] for v in heroes["Марлена"]["awakenSkills"]], [1, 10, 20, 30, 40])
 
+    def test_uploaded_report_cleanup_boundary(self):
+        store = (SRC / "DecisionReportStore.java").read_text()
+        runner = (SRC / "HeroInspectorRunner.java").read_text()
+        overlay = (SRC / "OverlayService.java").read_text()
+        uploader = (SRC / "ProfileUploader.java").read_text()
+        self.assertIn("reportStore.createActiveSession()", runner)
+        self.assertIn("store.createActiveSession()", overlay)
+        stop = runner[runner.index("private void stopInternal("):]
+        self.assertLess(stop.index("postWorker(new Runnable()"), stop.index("this.worker = null"))
+        self.assertIn("closingStore.closeSession(currentSessionId)", stop)
+        self.assertIn('"reports_verified"', uploader)
+        self.assertIn("store.removeUploaded(snapshot,reportReceipts(p))", uploader)
+        self.assertIn('"helper_data/decision_reports"', uploader)
+        self.assertIn("uploadSnapshot(snapshot.session).fingerprint.equals(snapshot.fingerprint)", store)
+        self.assertIn('".uploaded-"+snapshot.session', store)
+        self.assertIn("getCanonicalFile().equals", store)
+
     def test_selected_description_wait_frames_are_fresh_and_retained(self):
         runner = (SRC / "HeroInspectorRunner.java").read_text()
         self.assertIn("++capturedFrameNumber", runner)

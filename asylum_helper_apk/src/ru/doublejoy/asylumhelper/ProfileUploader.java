@@ -33,6 +33,7 @@ import java.util.zip.ZipOutputStream;
 public final class ProfileUploader {
     static final String REPO="Slim-Sam/-Last-Asylum", BRANCH="master";
     private static final String DIR="helper_data/scans";
+    private static final String REPORT_DIR="helper_data/decision_reports";
     private static final String VIDEO_DIR="helper_data/videos";
     private static final String LOG_DIR="helper_data/logs";
     private static final String SETTINGS="helper_upload_settings", SENT="helper_uploaded_files";
@@ -56,12 +57,16 @@ public final class ProfileUploader {
         SharedPreferences p=c.getSharedPreferences(SENT,0);JSONObject v=verified(p);
         File d=c.getExternalFilesDir("scan");File[] files=d==null?null:d.listFiles();if(files==null)throw new IllegalStateException("Папка снимков недоступна");JSONArray names=new JSONArray();
         if(files!=null)for(File f:files)if(isScan(f)&&!v.has(f.getName()))names.put(f.getName());
+        try {for(String id:reportStore(c).uploadableSessions())names.put("Отчёт "+id);}
+        catch(Exception e){throw new IllegalStateException("Отчёты недоступны",e);}
         return names;
     }
     public static int pendingCount(Context c,String category){
         SharedPreferences p=c.getSharedPreferences(SENT,0);JSONObject v=verified(p);
         File d=c.getExternalFilesDir("scan");File[] files=d==null?null:d.listFiles();int count=0;
         if(files!=null)for(File f:files)if(isScan(f)&&(category==null||f.getName().startsWith(category+"_"))&&!v.has(f.getName()))count++;
+        if(category==null)try {count+=reportStore(c).uploadableSessions().size();}
+        catch(Exception e){return count+1;} // Unknown archive state must not look like an empty queue.
         return count;
     }
     private static void report(Handler h,Callback cb,int sent,int total,String text){h.post(()->cb.progress(sent,total,text));}
@@ -89,7 +94,7 @@ public final class ProfileUploader {
         // Старые подтверждения могли относиться к публичному репозиторию и не содержали назначения.
         // Безопаснее заново отправить оставшиеся копии в приватный, чем удалить их по старой отметке.
         if(!"private_v2".equals(p.getString("verified_route","")) &&
-                !p.edit().putString("verified","{}").putString("verified_route","private_v2").commit())
+                !p.edit().putString("verified","{}").putString("reports_verified","{}").putString("verified_route","private_v2").commit())
             throw new Exception("не удалось обновить состояние очереди");
         // Журнал записывается ДО запроса, чтобы после обрыва выяснить результат по SHA архива.
         String journal=p.getString("inflight","");int recovered=0;String fileError="";
@@ -120,6 +125,9 @@ public final class ProfileUploader {
         if(fileError.isEmpty())try{
             sendBatch(c,h,cb,p,dir,vids,REPO,VIDEO_DIR,"videos","videos_","Видео Помощника: ",sent,total,token);
         }catch(Exception e){fileError="Видео не отправлено полностью: "+errorText(e);}
+        String reportError="";int reportsSent=0;
+        if(fileError.isEmpty())try {reportsSent=sendDecisionReports(c,h,cb,p,token);}
+        catch(Exception e){reportError="Полные отчёты не отправлены/очищены: "+errorText(e);}
         // Журнал — только в приватный репозиторий; ошибка не отменяет подтверждённые снимки.
         String logError="";
         try{
@@ -135,12 +143,51 @@ public final class ProfileUploader {
         String prefix=recovered>0?"Подтверждена прежняя порция: "+recovered+". ":"";
         String filesNote=total==0?"Новых файлов нет.":"Отправлено файлов: "+sent[0]+" из "+total+".";
         String issues=(fileError.isEmpty()?"":" "+fileError+".")
+                +(reportError.isEmpty()?"":" "+reportError+".")
                 +(large>0?" Слишком больших файлов: "+large+" (больше 16 МБ).":"")
                 +(remains>0?" Ожидают отправки: "+remains+".":"")
                 +(cleanupFailed>0?" Не удалось удалить подтверждённые копии: "+cleanupFailed+".":"");
         String logNote=logError.isEmpty()?" Журнал отправлен в приватный репозиторий.":" Журнал не отправлен: "+logError+". Повтори отправку для журнала.";
-        boolean complete=fileError.isEmpty()&&large==0&&remains==0&&cleanupFailed==0&&logError.isEmpty();
-        return new UploadResult(complete,prefix+filesNote+issues+logNote+" Оригиналы в галерее не затронуты.");
+        boolean complete=fileError.isEmpty()&&reportError.isEmpty()&&large==0&&remains==0&&cleanupFailed==0&&logError.isEmpty();
+        return new UploadResult(complete,prefix+filesNote+issues+logNote+(reportsSent>0?" Полных отчётов отправлено и удалено с устройства: "+reportsSent+".":"")+" Оригиналы в галерее не затронуты.");
+    }
+    private static DecisionReportStore reportStore(Context c)throws Exception {return new DecisionReportStore(c.getFilesDir());}
+    private static JSONObject reportReceipts(SharedPreferences p)throws Exception {return new JSONObject(p.getString("reports_verified","{}"));}
+    /** Full closed reports are archived in bounded parts. Summary/log upload NEVER authorizes deletion. */
+    private static int sendDecisionReports(Context c,Handler h,Callback cb,SharedPreferences p,String token)throws Exception {
+        DecisionReportStore store=reportStore(c);store.finishUploadedCleanup();int removed=0;
+        for(String id:store.uploadableSessions()) {
+            DecisionReportStore.UploadSnapshot snapshot=store.uploadSnapshot(id);
+            for(int part=1;part<=snapshot.parts;part++) {
+                String receipt=snapshot.receipt(part);
+                if(reportReceipts(p).optString(receipt).matches("[0-9a-f]{64}"))continue;
+                byte[] archive=store.uploadPart(snapshot,part);
+                if(archive.length>MAX_TOTAL)throw new Exception("Порция отчёта слишком большая; оригинал сохранён");
+                String name=receipt+".zip";
+                MessageDigest git=MessageDigest.getInstance("SHA-1");git.update(("blob "+archive.length+"\0").getBytes(StandardCharsets.UTF_8));git.update(archive);
+                JSONObject journal=new JSONObject().put("kind","report").put("repo",REPO).put("dir",REPORT_DIR)
+                    .put("name",name).put("sha",hex(git.digest())).put("files",new JSONArray()
+                        .put(new JSONObject().put("name",receipt).put("sha256",hex(MessageDigest.getInstance("SHA-256").digest(archive)))));
+                if(!p.edit().putString("inflight",journal.toString()).commit())throw new Exception("Не удалось сохранить отправку отчёта");
+                // Recheck privacy at every full-report archive, including retry after process death.
+                checkPrivate(token);
+                report(h,cb,0,snapshot.parts,"Отправляю полный отчёт: порция "+part+"/"+snapshot.parts);
+                JSONObject body=new JSONObject().put("message","Полный отчёт Помощника: "+id+" "+part+"/"+snapshot.parts)
+                    .put("branch",BRANCH).put("content",Base64.encodeToString(archive,Base64.NO_WRAP));
+                Response response=call("PUT",contentsUrl(REPO,REPORT_DIR,name),token,body.toString().getBytes(StandardCharsets.UTF_8));
+                JSONObject content=response.code==201?new JSONObject(response.body).optJSONObject("content"):null;
+                if(content==null || !journal.getString("sha").equals(content.optString("sha")))
+                    throw new Exception("GitHub не подтвердил архив отчёта; результат будет проверен при повторе");
+                accept(p,journal);
+            }
+            if(!store.removeUploaded(snapshot,reportReceipts(p)))throw new Exception("Отчёт изменился или ещё используется; копия сохранена");
+            removed++;
+            JSONObject receipts=reportReceipts(p);List<String> obsolete=new ArrayList<>();
+            java.util.Iterator<String> keys=receipts.keys();while(keys.hasNext()) {String key=keys.next();if(key.startsWith("report_"+id+"_"))obsolete.add(key);}
+            for(String key:obsolete)receipts.remove(key);
+            if(!p.edit().putString("reports_verified",receipts.toString()).commit())throw new Exception("Не удалось завершить очистку отметок отчёта");
+        }
+        return removed;
     }
     private static String errorText(Exception e){return e.getMessage()==null?"ошибка сети":e.getMessage();}
     /** Пакетная отправка одного типа файлов в один репозиторий/папку: архив + подтверждение по SHA. */
@@ -232,8 +279,9 @@ public final class ProfileUploader {
     private static String contentsUrl(String repo,String dir,String name){return "https://api.github.com/repos/"+repo+"/contents/"+dir+"/"+name;}
     /** Сначала надёжно фиксируем подтверждение, только затем разрешаем очистку. */
     private static void accept(SharedPreferences p,JSONObject j)throws Exception{
-        JSONObject v=verified(p);JSONArray a=j.getJSONArray("files");for(int i=0;i<a.length();i++){JSONObject f=a.getJSONObject(i);v.put(f.getString("name"),f.getString("sha256"));}
-        if(!p.edit().putString("verified",v.toString()).remove("inflight").commit())throw new Exception("архив подтверждён, но не удалось сохранить отметку; файлы не удалены");
+        boolean report="report".equals(j.optString("kind"));
+        JSONObject v=report?reportReceipts(p):verified(p);JSONArray a=j.getJSONArray("files");for(int i=0;i<a.length();i++){JSONObject f=a.getJSONObject(i);v.put(f.getString("name"),f.getString("sha256"));}
+        if(!p.edit().putString(report?"reports_verified":"verified",v.toString()).remove("inflight").commit())throw new Exception("архив подтверждён, но не удалось сохранить отметку; файлы не удалены");
     }
     private static int cleanup(File dir,SharedPreferences p)throws Exception{
         JSONObject v=verified(p);Set<String> old=legacy(p);int failed=0;
