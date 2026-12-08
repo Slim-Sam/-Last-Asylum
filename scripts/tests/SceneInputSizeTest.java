@@ -78,6 +78,7 @@ public class SceneInputSizeTest {
         SceneUiCnn.SceneResult mergedNav=SceneUiCnn.guardExperimentalResult(result(7,.8f,flags,nav),result(7,.9f,flags,boxes("nav_hero_button",.7f)));
         ok(mergedNav.box("nav_hero_button",.5f).x0==.1f,"uncalibrated dense-grid navigation coordinates never used");
         AutoSceneResolutionTest.main(args);
+        GriffithSceneFailureTest.main(args);
         System.out.println("OK scene input presets: actual 96/144/192 tensors, variable convolution/pooling grids, default parity, normalized coordinates, isolated cached model, bounded inputs and standard safety vetoes");
     }
     static boolean sameBoxes(List<SceneUiCnn.UiBox> a,List<SceneUiCnn.UiBox> b){
