@@ -257,12 +257,20 @@ def synthesize_overlays(rgb: np.ndarray, rng: np.random.Generator, kind: str) ->
     return np.asarray(im, dtype=np.uint8)
 
 
-def build_datasets(repo: Path, model_zip: Path, work_dir: Path):
+def build_datasets(repo: Path, model_zip: Path, work_dir: Path, record_sink=None):
+    """Original labels; optional sink receives unresized records before augmentation.
+
+    The multiscale trainer uses this to avoid enlarging already-downsampled 96px
+    tensors. With no sink the historical training/evaluation path is unchanged.
+    """
     rng = np.random.default_rng(20261206)
     train_records = []
     eval_records = []
 
     def add_rec(target_list, rgb: np.ndarray, scene: str, flags: dict, boxes: list, tag: str, n_jitter: int = 0):
+        if record_sink is not None:
+            record_sink(target_list is train_records, rgb, scene, flags, boxes, tag)
+            return
         inp = prepare_input(rgb)
         sid, fv, fm, bt, bm = encode_targets(scene, flags, boxes)
         target_list.append((inp, sid, fv, fm, bt, bm, tag))
