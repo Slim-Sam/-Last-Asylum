@@ -276,8 +276,62 @@
     "failed": 0,
     "skipped": 0,
     "helper_safety_tests": 28,
-    "android_build": "pending",
+    "android_build": "SDK34/JDK17 success; signed package51, apksigner,zipalign verified by runner and Check notices",
     "phone_acceptance": false
   },
-  "publication": null
+  "publication": {
+    "source_commit": "10440a23199ffe4fd2f41aab7cffc1eb77275a16",
+    "run_id": 48107972977,
+    "job_id": 147624844720,
+    "job_status": "success",
+    "started_at": "2026-12-08T16:36:16Z",
+    "completed_at": "2026-12-08T16:37:14Z",
+    "release": {
+      "id": 474025347,
+      "tag_name": "helper-v1.0.51",
+      "html_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/tag/helper-v1.0.51",
+      "published_at": "2026-12-08T16:37:11Z",
+      "target_commitish": "10440a23199ffe4fd2f41aab7cffc1eb77275a16"
+    },
+    "asset": {
+      "id": 851312696,
+      "name": "Asylum_Helper_1.0.51.apk",
+      "size": 1143854,
+      "digest": "sha256:85618fb4a967ab413f8e2208290dd11738899280feb91efa869a8d32691625ae",
+      "browser_download_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.51/Asylum_Helper_1.0.51.apk"
+    },
+    "tag_object": {
+      "sha": "10440a23199ffe4fd2f41aab7cffc1eb77275a16",
+      "type": "commit",
+      "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/git/commits/10440a23199ffe4fd2f41aab7cffc1eb77275a16"
+    },
+    "verification": {
+      "sdk34_jdk17_build": true,
+      "runner_apksigner_verify": true,
+      "runner_package_version_code51_check": true,
+      "runner_zipalign": true,
+      "certificate_matches_50": true,
+      "certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+      "asset_digest_matches_runner_notice": true,
+      "tag_matches_pushed_source": true,
+      "original_signing_file_unchanged": true,
+      "independent_local_apk_verification": false
+    },
+    "sensitive_workflow_run_deleted": true,
+    "evidence_method": "Successful completed job plus exact Check notices after fail-closed signer/package/zipalign checks and release/tag/digest API. Individual step API remains stale in_progress (recorded, not claimed success). No local APK verification or build-log download.",
+    "runner_notices": [
+      "SHA-256 85618fb4a967ab413f8e2208290dd11738899280feb91efa869a8d32691625ae",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.50 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.51 собран: 1143854 байт"
+    ],
+    "step_api_status": {
+      "name": "Сверить подпись с версией 1.0.50",
+      "status": "in_progress",
+      "conclusion": null,
+      "number": 5,
+      "started_at": "2026-12-08T16:37:07Z",
+      "completed_at": null
+    },
+    "step_api_inconsistency": true
+  }
 }
