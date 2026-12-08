@@ -27,6 +27,8 @@ class SquadWriteAuthorityTest(unittest.TestCase):
         self.assertIn('throw new IllegalStateException', save)
         self.assertIn('engine.screenshotExpectationObserved(inFlightExpectation, afterBm, plan)', runner)
         self.assertIn('verified ? "confirmed" : "captured"', runner)
+        self.assertIn('if (verified && cleanupSuccessfulScreens && inFlightExpectation != null && !stopped)', runner)
+        self.assertIn('readSquadWhite', (JAVA / 'DigitOcr.java').read_text())
         ocr = (JAVA / 'RuTextOcrCnn.java').read_text()
         for field in ['mask_rows','input_width','candidate','margin','reason']:
             self.assertIn('"'+field+'"', ocr)

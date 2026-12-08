@@ -630,6 +630,8 @@ final class RuTextOcrCnn {
                 if(digit!=null){o.put("candidate",digit.value);o.put("error",digit.error);
                     o.put("margin",digit.margin);o.put("glyph_count",digit.glyphCount);}
                 o.put("max_error",DigitOcr.WHITE_REJECT); o.put("min_margin",6f);
+                o.put("allowed_squads","1-4");
+                o.put("candidate_policy","global_digit_veto_then_legal_margin");
                 // Exact normalized binary OCR input: small and reproducible, no JPEG round-trip.
                 if(mask!=null){org.json.JSONArray rows=new org.json.JSONArray();
                     for(int y=0;y<mask.h;y++){StringBuilder row=new StringBuilder();
@@ -669,12 +671,15 @@ final class RuTextOcrCnn {
         out.reason="badge_anchor_uncertain";
         if(out.badge[0]<out.badge[2]*.40f || out.badge[1]<5)return;
         out.mask=DigitOcr.band(bm,.805f,y0/(float)h,.865f,y1/(float)h,1);
-        out.digit=DigitOcr.readSingleWhite(out.mask);
+        out.digit=DigitOcr.readSquadWhite(out.mask);
         out.reason="glyph_ambiguous";
         // Same WHITE error ceiling as numeric OCR, PLUS a runner-up margin and
         // strict single-glyph/positive-anchor guards. No hero/squad-number special cases.
-        if(!out.digit.value.matches("[1-9]") || out.digit.error>DigitOcr.WHITE_REJECT
-                || out.digit.margin<6f)return;
+        if(!DigitOcr.isConfidentSquadDigit(out.digit)) {
+            if(!out.digit.value.isEmpty() && !out.digit.value.matches("[1-4]"))
+                out.reason="squad_out_of_range";
+            return;
+        }
         out.value=out.digit.value;out.reason="single_glyph_separated";
     }
 

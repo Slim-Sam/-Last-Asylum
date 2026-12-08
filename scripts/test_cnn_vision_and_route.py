@@ -656,8 +656,10 @@ public class RouteE2ETestMain {
             check("2".equals(phase.value) && phase.digit.error>16f,
                 "Synthetic phase must fail old cutoff but read a separated2: "+num);
             RuTextOcrCnn.SquadRead ambiguous=ocr.observeCardSquad(loadRaw(new File(framesDir,"live40_ambiguous_card_"+num+".raw")));
-            check(ambiguous.value==null && ambiguous.digit.margin<6,
-                "Ambiguous nearest2 must stay UNKNOWN, not relax error alone: "+num);
+            // This phase formerly competed with impossible7. It is now judged
+            // only against1..4, while a globally best invalid digit still vetoes.
+            check("2".equals(ambiguous.value) && ambiguous.digit.margin>=6,
+                "A2 must not be rejected solely for similarity to impossible7: "+num);
         }
         DigitOcr.Mask blankBadge=new DigitOcr.Mask(22,23);
         check(DigitOcr.readSingleWhite(blankBadge).value.isEmpty(),"Blank badge must not produce digit");

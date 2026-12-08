@@ -63,6 +63,10 @@ public class ProfileTest {
   org.json.JSONObject unknownRead=new org.json.JSONObject().put("status","unknown").put("reason","glyph_ambiguous");
   if(p.updateSquadFromHeroInspection("H01","Марлена",null,unknownRead))throw new AssertionError("unknown marked applied");
   if(!"2".equals(verified.optString("squad")) || !"hero_inspector".equals(verified.optString("squad_source")) || !"kept_unknown".equals(verified.getJSONObject("squad_observation").optString("write_status")))throw new AssertionError("unknown must keep known assignment with diagnostic");
+  if(!p.updateSquadFromHeroInspection("H01","Марлена","4",read) || !"4".equals(verified.optString("squad")))throw new AssertionError("fourth squad rejected");
+  for(String invalid:new String[]{"0","5","6","7","8","9","-1","1.0"," 2","12"}) {
+    if(p.updateSquadFromHeroInspection("H01","Марлена",invalid,read) || !"4".equals(verified.optString("squad")))throw new AssertionError("invalid squad changed assignment: "+invalid);
+  }
   p.updateSquadFromHeroInspection("H01","Марлена","3",read);
   java.lang.reflect.Field singleton=ProfileDb.class.getDeclaredField("instance");singleton.setAccessible(true);singleton.set(null,null);
   p=ProfileDb.get(new C(d));

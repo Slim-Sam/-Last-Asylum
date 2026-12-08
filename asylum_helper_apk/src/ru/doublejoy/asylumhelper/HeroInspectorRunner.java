@@ -558,7 +558,7 @@ final class HeroInspectorRunner {
         if (reportStore == null || stepNum <= 0 || afterJpeg == null) return;
         try {
             reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, verified ? "confirmed" : "captured", note);
-            if (cleanupSuccessfulScreens && inFlightExpectation != null && !stopped) {
+            if (verified && cleanupSuccessfulScreens && inFlightExpectation != null && !stopped) {
                 pendingCleanup = new PendingCleanup(currentSessionId, stepNum, inFlightMiniName, inFlightExpectation);
             }
             if (inFlightStepNum == stepNum) inFlightStepNum = -1;

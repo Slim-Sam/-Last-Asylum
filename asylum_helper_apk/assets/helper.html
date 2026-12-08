@@ -545,7 +545,7 @@ nav button.on span{color:#3c556e;opacity:1}
 <header>
   <div class="brand-mark" aria-hidden="true">LA</div>
   <h1>
-    Карта профиля <small id="ver">v1.0.41</small>
+    Карта профиля <small id="ver">v1.0.42</small>
     <span class="hdr-sub">[KTG] SlimSam · #35 · Свят. 30 · VIP 9</span>
   </h1>
   <button class="act gray" id="updbtn" onclick="window.triggerUpdateApk()">Обновить</button>
@@ -601,6 +601,7 @@ nav button.on span{color:#3c556e;opacity:1}
         <button type="button" data-sq="1" class="on">Отряд 1 · Основной</button>
         <button type="button" data-sq="2">Отряд 2 · Ворон II</button>
         <button type="button" data-sq="3">Отряд 3 · Сбор</button>
+        <button type="button" data-sq="4">Отряд 4</button>
       </div>
 
       <div id="squad-view"></div>
@@ -993,7 +994,10 @@ function switchTab(tabId){
   document.querySelectorAll('main > section').forEach(x=>x.classList.toggle('on', x.id==='s-'+tabId));
   if (tabId==='scan') renderScans();
   if (tabId==='prof' && window.refreshVerifiedHeroes) window.refreshVerifiedHeroes();
-  if (tabId==='map') renderSquadView();
+  if (tabId==='map') {
+    if (window.refreshVerifiedHeroes) window.refreshVerifiedHeroes();
+    else renderSquadView();
+  }
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.t));
 
@@ -1125,6 +1129,7 @@ let ACTIVE_SQUAD = 1;
 let ACTIVE_HERO_CLS = 'all';
 let OPEN_HERO_NAMES = {};
 let VERIFIED_DB = {ok:false, cnn_count:0, total_count:0, heroes:[]};
+let VERIFIED_DB_LOAD_ERROR = false;
 
 function findDbHero(name){
   const hs = (VERIFIED_DB && Array.isArray(VERIFIED_DB.heroes)) ? VERIFIED_DB.heroes : [];
@@ -1161,6 +1166,8 @@ function renderSquadView(){
   const sum = heroes.reduce((total,h) => total + parseDigits(h.bm), 0);
   host.innerHTML = '<div class="muted">Состав обновляет только скрипт обхода героев. Порядок ниже — не позиции в бою. ' +
     'Это последние подтверждённые назначения; непрочитанное значение сохраняется. ' +
+    (!VERIFIED_DB.ok ? 'Не удалось загрузить подтверждённые данные профиля. ' :
+      VERIFIED_DB_LOAD_ERROR ? 'Не удалось обновить профиль; показаны последние загруженные данные. ' : '') +
     (unknown ? 'Без подтверждённого назначения: ' + unknown + '. ' : '') +
     (uncertain ? 'Последнее чтение неуверенное у ' + uncertain + ' героев — прежние назначения сохранены.' : '') + '</div>' +
     (heroes.length ? '<div class="sq-grid">' + heroes.map(h =>
@@ -1307,7 +1314,7 @@ function squadIndexOfHero(name){
   const h = findDbHero(name);
   if (!h || h.squad_source !== 'hero_inspector') return 0;
   const value = String(h.squad);
-  return /^[1-9]$/.test(value) ? Number(value) : 0;
+  return /^[1-4]$/.test(value) ? Number(value) : 0;
 }
 
 function buildBaselinePctSections(h, cls){
@@ -2100,8 +2107,9 @@ window.refreshVerifiedHeroes = function(){
     const data = JSON.parse(raw || '{}');
     if (data && data.ok && Array.isArray(data.heroes)) {
       VERIFIED_DB = data;
-    }
-  } catch(e) {}
+      VERIFIED_DB_LOAD_ERROR = false;
+    } else VERIFIED_DB_LOAD_ERROR = true;
+  } catch(e) { VERIFIED_DB_LOAD_ERROR = true; }
 
   const hs = Array.isArray(VERIFIED_DB.heroes) ? VERIFIED_DB.heroes : [];
   const cnnCount = VERIFIED_DB.cnn_count || 0;

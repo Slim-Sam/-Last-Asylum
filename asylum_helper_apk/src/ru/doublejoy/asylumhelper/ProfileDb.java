@@ -443,7 +443,7 @@ final class ProfileDb {
 
     synchronized boolean updateSquadFromHeroInspection(String code, String name, String value, JSONObject observation) {
         if (code == null || code.isEmpty() || name == null || name.isEmpty()
-                || (value != null && !(value.isEmpty() || value.matches("[1-9]")))) return false;
+                || (value != null && !(value.isEmpty() || value.matches("[1-4]")))) return false;
         JSONArray hs = arr(db, "heroes");
         JSONObject target = null;
         for (int i=0; i<hs.length(); i++) {

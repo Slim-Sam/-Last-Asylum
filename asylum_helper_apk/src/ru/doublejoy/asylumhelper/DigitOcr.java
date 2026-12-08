@@ -182,6 +182,26 @@ final class DigitOcr {
         return new SingleRead(Integer.toString(digit),best,second-best,1);
     }
 
+    /** The game has at most FOUR squads. An impossible digit is a veto, never
+     * remapped to the nearest legal one. Only the runner-up margin is computed
+     * within the legal domain: a real 2 must not compete with an impossible 7. */
+    static SingleRead readSquadWhite(Mask mask) {
+        SingleRead global=readSingleWhite(mask);
+        if(!global.value.matches("[1-4]")) return global;
+        Glyph glyph=digitGlyphs(mask).get(0);
+        float[] feature=feat(mask,glyph);
+        int winner=Integer.parseInt(global.value);
+        float second=Float.MAX_VALUE;
+        for(int d=1;d<=4;d++) if(d!=winner)
+            second=Math.min(second,dist(feature,Tmpl.WHITE[d]));
+        return new SingleRead(global.value,global.error,second-global.error,global.glyphCount);
+    }
+
+    static boolean isConfidentSquadDigit(SingleRead read) {
+        return read!=null && read.glyphCount==1 && read.value.matches("[1-4]")
+            && read.error<=WHITE_REJECT && read.margin>=6f;
+    }
+
     // ---------- шаблоны: сетка 8×12 построчно, последним — аспект w/h ----------
     static final class Tmpl {
         static final float[][] GOLD = {
