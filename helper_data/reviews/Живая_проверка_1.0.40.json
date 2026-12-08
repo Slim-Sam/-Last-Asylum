@@ -1,0 +1,1945 @@
+{
+  "request": "Изучай отчеты",
+  "version": "1.0.40",
+  "source_dates_are_not_review_date": true,
+  "sources": [
+    {
+      "commit": "ade7d2750299e5c66d4f041e622e70380cf564c1",
+      "date": "2026-12-08T03:46:29Z",
+      "path": "helper_data/logs/log_20261208_104625_f6ccf00a.json",
+      "blob_sha": "67c40113a296a6aba538a9e8c6df951ca32a9512",
+      "sha256": "a168e92d66beef3a392775992c0e1cf99655cc6b2b6b69f7ccaea442f3c2f43e",
+      "bytes": 1658075,
+      "url": "https://github.com/Slim-Sam/-Last-Asylum/blob/ade7d2750299e5c66d4f041e622e70380cf564c1/helper_data/logs/log_20261208_104625_f6ccf00a.json"
+    },
+    {
+      "commit": "ed594e07972bc26a9e3552af9821f3678cd89a46",
+      "date": "2026-12-08T03:46:24Z",
+      "path": "helper_data/scans/screens_20261208_104620_ed043f66.zip",
+      "blob_sha": "a08f8a02f066418935738a2bf02deb3ad955de84",
+      "sha256": "4cce978a96756a903f3d13f24880d1d9f9376f0a4cc978862215a4bcea90bee1",
+      "bytes": 1926024,
+      "url": "https://github.com/Slim-Sam/-Last-Asylum/blob/ed594e07972bc26a9e3552af9821f3678cd89a46/helper_data/scans/screens_20261208_104620_ed043f66.zip"
+    },
+    {
+      "commit": "66e9e2228eaf9ec1bdf9911e260e1616cb9bfb55",
+      "date": "2026-12-08T03:29:49Z",
+      "path": "helper_data/logs/log_20261208_102946_8fc88082.json",
+      "blob_sha": "5132a675e47e6d096dc0033f25f2f3651cd891d0",
+      "sha256": "8dc07a92cc059b21a7d81e1afa1ca71766acc38e7c2c73d6e729514301433f62",
+      "bytes": 1267641,
+      "url": "https://github.com/Slim-Sam/-Last-Asylum/blob/66e9e2228eaf9ec1bdf9911e260e1616cb9bfb55/helper_data/logs/log_20261208_102946_8fc88082.json"
+    },
+    {
+      "commit": "38f624775298e0bf919b861adf1368e0c4285d9d",
+      "date": "2026-12-08T03:29:45Z",
+      "path": "helper_data/scans/screens_20261208_102943_d51e562a.zip",
+      "blob_sha": "6cb6013fcbc66b9541df5963a281958943046cf5",
+      "sha256": "4548b57ec33e727f30cb69314c9c3507275da1a8206dc96b636fa3bb5fd75906",
+      "bytes": 331080,
+      "url": "https://github.com/Slim-Sam/-Last-Asylum/blob/38f624775298e0bf919b861adf1368e0c4285d9d/helper_data/scans/screens_20261208_102943_d51e562a.zip"
+    },
+    {
+      "commit": "950fd97bca86e130783779a64e79b8ad64a800f0",
+      "date": "2026-12-08T03:29:16Z",
+      "path": "helper_data/logs/log_20261208_102912_d39e6a3e.json",
+      "blob_sha": "51c455c84f4a4e4c1a814672dd8d5c28c646cf46",
+      "sha256": "a97697a6723add837f68374043d06d8be01e766300578dc0a78e9f93c7c18608",
+      "bytes": 1339700,
+      "url": "https://github.com/Slim-Sam/-Last-Asylum/blob/950fd97bca86e130783779a64e79b8ad64a800f0/helper_data/logs/log_20261208_102912_d39e6a3e.json"
+    },
+    {
+      "commit": "49677b22e1f3652dba90578627d00d150685d883",
+      "date": "2026-12-08T03:29:11Z",
+      "path": "helper_data/scans/screens_20261208_102909_877ada6d.zip",
+      "blob_sha": "ef98d114ee4999dcd35e0e7235a8c90d1268b15c",
+      "sha256": "5b089eec382b69e908f6111b5d848f1badeff216f4a118980056218e60f7c62d",
+      "bytes": 536297,
+      "url": "https://github.com/Slim-Sam/-Last-Asylum/blob/49677b22e1f3652dba90578627d00d150685d883/helper_data/scans/screens_20261208_102909_877ada6d.zip"
+    }
+  ],
+  "screenshots": [
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699843914_2.jpg",
+      "sha256": "3c4c9c583f0f8d54152b1e52f640a443e775adf95b259d5450c7969db7600f13"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699848514_3.jpg",
+      "sha256": "f441c4d235c2eafbfc9fa31087bfe3f852dc8db0564705def722f4b325d58aa5"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699852984_4.jpg",
+      "sha256": "d5479e37303a66b7ab1d797c1768b6b97c1d40c98379725db7707aec705a095d"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699857449_5.jpg",
+      "sha256": "d68e5057f1296b68a3c098f22738bc1fdefefe093759f6da7d31d484904c67cc"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699864532_7.jpg",
+      "sha256": "00149b00a459a96b86c43bebec2f5f64ad05f05846070ec65416ef70d68d9229"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699867074_8.jpg",
+      "sha256": "ab2480a36601b61befd4c9fac399842a09f749d95946c11e2da1b132a4094f18"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699869553_9.jpg",
+      "sha256": "110528ae4eac88cc444fb768e9b7921fc7919beb5e17a2416ce29f2af4e279fb"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699872047_10.jpg",
+      "sha256": "f984843d83cc71cef1f9f9d3d1a651c83a8dd44a02a1654706d3c8793edeb0dd"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699908974_22.jpg",
+      "sha256": "ecee19e8682f01bc97b36b2223acebf0535a63926a0c532b6ca13eaf563ad790"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699962906_40.jpg",
+      "sha256": "e6c5038b10a5cf815237df9eb9ad63e05eccd76d107ecd378f203b6c5f4ff32f"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699978755_46.jpg",
+      "sha256": "ee4106a8d1a61deb621ff966fa99920ff62a8786dc39e4f44c489b15ba78ce61"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699996683_52.jpg",
+      "sha256": "1c311dd1d32d983d5ae76a18da8911e4239914cbc7d09048945047bf54b77a81"
+    },
+    {
+      "archive": "screens_20261208_102909_877ada6d.zip",
+      "file": "cnn_step_1796699999966_53.jpg",
+      "sha256": "19afbe126c1c5e6438ac9a0a4d74fb907749dfd8eaa18d1bdf33a060fd3d695a"
+    },
+    {
+      "archive": "screens_20261208_102943_d51e562a.zip",
+      "file": "cnn_step_1796700565718_1.jpg",
+      "sha256": "81f300d860ad1919e5a49d40cbc48cb2638e38d6c1694a574552afc8ddf3e333"
+    },
+    {
+      "archive": "screens_20261208_102943_d51e562a.zip",
+      "file": "cnn_step_1796700570026_2.jpg",
+      "sha256": "982c105125a50c2afdb2dc1d9191fdd686e9503d09c0644a86526547585973a9"
+    },
+    {
+      "archive": "screens_20261208_102943_d51e562a.zip",
+      "file": "cnn_step_1796700574316_3.jpg",
+      "sha256": "81891ddb760de44c5bf1822a27a627f13b62b4486c63e753d2e95f44829c0c4d"
+    },
+    {
+      "archive": "screens_20261208_102943_d51e562a.zip",
+      "file": "cnn_step_1796700578863_4.jpg",
+      "sha256": "3abf2900d12ab2bb7e6add644947b3230a99a4b2d844f15b08597d73208ffd19"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700598405_1.jpg",
+      "sha256": "35bb8cffc66b8a448135846e5908de3f3a3305b287f6e3594f44645dca7bb5d8"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700602708_2.jpg",
+      "sha256": "e366c70acdd363fa2cb6e86fae7d741ce14ec3f057206706393434697fc0989a"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700607001_3.jpg",
+      "sha256": "082b34115f00aa42e29726482ec7d9971348a782e6e0c2178b6f49653fcd0963"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700611270_4.jpg",
+      "sha256": "5857c957d791df03dbb62969362338a806d2e6d844da5103cbed2d446800d55c"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700615542_5.jpg",
+      "sha256": "8ae3b89d4ed8a8c23f6877aea1b8e8813199a3b7b42d12a3391e9a10bdb9abdf"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700622156_7.jpg",
+      "sha256": "b1af795de3fe75396642e784a0c511b585bdb6be1758061ef579aca2f2f313ac"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700624636_8.jpg",
+      "sha256": "5f3f0396952030bf9517bb080cdd6b8efb848f855da2ac021f55d3847a80a34c"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700627064_9.jpg",
+      "sha256": "1d639453aa71cc627e62b478d112c43110e9bc4908e444306ca4e86fb96be85d"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700629462_10.jpg",
+      "sha256": "605fc17ed28f98ca88334f78b90bd2e2c077881dc9a0da97d46e2d8922720d9e"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700631858_11.jpg",
+      "sha256": "f1a3b557c776b1b10053a6052c30873be10ff62a2a0aa8ff9d55eb3c57eda8c9"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700634194_12.jpg",
+      "sha256": "78f59fddbe1e43c257d804358f641218252fef433c0b2a16da54b06ae7db51a7"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700636623_13.jpg",
+      "sha256": "cd693e6b0f0f03d32b125bf56a1376343fd27ce2681e4c7f11c3c9688f5fec9b"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700666312_24.jpg",
+      "sha256": "0d332f3e90f926eb40311de16599a7973859450a96436a1d12a17a4807414466"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700733178_49.jpg",
+      "sha256": "9743ddf8d449729dc2e80495f25dd690df8077ba33be5f60a9aa3ad2c8d7c613"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700779145_65.jpg",
+      "sha256": "c1432e213ad74521a59c6f3c4fe7ea99d97540ad8f0c01ab0ed4c76aa64b1aa9"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700828522_82.jpg",
+      "sha256": "5d85855d705b54186b494c659c5738325a31c78c48a16613ab3dcf6b0834276d"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700841365_87.jpg",
+      "sha256": "32454bfd4382b2dda157e33c5f730a2b994e3af04ed8472c6a0624e6dc3d67fe"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700843851_88.jpg",
+      "sha256": "d5a9b67ac6b8608672d4502d80318c2d87c1679d0f8053761b1a0d2cf712d39e"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700879389_100.jpg",
+      "sha256": "19805312429ad30327c0ed33d4b77c061678dd9d3427d9abae05f9e8d0c51f19"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700928733_117.jpg",
+      "sha256": "2ca236d23b799766e3d8e7649c405ff441db544df67a87c3c01806aa6825fd65"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700941472_122.jpg",
+      "sha256": "7229f9def3ea645b43995aab9f49624377fda5dc75850d0e5c72228a436d8ce5"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796700976909_134.jpg",
+      "sha256": "9b09c8fa1a180e9108e48e68a4d1b33434f4a226686384cc4c78497cf9f47f36"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701026344_151.jpg",
+      "sha256": "5acf9ea83c5b0f4678f82ea0e9b407975a9072af0208a715cabd9c42f9ee64e7"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701039180_156.jpg",
+      "sha256": "fc5c11bc209845fc0a2c406defb1dacd79b778a53a483d4fad014fd476d4b2da"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701041608_157.jpg",
+      "sha256": "f169ef10e0d0c2b8db5b6396877e02bc5f14435d0cbbe22b2b3adaa6c37a970a"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701078611_169.jpg",
+      "sha256": "8e0791df7a2b3be90dfd4290f4534bfdd154a5593a27cff56a8cbcebb28ae399"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701126350_185.jpg",
+      "sha256": "51b3684795d14af085bf3521d9f110d82cc70d27bb96cf442c892ceb8b02f22f"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701139588_190.jpg",
+      "sha256": "1d6044af9673097bf4a4364f551098f098ded3f13d2ebaf1834cbb21f3d8c9cf"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701176658_202.jpg",
+      "sha256": "45b4414e1de3028a76aaf475b27cd229639ee73f12fa9ea662eb7433baee960f"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701227733_219.jpg",
+      "sha256": "fa170c5ec9dfa65685ddb39be32b032c4ad449dab06d7317eafec59b09ba1355"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701241099_224.jpg",
+      "sha256": "fb01a1cd2c4089e4e3781a49d5edcd8211719f035e381de6e077219a9d445390"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701243602_225.jpg",
+      "sha256": "f8b1c0a6bbe16c13df6e37f4614bd9f281072b53af268447d770423bc3f29633"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701245940_226.jpg",
+      "sha256": "13904cb5e0bb6cbd5a053b9c0374f201d1347879e24c90f0a633d0e6bbce3cae"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701248078_227.jpg",
+      "sha256": "5dd49f78da8cb55b0b52cbc5d28246c7b211a61c3455887523c53e30ed6e0a83"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701250507_228.jpg",
+      "sha256": "1402747144956ce5539cd2ed606fb6a4b507aa580fbfa1b3b36c00ebc2404721"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701352939_2.jpg",
+      "sha256": "9e3c28dfcb72c68ffeaec9131000023dddc64e40d06d59520adfba2d78d5ff41"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701357442_3.jpg",
+      "sha256": "d0e6d1e031cbff915a875bc6f33b782a087850419a77de0aac7b812048654482"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701361874_4.jpg",
+      "sha256": "cb7e78ff5295053ce0aac2373df665081b3b1ae506ce14af265dc65a46923a46"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701366415_5.jpg",
+      "sha256": "dd32ed15f1174b8004e1afab8fa56e227f18d2d6adf93067cec3351c9f32f8e2"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701373314_7.jpg",
+      "sha256": "b41a2924c9fd2b1256d672ad9b56816f60af9b06206cabf25634bc0949f427ab"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701375890_8.jpg",
+      "sha256": "5d79636226f44a306198ce209367c51ae860084cd4297653fd1a2aa3d40b4e28"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701378380_9.jpg",
+      "sha256": "82710896afc56d898fa59edf1ff0682398bfd980ae198f57936c7c48753a5d2e"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701415300_21.jpg",
+      "sha256": "9413ca4acbbe4e020a459265dd33e5e9087beaade7242c5d04f306f5ffdfa073"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701428310_26.jpg",
+      "sha256": "4ec4bfa91a1493344618c4df9033b59c9a13616ce45a9ccc5fd3aebffd87a6eb"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701430748_27.jpg",
+      "sha256": "4f4f8b7019d5f1c4da62d38c1346f91a1eec3151339c349a2a2e1efae8a1df78"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701433368_28.jpg",
+      "sha256": "549f4fd608ecd0c2d0a4fa6e0bf29659d159775e8f175df42174d0c666431fed"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701435838_29.jpg",
+      "sha256": "7402ba5b768cb4cff677616c6ff86633d09dd14c49bed6b67e247c9246541f98"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701438271_30.jpg",
+      "sha256": "b461fc1e787ed7d9928e8a35989bfc4c1efbb5827b4de828c4c4850e0f852931"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701440770_31.jpg",
+      "sha256": "6827912bb461a4fb31a1ee2e0c71273194748de132ab93d57512341518496682"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701443271_32.jpg",
+      "sha256": "2c1cfff570b82da3a093f926149d154489aea5a7bb7c2974ea81f7850a50b37c"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701445789_33.jpg",
+      "sha256": "f459c81bf2577007a5d5e77f2585a1347acb24f83232b258a6b255dda07db92b"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701448262_34.jpg",
+      "sha256": "e138c9677e4c4c1c923ae742d6103e4b4df80f36ff2477bd598f5ea86f626dc6"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701450781_35.jpg",
+      "sha256": "a3b5d17134c7e78450661f046fbcee863b481653b73fac801ab90de5c5b4a4b1"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701453211_36.jpg",
+      "sha256": "5e4dc5ee29dd44a5cb812c84b687cb81ca24ff9ac003e33bdcc379adc0da694f"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701455716_37.jpg",
+      "sha256": "299b0c87ef581ff241e8e65db95bbfe8670d988ee855f8753b43f45b30bed4f0"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701458219_38.jpg",
+      "sha256": "e1d63727ed83bc82679020a23f47addf37b5e64db50f185dc8b86ed9772f7fd7"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701460627_39.jpg",
+      "sha256": "bb7ad6a690fcc2ec9d588b8648c04ba6adeb8294431fd3c16b364d497ff0bd6c"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701463127_40.jpg",
+      "sha256": "88c4032d453b98fb4e9607e737ec597e02e010ad5b2ef2e4383ef9c1e17ec139"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701465586_41.jpg",
+      "sha256": "45070c32097d79d528aa1d126f6eca9e0cf0da5396f8c34411a80cfb00c47c25"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701468045_42.jpg",
+      "sha256": "65118fd6e123d40be2aa1389567ddf7295a3b4ee79ca8fe40903507c6fd233b9"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701470552_43.jpg",
+      "sha256": "13e1b6000cefa18e0154f45a32bd699b023c1c09db25ab1b203dabeae6fba1e5"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701472982_44.jpg",
+      "sha256": "a2ce603c5b3d18845c4b8cdd1c8d7a0a2562b39abffcc7ccedc42bde2adac6c3"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701475454_45.jpg",
+      "sha256": "d21cfffb024a8538f176b95db170ecc60ec4a037a1f45e89203c9b155b538389"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701477934_46.jpg",
+      "sha256": "811aa410f61688cd3e75c7e44c7530ab88d70bf280c7674777ebae3309b38928"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701480403_47.jpg",
+      "sha256": "c1e3d2ae18825a449ab3d0c8b9f6852b7aee55d338d19454748e5f8ceecea7c1"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701482882_48.jpg",
+      "sha256": "999108357db28ead140efe94b0b2b16ba1e08e4798db70e86cd3f27814aa8531"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701485187_49.jpg",
+      "sha256": "50ecbeb809edcda9ccb19584f159bf70adc9ff544116483751450615bc106576"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701487279_50.jpg",
+      "sha256": "9d626e3395e1b6ce6d767838e3efc4da7c3f50ab688ec44a0f327e3a140266d6"
+    },
+    {
+      "archive": "screens_20261208_104620_ed043f66.zip",
+      "file": "cnn_step_1796701489610_51.jpg",
+      "sha256": "6cceb08ae045572a5da2933728ada415f385cccc04a9ed6df6df19b0069e5ee4"
+    }
+  ],
+  "visual_review": {
+    "sheets": 12,
+    "images_on_sheets": 86,
+    "additional_original_size_report_jpegs": [
+      "cnn_step_1796701477934_46.jpg",
+      "cnn_step_1796701250507_228.jpg",
+      "cnn_step_1796701489610_51.jpg"
+    ],
+    "report_images_not_native_capture_frames": true
+  },
+  "sessions_newest_first": [
+    {
+      "id": "62a58ff6-0964-4c05-91f4-0e4d8a8548c5",
+      "created_ms": 1796701348797,
+      "last_frame_ms": 1796701489315,
+      "decisions": 51,
+      "images_pruned": 17,
+      "terminal_decision": "Первый закрытый герой подтверждён; выход на карту мира проверен новым кадром — обход завершён",
+      "warm_skip_heroes": [
+        "Марлена",
+        "Даскал",
+        "Артур",
+        "Зоя",
+        "Синтия",
+        "Анни",
+        "Клэр",
+        "Красная Леди",
+        "Шэдоу",
+        "Джокер",
+        "Ульфрид",
+        "Белла",
+        "Люциус",
+        "Гриффит",
+        "Хастар",
+        "Селия",
+        "Эш",
+        "Стеллар",
+        "Кессо",
+        "Сивир",
+        "Гренвальд",
+        "Бестар",
+        "Дюран",
+        "Кафа",
+        "Робин",
+        "Уильям"
+      ],
+      "completed_detailed_heroes": [
+        "Харпер"
+      ],
+      "first_hero_open": [
+        "Шаг 3: вкладка «Все» активна, найдено портретов: 16; открываю первого героя («Марлена», p=1.00)"
+      ],
+      "world_visually_confirmed": true
+    },
+    {
+      "id": "ec0ade5c-9a3b-4c74-913d-7b1dfa6254f2",
+      "created_ms": 1796700598147,
+      "last_frame_ms": 1796701250188,
+      "decisions": 227,
+      "images_pruned": 192,
+      "terminal_decision": "Первый закрытый герой подтверждён; выход на карту мира проверен новым кадром — обход завершён",
+      "warm_skip_heroes": [
+        "Марлена",
+        "Даскал",
+        "Артур",
+        "Зоя",
+        "Харпер",
+        "Синтия",
+        "Анни",
+        "Клэр",
+        "Белла",
+        "Люциус",
+        "Селия",
+        "Кессо",
+        "Сивир",
+        "Дюран",
+        "Уильям"
+      ],
+      "completed_detailed_heroes": [
+        "Красная Леди",
+        "Шэдоу",
+        "Джокер",
+        "Ульфрид",
+        "Гриффит",
+        "Хастар",
+        "Эш",
+        "Стеллар",
+        "Гренвальд",
+        "Бестар",
+        "Кафа",
+        "Робин"
+      ],
+      "first_hero_open": [
+        "Шаг 3: вкладка «Все» активна, найдено портретов: 16; открываю первого героя («Марлена», p=1.00)"
+      ],
+      "world_visually_confirmed": true
+    },
+    {
+      "id": "9d71e90c-120c-4121-8fd6-fbd70a3e5709",
+      "created_ms": 1796700565465,
+      "last_frame_ms": 1796700578609,
+      "decisions": 4,
+      "images_pruned": 0,
+      "terminal_decision": "Прокрутка списка не подтверждена — начало списка неизвестно, стоп без успеха",
+      "warm_skip_heroes": [],
+      "completed_detailed_heroes": [],
+      "first_hero_open": [],
+      "world_visually_confirmed": false
+    },
+    {
+      "id": "e3c8a53d-1c27-4f0d-8366-4bc6de7cfc61",
+      "created_ms": 1796699839712,
+      "last_frame_ms": 1796699999653,
+      "decisions": 53,
+      "images_pruned": 40,
+      "terminal_decision": "Ожидалось окно диаграммы характеристик HERO_STATS_DIALOG, получено HERO_CARD_STATS — стоп",
+      "warm_skip_heroes": [
+        "Марлена",
+        "Даскал",
+        "Артур",
+        "Зоя",
+        "Харпер",
+        "Клэр"
+      ],
+      "completed_detailed_heroes": [
+        "Синтия",
+        "Анни"
+      ],
+      "first_hero_open": [
+        "Шаг 3: вкладка «Все» активна, найдено портретов: 16; открываю первого героя («Марлена», p=1.00)"
+      ],
+      "world_visually_confirmed": false
+    }
+  ],
+  "hero_state_summary": {
+    "count": 27,
+    "inspection_complete": 27,
+    "skipped_unchanged": 26,
+    "confirmed_squad_1": [
+      "Марлена",
+      "Даскал",
+      "Зоя",
+      "Артур",
+      "Харпер"
+    ],
+    "confirmed_squad_3": [
+      "Анни",
+      "Джокер",
+      "Хастар",
+      "Стеллар",
+      "Ульфрид"
+    ],
+    "squad2_without_source": [
+      "Синтия",
+      "Красная Леди",
+      "Шэдоу",
+      "Гриффит",
+      "Эш"
+    ],
+    "confirmed_unassigned": [
+      "Клэр",
+      "Белла",
+      "Люциус",
+      "Селия",
+      "Дюран",
+      "Кессо",
+      "Сивир",
+      "Гренвальд",
+      "Бестар",
+      "Кафа",
+      "Уильям",
+      "Робин"
+    ]
+  },
+  "arithmetic": [
+    {
+      "hero": "Марлена",
+      "stat": "attack",
+      "total": 98711,
+      "sum": 98710,
+      "difference": 1,
+      "stored_sum": 98710,
+      "card_value": "98711",
+      "accepted": true
+    },
+    {
+      "hero": "Марлена",
+      "stat": "health",
+      "total": 8491446,
+      "sum": 8491444,
+      "difference": 2,
+      "stored_sum": 8491444,
+      "card_value": "8491446",
+      "accepted": true
+    },
+    {
+      "hero": "Марлена",
+      "stat": "defense",
+      "total": 74766,
+      "sum": 74764,
+      "difference": 2,
+      "stored_sum": 74764,
+      "card_value": "74766",
+      "accepted": true
+    },
+    {
+      "hero": "Марлена",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Даскал",
+      "stat": "attack",
+      "total": 62655,
+      "sum": 62654,
+      "difference": 1,
+      "stored_sum": 62654,
+      "card_value": "62655",
+      "accepted": true
+    },
+    {
+      "hero": "Даскал",
+      "stat": "health",
+      "total": 12842884,
+      "sum": 12842883,
+      "difference": 1,
+      "stored_sum": 12842883,
+      "card_value": "12842884",
+      "accepted": true
+    },
+    {
+      "hero": "Даскал",
+      "stat": "defense",
+      "total": 79709,
+      "sum": 79707,
+      "difference": 2,
+      "stored_sum": 79707,
+      "card_value": "79709",
+      "accepted": true
+    },
+    {
+      "hero": "Даскал",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Синтия",
+      "stat": "attack",
+      "total": 67711,
+      "sum": 67710,
+      "difference": 1,
+      "stored_sum": 67710,
+      "card_value": "67711",
+      "accepted": true
+    },
+    {
+      "hero": "Синтия",
+      "stat": "health",
+      "total": 7185095,
+      "sum": 7185092,
+      "difference": 3,
+      "stored_sum": 7185092,
+      "card_value": "7185095",
+      "accepted": true
+    },
+    {
+      "hero": "Синтия",
+      "stat": "defense",
+      "total": 58191,
+      "sum": 58189,
+      "difference": 2,
+      "stored_sum": 58189,
+      "card_value": "58191",
+      "accepted": true
+    },
+    {
+      "hero": "Синтия",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Анни",
+      "stat": "attack",
+      "total": 66875,
+      "sum": 66874,
+      "difference": 1,
+      "stored_sum": 66874,
+      "card_value": "66875",
+      "accepted": true
+    },
+    {
+      "hero": "Анни",
+      "stat": "health",
+      "total": 6723272,
+      "sum": 6723270,
+      "difference": 2,
+      "stored_sum": 6723270,
+      "card_value": "6723272",
+      "accepted": true
+    },
+    {
+      "hero": "Анни",
+      "stat": "defense",
+      "total": 55226,
+      "sum": 55224,
+      "difference": 2,
+      "stored_sum": 55224,
+      "card_value": "55226",
+      "accepted": true
+    },
+    {
+      "hero": "Анни",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Клэр",
+      "stat": "attack",
+      "total": 63456,
+      "sum": 63455,
+      "difference": 1,
+      "stored_sum": 63455,
+      "card_value": "63456",
+      "accepted": true
+    },
+    {
+      "hero": "Клэр",
+      "stat": "health",
+      "total": 6711426,
+      "sum": 6711424,
+      "difference": 2,
+      "stored_sum": 6711424,
+      "card_value": "6711426",
+      "accepted": true
+    },
+    {
+      "hero": "Клэр",
+      "stat": "defense",
+      "total": 54408,
+      "sum": 54407,
+      "difference": 1,
+      "stored_sum": 54407,
+      "card_value": "54408",
+      "accepted": true
+    },
+    {
+      "hero": "Клэр",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "attack",
+      "total": 66703,
+      "sum": 66702,
+      "difference": 1,
+      "stored_sum": 66702,
+      "card_value": "66703",
+      "accepted": true
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "health",
+      "total": 6921359,
+      "sum": 6921357,
+      "difference": 2,
+      "stored_sum": 6921357,
+      "card_value": "6921359",
+      "accepted": true
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "defense",
+      "total": 56657,
+      "sum": 56655,
+      "difference": 2,
+      "stored_sum": 56655,
+      "card_value": "56657",
+      "accepted": true
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "attack",
+      "total": 45241,
+      "sum": 45241,
+      "difference": 0,
+      "stored_sum": 45241,
+      "card_value": "45241",
+      "accepted": true
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "health",
+      "total": 8434699,
+      "sum": 8434697,
+      "difference": 2,
+      "stored_sum": 8434697,
+      "card_value": "8434699",
+      "accepted": true
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "defense",
+      "total": 53686,
+      "sum": 53685,
+      "difference": 1,
+      "stored_sum": 53685,
+      "card_value": "53686",
+      "accepted": true
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Джокер",
+      "stat": "attack",
+      "total": 56693,
+      "sum": 56692,
+      "difference": 1,
+      "stored_sum": 56692,
+      "card_value": "56693",
+      "accepted": true
+    },
+    {
+      "hero": "Джокер",
+      "stat": "health",
+      "total": 6300287,
+      "sum": 6300286,
+      "difference": 1,
+      "stored_sum": 6300286,
+      "card_value": "6300287",
+      "accepted": true
+    },
+    {
+      "hero": "Джокер",
+      "stat": "defense",
+      "total": 49975,
+      "sum": 49974,
+      "difference": 1,
+      "stored_sum": 49974,
+      "card_value": "49975",
+      "accepted": true
+    },
+    {
+      "hero": "Джокер",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Белла",
+      "stat": "attack",
+      "total": 41442,
+      "sum": 41441,
+      "difference": 1,
+      "stored_sum": 41441,
+      "card_value": "41442",
+      "accepted": true
+    },
+    {
+      "hero": "Белла",
+      "stat": "health",
+      "total": 7341287,
+      "sum": 7341286,
+      "difference": 1,
+      "stored_sum": 7341286,
+      "card_value": "7341287",
+      "accepted": true
+    },
+    {
+      "hero": "Белла",
+      "stat": "defense",
+      "total": 47995,
+      "sum": 47992,
+      "difference": 3,
+      "stored_sum": 47992,
+      "card_value": "47995",
+      "accepted": true
+    },
+    {
+      "hero": "Белла",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Люциус",
+      "stat": "attack",
+      "total": 41373,
+      "sum": 41372,
+      "difference": 1,
+      "stored_sum": 41372,
+      "card_value": "41373",
+      "accepted": true
+    },
+    {
+      "hero": "Люциус",
+      "stat": "health",
+      "total": 7424362,
+      "sum": 7424360,
+      "difference": 2,
+      "stored_sum": 7424360,
+      "card_value": "7424362",
+      "accepted": true
+    },
+    {
+      "hero": "Люциус",
+      "stat": "defense",
+      "total": 48162,
+      "sum": 48160,
+      "difference": 2,
+      "stored_sum": 48160,
+      "card_value": "48162",
+      "accepted": true
+    },
+    {
+      "hero": "Люциус",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Гриффит",
+      "stat": "attack",
+      "total": 42888,
+      "sum": 42888,
+      "difference": 0,
+      "stored_sum": 42888,
+      "card_value": "42888",
+      "accepted": true
+    },
+    {
+      "hero": "Гриффит",
+      "stat": "health",
+      "total": 7356494,
+      "sum": 7356493,
+      "difference": 1,
+      "stored_sum": 7356493,
+      "card_value": "7356494",
+      "accepted": true
+    },
+    {
+      "hero": "Гриффит",
+      "stat": "defense",
+      "total": 49079,
+      "sum": 49077,
+      "difference": 2,
+      "stored_sum": 49077,
+      "card_value": "49079",
+      "accepted": true
+    },
+    {
+      "hero": "Гриффит",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Хастар",
+      "stat": "attack",
+      "total": 41877,
+      "sum": 41876,
+      "difference": 1,
+      "stored_sum": 41876,
+      "card_value": "41877",
+      "accepted": true
+    },
+    {
+      "hero": "Хастар",
+      "stat": "health",
+      "total": 7153772,
+      "sum": 7153770,
+      "difference": 2,
+      "stored_sum": 7153770,
+      "card_value": "7153772",
+      "accepted": true
+    },
+    {
+      "hero": "Хастар",
+      "stat": "defense",
+      "total": 48304,
+      "sum": 48301,
+      "difference": 3,
+      "stored_sum": 48301,
+      "card_value": "48304",
+      "accepted": true
+    },
+    {
+      "hero": "Хастар",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Селия",
+      "stat": "attack",
+      "total": 47679,
+      "sum": 47678,
+      "difference": 1,
+      "stored_sum": 47678,
+      "card_value": "47679",
+      "accepted": true
+    },
+    {
+      "hero": "Селия",
+      "stat": "health",
+      "total": 6214485,
+      "sum": 6214482,
+      "difference": 3,
+      "stored_sum": 6214482,
+      "card_value": "6214485",
+      "accepted": true
+    },
+    {
+      "hero": "Селия",
+      "stat": "defense",
+      "total": 46707,
+      "sum": 46706,
+      "difference": 1,
+      "stored_sum": 46706,
+      "card_value": "46707",
+      "accepted": true
+    },
+    {
+      "hero": "Селия",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Эш",
+      "stat": "attack",
+      "total": 51054,
+      "sum": 51053,
+      "difference": 1,
+      "stored_sum": 51053,
+      "card_value": "51054",
+      "accepted": true
+    },
+    {
+      "hero": "Эш",
+      "stat": "health",
+      "total": 6102599,
+      "sum": 6102597,
+      "difference": 2,
+      "stored_sum": 6102597,
+      "card_value": "6102599",
+      "accepted": true
+    },
+    {
+      "hero": "Эш",
+      "stat": "defense",
+      "total": 47322,
+      "sum": 47320,
+      "difference": 2,
+      "stored_sum": 47320,
+      "card_value": "47322",
+      "accepted": true
+    },
+    {
+      "hero": "Эш",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Стеллар",
+      "stat": "attack",
+      "total": 45684,
+      "sum": 45683,
+      "difference": 1,
+      "stored_sum": 45683,
+      "card_value": "45684",
+      "accepted": true
+    },
+    {
+      "hero": "Стеллар",
+      "stat": "health",
+      "total": 6141840,
+      "sum": 6141838,
+      "difference": 2,
+      "stored_sum": 6141838,
+      "card_value": "6141840",
+      "accepted": true
+    },
+    {
+      "hero": "Стеллар",
+      "stat": "defense",
+      "total": 45722,
+      "sum": 45719,
+      "difference": 3,
+      "stored_sum": 45719,
+      "card_value": "45722",
+      "accepted": true
+    },
+    {
+      "hero": "Стеллар",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Дюран",
+      "stat": "attack",
+      "total": 38831,
+      "sum": 38830,
+      "difference": 1,
+      "stored_sum": 38830,
+      "card_value": "38831",
+      "accepted": true
+    },
+    {
+      "hero": "Дюран",
+      "stat": "health",
+      "total": 6775495,
+      "sum": 6775493,
+      "difference": 2,
+      "stored_sum": 6775493,
+      "card_value": "6775495",
+      "accepted": true
+    },
+    {
+      "hero": "Дюран",
+      "stat": "defense",
+      "total": 44728,
+      "sum": 44726,
+      "difference": 2,
+      "stored_sum": 44726,
+      "card_value": "44728",
+      "accepted": true
+    },
+    {
+      "hero": "Дюран",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Кессо",
+      "stat": "attack",
+      "total": 47351,
+      "sum": 47350,
+      "difference": 1,
+      "stored_sum": 47350,
+      "card_value": "47351",
+      "accepted": true
+    },
+    {
+      "hero": "Кессо",
+      "stat": "health",
+      "total": 5784138,
+      "sum": 5784136,
+      "difference": 2,
+      "stored_sum": 5784136,
+      "card_value": "5784138",
+      "accepted": true
+    },
+    {
+      "hero": "Кессо",
+      "stat": "defense",
+      "total": 44270,
+      "sum": 44269,
+      "difference": 1,
+      "stored_sum": 44269,
+      "card_value": "44270",
+      "accepted": true
+    },
+    {
+      "hero": "Кессо",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Сивир",
+      "stat": "attack",
+      "total": 47034,
+      "sum": 47034,
+      "difference": 0,
+      "stored_sum": 47034,
+      "card_value": "47034",
+      "accepted": true
+    },
+    {
+      "hero": "Сивир",
+      "stat": "health",
+      "total": 5716503,
+      "sum": 5716502,
+      "difference": 1,
+      "stored_sum": 5716502,
+      "card_value": "5716503",
+      "accepted": true
+    },
+    {
+      "hero": "Сивир",
+      "stat": "defense",
+      "total": 43955,
+      "sum": 43953,
+      "difference": 2,
+      "stored_sum": 43953,
+      "card_value": "43955",
+      "accepted": true
+    },
+    {
+      "hero": "Сивир",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Гренвальд",
+      "stat": "attack",
+      "total": 48789,
+      "sum": 48788,
+      "difference": 1,
+      "stored_sum": 48788,
+      "card_value": "48789",
+      "accepted": true
+    },
+    {
+      "hero": "Гренвальд",
+      "stat": "health",
+      "total": 5509998,
+      "sum": 5509996,
+      "difference": 2,
+      "stored_sum": 5509996,
+      "card_value": "5509998",
+      "accepted": true
+    },
+    {
+      "hero": "Гренвальд",
+      "stat": "defense",
+      "total": 43051,
+      "sum": 43049,
+      "difference": 2,
+      "stored_sum": 43049,
+      "card_value": "43051",
+      "accepted": true
+    },
+    {
+      "hero": "Гренвальд",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Бестар",
+      "stat": "attack",
+      "total": 47154,
+      "sum": 47153,
+      "difference": 1,
+      "stored_sum": 47153,
+      "card_value": "47154",
+      "accepted": true
+    },
+    {
+      "hero": "Бестар",
+      "stat": "health",
+      "total": 5632910,
+      "sum": 5632908,
+      "difference": 2,
+      "stored_sum": 5632908,
+      "card_value": "5632910",
+      "accepted": true
+    },
+    {
+      "hero": "Бестар",
+      "stat": "defense",
+      "total": 43756,
+      "sum": 43753,
+      "difference": 3,
+      "stored_sum": 43753,
+      "card_value": "43756",
+      "accepted": true
+    },
+    {
+      "hero": "Бестар",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    },
+    {
+      "hero": "Кафа",
+      "stat": "attack",
+      "total": 39676,
+      "sum": 39675,
+      "difference": 1,
+      "stored_sum": 39675,
+      "card_value": "39676",
+      "accepted": true
+    },
+    {
+      "hero": "Кафа",
+      "stat": "health",
+      "total": 5235903,
+      "sum": 5235900,
+      "difference": 3,
+      "stored_sum": 5235900,
+      "card_value": "5235903",
+      "accepted": true
+    },
+    {
+      "hero": "Кафа",
+      "stat": "defense",
+      "total": 39098,
+      "sum": 39096,
+      "difference": 2,
+      "stored_sum": 39096,
+      "card_value": "39098",
+      "accepted": true
+    },
+    {
+      "hero": "Кафа",
+      "stat": "leadership",
+      "total": 368,
+      "sum": 368,
+      "difference": 0,
+      "stored_sum": 368,
+      "card_value": "368",
+      "accepted": true
+    },
+    {
+      "hero": "Уильям",
+      "stat": "attack",
+      "total": 32891,
+      "sum": 32890,
+      "difference": 1,
+      "stored_sum": 32890,
+      "card_value": "32891",
+      "accepted": true
+    },
+    {
+      "hero": "Уильям",
+      "stat": "health",
+      "total": 4893345,
+      "sum": 4893343,
+      "difference": 2,
+      "stored_sum": 4893343,
+      "card_value": "4893345",
+      "accepted": true
+    },
+    {
+      "hero": "Уильям",
+      "stat": "defense",
+      "total": 35188,
+      "sum": 35185,
+      "difference": 3,
+      "stored_sum": 35185,
+      "card_value": "35188",
+      "accepted": true
+    },
+    {
+      "hero": "Уильям",
+      "stat": "leadership",
+      "total": 254,
+      "sum": 254,
+      "difference": 0,
+      "stored_sum": 254,
+      "card_value": "254",
+      "accepted": true
+    },
+    {
+      "hero": "Робин",
+      "stat": "attack",
+      "total": 34079,
+      "sum": 34078,
+      "difference": 1,
+      "stored_sum": 34078,
+      "card_value": "34079",
+      "accepted": true
+    },
+    {
+      "hero": "Робин",
+      "stat": "health",
+      "total": 4964915,
+      "sum": 4964913,
+      "difference": 2,
+      "stored_sum": 4964913,
+      "card_value": "4964915",
+      "accepted": true
+    },
+    {
+      "hero": "Робин",
+      "stat": "defense",
+      "total": 36013,
+      "sum": 36011,
+      "difference": 2,
+      "stored_sum": 36011,
+      "card_value": "36013",
+      "accepted": true
+    },
+    {
+      "hero": "Робин",
+      "stat": "leadership",
+      "total": 300,
+      "sum": 300,
+      "difference": 0,
+      "stored_sum": 300,
+      "card_value": "300",
+      "accepted": true
+    },
+    {
+      "hero": "Зоя",
+      "stat": "attack",
+      "total": 93226,
+      "sum": 93225,
+      "difference": 1,
+      "stored_sum": 93225,
+      "card_value": "93226",
+      "accepted": true
+    },
+    {
+      "hero": "Зоя",
+      "stat": "health",
+      "total": 7800852,
+      "sum": 7800849,
+      "difference": 3,
+      "stored_sum": 7800849,
+      "card_value": "7800852",
+      "accepted": true
+    },
+    {
+      "hero": "Зоя",
+      "stat": "defense",
+      "total": 66439,
+      "sum": 66437,
+      "difference": 2,
+      "stored_sum": 66437,
+      "card_value": "66439",
+      "accepted": true
+    },
+    {
+      "hero": "Зоя",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Артур",
+      "stat": "attack",
+      "total": 57581,
+      "sum": 57580,
+      "difference": 1,
+      "stored_sum": 57580,
+      "card_value": "57581",
+      "accepted": true
+    },
+    {
+      "hero": "Артур",
+      "stat": "health",
+      "total": 11268406,
+      "sum": 11268404,
+      "difference": 2,
+      "stored_sum": 11268404,
+      "card_value": "11268406",
+      "accepted": true
+    },
+    {
+      "hero": "Артур",
+      "stat": "defense",
+      "total": 71665,
+      "sum": 71664,
+      "difference": 1,
+      "stored_sum": 71664,
+      "card_value": "71665",
+      "accepted": true
+    },
+    {
+      "hero": "Артур",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Харпер",
+      "stat": "attack",
+      "total": 70347,
+      "sum": 70345,
+      "difference": 2,
+      "stored_sum": 70345,
+      "card_value": "70347",
+      "accepted": true
+    },
+    {
+      "hero": "Харпер",
+      "stat": "health",
+      "total": 8109448,
+      "sum": 8109445,
+      "difference": 3,
+      "stored_sum": 8109445,
+      "card_value": "8109448",
+      "accepted": true
+    },
+    {
+      "hero": "Харпер",
+      "stat": "defense",
+      "total": 63669,
+      "sum": 63667,
+      "difference": 2,
+      "stored_sum": 63667,
+      "card_value": "63669",
+      "accepted": true
+    },
+    {
+      "hero": "Харпер",
+      "stat": "leadership",
+      "total": 454,
+      "sum": 454,
+      "difference": 0,
+      "stored_sum": 454,
+      "card_value": "454",
+      "accepted": true
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "attack",
+      "total": 43703,
+      "sum": 43703,
+      "difference": 0,
+      "stored_sum": 43703,
+      "card_value": "43703",
+      "accepted": true
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "health",
+      "total": 7547027,
+      "sum": 7547027,
+      "difference": 0,
+      "stored_sum": 7547027,
+      "card_value": "7547027",
+      "accepted": true
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "defense",
+      "total": 49881,
+      "sum": 49880,
+      "difference": 1,
+      "stored_sum": 49880,
+      "card_value": "49881",
+      "accepted": true
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "leadership",
+      "total": 448,
+      "sum": 448,
+      "difference": 0,
+      "stored_sum": 448,
+      "card_value": "448",
+      "accepted": true
+    }
+  ],
+  "probe": {
+    "method": "Actual RuTextOcrCnn and DigitOcr JVM on 26 unchanged 360px report JPEGs; bitmap pixel access via ImageIO Android stub, no full-device capture",
+    "all_report_jpegs_read_correctly": true,
+    "reproduces_device_failure": false,
+    "digit2_reject": 15.862309,
+    "threshold": 16,
+    "exact_device_root_cause_proven": false,
+    "results": [
+      {
+        "file": "cnn_step_1796701373314_7.jpg",
+        "result": "1",
+        "template_value": "1",
+        "reject": 12.538464,
+        "raw": "cnn_step_1796701373314_7.jpg result=1 digit=1 reject=12.538464 badge=[383, 48, 504] anchor=[196, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701375890_8.jpg",
+        "result": "1",
+        "template_value": "1",
+        "reject": 12.538464,
+        "raw": "cnn_step_1796701375890_8.jpg result=1 digit=1 reject=12.538464 badge=[378, 48, 504] anchor=[195, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701378380_9.jpg",
+        "result": "1",
+        "template_value": "1",
+        "reject": 12.538464,
+        "raw": "cnn_step_1796701378380_9.jpg result=1 digit=1 reject=12.538464 badge=[359, 48, 504] anchor=[177, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701428310_26.jpg",
+        "result": "1",
+        "template_value": "1",
+        "reject": 12.538464,
+        "raw": "cnn_step_1796701428310_26.jpg result=1 digit=1 reject=12.538464 badge=[359, 48, 483] anchor=[177, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701430748_27.jpg",
+        "result": "2",
+        "template_value": "2",
+        "reject": 15.862309,
+        "raw": "cnn_step_1796701430748_27.jpg result=2 digit=2 reject=15.862309 badge=[346, 62, 504] anchor=[196, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701433368_28.jpg",
+        "result": "3",
+        "template_value": "3",
+        "reject": 11.617143,
+        "raw": "cnn_step_1796701433368_28.jpg result=3 digit=3 reject=11.617143 badge=[325, 65, 483] anchor=[178, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701435838_29.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701435838_29.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[178, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701438271_30.jpg",
+        "result": "2",
+        "template_value": "2",
+        "reject": 15.862309,
+        "raw": "cnn_step_1796701438271_30.jpg result=2 digit=2 reject=15.862309 badge=[342, 62, 504] anchor=[195, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701440770_31.jpg",
+        "result": "2",
+        "template_value": "2",
+        "reject": 15.862309,
+        "raw": "cnn_step_1796701440770_31.jpg result=2 digit=2 reject=15.862309 badge=[321, 62, 483] anchor=[177, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701443271_32.jpg",
+        "result": "3",
+        "template_value": "3",
+        "reject": 11.617143,
+        "raw": "cnn_step_1796701443271_32.jpg result=3 digit=3 reject=11.617143 badge=[341, 65, 504] anchor=[195, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701445789_33.jpg",
+        "result": "3",
+        "template_value": "3",
+        "reject": 11.617143,
+        "raw": "cnn_step_1796701445789_33.jpg result=3 digit=3 reject=11.617143 badge=[320, 65, 504] anchor=[177, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701448262_34.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701448262_34.jpg result=NONE digit= reject=0.0 badge=[0, 0, 504] anchor=[195, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701450781_35.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701450781_35.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[177, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701453211_36.jpg",
+        "result": "2",
+        "template_value": "2",
+        "reject": 15.862309,
+        "raw": "cnn_step_1796701453211_36.jpg result=2 digit=2 reject=15.862309 badge=[321, 62, 483] anchor=[177, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701455716_37.jpg",
+        "result": "3",
+        "template_value": "3",
+        "reject": 11.617143,
+        "raw": "cnn_step_1796701455716_37.jpg result=3 digit=3 reject=11.617143 badge=[320, 65, 483] anchor=[177, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701458219_38.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701458219_38.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[178, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701460627_39.jpg",
+        "result": "2",
+        "template_value": "2",
+        "reject": 15.862309,
+        "raw": "cnn_step_1796701460627_39.jpg result=2 digit=2 reject=15.862309 badge=[346, 62, 504] anchor=[196, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701463127_40.jpg",
+        "result": "3",
+        "template_value": "3",
+        "reject": 11.617143,
+        "raw": "cnn_step_1796701463127_40.jpg result=3 digit=3 reject=11.617143 badge=[320, 65, 483] anchor=[177, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701465586_41.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701465586_41.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[178, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701468045_42.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701468045_42.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[177, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701470552_43.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701470552_43.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[177, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701472982_44.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701472982_44.jpg result=NONE digit= reject=0.0 badge=[0, 0, 483] anchor=[177, 115, 414]"
+      },
+      {
+        "file": "cnn_step_1796701475454_45.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701475454_45.jpg result=NONE digit= reject=0.0 badge=[0, 0, 504] anchor=[177, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701477934_46.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701477934_46.jpg result=NONE digit= reject=0.0 badge=[0, 0, 504] anchor=[196, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701480403_47.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701480403_47.jpg result=NONE digit= reject=0.0 badge=[0, 0, 504] anchor=[196, 115, 432]"
+      },
+      {
+        "file": "cnn_step_1796701482882_48.jpg",
+        "result": "NONE",
+        "template_value": "",
+        "reject": 0.0,
+        "raw": "cnn_step_1796701482882_48.jpg result=NONE digit= reject=0.0 badge=[0, 0, 504] anchor=[196, 115, 432]"
+      }
+    ],
+    "unresolved": "Unknown live OCR versus assignment-save outcome cannot be separated from supplied export; full Android input and per-read diagnostics are absent"
+  },
+  "new_apk_built": false,
+  "app_source_changed": false,
+  "manual_assignment_write": false
+}
