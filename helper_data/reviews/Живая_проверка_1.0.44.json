@@ -1,0 +1,515 @@
+{
+  "version_context": {
+    "version": "1.0.44",
+    "update_record": [
+      {
+        "t": "08.12 15:04",
+        "what": "Обновление APK: скачана и проверена версия v1.0.44 (1097 КБ)"
+      }
+    ],
+    "source_used_for_scratch_replay": "2501fca8084a85114f578c148fa0493732839b79",
+    "device_dates_are_source_labels_not_analysis_date": true
+  },
+  "sources": [
+    {
+      "commit": "12338c754646352ac88fbc10c7cfe9897f469022",
+      "path": "helper_data/logs/log_20261208_151839_ad07df81.json",
+      "blob_sha": "17a5f7f1424ba4bb4c2a60cae4d977df9ca5716f",
+      "sha256": "1f849bbd31b83318b89620532781967ff5f03967cb9822622d76837e0cfc6c44",
+      "bytes": 1243381
+    },
+    {
+      "commit": "0f978aa2e8b7985e44862a6c54289d81680a7341",
+      "path": "helper_data/scans/screens_20261208_151835_e91b9999.zip",
+      "blob_sha": "a44f78bc8ee97480679dac562f80276fff1866f3",
+      "sha256": "abc20239801c92f364b9ab2dc7522e5d7ea56059e6c0c635173eb6d108788944",
+      "bytes": 1414536
+    },
+    {
+      "commit": "6d6c565486d10f68f43c084101c681291f56bf5d",
+      "path": "helper_data/logs/log_20261208_151212_bb7adda6.json",
+      "blob_sha": "27cf2cd289fee1420ee42b9aadc560df3835a513",
+      "sha256": "3eda8e153d19d1d676fcedc4d4db06ee83942452cec4bac6f2ddc9737c2a08dd",
+      "bytes": 1158605
+    },
+    {
+      "commit": "fe4fa7ec81ba411283c6c3bf7a72fa4de4806068",
+      "path": "helper_data/scans/screens_20261208_151209_e4040752.zip",
+      "blob_sha": "79276d404c52d30e35458487bf3aed85cbcd90be",
+      "sha256": "45455ffc9fb8cd49175302c378b4ac87f5d96399b31be93d35d2c23fd176cde7",
+      "bytes": 856191
+    }
+  ],
+  "screens": {
+    "total_jpegs": 83,
+    "visually_reviewed_count": 8,
+    "viewed": [
+      {
+        "archive": "screens_20261208_151209_e4040752.zip",
+        "member": "screens/cnn_step_1796717412505_81.jpg",
+        "sha256": "3233b45ba47124ef8334ecd8c166b3b5949d8c6c262f7be995155efead1e7962"
+      },
+      {
+        "archive": "screens_20261208_151209_e4040752.zip",
+        "member": "screens/cnn_step_1796717414232_82.jpg",
+        "sha256": "680e5accfef472611d7b8798cea90fa5aa1a4d75cbc373752664494fa22c6cb4"
+      },
+      {
+        "archive": "screens_20261208_151835_e91b9999.zip",
+        "member": "screens/cnn_step_1796717627927_41.jpg",
+        "sha256": "6816f55f4fa7482c295b35b71c4be4da8cb844db0c889d5d8005f96d2e51e4a4"
+      },
+      {
+        "archive": "screens_20261208_151835_e91b9999.zip",
+        "member": "screens/cnn_step_1796717629661_42.jpg",
+        "sha256": "619f26ccf5d7078b8c36d3664c34b2f61d10a847d02b35e1f2d9014288a91487"
+      },
+      {
+        "archive": "screens_20261208_151835_e91b9999.zip",
+        "member": "screens/cnn_step_1796717760219_41.jpg",
+        "sha256": "ec348d7870ddc5705be935bf032ce5f4605121a8a9e3357a54795d6ea5257bd3"
+      },
+      {
+        "archive": "screens_20261208_151835_e91b9999.zip",
+        "member": "screens/cnn_step_1796717761996_42.jpg",
+        "sha256": "a6f8dfd87de99048f60d58cbdc66172da61aa6e095b0c9f395e9acee325ac437"
+      },
+      {
+        "archive": "screens_20261208_151209_e4040752.zip",
+        "member": "screens/cnn_step_1796717331580_44.jpg",
+        "sha256": "29309cd3b98ed796ad1248bd1f9ea01dc4f6c0967304898009e2d77a272ab1ed"
+      },
+      {
+        "archive": "screens_20261208_151209_e4040752.zip",
+        "member": "screens/cnn_step_1796717376144_65.jpg",
+        "sha256": "ef4a3668c802eab6413b33472f4216983a2510204a9cd975ae7790f5b65437fb"
+      }
+    ]
+  },
+  "new_sessions": [
+    {
+      "id": "3278c53f-63f0-443f-92f3-d0203f7957f4",
+      "first_local_time": "15:07:21",
+      "last_local_time": "15:10:14",
+      "journal_steps": 82,
+      "report_steps": 76,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "warm_cache_skips": 16,
+      "last_journal": {
+        "t": "15:10:14",
+        "phase": "cnn",
+        "report_session": "3278c53f-63f0-443f-92f3-d0203f7957f4",
+        "report_step": 76,
+        "found": "scene=HERO_CARD_LOCKED (p=0.6012457), topBanner=0.00, errModal=false",
+        "verdict": "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха",
+        "tap": "СТОП: нажатия запрещены",
+        "screen": "cnn_step_1796717414232_82.jpg"
+      },
+      "last_report": {
+        "number": 76,
+        "created_ms": 1796717414154,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_LOCKED (p=0.6012457), topBanner=0.00, errModal=false",
+        "decision": "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "1418ef2bf2d02a8ff1a9d62fdefe56588d47bbf6b803a8c47430f037b8fbb3dc",
+        "outcome": {
+          "actual": "none",
+          "verification": "not_applicable",
+          "explanation": "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха",
+          "completed_ms": 1796717414229
+        }
+      }
+    },
+    {
+      "id": "944763e3-c89f-450d-9992-bfc40248c2d5",
+      "first_local_time": "15:12:22",
+      "last_local_time": "15:13:49",
+      "journal_steps": 42,
+      "report_steps": 42,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "warm_cache_skips": 18,
+      "last_journal": {
+        "t": "15:13:49",
+        "phase": "cnn",
+        "report_session": "944763e3-c89f-450d-9992-bfc40248c2d5",
+        "report_step": 42,
+        "found": "scene=HERO_CARD_LOCKED (p=0.6032393), topBanner=0.00, errModal=false",
+        "verdict": "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха",
+        "tap": "СТОП: нажатия запрещены",
+        "screen": "cnn_step_1796717629661_42.jpg"
+      },
+      "last_report": {
+        "number": 42,
+        "created_ms": 1796717629583,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_LOCKED (p=0.6032393), topBanner=0.00, errModal=false",
+        "decision": "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "a0e6e80e4ae705457afe3d88652c62536d5b9cfeb5bcb068b337d312c971bb1c",
+        "outcome": {
+          "actual": "none",
+          "verification": "not_applicable",
+          "explanation": "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха",
+          "completed_ms": 1796717629658
+        }
+      }
+    },
+    {
+      "id": "122e33c9-d5c7-4a37-a15d-769b601369c0",
+      "first_local_time": "15:14:34",
+      "last_local_time": "15:16:01",
+      "journal_steps": 42,
+      "report_steps": 42,
+      "dimensions": [
+        720,
+        1280
+      ],
+      "warm_cache_skips": 18,
+      "last_journal": {
+        "t": "15:16:01",
+        "phase": "cnn",
+        "report_session": "122e33c9-d5c7-4a37-a15d-769b601369c0",
+        "report_step": 42,
+        "found": "scene=HERO_CARD_LOCKED (p=0.60142404), topBanner=0.00, errModal=false",
+        "verdict": "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха",
+        "tap": "СТОП: нажатия запрещены",
+        "screen": "cnn_step_1796717761996_42.jpg"
+      },
+      "last_report": {
+        "number": 42,
+        "created_ms": 1796717761914,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_LOCKED (p=0.60142404), topBanner=0.00, errModal=false",
+        "decision": "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "7c1242cf21e391301682b343fe3b9b4d2524e53df4f5ccd3614e281d22bcc62a",
+        "outcome": {
+          "actual": "none",
+          "verification": "not_applicable",
+          "explanation": "Граница закрытых героев не подтверждена: неуверенная сцена или видна надетая экипировка — стоп без нажатия и без статуса успеха",
+          "completed_ms": 1796717761993
+        }
+      }
+    }
+  ],
+  "profile": {
+    "root_heroes": 28,
+    "cnn_heroes": 19,
+    "complete": 18,
+    "incomplete": [
+      "Стеллар"
+    ],
+    "squad_counts": {
+      "1": 5,
+      "2": 5,
+      "3": 5,
+      "": 4
+    },
+    "squad_changes_for_preexisting_heroes": [],
+    "key_heroes": [
+      {
+        "name": "Селия",
+        "hero_code": "H22",
+        "hero_id": 10006,
+        "rarity": "SSR",
+        "inspection_complete": true,
+        "skills": {
+          "levels": [
+            15,
+            15,
+            12,
+            11,
+            1
+          ],
+          "stars": [
+            3,
+            3,
+            3,
+            3,
+            1
+          ],
+          "max_level": 30,
+          "slot5_unlocked": true
+        },
+        "skill_tab_confirmation": {
+          "method": "two_frames_active_tab_identity_description_four_badges",
+          "observed_scene": "HERO_CARD_STARS",
+          "confirmed_tab": "HERO_CARD_SKILL",
+          "scene_confidence": 0.6948797702789307,
+          "scene_threshold": 0.75,
+          "matching_observations": 2,
+          "evidence": "Селия:0:15/30:15:15:12:11"
+        },
+        "stat_sum_checks": {
+          "attack": {
+            "total": 47679,
+            "bonus_sum": 47678,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 47679,
+            "original_bonus_sum": 47678,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 6214485,
+            "bonus_sum": 6214482,
+            "difference": 3,
+            "tolerance": 3,
+            "original_total": 6214485,
+            "original_bonus_sum": 6214482,
+            "original_difference": 3,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 46708,
+            "bonus_sum": 46707,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 46708,
+            "original_bonus_sum": 46707,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 454,
+            "bonus_sum": 454,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 454,
+            "original_bonus_sum": 454,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "",
+        "squad_source": "hero_inspector",
+        "skipped_unchanged_hero": true
+      },
+      {
+        "name": "Эш",
+        "hero_code": "H17",
+        "hero_id": 40010,
+        "rarity": "SSR",
+        "inspection_complete": true,
+        "skills": {
+          "levels": [
+            4,
+            4,
+            4,
+            3,
+            1
+          ],
+          "stars": [
+            3,
+            3,
+            3,
+            3,
+            1
+          ],
+          "max_level": 30,
+          "slot5_unlocked": true
+        },
+        "skill_tab_confirmation": {
+          "method": "two_frames_active_tab_identity_description_four_badges",
+          "observed_scene": "HERO_CARD_SKILL",
+          "confirmed_tab": "HERO_CARD_SKILL",
+          "scene_confidence": 0.6636149883270264,
+          "scene_threshold": 0.75,
+          "matching_observations": 2,
+          "evidence": "Эш:0:4/30:4:4:4:3"
+        },
+        "stat_sum_checks": {
+          "attack": {
+            "total": 51054,
+            "bonus_sum": 51053,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 51054,
+            "original_bonus_sum": 51053,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 6102599,
+            "bonus_sum": 6102597,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 6102599,
+            "original_bonus_sum": 6102597,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 47323,
+            "bonus_sum": 47321,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 47323,
+            "original_bonus_sum": 47321,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 448,
+            "bonus_sum": 448,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 448,
+            "original_bonus_sum": 448,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "2",
+        "squad_source": "hero_inspector",
+        "skipped_unchanged_hero": true
+      },
+      {
+        "name": "Стеллар",
+        "hero_code": "H27",
+        "hero_id": 20005,
+        "rarity": "SSR",
+        "inspection_complete": false,
+        "skills": null,
+        "skill_tab_confirmation": null,
+        "stat_sum_checks": {
+          "attack": {
+            "total": 45684,
+            "bonus_sum": 45683,
+            "difference": 1,
+            "tolerance": 3,
+            "original_total": 45684,
+            "original_bonus_sum": 45683,
+            "original_difference": 1,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "health": {
+            "total": 6141840,
+            "bonus_sum": 6141838,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 6141840,
+            "original_bonus_sum": 6141838,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "defense": {
+            "total": 45722,
+            "bonus_sum": 45720,
+            "difference": 2,
+            "tolerance": 3,
+            "original_total": 45722,
+            "original_bonus_sum": 45720,
+            "original_difference": 2,
+            "accepted": true,
+            "source": "chart_dialog"
+          },
+          "leadership": {
+            "total": 448,
+            "bonus_sum": 448,
+            "difference": 0,
+            "tolerance": 3,
+            "original_total": 448,
+            "original_bonus_sum": 448,
+            "original_difference": 0,
+            "accepted": true,
+            "source": "chart_dialog"
+          }
+        },
+        "squad": "3",
+        "squad_source": "hero_inspector",
+        "skipped_unchanged_hero": null
+      }
+    ]
+  },
+  "read_only_replay": {
+    "method": "Real JavaSceneUiCnn/RuTextOcrCnn/EquipmentTable/HeroInspectorEngine under JVMAndroid stubs on actual exported miniJPEG360x640; handler invoked reflectively, not exact full step/native bitmap replay",
+    "command": "PYTHONPATH=/tmp/review42/deps python /tmp/review44/probe.py",
+    "source_changed": false,
+    "log_sha256": "7283428fa9db5c22e73e76d0efcd81be336a0cf083b32e4848103c667e006cd0",
+    "results": [
+      "FILE cnn_step_1796717414232_82.jpg.raw scene=HERO_CARD_LOCKED p=0.537532 skill=0.38670462 stars=0.064382665 strict=null active=2 name=Стеллар conf=0.9800006 banner=false flags=[0.11429997, 5.8959095E-9, 1.25763145E-5, 0.07881365, 0.9199087, 0.2971866]",
+      "attempt 0 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 1 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 2 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "strict_badges=4,4,-1,4,",
+      "skills_read_directly={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,11,4,1]}",
+      "FILE cnn_step_1796717629661_42.jpg.raw scene=HERO_CARD_LOCKED p=0.5233456 skill=0.40206337 stars=0.06346581 strict=null active=2 name=Стеллар conf=0.9796332 banner=false flags=[0.10891318, 6.127958E-9, 1.2996552E-5, 0.07835249, 0.9239543, 0.2986227]",
+      "attempt 0 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 1 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 2 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "strict_badges=4,4,-1,4,",
+      "skills_read_directly={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,11,4,1]}",
+      "FILE cnn_step_1796717761996_42.jpg.raw scene=HERO_CARD_LOCKED p=0.5372458 skill=0.38692933 stars=0.06443529 strict=null active=2 name=Стеллар conf=0.9800006 banner=false flags=[0.11438693, 5.884091E-9, 1.2584159E-5, 0.07883814, 0.91987026, 0.297111]",
+      "attempt 0 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 1 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "attempt 2 stop Неожиданная сцена при обходе нижних вкладок героя: HERO_CARD_LOCKED — стоп",
+      "strict_badges=4,4,-1,4,",
+      "skills_read_directly={\"max_level\":25,\"stars\":[2,2,3,2,1],\"slot5_unlocked\":true,\"levels\":[4,4,11,4,1]}"
+    ]
+  },
+  "conclusions": {
+    "celia_native44_fix_accepted": true,
+    "ash_native44_complete": true,
+    "full_roster_world_success": false,
+    "stellar_skill_tab_open_visually": true,
+    "stellar_native_best_class": "HERO_CARD_LOCKED",
+    "stellar_native_confidences": [
+      0.6012457,
+      0.6032393,
+      0.60142404
+    ],
+    "native_failure_gate": "step() locked-boundary check before handleHeroSubTabs; confidence below required.90; no return-to-world triggered",
+    "stellar_mini_strict_badges": [
+      4,
+      4,
+      -1,
+      4
+    ],
+    "stellar_mini_non_strict_levels": [
+      4,
+      4,
+      11,
+      4,
+      1
+    ],
+    "stellar_visually_expected_levels": [
+      4,
+      4,
+      4,
+      4,
+      1
+    ],
+    "stellar_max_level_visual_and_replay": 25,
+    "native_badge_ocr_not_observed_handler_never_reached": true,
+    "not_safe_to_allow_locked_class_without_ocr_and_boundary_regressions": true,
+    "fresh_phone44_report_found": false,
+    "loading_placeholder_fix_exercised": false,
+    "app_source_changed": false,
+    "build_started": false
+  }
+}
