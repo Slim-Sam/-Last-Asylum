@@ -2,7 +2,7 @@
   "version": "1.0.55",
   "version_code": 55,
   "baseline_release": "helper-v1.0.54",
-  "publication_status": "not_dispatched",
+  "publication_status": "published_verified",
   "checks": [
     {
       "suite": "scripts/test_after_frame_reuse.py",
@@ -259,5 +259,70 @@
     "No live device acceptance",
     "Report JPEGs are not native captures",
     "Six-second video was not tested"
-  ]
+  ],
+  "publication": {
+    "source_sha": "8f0e42d60c828b4c4a36f203a8b8bc66b68196fa",
+    "run_id": 48276590671,
+    "publish_job_id": 148207898362,
+    "courier_run_id": 48276739053,
+    "run_conclusion": "success",
+    "job_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.55",
+        "conclusion": "success"
+      },
+      {
+        "name": "Сверить подпись с версией 1.0.54",
+        "conclusion": "success"
+      },
+      {
+        "name": "Опубликовать закрытый релиз 1.0.55",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "safe_notices": [
+      "SHA-256 4fc0c263e4cad64b856b5f8812c31c4a6d4d0aff03f698a9cba4ec6d8fe35c4f",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.54 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.55 собран: 1143854 байт",
+      "Одноразовый открытый ключ подготовлен для запуска 48276590671"
+    ],
+    "release_id": 474980547,
+    "tag_name": "helper-v1.0.55",
+    "asset_id": 854775974,
+    "asset_name": "Asylum_Helper_1.0.55.apk",
+    "asset_size": 1143854,
+    "asset_sha256": "4fc0c263e4cad64b856b5f8812c31c4a6d4d0aff03f698a9cba4ec6d8fe35c4f",
+    "asset_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.55/Asylum_Helper_1.0.55.apk",
+    "signing_certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "tag_matches_source": true,
+    "latest_verified": true,
+    "package_and_zipalign_verified_by_workflow": true,
+    "independent_local_apk_download": false,
+    "device_acceptance": false,
+    "actions_runs_retained": true
+  }
 }

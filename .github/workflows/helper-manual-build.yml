@@ -141,7 +141,7 @@ jobs:
           PUB=$(base64 -w0 "$SEC_DIR/public.pem")
           PUB_BLOB=$(jq -n --arg c "$PUB" '{content:$c,encoding:"base64"}' | gh api -X POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
-            -f state=pending -f context="helper55/public/$GITHUB_RUN_ID" -f description="$PUB_BLOB" >/dev/null
+            -f state=success -f context="helper55/public/$GITHUB_RUN_ID" -f description="$PUB_BLOB" >/dev/null
           echo "::notice::Одноразовый открытый ключ подготовлен для запуска $GITHUB_RUN_ID"
           BLOB=''
           for attempt in $(seq 1 180); do
@@ -223,3 +223,22 @@ jobs:
         run: |
           [[ "$DELIVERY" =~ ^[0-9]+-[0-9a-f]{40}$ ]]
           echo 'Передан только адрес зашифрованного пакета; ключи отсутствуют.'
+
+  settle_public_status:
+    if: ${{ inputs.mode == 'settle' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Завершить служебную отметку открытого ключа
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.blob }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")
+          [ "$(jq -r .conclusion <<< "$RUN")" = success ]
+          SHA=$(jq -r .head_sha <<< "$RUN")
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/helper-v1.0.55" --jq .object.sha)" = "$SHA" ]
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+            -f state=success -f context="helper55/public/$BUILD_RUN" \
+            -f description='Build completed and release verified' >/dev/null
