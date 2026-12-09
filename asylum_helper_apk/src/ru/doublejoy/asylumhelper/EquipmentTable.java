@@ -1477,10 +1477,38 @@ final class EquipmentTable {
         return tabs!=null && tabs.length>=3 && HeroScreen.active(bm,tabs)==2;
     }
 
-    // A narrow fallback: exactly one visible ambiguous multi-digit combat badge.
-    // Missing/erased badges, SR layouts, support Lv1/1 and multi-slot ambiguity fail closed.
-    // Pure audit validation, also replayed against preserved native diagnostics.
-    // Never supplies a level for the unresolved slot.
+    // A single-digit candidate is only a witness for a subsequent selected
+    // description read, never a verified level by itself. The native text reader
+    // and at least one complete scaled strict read must agree, including every
+    // positive scale; an erased badge or conflicting positive read cannot pass.
+    static int shortSkillFallbackWitness(JSONObject audit, int target) {
+        JSONArray badges=audit.optJSONArray("badges");
+        JSONObject badge=badges==null?null:badges.optJSONObject(target);
+        if(badge==null)return -1;
+        int candidate=badge.optInt("full_value",-1);
+        int nativeTemplate=badge.optInt("template_value",-1);
+        if(candidate<1 || candidate>9 || nativeTemplate>=10)return -1;
+        boolean witnessed=false;
+        for(String key:new String[]{"width360_key","width400_key"}) {
+            String[] parts=audit.optString(key,"").split(":");
+            if(parts.length==6) {
+                if(parseSkillIntSafe(parts[target+2])!=candidate)return -1;
+                witnessed=true;
+            }
+        }
+        return witnessed?candidate:-1;
+    }
+
+    // An unreadable but optically present badge can be SELECTED, without
+    // inventing a level. The whole icon, stars, scene, hero and tap safety are
+    // checked elsewhere. Missing/erased badges and multiple unresolved slots
+    // remain fail-closed.
+    private static boolean hasVisibleSkillBadge(JSONObject badge) {
+        if(badge==null || !badge.has("left") || !badge.has("right"))return false;
+        double left=badge.optDouble("left",-1),right=badge.optDouble("right",-1);
+        return left>=.15 && right<=.90 && right-left>=.04;
+    }
+
     static int ambiguousSkillTarget(JSONObject audit) {
         int selected=audit.optInt("selected_slot",-1),level=audit.optInt("description_level",-1);
         int cap=audit.optInt("description_max",-1);
@@ -1495,7 +1523,9 @@ final class EquipmentTable {
                 if(parts.length==6 && parseSkillIntSafe(parts[i+2])!=value)bad=true;
             }
             if(bad) {
-                if(target>=0 || b.optBoolean("single_digit",true) || b.optInt("template_value",-1)<10)return -1;
+                boolean multi=!b.optBoolean("single_digit",true) && b.optInt("template_value",-1)>=10;
+                boolean shortWitness=shortSkillFallbackWitness(audit,i)>0;
+                if(target>=0 || (!multi && !shortWitness && !hasVisibleSkillBadge(b)))return -1;
                 target=i;
             } else if(value>cap || (i==selected && value!=level))return -1;
         }
@@ -1504,9 +1534,17 @@ final class EquipmentTable {
 
     static JSONObject planSkillDescriptionFallback(Bitmap bm,RuTextOcrCnn ocr,String hero,boolean ew) {
         if(!activeCombatSkills(bm,hero))return null;
-        JSONObject audit=skillReadAudit(bm,ocr,hero);int selected=confirmedSelectedSkill(bm);
+        return planSkillDescriptionFallbackFromAudit(bm,ocr,hero,ew,skillReadAudit(bm,ocr,hero));
+    }
+
+    // Also tested with recorded native audit + JPEG-derived pixels; that hybrid
+    // never represents native RGB and cannot certify device behaviour.
+    static JSONObject planSkillDescriptionFallbackFromAudit(Bitmap bm,RuTextOcrCnn ocr,String hero,boolean ew,JSONObject audit) {
+        if(audit==null || !activeCombatSkills(bm,hero))return null;
+        int selected=confirmedSelectedSkill(bm);
         int[] desc=readDescSelectedAndMaxLv(bm);int cap=desc[1];
-        if(selected<0 || selected>=4 || desc[0]<1 || cap<5 || cap>40 || desc[0]>cap)return null;
+        if(selected<0 || selected>=4 || audit.optInt("selected_slot",-1)!=selected
+                || desc[0]<1 || cap<5 || cap>40 || desc[0]>cap)return null;
         JSONArray badges=audit.optJSONArray("badges");if(badges==null || badges.length()!=4)return null;
         int target=ambiguousSkillTarget(audit);if(target<0)return null;
         int[] levels=new int[5];
@@ -1523,6 +1561,11 @@ final class EquipmentTable {
                 .put("levels",new JSONArray()).put("stars",new JSONArray()).put("slot5_unlocked",u5);
             for(int n:levels)plan.getJSONArray("levels").put(n);
             for(int n:stars)plan.getJSONArray("stars").put(n);
+            int shortWitness=shortSkillFallbackWitness(audit,target);
+            if(shortWitness>0)plan.put("short_level_witness",shortWitness);
+            JSONObject targetBadge=badges.optJSONObject(target);
+            if(targetBadge.optBoolean("single_digit",true) || targetBadge.optInt("template_value",-1)<10)
+                plan.put("requires_two_frame_probe",true);
             float[] b=sq[target];plan.put("tap_x",(b[0]+b[2])*.5f).put("tap_y",(b[1]+b[3])*.5f);
             return plan;
         }catch(JSONException ignored){return null;}
@@ -1532,9 +1575,25 @@ final class EquipmentTable {
         if(plan==null || !activeCombatSkills(bm,hero))return null;
         int target=plan.optInt("slot",-1);if(target<0 || target>=4 || confirmedSelectedSkill(bm)!=target)return null;
         int[] desc=readDescSelectedAndMaxLv(bm);
-        // This fallback starts only from a multi-digit badge. A central trailing
-        // digit alone (e.g. lost leading1 in12) cannot certify it.
-        if(desc[1]!=plan.optInt("max_level") || desc[0]<10 || desc[0]>desc[1])return null;
+        // A lone trailing digit (e.g. a lost leading 1 in 12) is not enough.
+        // Short readings require either prior native-text/scale agreement, or
+        // strict verification after selection. The central description must
+        // still repeat on distinct frames in the dispatcher.
+        if(desc[1]!=plan.optInt("max_level") || desc[0]<1 || desc[0]>desc[1])return null;
+        int witness=plan.optInt("short_level_witness",-1);
+        if(witness>0 && desc[0]!=witness)return null;
+        if(desc[0]<10) {
+            if(witness<1) {
+                // Without prior agreement, a selected description alone could
+                // be the trailing digit of 12/15. Require a fresh, strict native
+                // proof of ALL four badges, including this selected one; for
+                // inputs wider than 360 it also verifies an additional scale.
+                String evidence=strictSkillEvidenceKey(bm,ocr,hero);
+                String[] fields=evidence==null?new String[0]:evidence.split(":");
+                if(fields.length!=6 || parseSkillIntSafe(fields[0])!=target
+                        || parseSkillIntSafe(fields[target+2])!=desc[0])return null;
+            }
+        }
         float[][] sq=refineFiveSkillSquares(bm);if(!visibleCombatSkillStars(bm,sq))return null;
         boolean u5=isSkillSlotUnlocked(bm,sq[4]);
         if(u5!=plan.optBoolean("slot5_unlocked"))return null;

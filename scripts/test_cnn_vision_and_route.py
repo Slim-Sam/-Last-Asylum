@@ -1345,6 +1345,8 @@ public class RouteE2ETestMain {
                 check(skills!=null && "[11,11,11,11,1]".equals(skills.getJSONArray("levels").toString())&&skills.getInt("max_level")==30,"Central11/30 + selected4 proof "+width+": "+skills);
             }
             Bitmap chosen=loadRaw(new File(framesDir,"em49_selected4_720.raw"));
+            JSONObject contradictory=new JSONObject(plan.toString()).put("short_level_witness",5);
+            check(EquipmentTable.readSelectedSkillDescription(chosen,ocr,"Люциус",false,contradictory)==null,"Positive short witness5 cannot accept selected level11");
             check(EquipmentTable.readSelectedSkillDescription(start,ocr,"Люциус",false,plan)==null,"Ignored tap/old slot3 cannot prove4 even when same11/30");
             check(EquipmentTable.planSkillDescriptionFallback(start,ocr,"Робин",false)==null,"No SR physical-slot guessing");
             for(String neg:new String[]{"center","stars","leading"})check(EquipmentTable.readSelectedSkillDescription(loadRaw(new File(framesDir,"em49_missing_"+neg+".raw")),ocr,"Люциус",false,plan)==null,"Erased "+neg+" cannot be rescued by central reading");

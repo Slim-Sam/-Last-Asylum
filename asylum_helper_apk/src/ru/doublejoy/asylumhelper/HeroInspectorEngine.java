@@ -362,6 +362,7 @@ final class HeroInspectorEngine {
         PlannedAction resolutionGate = resolutionRecoveryGate(sr, sourceRef);
         if (resolutionGate != null) {
             skillDiagnostic = null; skillDescriptionMatches = 0; skillEvidenceFrames = 0;
+            skillProbeMatches=0; skillProbeKey=null;
             return resolutionGate;
         }
         return stepAnalyzed(bm,sr,sourceRef);
@@ -393,6 +394,15 @@ final class HeroInspectorEngine {
         if ("UNKNOWN".equals(sr.scene) || sr.sceneConfidence < 0.55f) {
             skillEvidenceFrames=0;
             skillDescriptionMatches=0;
+            // A merely low SKILL/STARS frame may be waited out between fresh
+            // observations; overlays or a conflicting scene invalidate the
+            // earlier probe and require two new safe observations.
+            if(sr.helperOverlayDetected || sr.flag("overlay_system_or_helper")>=.55f
+                    || sr.flag("overlay_top_banner")>=.55f || RuTextOcrCnn.hasScrollingTopBanner(bm)
+                    || !("HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene))
+                    || !onlySkillStarsResolutionConflict(sr.inputTrace)) {
+                skillProbeMatches=0;skillProbeKey=null;
+            }
             if (++settleRetries <= MAX_SETTLE_RETRIES) {
                 return PlannedAction.waitSettle(seen, "Экран в переходном состоянии (" + sr.scene + ") — жду стабилизации (" + settleRetries + "/" + MAX_SETTLE_RETRIES + ")");
             }
@@ -1870,6 +1880,8 @@ final class HeroInspectorEngine {
                 || !"HERO_CARD_SKILL".equals(sr.scene) || sr.sceneConfidence<.55f
                 || sr.hasBlockingErrorModal() || sr.helperOverlayDetected
                 || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f
+                || (sr.inputTrace!=null && sr.inputTrace.endsWith(";no_agreement")
+                    && !onlySkillStarsResolutionConflict(sr.inputTrace))
                 || RuTextOcrCnn.hasScrollingTopBanner(bm))return false;
         ensureSkillDiagnostic(bm,sr);
         return skillDiagnostic.optBoolean("identity_confirmed",false);
@@ -1877,8 +1889,14 @@ final class HeroInspectorEngine {
 
     private PlannedAction startSkillDescriptionFallback(Bitmap bm,SceneUiCnn.SceneResult sr,String seen) {
         if(sr.sceneConfidence<.75f || !safeSkillDescriptionFrame(bm,sr))return null;
-        return startSkillDescriptionPlan(bm,sr,seen,
-            EquipmentTable.planSkillDescriptionFallback(bm,ocrCnn,curHeroNameRu,curHeroHasExclWeapon));
+        JSONObject plan=EquipmentTable.planSkillDescriptionFallback(bm,ocrCnn,curHeroNameRu,curHeroHasExclWeapon);
+        if(plan!=null && plan.optBoolean("requires_two_frame_probe",false)) {
+            // A short-level witness is new evidence; require the same bounded,
+            // distinct-frame probe even if the scene score happens to be high.
+            pendingHeroTab=2;subTabCursor=2;
+            return probeAmbiguousSkillTab(bm,sr,seen);
+        }
+        return startSkillDescriptionPlan(bm,sr,seen,plan);
     }
 
     // An independent, bounded probe, NOT an increase of CNN confidence. No data
@@ -1889,7 +1907,14 @@ final class HeroInspectorEngine {
             skillProbeMatches=0;skillProbeKey=null;return null;
         }
         JSONObject plan=EquipmentTable.planSkillDescriptionFallback(bm,ocrCnn,curHeroNameRu,curHeroHasExclWeapon);
-        if(plan==null){skillProbeMatches=0;skillProbeKey=null;return null;}
+        return confirmAmbiguousSkillPlan(bm,sr,seen,plan);
+    }
+
+    private PlannedAction confirmAmbiguousSkillPlan(Bitmap bm,SceneUiCnn.SceneResult sr,String seen,JSONObject plan) {
+        if(skillDescriptionTried || pendingHeroTab!=2 || !enteredThroughRoster || curHeroCode==null
+                || !hasVerifiedStatSums(curHeroObs) || !safeSkillDescriptionFrame(bm,sr) || plan==null) {
+            skillProbeMatches=0;skillProbeKey=null;return null;
+        }
         if(++skillProbeAttempts>4)return PlannedAction.stop(seen,"Шаг 9: не подтверждена безопасная проверка значка навыка за 4 кадра");
         if(skillFrameSource==null || skillFrameSource.isEmpty() || !skillProbeSources.add(skillFrameSource))
             return PlannedAction.waitSettle(seen,"Шаг 9: для проверки значка навыка нужен новый независимый кадр");
