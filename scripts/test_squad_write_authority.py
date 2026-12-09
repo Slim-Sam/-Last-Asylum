@@ -35,10 +35,10 @@ class SquadWriteAuthorityTest(unittest.TestCase):
 
     def test_ui_uses_database_not_snapshot_assignments(self):
         html = (ROOT / 'asylum_helper_apk/assets/helper.html').read_text()
-        current = html.split('function renderSquadView(){', 1)[1].split('function renderSquadSnapshotView(){', 1)[0]
+        current = html.split('function renderSquadView(){', 1)[1].split("document.querySelectorAll('#squad-tabs", 1)[0]
         self.assertIn("h.squad_source === 'hero_inspector'", current)
         self.assertNotIn('SQUADS_DATA[', current)
-        index = html.split('function squadIndexOfHero(name){',1)[1].split('function buildBaselinePctSections',1)[0]
+        index = html.split('function squadIndexOfHero(name){',1)[1].split('function makeAccordionEl',1)[0]
         self.assertNotIn('SQUADS_DATA', index)
         self.assertIn('findDbHero(name)', index)
 

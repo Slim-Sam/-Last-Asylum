@@ -49,13 +49,13 @@ public class OverlayService extends Service {
     private String selected="heroes";
     private final String[] keys={"heroes","lessons","buildings","troops","research","resources","gear","relics","crow_drone","era_lord","events","vip_alliance","shop"};
     private final String[] labels={"Герои","Обучение (уроки)","Здания","Войска","Лаборатория","Сумка и ресурсы","Снаряжение","Реликвии","Ворон","Эра и лорд","События","VIP и альянс","Магазин и наборы"};
-    /** Только открытые у игрока герои (helper_data.json → account_heroes); неоткрытые не показываем. */
+    /** Герои с наблюдениями в ProfileDb, без зашитого списка открытых. */
     private final List<String> heroNames=new ArrayList<>();
     private final HashSet<String> awaken=new HashSet<>(),weapon=new HashSet<>();
     private String hero,heroCat="stats";
     private static final String[] HERO_CAT_KEYS={"stats","gear","skills","awaken","weapon"};
     private static final String[] HERO_CAT_LABELS={"Характеристики","Снаряжение","Навыки","Пробуждение","Доп. оружие"};
-    /** Подразделы разделов: research → «Обзор веток» + ветки в работе (helper_data.json → lab_branches без lab_skip), crow_drone → вкладки Ворона (дрона и «Особого снаряжения» у игрока нет — платные, не куплены; 02.12.2026). */
+    /** Подразделы — полный справочник веток и вкладки Ворона, без предположений о прогрессе аккаунта. */
     private final List<String> labKeys=new ArrayList<>(),labNames=new ArrayList<>(),labHints=new ArrayList<>();
     private static final String[] CROW_KEYS={"stats","gear","growth","epigraph"};
     private static final String[] CROW_LABELS={"Характеристики","Снаряжение ворона","Развитие Ворона","Чертеж эпиграфа"};
@@ -63,7 +63,7 @@ public class OverlayService extends Service {
     private static final String RELIC_HINT=" › Обзор (общая мощь и «Детали бонусов реликвий»)";
     private String labSub="overview",crowSub="stats";
     private interface Pick{void at(int index);}
-    /** Автопроход (03.12.2026): обучение маршруту и его повтор — AutoRoute; menu==5 — меню «Авто». */
+    /** Автопроход: обучение маршруту и его повтор — AutoRoute; menu==5 — меню «Авто». */
     private AutoRoute.Teacher teacher;
     private AutoRoute.Player player;
     private AutoRoute.HeroSweep heroSweep;
@@ -232,6 +232,7 @@ public class OverlayService extends Service {
             catRow.addView(cats,new LinearLayout.LayoutParams(0,dp(26),1f));
             Button gallery=button("Файл",0xff4a5f76,0xff849eb8);add(catRow,gallery,dp(48),26);
             cats.setOnClickListener(v->{menu=menu==1?0:1;render();});gallery.setOnClickListener(v->launch("gallery"));
+            if("heroes".equals(selected)&&hero==null)loadHeroes();
             boolean heroPath="heroes".equals(selected)&&hero!=null,subPath=hasSub();
             if(heroPath){
                 LinearLayout pick=new LinearLayout(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(34));pp.topMargin=dp(4);card.addView(pick,pp);
@@ -265,7 +266,7 @@ public class OverlayService extends Service {
             TextView status=text("Путь: "+path+" · к отправке: "+countScans(),10,0xffcbd5e1);status.setPadding(dp(3),dp(4),0,0);card.addView(status);
             if(menu==1){String[] names=new String[keys.length];for(int i=0;i<keys.length;i++)names[i]=labels[i];
                 options(card,names,label(selected),i->{selected=keys[i];menu=0;render();});}
-            else if(menu==2&&heroPath){final String[] names=heroNames.toArray(new String[0]);
+            else if(menu==2&&heroPath){loadHeroes();final String[] names=heroNames.toArray(new String[0]);
                 options(card,names,hero,i->{hero=names[i];if(!heroCats().contains(heroCat))heroCat="stats";menu=0;render();});}
             else if(menu==3&&heroPath){final List<String> hcats=heroCats();String[] names=new String[hcats.size()];for(int i=0;i<names.length;i++)names[i]=catLabel(hcats.get(i));
                 options(card,names,catLabel(heroCat),i->{heroCat=hcats.get(i);menu=0;render();});}
@@ -440,15 +441,17 @@ public class OverlayService extends Service {
         try(InputStream in=getAssets().open("helper_data.json")){
             ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);
             JSONObject d=new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));
-            JSONArray owned=d.optJSONArray("account_heroes");JSONObject systems=d.optJSONObject("hero_systems");
-            if(owned!=null)for(int i=0;i<owned.length();i++){String name=owned.optString(i,"");if(name.isEmpty()||heroNames.contains(name))continue;heroNames.add(name);
+            heroNames.clear();awaken.clear();weapon.clear();
+            JSONArray owned=ProfileDb.get(this).verifiedHeroesUiJson().optJSONArray("heroes");JSONObject systems=d.optJSONObject("hero_systems");
+            if(owned!=null)for(int i=0;i<owned.length();i++){JSONObject observed=owned.optJSONObject(i);String name=observed==null?"":observed.optString("name","");if(name.isEmpty()||heroNames.contains(name))continue;heroNames.add(name);
                 JSONObject sys=systems==null?null:systems.optJSONObject(name);if(sys!=null){if(sys.has("awaken"))awaken.add(name);if(sys.has("weapon"))weapon.add(name);}}
+            labKeys.clear();labNames.clear();labHints.clear();
             labKeys.add("overview");labNames.add("Обзор веток");labHints.add(" (список веток и % «Исследовано»)");
-            JSONArray lab=d.optJSONArray("lab_branches");JSONObject labSkip=d.optJSONObject("lab_skip"); // MAX / 0% / закрытые — видны на «Обзоре», отдельный снимок не нужен
-            if(lab!=null)for(int i=0;i<lab.length();i++){JSONObject br=lab.optJSONObject(i);if(br==null)continue;String key=br.optString("key","");if(!key.matches("[a-z0-9_]{1,30}")||(labSkip!=null&&labSkip.has(key)))continue;
+            JSONArray lab=d.optJSONArray("lab_branches"); // Полный каталог: прогресс аккаунта не подставляем.
+            if(lab!=null)for(int i=0;i<lab.length();i++){JSONObject br=lab.optJSONObject(i);if(br==null)continue;String key=br.optString("key","");if(!key.matches("[a-z0-9_]{1,30}"))continue;
                 JSONArray t=br.optJSONArray("techs");labKeys.add(key);labNames.add(br.optString("name",key));labHints.add(" · "+(t==null?0:t.length())+" техн., до "+br.optInt("levels")+" ур.");}
         }catch(Exception ignored){}
-        hero=heroNames.isEmpty()?null:heroNames.get(0);
+        if(hero==null||!heroNames.contains(hero))hero=heroNames.isEmpty()?null:heroNames.get(0);
     }
     /** Клавиатура для оверлея: на время ввода снимаем FLAG_NOT_FOCUSABLE, после — возвращаем (иначе окно отнимало бы ввод у игры). */
     private void startTyping(EditText edit){

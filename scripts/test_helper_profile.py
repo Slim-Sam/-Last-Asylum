@@ -76,6 +76,45 @@ public class ProfileTest {
   org.json.JSONArray rootSummary=p.heroSummary();boolean rootFound=false;
   for(int i=0;i<rootSummary.length();i++){org.json.JSONObject row=rootSummary.getJSONObject(i);if("Марлена".equals(row.optString("name"))){rootFound=true;if(!"hero_inspector".equals(row.optString("squad_source")) || !row.has("squad_observation"))throw new AssertionError("root provenance/diagnostic not exported");}}
   if(!rootFound)throw new AssertionError("root hero missing");
+  hs=((org.json.JSONObject)field.get(p)).getJSONArray("heroes");
+  // Historical snapshots must not enter UI, even on an upgraded installation.
+  org.json.JSONObject legacy=new org.json.JSONObject().put("name","Исторический").put("seed",true).put("power","123456").put("atk","9999").put("awaken","Lv.21");
+  hs.put(legacy);
+  org.json.JSONObject partial=new org.json.JSONObject().put("name","Частичный").put("power","123456").put("atk","9999").put("level","150").put("rarity","UR").put("awaken","Lv.21")
+    .put("cnn_verified",new org.json.JSONObject().put("bm","654321").put("inspection_complete",false));
+  hs.put(partial);
+  hs.put(new org.json.JSONObject().put("name","ПустойCNN").put("cnn_verified",new org.json.JSONObject()));
+  org.json.JSONObject assignedOnly=new org.json.JSONObject().put("name","Назначение").put("squad","4").put("squad_source","hero_inspector").put("power","111111");
+  hs.put(assignedOnly);
+  String beforeUi=((org.json.JSONObject)field.get(p)).toString();
+  org.json.JSONObject ui=p.verifiedHeroesUiJson();
+  boolean foundPartial=false,foundAssigned=false;
+  org.json.JSONArray uiHeroes=ui.getJSONArray("heroes");
+  int observedCount=0;
+  for(int i=0;i<uiHeroes.length();i++) {
+    org.json.JSONObject row=uiHeroes.getJSONObject(i);String n=row.optString("name");
+    if("Исторический".equals(n)||"ПустойCNN".equals(n))throw new AssertionError("historical/empty record displayed");
+    if(row.optBoolean("cnn_inspected"))observedCount++;
+    if("Частичный".equals(n)) {
+      foundPartial=true;
+      if(!"654321".equals(row.optString("bm"))||row.optBoolean("inspection_complete"))throw new AssertionError("partial observation lost");
+      for(String key:new String[]{"attack","health","defense","leadership","level","rarity","awaken"})if(!row.optString(key).isEmpty())throw new AssertionError("seed field leaked: "+key);
+    }
+    if("Назначение".equals(n)) {
+      foundAssigned=true;
+      if(!"4".equals(row.optString("squad"))||!row.optString("bm").isEmpty()||row.optBoolean("cnn_inspected"))throw new AssertionError("assignment-only provenance lost");
+    }
+  }
+  if(!foundPartial||!foundAssigned||ui.getInt("cnn_count")!=observedCount||ui.getInt("total_count")!=uiHeroes.length())throw new AssertionError("observation counts wrong");
+  if(!beforeUi.equals(((org.json.JSONObject)field.get(p)).toString()))throw new AssertionError("UI mutated saved data");
+  org.json.JSONObject newUnknown=p.newHero(new int[]{70,80,90},3,"123456","1","2","3","4");
+  if(newUnknown==legacy||!"?".equals(newUnknown.optString("name"))||!legacy.optBoolean("seed"))throw new AssertionError("identity inferred from historical power");
+  if(!"4".equals(assignedOnly.optString("squad")))throw new AssertionError("assignment overwritten");
+  // New installation must work without opening any seed asset.
+  singleton.set(null,null);File fresh=new File(d,"fresh");fresh.mkdir();
+  ProfileDb empty=ProfileDb.get(new C(fresh));
+  if(empty.heroCount()!=0||empty.verifiedHeroesUiJson().getInt("total_count")!=0)throw new AssertionError("new profile prepopulated");
+  System.out.println("OK empty installation; legacy snapshots hidden, partial fields never filled from seed; UI read-only; assignments preserved");
   System.out.println("OK unreadable profile kept; valid profile saved; uncertain hero and gear fingerprints rejected; no inferred transfer (JVM stubs)");
  }
 }'''

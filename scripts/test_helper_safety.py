@@ -326,19 +326,51 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
             self.assertFalse(abs(fx - 0.5) < 0.03 and 0.72 < fy < 0.90,
                              f"посадка не должна попадать в кнопки трат ({fx}, {fy})")
 
+    def test_account_snapshot_sources_removed(self):
+        """Ни APK, ни генератор не восстанавливают персональные снимки/исключения."""
+        data = json.loads((HTML.parent / "helper_data.json").read_text())
+        self.assertEqual(data["account_heroes"], [])
+        self.assertEqual(data["lab_skip"], {})
+        self.assertEqual(data["calendar"], [])
+        self.assertGreaterEqual(len(data["hero_roster"]), 31)  # general game reference stays
+        self.assertTrue(all("days" not in d for d in data["demon_kings"]))
+        generator = (ROOT / "asylum_helper_apk/make_helper_data.py").read_text()
+        for assignment in ['data["account_heroes"] = []', 'data["lab_skip"] = {}', 'data["calendar"] = []']:
+            self.assertIn(assignment, generator)
+        import ast
+        found = {}
+        for node in ast.walk(ast.parse(generator)):
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if (isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name)
+                            and target.value.id == "data"):
+                        key_node = target.slice
+                        if hasattr(ast, 'Index') and isinstance(key_node, ast.Index):
+                            key_node = key_node.value
+                        try:
+                            key = ast.literal_eval(key_node)
+                            if key in ("account_heroes", "lab_skip", "calendar", "demon_kings"):
+                                found[key] = ast.literal_eval(node.value)
+                        except (ValueError, TypeError):
+                            pass
+        for key in ("account_heroes", "lab_skip", "calendar", "demon_kings"):
+            self.assertEqual(found[key], data[key], key)
+        html = HTML.read_text()
+        for stale in ['[KTG]', 'SlimSam', 'Сервер #35', 'BASELINE_SKILLS_0712', 'SQUADS_DATA',
+                      'buildBaselinePctSections', 'relicVal:', '96908179', '96 908 179', 'свежих CNN']:
+            self.assertNotIn(stale, html)
+        overlay = (SRC / "OverlayService.java").read_text()
+        self.assertNotIn('optJSONArray("account_heroes")', overlay)
+        self.assertNotIn('labSkip.has(', overlay)
+        self.assertIn('ProfileDb.get(this).verifiedHeroesUiJson()', overlay)
+
     def test_profile_seed(self):
-        """Начальная база профиля — валидный JSON с таблицей героев; числа — строки цифр."""
+        """Чистая установка не получает снимок аккаунта из APK."""
         seed = json.loads((ROOT / "asylum_helper_apk/assets/profile_seed.json").read_text())
-        self.assertGreaterEqual(len(seed["heroes"]), 24)
-        names = [h["name"] for h in seed["heroes"]]
-        self.assertEqual(len(names), len(set(names)))
-        for h in seed["heroes"]:
-            for f in ("power", "atk", "hp", "def", "lead"):
-                if f in h:
-                    self.assertRegex(h[f], r"^\d+$")
+        self.assertEqual(seed["heroes"], [])
         capture = (SRC / "CaptureService.java").read_text()
         db = (SRC / "ProfileDb.java").read_text()
-        self.assertIn("profile_seed.json", db)
+        self.assertNotIn('getAssets().open("profile_seed.json")', db)
         self.assertIn("grabFrame", capture)
 
     def test_lessons(self):
@@ -570,7 +602,7 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         html = HTML.read_text()
         for script in re.findall(r"<script[^>]*>(.*?)</script>", html, re.S):
             subprocess.run(["node", "--check"], input=script, text=True, check=True, capture_output=True)
-        skills = html[html.index("const BASELINE_SKILLS_0712"):html.index("function renderHeroBody(")]
+        skills = html[html.index("function getHeroSkillProfile"):html.index("function renderHeroBody(")]
         collapsed = html[html.index("window.refreshVerifiedHeroes = function()"):html.index("/* ---------- Справочник, таймеры")]
         data = (HTML.parent / "helper_data.json").read_text()
         js = r"""
@@ -590,16 +622,16 @@ const window={};
 const esc=String, fmtInt=String;
 function appendSubNote(el,t){const n=new El();n.textContent=t;el.appendChild(n);}
 SKILLS
-assert.equal(Object.keys(BASELINE_SKILLS_0712).length,17);
+assert.equal(typeof BASELINE_SKILLS_0712,'undefined');
 assert.equal(getHeroSkillProfile({name:'Клэр',rarity:'UR'}),D.hero_skills['Клэр (UR)']);
 assert.equal(getHeroSkillProfile({name:'Эш',rarity:'SSR'}),D.hero_skills['Эш']);
 assert.equal(getHeroSkillProfile({name:'Эш',rarity:'UR'}),D.hero_skills['Эш (UR)']);
-assert.equal(resolveHeroSkillState({name:'Марлена'}).levels[0],35);
+assert.equal(resolveHeroSkillState({name:'Марлена'}),null);
 const live={name:'Марлена',skills:{levels:[36,35,35,35,1],stars:[3,3,3,3,1],max_level:40,slot5_unlocked:true},awaken_level:40};
 assert.equal(resolveHeroSkillState(live).levels[0],36);
 assert.equal(resolveHeroSkillState(live).live,true);
 assert.equal(resolveHeroSkillState(live).awaken_level,40);
-assert.equal(resolveHeroSkillState({name:'Шэдоу'}).slot5_unlocked,false);
+assert.equal(resolveHeroSkillState({name:'Шэдоу'}),null);
 assert.equal(resolveHeroSkillState({name:'Неизвестный'}),null);
 // Promotion must not reuse the lower-rarity snapshot; new live OCR still wins.
 for (const name of ['Клэр','Эш']) {
@@ -658,10 +690,10 @@ for(const name of Object.keys(D.hero_skills)){
   assert.ok(body.children.some(x=>x.className==='sk-grid'));
 }
 function nodes(el){return [el,...el.children.flatMap(nodes)];}
-const ewBody=new El();renderHeroSkillsAndPotential(ewBody,{name:'Даскал'},'Воин');
+const ewBody=new El();renderHeroSkillsAndPotential(ewBody,{name:'Даскал',skills:{...live.skills,stars:[4,3,3,4,1]}},'Воин');
 assert.equal(nodes(ewBody).filter(n=>n.className.includes('sk-card')&&n.className.includes('ew4')).length,2);
 assert.match(ewBody.textContent,/Оружие/);
-const locked=new El();renderHeroSkillsAndPotential(locked,{name:'Джокер'},'Колдун');
+const locked=new El();renderHeroSkillsAndPotential(locked,{name:'Джокер',skills:{levels:[8,8,8,8,0],stars:[2,2,1,1,0],max_level:10,slot5_unlocked:false}},'Колдун');
 assert.match(locked.textContent,/Закрыт/);
 let VERIFIED_DB={heroes:[{name:'Марлена',rarity:'UR',slots:[]},{name:'Даскал',rarity:'UR',slots:[]},{name:'Белла',rarity:'SSR',slots:[]}]};
 const AH={},ACTIVE_HERO_CLS='all',OPEN_HERO_NAMES={test:true};
@@ -670,13 +702,8 @@ const renderHeroBody=()=>{throw Error('Collapsed cards must not render bodies');
 COLLAPSED
 window.refreshVerifiedHeroes();
 assert.equal(list.children.length,3);
-assert.match(list.children[0].textContent,/Навыки 35·35·35·35/);
-assert.match(list.children[0].textContent,/Пробужд. Lv.21/);
-assert.match(list.children[1].textContent,/Оружие ×2/);
-assert.ok(nodes(list.children[0]).some(n=>n.className==='gchip sk-max'));
-assert.ok(nodes(list.children[2]).some(n=>n.className==='gchip sk-grow'));
+assert.doesNotMatch(list.textContent,/⚡ Навыки|Пробужд\. Lv\.|Оружие ×|· срез/);
 assert.match(list.children[0].textContent,/Тир A/);
-assert.match(list.children[0].textContent,/· срез/);
 VERIFIED_DB={heroes:[{...live,slots:[]},{name:'Эш',rarity:'UR',slots:[]}]};
 window.refreshVerifiedHeroes();
 assert.match(list.children[0].textContent,/· CNN/);

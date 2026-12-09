@@ -46,12 +46,10 @@ final class ProfileDb {
                 return;
             } catch (Exception e) { throw new IllegalStateException("Не удалось прочитать профиль; файл сохранён, работа остановлена", e); }
         }
-        try (java.io.InputStream in = c.getAssets().open("profile_seed.json"); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
-            byte[] buf = new byte[8192]; int n;
-            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-            db = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
-            JSONArray hs = arr(db, "heroes");
-            for (int i = 0; i < hs.length(); i++) { JSONObject h = hs.optJSONObject(i); if (h != null) { h.remove("squad"); JSONObject seedCnn = h.optJSONObject("cnn_verified"); if (seedCnn != null) seedCnn.remove("squad"); h.put("seed", true); h.put("slots", h.optJSONObject("slots") == null ? new JSONObject() : h.optJSONObject("slots")); } }
+        try {
+            // A new installation has no account facts until the game is read.
+            // Never import a bundled account snapshot, even if an old asset remains.
+            db = new JSONObject().put("v", 1).put("heroes", new JSONArray());
             save();
         } catch (Exception e) { throw new IllegalStateException("Не удалось создать профиль; работа остановлена", e); }
     }
@@ -298,27 +296,8 @@ final class ProfileDb {
 
     public synchronized JSONObject heroAt(int i) { return arr(db, "heroes").optJSONObject(i); }
 
-    /** Новый герой: порядок в списке = последний + 1. Если БМ совпал с начальной записью из seed — герой опознаётся по ней. */
+    /** Новый герой без идентификации по исторической БМ стартовой базы. */
     public synchronized JSONObject newHero(int[] avFp, int nameCols, String power, String atk, String hp, String def, String lead) {
-        if (power != null && !power.isEmpty()) {
-            for (int i = 0; i < heroCount(); i++) {
-                JSONObject s = heroAt(i);
-                if (s.optBoolean("seed") && power.equals(s.optString("power", ""))) {
-                    try {
-                        s.put("avFp", new JSONArray(fpToJson(avFp)));
-                        if (nameCols > 0) s.put("nameCols", nameCols);
-                        if (atk != null && !atk.isEmpty()) s.put("atk", atk);
-                        if (hp != null && !hp.isEmpty()) s.put("hp", hp);
-                        if (def != null && !def.isEmpty()) s.put("def", def);
-                        if (lead != null && !lead.isEmpty()) s.put("lead", lead);
-                        s.put("seed", false);
-                        s.put("updated", now());
-                    } catch (Exception ignored) {}
-                    save();
-                    return s;
-                }
-            }
-        }
         int order = 0;
         for (int i = 0; i < heroCount(); i++) order = Math.max(order, heroAt(i).optInt("order", 0) + 1);
         JSONObject h = new JSONObject();
@@ -953,7 +932,8 @@ final class ProfileDb {
     /**
      * Полная сводка героев из ProfileDb для отображения в главном окне Помощника (вкладка «Профиль» и «Босс»):
      * сортирует героев по убыванию БМ и отдаёт как CNN-осмотренных героев (со статами, бонусом снаряжения и 4 слотами),
-     * так и остальных открытых героев аккаунта.
+     * без исторических seed-записей: только наблюдения CNN или подтверждённые назначения.
+     * Существующий файл базы и составы при этом не изменяются.
      */
     public synchronized JSONObject verifiedHeroesUiJson() {
         JSONObject res = new JSONObject();
@@ -971,29 +951,29 @@ final class ProfileDb {
                 if (name.isEmpty() || "?".equals(name)) continue;
 
                 JSONObject cv = h.optJSONObject("cnn_verified");
-                boolean hasCnn = (cv != null);
+                boolean hasCnn = (cv != null && cv.length() > 0);
+                if (!hasCnn && !"hero_inspector".equals(h.optString("squad_source"))) continue;
                 if (hasCnn) cnnCount++;
 
                 JSONObject card = new JSONObject();
                 card.put("name", name);
                 card.put("hero_code", cv != null ? cv.optString("hero_code", h.optString("hero_code", "")) : h.optString("hero_code", ""));
-                card.put("rarity", cv != null ? cv.optString("rarity", h.optString("rarity", "")) : h.optString("rarity", ""));
+                card.put("rarity", hasCnn ? cv.optString("rarity", "") : "");
                 card.put("squad", h.optString("squad", ""));
                 card.put("squad_source", h.optString("squad_source", ""));
                 card.put("squad_updated", h.optString("squad_updated", ""));
                 if(h.has("squad_observation"))card.put("squad_observation",h.optJSONObject("squad_observation"));
-                card.put("level", cv != null ? cv.optString("level", h.optString("level", "")) : h.optString("level", ""));
-                String bm = cv != null && !cv.optString("bm", "").isEmpty()
-                    ? cv.optString("bm", "") : h.optString("power", "");
+                card.put("level", hasCnn ? cv.optString("level", "") : "");
+                String bm = hasCnn ? cv.optString("bm", "") : "";
                 card.put("bm", bm);
-                card.put("attack", h.optString("atk", cv != null ? cv.optString("attack", "") : ""));
-                card.put("health", h.optString("hp", cv != null ? cv.optString("health", "") : ""));
-                card.put("defense", h.optString("def", cv != null ? cv.optString("defense", "") : ""));
-                card.put("leadership", h.optString("lead", cv != null ? cv.optString("leadership", "") : ""));
-                card.put("awaken", h.optString("awaken", ""));
-                card.put("updated", h.optString("updated", ""));
+                card.put("attack", hasCnn ? cv.optString("attack", "") : "");
+                card.put("health", hasCnn ? cv.optString("health", "") : "");
+                card.put("defense", hasCnn ? cv.optString("defense", "") : "");
+                card.put("leadership", hasCnn ? cv.optString("leadership", "") : "");
+                // Legacy free-text awaken/seed values have no reliable per-field provenance.
+                card.put("updated", hasCnn ? cv.optString("updated", h.optString("updated", "")) : h.optString("squad_updated", ""));
                 card.put("cnn_inspected", hasCnn);
-                card.put("inspection_complete", cv != null && cv.optBoolean("inspection_complete", false));
+                card.put("inspection_complete", hasCnn && cv.optBoolean("inspection_complete", false));
 
                 if (cv != null) {
                     long[] eqBonus = extractPopupEquipBonusLocal(cv);
