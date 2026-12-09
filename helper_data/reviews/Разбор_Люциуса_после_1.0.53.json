@@ -1,0 +1,77 @@
+{
+  "scope": "1.0.53 report investigation; no APK, no production change; JPEG replay is not native RGB replay",
+  "reports": [
+    {
+      "session": "30203028-1bfa-4c96-aea6-4784ee85e273",
+      "snapshot_sha256": "9a69b422e899892139f5e8469375ffc54831109a9a09e6b117af8e67405b9124",
+      "files_verified": 139,
+      "last_step": {
+        "number": 35,
+        "created_ms": 1796793809458,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_STATS (p=0.9987709), topBanner=0.00, errModal=false, model_input=96x128:HERO_CARD_STATS@0.9987709;standard",
+        "decision": "Шаг 9: перекрытие не исчезло — вкладку и данные не принимаю",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "e335036be40361ab9fdf639621887994752fd007cbc4eedb8010151e9603cce1"
+      }
+    },
+    {
+      "session": "b5f896d3-8171-4f29-bcc1-ac99246fa6bb",
+      "snapshot_sha256": "1a0da1804a8bcfa17de11f2ec9bdd7e32657ece2d146c5b5a5e375b1c33550cc",
+      "files_verified": 135,
+      "last_step": {
+        "number": 34,
+        "created_ms": 1796793607963,
+        "width": 720,
+        "height": 1280,
+        "seen": "scene=HERO_CARD_STATS (p=0.99892825), topBanner=0.00, errModal=false, model_input=96x128:HERO_CARD_STATS@0.99892825;standard",
+        "decision": "Шаг 9: перекрытие не исчезло — вкладку и данные не принимаю",
+        "planned_action": "none",
+        "target": "Нет действия",
+        "before_sha256": "cdf8144777b273bebe87d4a6db0596e10ae38accf853bb41a0bbccfaf1347ac6"
+      }
+    }
+  ],
+  "model_replay": [
+    "0_before.raw 640x1138 HERO_CARD_STATS p=0.9988984 helperPixel=false helperFlag=0.6049452 bannerFlag=0.0023845988 bannerPixel=false legacyBanner=false",
+    "1_before.raw 640x1138 HERO_CARD_STATS p=0.99881774 helperPixel=false helperFlag=0.7124768 bannerFlag=0.0020142866 bannerPixel=false legacyBanner=false",
+    "0_before_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9989182 helperPixel=false helperFlag=0.60400075 bannerFlag=0.0024432964 bannerPixel=false legacyBanner=false",
+    "1_before_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9988285 helperPixel=false helperFlag=0.70976615 bannerFlag=0.0020521432 bannerPixel=false legacyBanner=false",
+    "2_cnn_step_1796793601685_34.raw 360x640 HERO_STATS_DIALOG p=0.99 helperPixel=false helperFlag=0.01044729 bannerFlag=0.0024087261 bannerPixel=false legacyBanner=true",
+    "2_cnn_step_1796793601685_34_scaled720.raw 720x1280 HERO_STATS_DIALOG p=0.99 helperPixel=false helperFlag=0.010519056 bannerFlag=0.002390737 bannerPixel=false legacyBanner=true",
+    "3_cnn_step_1796793603312_35.raw 360x640 HERO_CARD_STATS p=0.99890375 helperPixel=false helperFlag=0.7253531 bannerFlag=0.0015898683 bannerPixel=false legacyBanner=false",
+    "3_cnn_step_1796793603312_35_scaled720.raw 720x1280 HERO_CARD_STATS p=0.99891317 helperPixel=false helperFlag=0.71959585 bannerFlag=0.0016229416 bannerPixel=false legacyBanner=false",
+    "4_cnn_step_1796793604039_36.raw 360x640 HERO_CARD_STATS p=0.9989017 helperPixel=false helperFlag=0.6932117 bannerFlag=0.0022494036 bannerPixel=false legacyBanner=false",
+    "4_cnn_step_1796793604039_36_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9989039 helperPixel=false helperFlag=0.6884738 bannerFlag=0.0022578721 bannerPixel=false legacyBanner=false",
+    "5_cnn_step_1796793604794_37.raw 360x640 HERO_CARD_STATS p=0.99913967 helperPixel=false helperFlag=0.69254243 bannerFlag=0.002451346 bannerPixel=false legacyBanner=false",
+    "5_cnn_step_1796793604794_37_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9991528 helperPixel=false helperFlag=0.6848076 bannerFlag=0.0025005038 bannerPixel=false legacyBanner=false",
+    "6_cnn_step_1796793605528_38.raw 360x640 HERO_CARD_STATS p=0.99889106 helperPixel=false helperFlag=0.67863244 bannerFlag=0.0020340967 bannerPixel=false legacyBanner=false",
+    "6_cnn_step_1796793605528_38_scaled720.raw 720x1280 HERO_CARD_STATS p=0.99890554 helperPixel=false helperFlag=0.6708641 bannerFlag=0.002074271 bannerPixel=false legacyBanner=false",
+    "7_cnn_step_1796793606449_39.raw 360x640 HERO_CARD_STATS p=0.99896 helperPixel=false helperFlag=0.71483845 bannerFlag=0.001694499 bannerPixel=false legacyBanner=false",
+    "7_cnn_step_1796793606449_39_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9989598 helperPixel=false helperFlag=0.70965296 bannerFlag=0.001717504 bannerPixel=false legacyBanner=false",
+    "8_cnn_step_1796793607209_40.raw 360x640 HERO_CARD_STATS p=0.9989712 helperPixel=false helperFlag=0.70271647 bannerFlag=0.002275233 bannerPixel=false legacyBanner=false",
+    "8_cnn_step_1796793607209_40_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9989791 helperPixel=false helperFlag=0.697236 bannerFlag=0.002301655 bannerPixel=false legacyBanner=false",
+    "9_cnn_step_1796793607984_41.raw 360x640 HERO_CARD_STATS p=0.99908245 helperPixel=false helperFlag=0.6338234 bannerFlag=0.0026144139 bannerPixel=false legacyBanner=false",
+    "9_cnn_step_1796793607984_41_scaled720.raw 720x1280 HERO_CARD_STATS p=0.99908674 helperPixel=false helperFlag=0.62856156 bannerFlag=0.0026479268 bannerPixel=false legacyBanner=false",
+    "10_cnn_step_1796793800983_33.raw 360x640 HERO_STATS_DIALOG p=0.99 helperPixel=false helperFlag=0.0013727079 bannerFlag=0.0015217006 bannerPixel=false legacyBanner=true",
+    "10_cnn_step_1796793800983_33_scaled720.raw 720x1280 HERO_STATS_DIALOG p=0.99 helperPixel=false helperFlag=0.0013845684 bannerFlag=0.0015225774 bannerPixel=false legacyBanner=true",
+    "11_cnn_step_1796793803389_34.raw 360x640 HERO_STATS_DIALOG p=0.99 helperPixel=false helperFlag=0.0013762088 bannerFlag=0.0015129066 bannerPixel=false legacyBanner=true",
+    "11_cnn_step_1796793803389_34_scaled720.raw 720x1280 HERO_STATS_DIALOG p=0.99 helperPixel=false helperFlag=0.0013883277 bannerFlag=0.0015141078 bannerPixel=false legacyBanner=true",
+    "12_cnn_step_1796793804979_35.raw 360x640 HERO_CARD_STATS p=0.9988844 helperPixel=false helperFlag=0.7293906 bannerFlag=0.0017324919 bannerPixel=false legacyBanner=false",
+    "12_cnn_step_1796793804979_35_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9988954 helperPixel=false helperFlag=0.71974957 bannerFlag=0.0017792543 bannerPixel=false legacyBanner=false",
+    "13_cnn_step_1796793805720_36.raw 360x640 HERO_CARD_STATS p=0.9987847 helperPixel=false helperFlag=0.695135 bannerFlag=0.0015481425 bannerPixel=false legacyBanner=false",
+    "13_cnn_step_1796793805720_36_scaled720.raw 720x1280 HERO_CARD_STATS p=0.99878186 helperPixel=false helperFlag=0.69009036 bannerFlag=0.0015547592 bannerPixel=false legacyBanner=false",
+    "14_cnn_step_1796793806457_37.raw 360x640 HERO_CARD_STATS p=0.9990482 helperPixel=false helperFlag=0.7181035 bannerFlag=0.0022529962 bannerPixel=false legacyBanner=false",
+    "14_cnn_step_1796793806457_37_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9990522 helperPixel=false helperFlag=0.7126242 bannerFlag=0.0022739463 bannerPixel=false legacyBanner=false",
+    "15_cnn_step_1796793807216_38.raw 360x640 HERO_CARD_STATS p=0.9989986 helperPixel=false helperFlag=0.60513866 bannerFlag=0.0024419588 bannerPixel=false legacyBanner=false",
+    "15_cnn_step_1796793807216_38_scaled720.raw 720x1280 HERO_CARD_STATS p=0.99900395 helperPixel=false helperFlag=0.60517126 bannerFlag=0.0024298527 bannerPixel=false legacyBanner=false",
+    "16_cnn_step_1796793807971_39.raw 360x640 HERO_CARD_STATS p=0.99891233 helperPixel=false helperFlag=0.7192149 bannerFlag=0.0018306595 bannerPixel=false legacyBanner=false",
+    "16_cnn_step_1796793807971_39_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9989293 helperPixel=false helperFlag=0.7098104 bannerFlag=0.0018814639 bannerPixel=false legacyBanner=false",
+    "17_cnn_step_1796793808717_40.raw 360x640 HERO_CARD_STATS p=0.9987747 helperPixel=false helperFlag=0.69865674 bannerFlag=0.0014291566 bannerPixel=false legacyBanner=false",
+    "17_cnn_step_1796793808717_40_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9987766 helperPixel=false helperFlag=0.6933471 bannerFlag=0.0014448899 bannerPixel=false legacyBanner=false",
+    "18_cnn_step_1796793809483_41.raw 360x640 HERO_CARD_STATS p=0.99903154 helperPixel=false helperFlag=0.7218097 bannerFlag=0.0022105365 bannerPixel=false legacyBanner=false",
+    "18_cnn_step_1796793809483_41_scaled720.raw 720x1280 HERO_CARD_STATS p=0.9990386 helperPixel=false helperFlag=0.71557766 bannerFlag=0.0022425086 bannerPixel=false legacyBanner=false"
+  ]
+}
