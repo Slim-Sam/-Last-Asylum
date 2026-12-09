@@ -4,7 +4,8 @@
 No layer is frozen. Uses real-resolution inputs, dynamic pooling/box targets,
 supervised scene/flag/box losses, teacher retention and mild content dropout.
 Candidate/checkpoints are research output ONLY. Never writes app assets or APKs.
-Test split is evaluated only once AFTER validation-only checkpoint selection.
+Previously disclosed test split is evaluated after validation-only checkpoint
+selection as a regression guard, NOT as new blind accuracy evidence.
 """
 import argparse
 import hashlib
@@ -134,6 +135,80 @@ def passes_gates(results, require_all_accepted=False):
     return bool(results)
 
 
+def retention_loss(out, grid, teacher_a, teacher_b, enclosure_margin=0.):
+    """Asymmetric safety retention: BCE alone can erase sparse positive vetoes.
+
+    Preserve positive logits with margin, including dense danger cells. Distil
+    coordinates on those cells, not just objectness. This is a training loss;
+    unchanged held-out rejection gates still decide whether export is usable.
+    """
+    tf = teacher_a[:, 13:16]
+    positive_flags = (jax.nn.sigmoid(tf) >= .55)
+    flag_hinge = (jax.nn.relu(tf + .20 - out[:, 13:16]) * positive_flags).sum() / jnp.maximum(positive_flags.sum(), 1)
+    tb = teacher_b[..., 11:14, :]
+    gb = grid[..., 11:14, :]
+    positive_boxes = (jax.nn.sigmoid(tb[..., 0]) >= .25)
+    danger_hinge = (jax.nn.relu(tb[..., 0] + .25 - gb[..., 0]) * positive_boxes).sum() / jnp.maximum(positive_boxes.sum(), 1)
+    coordinates = (jnp.abs(jax.nn.sigmoid(tb[..., 1:]) - jax.nn.sigmoid(gb[..., 1:])) * positive_boxes[..., None]).sum() / jnp.maximum(positive_boxes.sum() * 4, 1)
+    if enclosure_margin > 0:
+        # Offsets are cell-relative, sizes image-relative. Cell origins cancel
+        # when comparing the same cells, but offset scaling MUST use this grid.
+        scale=jnp.asarray([grid.shape[2],grid.shape[1]],jnp.float32)
+        old=jax.nn.sigmoid(tb[...,1:]);new=jax.nn.sigmoid(gb[...,1:])
+        old_center,old_half=old[...,:2]/scale,old[...,2:]/2
+        new_center,new_half=new[...,:2]/scale,new[...,2:]/2
+        shrinking=(jax.nn.relu(new_center-new_half-(old_center-old_half-enclosure_margin))
+                   +jax.nn.relu(old_center+old_half+enclosure_margin-(new_center+new_half)))
+        coordinates += 8.*(shrinking*positive_boxes[...,None]).sum()/jnp.maximum(positive_boxes.sum()*4,1)
+    return flag_hinge, danger_hinge, coordinates
+
+
+def augment_notification(x, rng):
+    """Synthetic training-only notification, randomized geometry/palette.
+
+    Drawn over a training tensor; no validation pixels or modal cut-outs.
+    Covers the placement/colour variation omitted by the old fixed template.
+    The caller sets UNKNOWN/error labels and masks unsupervised boxes/subflags.
+    """
+    h,w=x.shape[:2]
+    x[...,:3] *= rng.uniform(.35,.6)
+    x0,x1=int(rng.uniform(.025,.075)*w),int(rng.uniform(.925,.975)*w)
+    y0=int(rng.uniform(.24,.38)*h);y1=min(h-1,y0+int(rng.uniform(.30,.40)*h))
+    border=np.array([.19,.27,.36],np.float32)*rng.uniform(.85,1.15)
+    body=np.array([.76,.81,.85],np.float32)*rng.uniform(.85,1.1)
+    x[y0:y1,x0:x1,:3]=border
+    pad=max(1,w//100);header=max(3,int(.055*h))
+    x[y0+header:y1-pad,x0+pad:x1-pad,:3]=np.clip(body,0,1)
+    by1=y1-max(2,int(.04*h));by0=by1-max(3,int(.065*h))
+    bx0,bx1=int(.30*w),int(.70*w)
+    x[by0:by1,bx0:bx1,:3]=np.array([.96,.65,.17])*rng.uniform(.85,1.)
+    # Short dark pseudo-text strokes vary independently of the background.
+    ty=y0+header+max(2,int(.035*h));th=max(1,h//160)
+    for start,end in ((.09,.30),(.33,.51),(.54,.68)):
+        x[ty:ty+th,int(start*w):int(end*w),:3]=(.17,.20,.23)
+    return x
+
+
+def augment_helper_pill(x, rng):
+    """Training-only variable-size purple overlay, including light text strokes."""
+    h,w=x.shape[:2]
+    x0,x1=int(rng.uniform(.14,.23)*w),int(rng.uniform(.72,.87)*w)
+    y0=int(rng.uniform(.012,.043)*h);y1=y0+max(2,int(rng.uniform(.022,.050)*h))
+    x[y0:y1,x0:x1,:3]=np.clip(np.array([.43,.24,.74])*rng.uniform(.85,1.15),0,1)
+    if rng.random()<.85:
+        ty=(y0+y1)//2;th=max(1,(y1-y0)//5)
+        for bx in range(x0+2,x1-2,3):
+            x[ty:ty+th,bx:bx+1,:3]=rng.uniform(.75,1.)
+    return x
+
+
+def checkpoint_key(results):
+    # Hard gates take precedence over scene gains; never select by accuracy alone.
+    failures = sum(sum(len(v) for v in t.values()) for r in results for t in r['threshold_regressions'].values())
+    failures += sum(len(r['safety_positive_misses']) + len(r['lost_old_safety_vetoes']) + len(r['danger_objectness_changes']) for r in results)
+    return (int(passes_gates(results)), -failures, sum(r['accepted75'] for r in results))
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data',type=Path,required=True)
@@ -142,8 +217,12 @@ def main():
     parser.add_argument('--epochs',type=int,default=30)
     parser.add_argument('--batch',type=int,default=12)
     parser.add_argument('--learning-rate',type=float,default=0.00012)
+    parser.add_argument('--feature-update-scale',type=float,default=1.,help='Nonzero relative update for shared conv/hidden tensors')
+    parser.add_argument('--synthetic-error-rate',type=float,default=0.,help='Training-only random notification frequency')
+    parser.add_argument('--synthetic-helper-rate',type=float,default=0.,help='Training-only variable helper-pill frequency')
+    parser.add_argument('--danger-enclosure-margin',type=float,default=0.,help='Training-only conservative danger enclosure target, normalized units')
     a=parser.parse_args();a.output.mkdir(parents=True,exist_ok=True)
-    assert a.epochs>=1 and a.batch>=1
+    assert a.epochs>=1 and a.batch>=1 and 0<a.feature_update_scale<=1 and 0<=a.synthetic_error_rate<=1 and 0<=a.synthetic_helper_rate<=1 and 0<=a.danger_enclosure_margin<=.02
     document=json.loads((a.data/'dataset.json').read_text());rows=document['records'];names=document['scene_names']
     train=np.array([i for i,r in enumerate(rows)if r['split']=='train']);validation=np.array([i for i,r in enumerate(rows)if r['split']=='validation']);test=np.array([i for i,r in enumerate(rows)if r['split']=='test'])
     assert len(train) and len(validation) and len(test)
@@ -172,10 +251,13 @@ def main():
             flag_distill=optax.sigmoid_binary_cross_entropy(out[:,13:],jax.nn.sigmoid(teacher_a[:,13:])).mean()
             box_distill=optax.sigmoid_binary_cross_entropy(grid[...,0],jax.nn.sigmoid(teacher_b[...,0])).mean()
             anchor=sum(jnp.mean((u-v)**2)for u,v in zip(p,base))
-            total=scene+.6*flags_loss+.8*object_loss+1.5*coord_loss+.35*retention+.8*flag_distill+.12*box_distill+.005*anchor
+            flag_hinge,danger_hinge,danger_coords=retention_loss(out,grid,teacher_a,teacher_b,a.danger_enclosure_margin)
+            total=scene+4.*flags_loss+.8*object_loss+1.5*coord_loss+2.*retention+2.*flag_distill+box_distill+8.*flag_hinge+8.*danger_hinge+12.*danger_coords+.02*anchor
             return total,jnp.array([scene,flags_loss,object_loss,coord_loss])
         (value,parts),grad=jax.value_and_grad(loss_fn,has_aux=True)(params)
         updates,new_state=optimizer.update(grad,state,params)
+        # Scale actual Adam updates (scaling gradients alone cancels in Adam).
+        updates=tuple(u*(a.feature_update_scale if i<10 else 1.)for i,u in enumerate(updates))
         return optax.apply_updates(params,updates),new_state,value,parts
 
     targets={w:[box_targets(r,w,document['box_names'])for r in rows]for w in WIDTHS}
@@ -205,7 +287,16 @@ def main():
                             x0,y0,x1,y1=box;patch=x[j,int(y0*h):int(y1*h),int(x0*w):int(x1*w),:3]
                             if patch.size:patch[:]=patch.mean((0,1))
                 bt=np.stack([targets[width][i][0]for i in ids]);bm=np.stack([targets[width][i][1]for i in ids])
-                params,state,value,parts=update(params,state,x,labels[ids],flag_values[ids],flag_masks[ids],bt,bm)
+                batch_labels=labels[ids].copy();batch_flags=flag_values[ids].copy();batch_masks=flag_masks[ids].copy()
+                for j,i in enumerate(ids):
+                    # Only clean training backgrounds, never held-out frames.
+                    if a.synthetic_error_rate and not batch_flags[j,:3].any() and rng.random()<a.synthetic_error_rate:
+                        augment_notification(x[j],rng);batch_labels[j]=0
+                        batch_flags[j]=0;batch_flags[j,1]=1;batch_masks[j]=0;batch_masks[j,:3]=1
+                        bt[j]=0;bm[j]=0
+                    elif a.synthetic_helper_rate and not batch_flags[j,:3].any() and rng.random()<a.synthetic_helper_rate:
+                        augment_helper_pill(x[j],rng);batch_flags[j,0]=1;batch_masks[j,0]=1
+                params,state,value,parts=update(params,state,x,batch_labels,batch_flags,batch_masks,bt,bm)
                 losses.append(float(value))
         # Every checkpoint is FP16-quantized before selection/evaluation, matching export.
         raw,sha=pack_fp16_model(b'LASCEN01',[np.asarray(t)for t in params]);q=tuple(jnp.asarray(t.reshape(s))for t,s in zip(unpack_fp16_model(raw,b'LASCEN01'),SHAPES))
@@ -213,7 +304,7 @@ def main():
         accepted=sum(r['accepted75']for r in validation_results)
         regressions=sum(sum(len(v)for v in t.values())for r in validation_results for t in r['threshold_regressions'].values())
         safety=sum(len(r['safety_positive_misses'])+len(r['lost_old_safety_vetoes'])for r in validation_results)
-        score=accepted-2*regressions-4*safety
+        score=checkpoint_key(validation_results)
         checkpoint=a.output/f'epoch{epoch:03d}.bin';checkpoint.write_bytes(raw)
         record=dict(epoch=epoch,loss=float(np.mean(losses)),seconds=round(time.monotonic()-start,2),validation_accepted75=accepted,validation_regressions=regressions,validation_safety_failures=safety,selection_score=score,sha256=sha)
         history.append(record);print(json.dumps(record),flush=True)
@@ -221,7 +312,7 @@ def main():
             best=dict(epoch=epoch,score=score,raw=raw,params=q,validation=validation_results)
         (a.output/'progress.json').write_text(json.dumps(dict(history=history,best_epoch=best['epoch']),indent=2)+'\n')
     candidate=a.output/'candidate.bin';candidate.write_bytes(best['raw'])
-    # The untouched test is not part of loss, schedule or checkpoint selection.
+    # Previously disclosed test is a regression set, never a new blind test.
     test_results=[evaluate(best['params'],base,arrays,test,rows,names,w)for w in WIDTHS]
     differences=[dict(tensor=i,changed=int(np.sum(np.asarray(q).reshape(-1)!=o.reshape(-1))),elements=int(o.size))for i,(q,o)in enumerate(zip(best['params'],original))]
     validation_ok=passes_gates(best['validation'])
@@ -229,12 +320,12 @@ def main():
     report=dict(training='ALL-LAYER warm-start fine-tuning, not last-layer calibration or from-scratch initialization',
                 base_sha256=hashlib.sha256(a.base.read_bytes()).hexdigest(),sha256=hashlib.sha256(best['raw']).hexdigest(),
                 dataset_sha256=identity,counts=document['counts'],widths=list(WIDTHS),seed=20261206,epochs=a.epochs,batch=a.batch,
-                learning_rate=a.learning_rate,total_optimizer_steps=steps,best_epoch=best['epoch'],all_tensors=differences,
-                all_tensors_changed=all(t['changed']>0 for t in differences),history=history,validation=best['validation'],test=test_results,
+                learning_rate=a.learning_rate,feature_update_scale=a.feature_update_scale,synthetic_error_rate=a.synthetic_error_rate,synthetic_helper_rate=a.synthetic_helper_rate,danger_enclosure_margin=a.danger_enclosure_margin,total_optimizer_steps=steps,best_epoch=best['epoch'],all_tensors=differences,
+                all_tensors_changed=all(t['changed']>0 for t in differences),selection='hard gates, then fewer failures, then accepted scenes',history=history,validation=best['validation'],test=test_results,
                 elapsed_seconds=round(time.monotonic()-started,2),validation_gates_pass=validation_ok,test_gates_pass=test_ok,
                 eligible_for_android_regression=validation_ok and test_ok,
                 production_asset_replaced=False,apk_built=False,phone_test=False,
-                limitations=document['limitations']+['Test metrics are visible only after fixed validation-only selection; do not tune another candidate and still call this same test untouched.',
+                limitations=document['limitations']+['These test images were disclosed in run01 and are now regression guards, not blind test accuracy.',
                     'Cell objectness changes are a conservative rejection gate; actual danger coverage/coordinate/route evaluation is still required before deployment.',
                     'All widths use one model: agreement is not independent optical evidence.'])
     (a.output/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')

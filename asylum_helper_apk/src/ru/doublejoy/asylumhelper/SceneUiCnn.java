@@ -391,8 +391,14 @@ final class SceneUiCnn {
         return chooseAutomatic(standard, medium, large);
     }
     static boolean needsResolutionRetry(SceneResult sr) {
-        // Match the engine's existing global uncertainty gate. Preserve accepted .55+ paths.
-        return ("UNKNOWN".equals(sr.scene) || sr.sceneConfidence < .55f) && !unsafeResolution(sr);
+        // Hero-tab dispatch requires .75, not the global .55 uncertainty floor.
+        // Do not probe already accepted .55+ equipment/native-dialog paths: an
+        // unnecessary larger-grid false veto would break their working route.
+        // Credible LOCKED is a boundary veto, never an optical recovery candidate.
+        if ("HERO_CARD_LOCKED".equals(sr.scene) && sr.sceneConfidence >= .55f) return false;
+        boolean heroTab = "HERO_CARD_STATS".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)
+            || "HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_AWAKEN".equals(sr.scene);
+        return ("UNKNOWN".equals(sr.scene) || sr.sceneConfidence < (heroTab ? .75f : .55f)) && !unsafeResolution(sr);
     }
     private static boolean unsafeResolution(SceneResult sr) {
         return sr.hasBlockingErrorModal() || sr.helperOverlayDetected

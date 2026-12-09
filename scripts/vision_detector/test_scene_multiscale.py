@@ -8,7 +8,7 @@ import numpy as np
 import jax
 import jax.numpy as jnp
 from PIL import Image
-from train_scene_multiscale import WIDTHS, SHAPES, prepare_input, box_targets, forward, predict, softmax, passes_gates
+from train_scene_multiscale import WIDTHS, SHAPES, prepare_input, box_targets, forward, predict, softmax, passes_gates, retention_loss, checkpoint_key, augment_notification, augment_helper_pill
 from train_scene_ui_cnn import infer_quantized_numpy, BOX_NAMES
 from cnn_ops import unpack_fp16_model, pack_fp16_model
 
@@ -89,6 +89,54 @@ class MultiscaleTests(unittest.TestCase):
         bad=copy.deepcopy(row);bad['accepted75']=4
         self.assertFalse(passes_gates([bad],True))
         self.assertFalse(passes_gates([],True))
+
+    def test_asymmetric_retention_penalizes_erased_vetoes_and_coordinates(self):
+        teacher = jnp.zeros((1,19)).at[:,13].set(2.)
+        boxes = jnp.zeros((1,2,2,14,5)).at[...,11,0].set(2.)
+        retained = retention_loss(teacher.at[:,13].set(3.), boxes.at[...,11:14,0].add(1.), teacher, boxes)
+        self.assertTrue(all(float(x)==0 for x in retained))
+        lost = retention_loss(teacher.at[:,13].set(-2.), boxes.at[...,11:14,0].set(-3.), teacher, boxes)
+        self.assertGreater(float(lost[0]),0)
+        self.assertGreater(float(lost[1]),0)
+        moved = retention_loss(teacher, boxes.at[...,11,1:].set(2.), teacher, boxes)
+        self.assertGreater(float(moved[2]),0)
+        _, grad = jax.value_and_grad(lambda p: sum(retention_loss(p,boxes,teacher,boxes)))(teacher)
+        self.assertLess(float(grad[0,13]),0)
+
+    def test_danger_enclosure_loss_pushes_edges_outward_at_each_grid(self):
+        out=jnp.zeros((1,19))
+        for width in WIDTHS:
+            grid=jnp.zeros((1,width//6,width//8,14,5))
+            plain=retention_loss(out,grid,out,grid)[2]
+            enclosed=retention_loss(out,grid,out,grid,.006)[2]
+            self.assertEqual(float(plain),0)
+            self.assertGreater(float(enclosed),0)
+            grad=jax.grad(lambda p: retention_loss(out,p,out,grid,.006)[2])(grid)
+            self.assertLess(float(grad[0,0,0,11,3]),0,'width update must expand, not shrink danger zone')
+            self.assertLess(float(grad[0,0,0,11,4]),0,'height update must expand, not shrink danger zone')
+            self.assertTrue(np.isfinite(np.asarray(grad)).all())
+
+    def test_training_safety_augmentation_preserves_coordinates_and_seed(self):
+        for width in WIDTHS:
+            original=prepare_input(self.rgb,width)
+            for augment in (augment_notification,augment_helper_pill):
+                a=augment(original.copy(),np.random.default_rng(49))
+                b=augment(original.copy(),np.random.default_rng(49))
+                np.testing.assert_array_equal(a,b)
+                np.testing.assert_array_equal(a[...,3:],original[...,3:])
+                self.assertTrue(np.isfinite(a).all())
+                self.assertGreaterEqual(float(a[...,:3].min()),0)
+                self.assertLessEqual(float(a[...,:3].max()),1)
+                self.assertFalse(np.array_equal(a[...,:3],original[...,:3]))
+
+    def test_checkpoint_selection_prioritizes_hard_gates_over_scene_count(self):
+        good=dict(threshold_regressions={'0.75':dict(lost_correct=[],new_wrong=[])},
+                  safety_positive_misses=[],lost_old_safety_vetoes=[],danger_objectness_changes=[],accepted75=2)
+        import copy
+        bad=copy.deepcopy(good);bad['accepted75']=100;bad['danger_objectness_changes']=[{'lost_cells':1}]
+        self.assertGreater(checkpoint_key([good]),checkpoint_key([bad]))
+        bad['danger_objectness_changes']=[];bad['lost_old_safety_vetoes']=[{'flag':'overlay'}]
+        self.assertGreater(checkpoint_key([good]),checkpoint_key([bad]))
 
     def test_manifest_splits_are_fixed_before_resizes(self):
         rows=json.loads((ROOT/'scripts/fixtures/scene_multiscale/manifest.json').read_text())['samples']

@@ -28,7 +28,22 @@ public class AutoSceneResolutionTest {
         Bitmap bitmap=new Bitmap(1,1,new int[]{0xff000000});
         Pass fast=new Pass(bitmap,r(7,.9f));SceneUiCnn.SceneResult normal=SceneUiCnn.analyzeAutomatic(bitmap,fast);
         ok(fast.calls.equals(Arrays.asList(96))&&!normal.resolutionRecovered&&normal.inputTrace.endsWith(";standard"),"accepted standard frame stays single-pass");
-        Pass edge=new Pass(bitmap,r(7,.55f));SceneUiCnn.analyzeAutomatic(bitmap,edge);ok(edge.calls.size()==1,"existing inclusive .55 gate unchanged");
+        for(float score:new float[]{.55f,.58307946f,.6888843f,.68960816f,.74999f}){
+            Pass edge=new Pass(bitmap,r(7,score),r(7,.9f),r(7,.8f));
+            SceneUiCnn.SceneResult retried=SceneUiCnn.analyzeAutomatic(bitmap,edge);
+            ok(edge.calls.size()==3&&retried.resolutionRecovered,"below .75 retries, including recorded Hastar51 confidences");
+        }
+        Pass accepted=new Pass(bitmap,r(7,.75f));SceneUiCnn.analyzeAutomatic(bitmap,accepted);
+        ok(accepted.calls.size()==1,"inclusive dispatcher .75 acceptance is unchanged");
+        for(int tab:new int[]{4,6,7,8})ok(SceneUiCnn.needsResolutionRetry(r(tab,.69f)),"all weak hero tabs use dispatcher threshold");
+        for(int dialog:new int[]{1,2,3,9,10,11,12}){
+            Pass nativePath=new Pass(bitmap,r(dialog,.69f));SceneUiCnn.analyzeAutomatic(bitmap,nativePath);
+            ok(nativePath.calls.size()==1,"already accepted native/dialog paths must not acquire irrelevant experimental vetoes");
+        }
+        for(float score:new float[]{.55f,.6f,.74999f,.9f}){
+            Pass locked=new Pass(bitmap,r(5,score));SceneUiCnn.SceneResult boundary=SceneUiCnn.analyzeAutomatic(bitmap,locked);
+            ok(locked.calls.size()==1&&!boundary.resolutionRecovered&&boundary.scene.equals("HERO_CARD_LOCKED"),"credible standard LOCKED must not be overridden");
+        }
         SceneUiCnn.SceneResult weak=r(6,.4f),medium=r(7,.9f),large=r(7,.8f);
         Pass fallback=new Pass(bitmap,weak,medium,large);SceneUiCnn.SceneResult recovered=SceneUiCnn.analyzeAutomatic(bitmap,fallback);
         ok(fallback.calls.equals(Arrays.asList(96,144,192))&&recovered.scene.equals("HERO_CARD_SKILL")&&recovered.resolutionRecovered&&recovered.sceneConfidence==.8f,"two confident alternatives must agree, use lower confidence");

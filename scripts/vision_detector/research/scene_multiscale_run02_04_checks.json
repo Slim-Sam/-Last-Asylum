@@ -1,0 +1,154 @@
+{
+  "production_suites": [
+    {
+      "suite": "scripts/test_after_frame_reuse.py",
+      "exit_code": 0,
+      "seconds": 4.78,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_app_updater.py",
+      "exit_code": 0,
+      "seconds": 3.85,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_benchmark_vision.py",
+      "exit_code": 0,
+      "seconds": 0.44,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_crash_diagnostics.py",
+      "exit_code": 0,
+      "seconds": 3.89,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_decision_report.py",
+      "exit_code": 0,
+      "seconds": 4.98,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_decision_report_capture_guard.py",
+      "exit_code": 0,
+      "seconds": 0.1,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_equipment_observations.py",
+      "exit_code": 0,
+      "seconds": 3.27,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_equipment_route_guard.py",
+      "exit_code": 0,
+      "seconds": 0.11,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_equipment_table_and_icons.py",
+      "exit_code": 0,
+      "seconds": 9.73,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_equipment_transfer_plan.py",
+      "exit_code": 0,
+      "seconds": 2.96,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_helper_profile.py",
+      "exit_code": 0,
+      "seconds": 3.62,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_helper_safety.py",
+      "exit_code": 0,
+      "seconds": 3.49,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_helper_upload.py",
+      "exit_code": 0,
+      "seconds": 5.76,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_hero_screen.py",
+      "exit_code": 0,
+      "seconds": 3.12,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_marlena_gear_hypothesis.py",
+      "exit_code": 0,
+      "seconds": 0.04,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_squad_native_masks.py",
+      "exit_code": 0,
+      "seconds": 5.89,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_squad_write_authority.py",
+      "exit_code": 0,
+      "seconds": 0.18,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_video_recording.py",
+      "exit_code": 0,
+      "seconds": 3.36,
+      "skip": false
+    },
+    {
+      "suite": "scripts/tests/helper_ui_test.js",
+      "exit_code": 0,
+      "seconds": 2.08,
+      "skip": false
+    },
+    {
+      "suite": "scripts/test_cnn_vision_and_route.py",
+      "exit_code": 0,
+      "skip": false,
+      "tests": 3,
+      "seconds": 359.428,
+      "weights": "UNCHANGED production"
+    }
+  ],
+  "production_suite_count": 20,
+  "production_skip_count": 0,
+  "pipeline_tests": 11,
+  "pipeline_passed": true,
+  "android_built": false,
+  "release_dispatched": false,
+  "production_sha256": "289f22745c85999839a4129bbfb0a2d3da569618a93ccbd422cad77bc8a7b5fb",
+  "prior_failed_attempts": [
+    {
+      "kind": "environment",
+      "reason": "ECJ annotation processor unavailable; corrected sandbox javac wrapper with -proc:none"
+    },
+    {
+      "kind": "code regression",
+      "reason": "Universal .75 retry produced a higher-scale false blocking veto on existing SSR equipment path; restricted expansion to hero tabs, retained test unchanged, full suite rerun PASS"
+    }
+  ],
+  "environment": {
+    "numpy": "2.4.6",
+    "pillow": "13.0.0",
+    "jax": "0.4.38",
+    "optax": "0.2.4",
+    "jdk4py": "25.0.5.1"
+  },
+  "limitations": [
+    "Production 20-suite result does not certify any candidate weights.",
+    "JVM Android doubles are not a native device test."
+  ]
+}

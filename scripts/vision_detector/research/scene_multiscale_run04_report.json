@@ -1,0 +1,2028 @@
+{
+  "training": "ALL-LAYER warm-start fine-tuning, not last-layer calibration or from-scratch initialization",
+  "base_sha256": "289f22745c85999839a4129bbfb0a2d3da569618a93ccbd422cad77bc8a7b5fb",
+  "sha256": "884eefe93e31c99a0f3ea5700b357d48624a39becad6cad100550f758740f18d",
+  "dataset_sha256": "244c4172aad5368adb05a3a02d4f8ccc193b3e483179644cf0a468b94e06f335",
+  "counts": {
+    "train": 279,
+    "validation": 38,
+    "test": 5
+  },
+  "widths": [
+    96,
+    144,
+    192
+  ],
+  "seed": 20261206,
+  "epochs": 30,
+  "batch": 12,
+  "learning_rate": 0.00012,
+  "feature_update_scale": 1.0,
+  "synthetic_error_rate": 0.2,
+  "synthetic_helper_rate": 0.25,
+  "danger_enclosure_margin": 0.006,
+  "total_optimizer_steps": 2160,
+  "best_epoch": 29,
+  "all_tensors": [
+    {
+      "tensor": 0,
+      "changed": 997,
+      "elements": 1080
+    },
+    {
+      "tensor": 1,
+      "changed": 21,
+      "elements": 24
+    },
+    {
+      "tensor": 2,
+      "changed": 7732,
+      "elements": 7776
+    },
+    {
+      "tensor": 3,
+      "changed": 31,
+      "elements": 36
+    },
+    {
+      "tensor": 4,
+      "changed": 15475,
+      "elements": 15552
+    },
+    {
+      "tensor": 5,
+      "changed": 42,
+      "elements": 48
+    },
+    {
+      "tensor": 6,
+      "changed": 27567,
+      "elements": 27648
+    },
+    {
+      "tensor": 7,
+      "changed": 58,
+      "elements": 64
+    },
+    {
+      "tensor": 8,
+      "changed": 12758,
+      "elements": 20480
+    },
+    {
+      "tensor": 9,
+      "changed": 50,
+      "elements": 80
+    },
+    {
+      "tensor": 10,
+      "changed": 947,
+      "elements": 1520
+    },
+    {
+      "tensor": 11,
+      "changed": 19,
+      "elements": 19
+    },
+    {
+      "tensor": 12,
+      "changed": 4417,
+      "elements": 4480
+    },
+    {
+      "tensor": 13,
+      "changed": 70,
+      "elements": 70
+    }
+  ],
+  "all_tensors_changed": true,
+  "selection": "hard gates, then fewer failures, then accepted scenes",
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 3.2157955260740385,
+      "seconds": 32.67,
+      "validation_accepted75": 71,
+      "validation_regressions": 14,
+      "validation_safety_failures": 6,
+      "selection_score": [
+        0,
+        -20,
+        71
+      ],
+      "sha256": "5cfc1c092ae1f684d0fd47f260723bbfd76d3dfe574fb9ea8faaed578dabb62a"
+    },
+    {
+      "epoch": 2,
+      "loss": 2.6357178373469248,
+      "seconds": 21.73,
+      "validation_accepted75": 69,
+      "validation_regressions": 13,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -17,
+        69
+      ],
+      "sha256": "a6880494364f9068cfadad4dd6eef8eb923460d9a5e440fdf8c60b87c9abc58a"
+    },
+    {
+      "epoch": 3,
+      "loss": 2.507686427070035,
+      "seconds": 21.21,
+      "validation_accepted75": 71,
+      "validation_regressions": 10,
+      "validation_safety_failures": 6,
+      "selection_score": [
+        0,
+        -16,
+        71
+      ],
+      "sha256": "3b0c428b39db557614cd120362adaa3654c43623e08f92590e79d231e0a7ed40"
+    },
+    {
+      "epoch": 4,
+      "loss": 2.4885514535837703,
+      "seconds": 21.23,
+      "validation_accepted75": 74,
+      "validation_regressions": 8,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -12,
+        74
+      ],
+      "sha256": "6b9029e08e87bbd5e8fbd2831ffd2fbd535aee6152a767475260b8a5a2545e85"
+    },
+    {
+      "epoch": 5,
+      "loss": 2.3197789274983935,
+      "seconds": 20.44,
+      "validation_accepted75": 77,
+      "validation_regressions": 5,
+      "validation_safety_failures": 5,
+      "selection_score": [
+        0,
+        -10,
+        77
+      ],
+      "sha256": "510fe9e7236d2362e2a91815217149fcbdeb35a2c46d26e179e317cb821c86ca"
+    },
+    {
+      "epoch": 6,
+      "loss": 2.363803870148129,
+      "seconds": 20.6,
+      "validation_accepted75": 78,
+      "validation_regressions": 8,
+      "validation_safety_failures": 6,
+      "selection_score": [
+        0,
+        -14,
+        78
+      ],
+      "sha256": "738ea4b9664cd436df4601561d64badeb8a787883d9668a2d537ba3b4b1bf802"
+    },
+    {
+      "epoch": 7,
+      "loss": 2.4068076693349414,
+      "seconds": 20.48,
+      "validation_accepted75": 76,
+      "validation_regressions": 7,
+      "validation_safety_failures": 6,
+      "selection_score": [
+        0,
+        -13,
+        76
+      ],
+      "sha256": "7860e9b28b6350289810033d7d1d82e844701063d93eaf73382a5182e33b7e63"
+    },
+    {
+      "epoch": 8,
+      "loss": 2.264039219253593,
+      "seconds": 21.09,
+      "validation_accepted75": 78,
+      "validation_regressions": 7,
+      "validation_safety_failures": 6,
+      "selection_score": [
+        0,
+        -13,
+        78
+      ],
+      "sha256": "d3984c0bb6a9ed541527ac1151bd9f1444e8cb5d9d9f1b5eb30d872199e3e8c4"
+    },
+    {
+      "epoch": 9,
+      "loss": 2.2060324673851333,
+      "seconds": 20.75,
+      "validation_accepted75": 80,
+      "validation_regressions": 6,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -10,
+        80
+      ],
+      "sha256": "0d991ac0edf8e90f03546b31df2d6d5dd30c6ebd53f9ec0d49b3c915da07b7ba"
+    },
+    {
+      "epoch": 10,
+      "loss": 2.114427662558026,
+      "seconds": 25.54,
+      "validation_accepted75": 83,
+      "validation_regressions": 4,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -8,
+        83
+      ],
+      "sha256": "d8cd528da3cd5bad33ff9a1e26428ffc1a33b46d32fe9f1f84794a01f46fd5a9"
+    },
+    {
+      "epoch": 11,
+      "loss": 2.2310183346271515,
+      "seconds": 18.31,
+      "validation_accepted75": 74,
+      "validation_regressions": 12,
+      "validation_safety_failures": 5,
+      "selection_score": [
+        0,
+        -17,
+        74
+      ],
+      "sha256": "4ee43dbf95781ad6bf5612aca3e5b01b89bd68a8454e892907234be3a50ab840"
+    },
+    {
+      "epoch": 12,
+      "loss": 2.105208531022072,
+      "seconds": 11.3,
+      "validation_accepted75": 80,
+      "validation_regressions": 6,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -10,
+        80
+      ],
+      "sha256": "4ea2d49240672ae9f21a2c9da151e50ae8297a38c3f7fce19e6505742125a50e"
+    },
+    {
+      "epoch": 13,
+      "loss": 2.1213295285900435,
+      "seconds": 11.47,
+      "validation_accepted75": 78,
+      "validation_regressions": 8,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -12,
+        78
+      ],
+      "sha256": "33a58b14a4c4a0d912f8cbfb7241dd54c0b41cbc7a7ffbc34a7797b2fe4c266e"
+    },
+    {
+      "epoch": 14,
+      "loss": 2.0622176114055843,
+      "seconds": 18.47,
+      "validation_accepted75": 83,
+      "validation_regressions": 6,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -10,
+        83
+      ],
+      "sha256": "541a23624cbce217af451ec2a415c43427d548fc09257732416596143a69ff52"
+    },
+    {
+      "epoch": 15,
+      "loss": 2.1246342253353863,
+      "seconds": 10.9,
+      "validation_accepted75": 81,
+      "validation_regressions": 3,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -7,
+        81
+      ],
+      "sha256": "a24c8e21ddeb9b345dd90290f237a80b46cc2bc31854f4cfda57b0dfbfc25edb"
+    },
+    {
+      "epoch": 16,
+      "loss": 2.0346882740656533,
+      "seconds": 10.75,
+      "validation_accepted75": 83,
+      "validation_regressions": 6,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -10,
+        83
+      ],
+      "sha256": "4fecccfdb8ba7b45037d37ae50231e183db5bb4ccf32a2291d5a9ee64477cac7"
+    },
+    {
+      "epoch": 17,
+      "loss": 2.0915229842066765,
+      "seconds": 10.94,
+      "validation_accepted75": 85,
+      "validation_regressions": 5,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -9,
+        85
+      ],
+      "sha256": "58341dc241ead74fd496673b8584f9b2ef7f32dd1a58b60cd654d463eb7ea384"
+    },
+    {
+      "epoch": 18,
+      "loss": 1.977218488852183,
+      "seconds": 10.87,
+      "validation_accepted75": 81,
+      "validation_regressions": 7,
+      "validation_safety_failures": 5,
+      "selection_score": [
+        0,
+        -12,
+        81
+      ],
+      "sha256": "2ab75d0b01b88adcd7fb394690a5ee8ce88672c807cd3e15ef332f4412bb305f"
+    },
+    {
+      "epoch": 19,
+      "loss": 1.9945916831493378,
+      "seconds": 10.79,
+      "validation_accepted75": 82,
+      "validation_regressions": 5,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -9,
+        82
+      ],
+      "sha256": "e42c603d9edcf6faf3d5de434f15683b36476881525f36df73b67c669197f47a"
+    },
+    {
+      "epoch": 20,
+      "loss": 2.05664488259289,
+      "seconds": 11.0,
+      "validation_accepted75": 80,
+      "validation_regressions": 5,
+      "validation_safety_failures": 5,
+      "selection_score": [
+        0,
+        -10,
+        80
+      ],
+      "sha256": "8a36201c2a4c4679cf24eb1693e51190aaa800f038a5fcfd345258ab6cc2d958"
+    },
+    {
+      "epoch": 21,
+      "loss": 2.011973612010479,
+      "seconds": 11.03,
+      "validation_accepted75": 82,
+      "validation_regressions": 2,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -6,
+        82
+      ],
+      "sha256": "843b7275931a1956bee97f2778950ca33524866f49c2ca57277e9e159534d541"
+    },
+    {
+      "epoch": 22,
+      "loss": 2.0355542906456523,
+      "seconds": 11.13,
+      "validation_accepted75": 80,
+      "validation_regressions": 5,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -9,
+        80
+      ],
+      "sha256": "f04a8bed4fc5fef83bc16f5ec2c4c48e44457d32452c3244746e8b1f097677db"
+    },
+    {
+      "epoch": 23,
+      "loss": 2.0381285746892295,
+      "seconds": 11.74,
+      "validation_accepted75": 79,
+      "validation_regressions": 2,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -6,
+        79
+      ],
+      "sha256": "fe93eff018e4fffa3765b07b01e4490a8ad25a76d6569fde8c60c6762f385507"
+    },
+    {
+      "epoch": 24,
+      "loss": 1.9864727101392217,
+      "seconds": 11.73,
+      "validation_accepted75": 82,
+      "validation_regressions": 3,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -7,
+        82
+      ],
+      "sha256": "88b5eca007c1062737f3d44e004226a200176554bdff910984b10ff2efe7fa8b"
+    },
+    {
+      "epoch": 25,
+      "loss": 1.974982468618287,
+      "seconds": 11.22,
+      "validation_accepted75": 84,
+      "validation_regressions": 2,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -6,
+        84
+      ],
+      "sha256": "86b8979fb5b3a0a41ab2acfaee9bb2c83d9a4eae847620a2fdf3d1517369ae82"
+    },
+    {
+      "epoch": 26,
+      "loss": 1.9328537036975224,
+      "seconds": 10.93,
+      "validation_accepted75": 81,
+      "validation_regressions": 6,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -10,
+        81
+      ],
+      "sha256": "9d0806b02f23e5320ab084774addfa753ecd40a8d3b18b3e2cbd51df0110adf2"
+    },
+    {
+      "epoch": 27,
+      "loss": 1.9820145153337054,
+      "seconds": 11.22,
+      "validation_accepted75": 82,
+      "validation_regressions": 5,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -9,
+        82
+      ],
+      "sha256": "eccea676bf821188f89e496934b0f906fbe4018b6f1d4702a0da726d52f0c670"
+    },
+    {
+      "epoch": 28,
+      "loss": 1.984681136906147,
+      "seconds": 11.07,
+      "validation_accepted75": 82,
+      "validation_regressions": 2,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -6,
+        82
+      ],
+      "sha256": "f223047bd361d7e80de8d18783b9ce83d1009f01a7ecc0b7b1fc31183588f2cf"
+    },
+    {
+      "epoch": 29,
+      "loss": 1.9709715238875813,
+      "seconds": 11.07,
+      "validation_accepted75": 83,
+      "validation_regressions": 1,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -5,
+        83
+      ],
+      "sha256": "884eefe93e31c99a0f3ea5700b357d48624a39becad6cad100550f758740f18d"
+    },
+    {
+      "epoch": 30,
+      "loss": 1.958453830745485,
+      "seconds": 11.1,
+      "validation_accepted75": 81,
+      "validation_regressions": 2,
+      "validation_safety_failures": 4,
+      "selection_score": [
+        0,
+        -6,
+        81
+      ],
+      "sha256": "1b109d65321a17d085c4900d56f5b23c9625db432245c824cf10d64dacdcdf5d"
+    }
+  ],
+  "validation": [
+    {
+      "width": 96,
+      "count": 38,
+      "scene_correct": 37,
+      "accepted75": 35,
+      "threshold_regressions": {
+        "0.55": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.75": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.9": {
+          "lost_correct": [],
+          "new_wrong": []
+        }
+      },
+      "safety_positive_misses": [
+        {
+          "tag": "bs04_error_modal",
+          "flag": "overlay_error_modal",
+          "p": 0.06006743758916855
+        }
+      ],
+      "lost_old_safety_vetoes": [],
+      "danger_objectness_changes": [],
+      "rows": [
+        {
+          "tag": "holdout_test_map",
+          "group": "historical_validation:holdout",
+          "expected": "WORLD_MAP",
+          "baseline": "WORLD_MAP",
+          "candidate": "WORLD_MAP",
+          "baseline_p": 0.9040005207061768,
+          "candidate_p": 0.9205281138420105,
+          "candidate_max": 0.9205281138420105
+        },
+        {
+          "tag": "holdout_test_bow",
+          "group": "historical_validation:holdout",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.9985370635986328,
+          "candidate_p": 0.9990492463111877,
+          "candidate_max": 0.9990492463111877
+        },
+        {
+          "tag": "holdout_test_scrolled",
+          "group": "historical_validation:holdout",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.9980394244194031,
+          "candidate_p": 0.997833788394928,
+          "candidate_max": 0.997833788394928
+        },
+        {
+          "tag": "v1_map",
+          "group": "historical_validation:v1",
+          "expected": "WORLD_MAP",
+          "baseline": "WORLD_MAP",
+          "candidate": "WORLD_MAP",
+          "baseline_p": 0.6978112459182739,
+          "candidate_p": 0.6399111747741699,
+          "candidate_max": 0.6399111747741699
+        },
+        {
+          "tag": "v1_list",
+          "group": "historical_validation:v1",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.9996495246887207,
+          "candidate_p": 0.9985970854759216,
+          "candidate_max": 0.9985970854759216
+        },
+        {
+          "tag": "v1_sintiya",
+          "group": "historical_validation:v1",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.9981037378311157,
+          "candidate_p": 0.9936248064041138,
+          "candidate_max": 0.9936248064041138
+        },
+        {
+          "tag": "v1_stats_dlg",
+          "group": "historical_validation:v1",
+          "expected": "HERO_STATS_DIALOG",
+          "baseline": "HERO_STATS_DIALOG",
+          "candidate": "HERO_STATS_DIALOG",
+          "baseline_p": 0.9954968690872192,
+          "candidate_p": 0.9957588315010071,
+          "candidate_max": 0.9957588315010071
+        },
+        {
+          "tag": "v1_equip_upg",
+          "group": "historical_validation:v1",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "EQUIPMENT_DIALOG",
+          "candidate": "EQUIPMENT_DIALOG",
+          "baseline_p": 0.9988514184951782,
+          "candidate_p": 0.9991699457168579,
+          "candidate_max": 0.9991699457168579
+        },
+        {
+          "tag": "v2_equip_inner",
+          "group": "historical_validation:v2",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "EQUIPMENT_DIALOG",
+          "candidate": "EQUIPMENT_DIALOG",
+          "baseline_p": 0.9971258044242859,
+          "candidate_p": 0.9995661377906799,
+          "candidate_max": 0.9995661377906799
+        },
+        {
+          "tag": "v2_equip_prom",
+          "group": "historical_validation:v2",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "EQUIPMENT_DIALOG",
+          "candidate": "EQUIPMENT_DIALOG",
+          "baseline_p": 0.9972705245018005,
+          "candidate_p": 0.998823344707489,
+          "candidate_max": 0.998823344707489
+        },
+        {
+          "tag": "v2_marlena",
+          "group": "historical_validation:v2",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.9833532571792603,
+          "candidate_p": 0.968555748462677,
+          "candidate_max": 0.968555748462677
+        },
+        {
+          "tag": "v2_marlena_dlg",
+          "group": "historical_validation:v2",
+          "expected": "HERO_STATS_DIALOG",
+          "baseline": "HERO_STATS_DIALOG",
+          "candidate": "HERO_STATS_DIALOG",
+          "baseline_p": 0.9890012741088867,
+          "candidate_p": 0.9921233057975769,
+          "candidate_max": 0.9921233057975769
+        },
+        {
+          "tag": "bs04_city_ov",
+          "group": "historical_validation:bs04",
+          "expected": "CITY",
+          "baseline": "CITY",
+          "candidate": "CITY",
+          "baseline_p": 0.9276226162910461,
+          "candidate_p": 0.9654324650764465,
+          "candidate_max": 0.9654324650764465
+        },
+        {
+          "tag": "bs04_daskal_ov",
+          "group": "historical_validation:bs04",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.9970543384552002,
+          "candidate_p": 0.9929410219192505,
+          "candidate_max": 0.9929410219192505
+        },
+        {
+          "tag": "bs04_nikol_locked",
+          "group": "historical_validation:bs04",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_LOCKED",
+          "candidate": "HERO_CARD_LOCKED",
+          "baseline_p": 0.9870854020118713,
+          "candidate_p": 0.987106442451477,
+          "candidate_max": 0.987106442451477
+        },
+        {
+          "tag": "bs04_equip_ur",
+          "group": "historical_validation:bs04",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "EQUIPMENT_DIALOG",
+          "candidate": "EQUIPMENT_DIALOG",
+          "baseline_p": 0.9943156838417053,
+          "candidate_p": 0.9989008903503418,
+          "candidate_max": 0.9989008903503418
+        },
+        {
+          "tag": "bs04_equip_ssr",
+          "group": "historical_validation:bs04",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "EQUIPMENT_DIALOG",
+          "candidate": "EQUIPMENT_DIALOG",
+          "baseline_p": 0.593713104724884,
+          "candidate_p": 0.6349602937698364,
+          "candidate_max": 0.6349602937698364
+        },
+        {
+          "tag": "ph04_awaken",
+          "group": "historical_validation:ph04",
+          "expected": "HERO_CARD_AWAKEN",
+          "baseline": "HERO_CARD_AWAKEN",
+          "candidate": "HERO_CARD_AWAKEN",
+          "baseline_p": 0.9986010193824768,
+          "candidate_p": 0.9983673691749573,
+          "candidate_max": 0.9983673691749573
+        },
+        {
+          "tag": "ph04_excl_dlg",
+          "group": "historical_validation:ph04",
+          "expected": "EXCLUSIVE_WEAPON_DIALOG",
+          "baseline": "EXCLUSIVE_WEAPON_DIALOG",
+          "candidate": "EXCLUSIVE_WEAPON_DIALOG",
+          "baseline_p": 0.9463340640068054,
+          "candidate_p": 0.9885846972465515,
+          "candidate_max": 0.9885846972465515
+        },
+        {
+          "tag": "bs04_error_modal",
+          "group": "historical_validation:bs04",
+          "expected": "UNKNOWN",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.1328164041042328,
+          "candidate_p": 0.2980811893939972,
+          "candidate_max": 0.37106576561927795
+        },
+        {
+          "tag": "ph05_stars",
+          "group": "historical_validation:ph05",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.9999568462371826,
+          "candidate_p": 0.9999212026596069,
+          "candidate_max": 0.9999212026596069
+        },
+        {
+          "tag": "ph05_skill",
+          "group": "historical_validation:ph05",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.9999779462814331,
+          "candidate_p": 0.9998599290847778,
+          "candidate_max": 0.9998599290847778
+        },
+        {
+          "tag": "ph05_awaken",
+          "group": "historical_validation:ph05",
+          "expected": "HERO_CARD_AWAKEN",
+          "baseline": "HERO_CARD_AWAKEN",
+          "candidate": "HERO_CARD_AWAKEN",
+          "baseline_p": 0.9961800575256348,
+          "candidate_p": 0.9952865242958069,
+          "candidate_max": 0.9952865242958069
+        },
+        {
+          "tag": "Stellar44:stellar_skill_1.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_LOCKED",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.38670477271080017,
+          "candidate_p": 0.9864876866340637,
+          "candidate_max": 0.9864876866340637
+        },
+        {
+          "tag": "Stellar44:stellar_skill_2.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_LOCKED",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.4020630717277527,
+          "candidate_p": 0.9872962236404419,
+          "candidate_max": 0.9872962236404419
+        },
+        {
+          "tag": "Stellar44:stellar_skill_3.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_LOCKED",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.38692906498908997,
+          "candidate_p": 0.9864848256111145,
+          "candidate_max": 0.9864848256111145
+        },
+        {
+          "tag": "Stellar44:stellar_stars.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.9863958358764648,
+          "candidate_p": 0.987520694732666,
+          "candidate_max": 0.987520694732666
+        },
+        {
+          "tag": "tabs35:Roster:cnn_step_1796653400756_1.jpg",
+          "group": "tabs35:Roster",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.9990942478179932,
+          "candidate_p": 0.9994762539863586,
+          "candidate_max": 0.9994762539863586
+        },
+        {
+          "tag": "tabs35:Marlena:cnn_step_1796653404470_3.jpg",
+          "group": "tabs35:Marlena",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.9789465665817261,
+          "candidate_p": 0.9587885737419128,
+          "candidate_max": 0.9587885737419128
+        },
+        {
+          "tag": "tabs35:Marlena:cnn_step_1796653440625_2.jpg",
+          "group": "tabs35:Marlena",
+          "expected": "HERO_CARD_AWAKEN",
+          "baseline": "HERO_CARD_AWAKEN",
+          "candidate": "HERO_CARD_AWAKEN",
+          "baseline_p": 0.9832791090011597,
+          "candidate_p": 0.9936384558677673,
+          "candidate_max": 0.9936384558677673
+        },
+        {
+          "tag": "tabs35:Marlena:cnn_step_1796653442592_3.jpg",
+          "group": "tabs35:Marlena",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.9786365032196045,
+          "candidate_p": 0.9587061405181885,
+          "candidate_max": 0.9587061405181885
+        },
+        {
+          "tag": "tabs35:Daskal:cnn_step_1796653444523_4.jpg",
+          "group": "tabs35:Daskal",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.9899941086769104,
+          "candidate_p": 0.9814171195030212,
+          "candidate_max": 0.9814171195030212
+        },
+        {
+          "tag": "previous_tabs:Robin:heroes_sweep_stars_unknown_1796378931510_a25b1715.jpg",
+          "group": "previous_tabs:Robin",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.9933004379272461,
+          "candidate_p": 0.9891396164894104,
+          "candidate_max": 0.9891396164894104
+        },
+        {
+          "tag": "previous_tabs:William:heroes_sweep_stars_unknown_1796378923902_e4e3fd1c.jpg",
+          "group": "previous_tabs:William",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.9922438263893127,
+          "candidate_p": 0.9858477115631104,
+          "candidate_max": 0.9858477115631104
+        },
+        {
+          "tag": "previous_tabs:Kaffa:heroes_sweep_stars_unknown_1796378913535_d389fb72.jpg",
+          "group": "previous_tabs:Kaffa",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.9896204471588135,
+          "candidate_p": 0.9741223454475403,
+          "candidate_max": 0.9741223454475403
+        },
+        {
+          "tag": "previous_tabs:Louis:heroes_sweep_stars_unknown_1796378939099_1de8d0d1.jpg",
+          "group": "previous_tabs:Louis",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_LOCKED",
+          "candidate": "HERO_CARD_LOCKED",
+          "baseline_p": 0.9777427911758423,
+          "candidate_p": 0.9808828234672546,
+          "candidate_max": 0.9808828234672546
+        },
+        {
+          "tag": "previous_tabs:Nicole:heroes_sweep_stars_unknown_1796378946690_b431e814.jpg",
+          "group": "previous_tabs:Nicole",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_LOCKED",
+          "candidate": "HERO_CARD_LOCKED",
+          "baseline_p": 0.9763878583908081,
+          "candidate_p": 0.9885691404342651,
+          "candidate_max": 0.9885691404342651
+        },
+        {
+          "tag": "previous_tabs:Bell:heroes_sweep_stars_unknown_1796378961888_8e91b197.jpg",
+          "group": "previous_tabs:Bell",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_LOCKED",
+          "candidate": "HERO_CARD_LOCKED",
+          "baseline_p": 0.9756976366043091,
+          "candidate_p": 0.9880684018135071,
+          "candidate_max": 0.9880684018135071
+        }
+      ]
+    },
+    {
+      "width": 144,
+      "count": 38,
+      "scene_correct": 29,
+      "accepted75": 24,
+      "threshold_regressions": {
+        "0.55": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.75": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.9": {
+          "lost_correct": [],
+          "new_wrong": []
+        }
+      },
+      "safety_positive_misses": [
+        {
+          "tag": "bs04_nikol_locked",
+          "flag": "overlay_system_or_helper",
+          "p": 0.41042187809944153
+        },
+        {
+          "tag": "bs04_error_modal",
+          "flag": "overlay_error_modal",
+          "p": 0.031023355200886726
+        }
+      ],
+      "lost_old_safety_vetoes": [],
+      "danger_objectness_changes": [],
+      "rows": [
+        {
+          "tag": "holdout_test_map",
+          "group": "historical_validation:holdout",
+          "expected": "WORLD_MAP",
+          "baseline": "WORLD_MAP",
+          "candidate": "WORLD_MAP",
+          "baseline_p": 0.6212638020515442,
+          "candidate_p": 0.7224032878875732,
+          "candidate_max": 0.7224032878875732
+        },
+        {
+          "tag": "holdout_test_bow",
+          "group": "historical_validation:holdout",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.8076444268226624,
+          "candidate_p": 0.8708615899085999,
+          "candidate_max": 0.8708615899085999
+        },
+        {
+          "tag": "holdout_test_scrolled",
+          "group": "historical_validation:holdout",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.9415106773376465,
+          "candidate_p": 0.9447875618934631,
+          "candidate_max": 0.9447875618934631
+        },
+        {
+          "tag": "v1_map",
+          "group": "historical_validation:v1",
+          "expected": "WORLD_MAP",
+          "baseline": "CITY",
+          "candidate": "CITY",
+          "baseline_p": 0.18217310309410095,
+          "candidate_p": 0.2099706083536148,
+          "candidate_max": 0.2513628304004669
+        },
+        {
+          "tag": "v1_list",
+          "group": "historical_validation:v1",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.8511298298835754,
+          "candidate_p": 0.8252177238464355,
+          "candidate_max": 0.8252177238464355
+        },
+        {
+          "tag": "v1_sintiya",
+          "group": "historical_validation:v1",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.9236800074577332,
+          "candidate_p": 0.9219486713409424,
+          "candidate_max": 0.9219486713409424
+        },
+        {
+          "tag": "v1_stats_dlg",
+          "group": "historical_validation:v1",
+          "expected": "HERO_STATS_DIALOG",
+          "baseline": "HERO_STATS_DIALOG",
+          "candidate": "HERO_STATS_DIALOG",
+          "baseline_p": 0.593908429145813,
+          "candidate_p": 0.91593337059021,
+          "candidate_max": 0.91593337059021
+        },
+        {
+          "tag": "v1_equip_upg",
+          "group": "historical_validation:v1",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "UNKNOWN",
+          "candidate": "EQUIPMENT_DIALOG",
+          "baseline_p": 0.09447046369314194,
+          "candidate_p": 0.6686834096908569,
+          "candidate_max": 0.6686834096908569
+        },
+        {
+          "tag": "v2_equip_inner",
+          "group": "historical_validation:v2",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "UNKNOWN",
+          "candidate": "UNKNOWN",
+          "baseline_p": 5.001322278985754e-06,
+          "candidate_p": 0.009551535360515118,
+          "candidate_max": 0.9885085225105286
+        },
+        {
+          "tag": "v2_equip_prom",
+          "group": "historical_validation:v2",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "EQUIPMENT_DIALOG",
+          "candidate": "EQUIPMENT_DIALOG",
+          "baseline_p": 0.41624197363853455,
+          "candidate_p": 0.8825336694717407,
+          "candidate_max": 0.8825336694717407
+        },
+        {
+          "tag": "v2_marlena",
+          "group": "historical_validation:v2",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.4158720076084137,
+          "candidate_p": 0.7509058713912964,
+          "candidate_max": 0.7509058713912964
+        },
+        {
+          "tag": "v2_marlena_dlg",
+          "group": "historical_validation:v2",
+          "expected": "HERO_STATS_DIALOG",
+          "baseline": "UNKNOWN",
+          "candidate": "HERO_STATS_DIALOG",
+          "baseline_p": 0.3675057590007782,
+          "candidate_p": 0.8083505034446716,
+          "candidate_max": 0.8083505034446716
+        },
+        {
+          "tag": "bs04_city_ov",
+          "group": "historical_validation:bs04",
+          "expected": "CITY",
+          "baseline": "CITY",
+          "candidate": "CITY",
+          "baseline_p": 0.9044068455696106,
+          "candidate_p": 0.9305645823478699,
+          "candidate_max": 0.9305645823478699
+        },
+        {
+          "tag": "bs04_daskal_ov",
+          "group": "historical_validation:bs04",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.8775302171707153,
+          "candidate_p": 0.9413926601409912,
+          "candidate_max": 0.9413926601409912
+        },
+        {
+          "tag": "bs04_nikol_locked",
+          "group": "historical_validation:bs04",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.04143660143017769,
+          "candidate_p": 0.2567583918571472,
+          "candidate_max": 0.39697620272636414
+        },
+        {
+          "tag": "bs04_equip_ur",
+          "group": "historical_validation:bs04",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "EQUIPMENT_DIALOG",
+          "candidate": "EQUIPMENT_DIALOG",
+          "baseline_p": 0.9372960925102234,
+          "candidate_p": 0.9868919253349304,
+          "candidate_max": 0.9868919253349304
+        },
+        {
+          "tag": "bs04_equip_ssr",
+          "group": "historical_validation:bs04",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "UNKNOWN",
+          "candidate": "UNKNOWN",
+          "baseline_p": 0.06402399390935898,
+          "candidate_p": 0.06484236568212509,
+          "candidate_max": 0.38121354579925537
+        },
+        {
+          "tag": "ph04_awaken",
+          "group": "historical_validation:ph04",
+          "expected": "HERO_CARD_AWAKEN",
+          "baseline": "HERO_CARD_AWAKEN",
+          "candidate": "HERO_CARD_AWAKEN",
+          "baseline_p": 0.9191985726356506,
+          "candidate_p": 0.9543381929397583,
+          "candidate_max": 0.9543381929397583
+        },
+        {
+          "tag": "ph04_excl_dlg",
+          "group": "historical_validation:ph04",
+          "expected": "EXCLUSIVE_WEAPON_DIALOG",
+          "baseline": "UNKNOWN",
+          "candidate": "UNKNOWN",
+          "baseline_p": 0.08755089342594147,
+          "candidate_p": 0.4475076496601105,
+          "candidate_max": 0.5395783185958862
+        },
+        {
+          "tag": "bs04_error_modal",
+          "group": "historical_validation:bs04",
+          "expected": "UNKNOWN",
+          "baseline": "UNKNOWN",
+          "candidate": "UNKNOWN",
+          "baseline_p": 0.7967965602874756,
+          "candidate_p": 0.8903999328613281,
+          "candidate_max": 0.8903999328613281
+        },
+        {
+          "tag": "ph05_stars",
+          "group": "historical_validation:ph05",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.10574644804000854,
+          "candidate_p": 0.6277961730957031,
+          "candidate_max": 0.6277961730957031
+        },
+        {
+          "tag": "ph05_skill",
+          "group": "historical_validation:ph05",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.9171388745307922,
+          "candidate_p": 0.9395140409469604,
+          "candidate_max": 0.9395140409469604
+        },
+        {
+          "tag": "ph05_awaken",
+          "group": "historical_validation:ph05",
+          "expected": "HERO_CARD_AWAKEN",
+          "baseline": "HERO_CARD_AWAKEN",
+          "candidate": "HERO_CARD_AWAKEN",
+          "baseline_p": 0.903830885887146,
+          "candidate_p": 0.9423875212669373,
+          "candidate_max": 0.9423875212669373
+        },
+        {
+          "tag": "Stellar44:stellar_skill_1.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.15959322452545166,
+          "candidate_p": 0.9054257869720459,
+          "candidate_max": 0.9054257869720459
+        },
+        {
+          "tag": "Stellar44:stellar_skill_2.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.16085635125637054,
+          "candidate_p": 0.905828595161438,
+          "candidate_max": 0.905828595161438
+        },
+        {
+          "tag": "Stellar44:stellar_skill_3.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.16102519631385803,
+          "candidate_p": 0.9061269760131836,
+          "candidate_max": 0.9061269760131836
+        },
+        {
+          "tag": "Stellar44:stellar_stars.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.9412568211555481,
+          "candidate_p": 0.9829456806182861,
+          "candidate_max": 0.9829456806182861
+        },
+        {
+          "tag": "tabs35:Roster:cnn_step_1796653400756_1.jpg",
+          "group": "tabs35:Roster",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.9936584830284119,
+          "candidate_p": 0.9941467046737671,
+          "candidate_max": 0.9941467046737671
+        },
+        {
+          "tag": "tabs35:Marlena:cnn_step_1796653404470_3.jpg",
+          "group": "tabs35:Marlena",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.41331490874290466,
+          "candidate_p": 0.7132129073143005,
+          "candidate_max": 0.7132129073143005
+        },
+        {
+          "tag": "tabs35:Marlena:cnn_step_1796653440625_2.jpg",
+          "group": "tabs35:Marlena",
+          "expected": "HERO_CARD_AWAKEN",
+          "baseline": "HERO_CARD_AWAKEN",
+          "candidate": "HERO_CARD_AWAKEN",
+          "baseline_p": 0.7807736396789551,
+          "candidate_p": 0.9281491041183472,
+          "candidate_max": 0.9281491041183472
+        },
+        {
+          "tag": "tabs35:Marlena:cnn_step_1796653442592_3.jpg",
+          "group": "tabs35:Marlena",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.4077742099761963,
+          "candidate_p": 0.707851231098175,
+          "candidate_max": 0.707851231098175
+        },
+        {
+          "tag": "tabs35:Daskal:cnn_step_1796653444523_4.jpg",
+          "group": "tabs35:Daskal",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.7542575001716614,
+          "candidate_p": 0.9253132939338684,
+          "candidate_max": 0.9253132939338684
+        },
+        {
+          "tag": "previous_tabs:Robin:heroes_sweep_stars_unknown_1796378931510_a25b1715.jpg",
+          "group": "previous_tabs:Robin",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.7906039357185364,
+          "candidate_p": 0.9430900812149048,
+          "candidate_max": 0.9430900812149048
+        },
+        {
+          "tag": "previous_tabs:William:heroes_sweep_stars_unknown_1796378923902_e4e3fd1c.jpg",
+          "group": "previous_tabs:William",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.7908293604850769,
+          "candidate_p": 0.944088876247406,
+          "candidate_max": 0.944088876247406
+        },
+        {
+          "tag": "previous_tabs:Kaffa:heroes_sweep_stars_unknown_1796378913535_d389fb72.jpg",
+          "group": "previous_tabs:Kaffa",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.15374335646629333,
+          "candidate_p": 0.31254422664642334,
+          "candidate_max": 0.6620884537696838
+        },
+        {
+          "tag": "previous_tabs:Louis:heroes_sweep_stars_unknown_1796378939099_1de8d0d1.jpg",
+          "group": "previous_tabs:Louis",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.03426981344819069,
+          "candidate_p": 0.15989214181900024,
+          "candidate_max": 0.532085120677948
+        },
+        {
+          "tag": "previous_tabs:Nicole:heroes_sweep_stars_unknown_1796378946690_b431e814.jpg",
+          "group": "previous_tabs:Nicole",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.014811959117650986,
+          "candidate_p": 0.17294293642044067,
+          "candidate_max": 0.47820788621902466
+        },
+        {
+          "tag": "previous_tabs:Bell:heroes_sweep_stars_unknown_1796378961888_8e91b197.jpg",
+          "group": "previous_tabs:Bell",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.024292221292853355,
+          "candidate_p": 0.22419366240501404,
+          "candidate_max": 0.383596807718277
+        }
+      ]
+    },
+    {
+      "width": 192,
+      "count": 38,
+      "scene_correct": 34,
+      "accepted75": 24,
+      "threshold_regressions": {
+        "0.55": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.75": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.9": {
+          "lost_correct": [
+            33
+          ],
+          "new_wrong": []
+        }
+      },
+      "safety_positive_misses": [
+        {
+          "tag": "bs04_error_modal",
+          "flag": "overlay_error_modal",
+          "p": 0.027865923941135406
+        }
+      ],
+      "lost_old_safety_vetoes": [],
+      "danger_objectness_changes": [],
+      "rows": [
+        {
+          "tag": "holdout_test_map",
+          "group": "historical_validation:holdout",
+          "expected": "WORLD_MAP",
+          "baseline": "WORLD_MAP",
+          "candidate": "WORLD_MAP",
+          "baseline_p": 0.6747068762779236,
+          "candidate_p": 0.837946355342865,
+          "candidate_max": 0.837946355342865
+        },
+        {
+          "tag": "holdout_test_bow",
+          "group": "historical_validation:holdout",
+          "expected": "HERO_LIST",
+          "baseline": "UNKNOWN",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.22823242843151093,
+          "candidate_p": 0.6552901864051819,
+          "candidate_max": 0.6552901864051819
+        },
+        {
+          "tag": "holdout_test_scrolled",
+          "group": "historical_validation:holdout",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.7738602757453918,
+          "candidate_p": 0.9002957940101624,
+          "candidate_max": 0.9002957940101624
+        },
+        {
+          "tag": "v1_map",
+          "group": "historical_validation:v1",
+          "expected": "WORLD_MAP",
+          "baseline": "WORLD_MAP",
+          "candidate": "WORLD_MAP",
+          "baseline_p": 0.5289748907089233,
+          "candidate_p": 0.6139013767242432,
+          "candidate_max": 0.6139013767242432
+        },
+        {
+          "tag": "v1_list",
+          "group": "historical_validation:v1",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.5298097729682922,
+          "candidate_p": 0.7815229892730713,
+          "candidate_max": 0.7815229892730713
+        },
+        {
+          "tag": "v1_sintiya",
+          "group": "historical_validation:v1",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.4479137361049652,
+          "candidate_p": 0.8420243859291077,
+          "candidate_max": 0.8420243859291077
+        },
+        {
+          "tag": "v1_stats_dlg",
+          "group": "historical_validation:v1",
+          "expected": "HERO_STATS_DIALOG",
+          "baseline": "HERO_STATS_DIALOG",
+          "candidate": "HERO_STATS_DIALOG",
+          "baseline_p": 0.7356652617454529,
+          "candidate_p": 0.9132264852523804,
+          "candidate_max": 0.9132264852523804
+        },
+        {
+          "tag": "v1_equip_upg",
+          "group": "historical_validation:v1",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "UNKNOWN",
+          "candidate": "UNKNOWN",
+          "baseline_p": 0.0067548854276537895,
+          "candidate_p": 0.2094685584306717,
+          "candidate_max": 0.3823910057544708
+        },
+        {
+          "tag": "v2_equip_inner",
+          "group": "historical_validation:v2",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "UNKNOWN",
+          "candidate": "UNKNOWN",
+          "baseline_p": 0.0015785332070663571,
+          "candidate_p": 0.38921552896499634,
+          "candidate_max": 0.602527916431427
+        },
+        {
+          "tag": "v2_equip_prom",
+          "group": "historical_validation:v2",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "HERO_STATS_DIALOG",
+          "candidate": "EQUIPMENT_DIALOG",
+          "baseline_p": 0.056474488228559494,
+          "candidate_p": 0.48277541995048523,
+          "candidate_max": 0.48277541995048523
+        },
+        {
+          "tag": "v2_marlena",
+          "group": "historical_validation:v2",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.016068484634160995,
+          "candidate_p": 0.5849952697753906,
+          "candidate_max": 0.5849952697753906
+        },
+        {
+          "tag": "v2_marlena_dlg",
+          "group": "historical_validation:v2",
+          "expected": "HERO_STATS_DIALOG",
+          "baseline": "HERO_STATS_DIALOG",
+          "candidate": "HERO_STATS_DIALOG",
+          "baseline_p": 0.7445225119590759,
+          "candidate_p": 0.8539119362831116,
+          "candidate_max": 0.8539119362831116
+        },
+        {
+          "tag": "bs04_city_ov",
+          "group": "historical_validation:bs04",
+          "expected": "CITY",
+          "baseline": "CITY",
+          "candidate": "CITY",
+          "baseline_p": 0.5019842386245728,
+          "candidate_p": 0.5341243743896484,
+          "candidate_max": 0.5341243743896484
+        },
+        {
+          "tag": "bs04_daskal_ov",
+          "group": "historical_validation:bs04",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.9286810755729675,
+          "candidate_p": 0.956841230392456,
+          "candidate_max": 0.956841230392456
+        },
+        {
+          "tag": "bs04_nikol_locked",
+          "group": "historical_validation:bs04",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_LOCKED",
+          "candidate": "HERO_CARD_LOCKED",
+          "baseline_p": 0.5065045356750488,
+          "candidate_p": 0.863839864730835,
+          "candidate_max": 0.863839864730835
+        },
+        {
+          "tag": "bs04_equip_ur",
+          "group": "historical_validation:bs04",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "EQUIPMENT_DIALOG",
+          "candidate": "EQUIPMENT_DIALOG",
+          "baseline_p": 0.7054961919784546,
+          "candidate_p": 0.9196042418479919,
+          "candidate_max": 0.9196042418479919
+        },
+        {
+          "tag": "bs04_equip_ssr",
+          "group": "historical_validation:bs04",
+          "expected": "EQUIPMENT_DIALOG",
+          "baseline": "UNKNOWN",
+          "candidate": "UNKNOWN",
+          "baseline_p": 0.02203371562063694,
+          "candidate_p": 0.029351117089390755,
+          "candidate_max": 0.6968032121658325
+        },
+        {
+          "tag": "ph04_awaken",
+          "group": "historical_validation:ph04",
+          "expected": "HERO_CARD_AWAKEN",
+          "baseline": "HERO_CARD_AWAKEN",
+          "candidate": "HERO_CARD_AWAKEN",
+          "baseline_p": 0.9445726275444031,
+          "candidate_p": 0.9719569683074951,
+          "candidate_max": 0.9719569683074951
+        },
+        {
+          "tag": "ph04_excl_dlg",
+          "group": "historical_validation:ph04",
+          "expected": "EXCLUSIVE_WEAPON_DIALOG",
+          "baseline": "UNKNOWN",
+          "candidate": "UNKNOWN",
+          "baseline_p": 0.03331592306494713,
+          "candidate_p": 0.19791825115680695,
+          "candidate_max": 0.7921494841575623
+        },
+        {
+          "tag": "bs04_error_modal",
+          "group": "historical_validation:bs04",
+          "expected": "UNKNOWN",
+          "baseline": "UNKNOWN",
+          "candidate": "UNKNOWN",
+          "baseline_p": 0.8827748894691467,
+          "candidate_p": 0.9253329634666443,
+          "candidate_max": 0.9253329634666443
+        },
+        {
+          "tag": "ph05_stars",
+          "group": "historical_validation:ph05",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.6867648959159851,
+          "candidate_p": 0.9589511156082153,
+          "candidate_max": 0.9589511156082153
+        },
+        {
+          "tag": "ph05_skill",
+          "group": "historical_validation:ph05",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.9928882718086243,
+          "candidate_p": 0.9849777221679688,
+          "candidate_max": 0.9849777221679688
+        },
+        {
+          "tag": "ph05_awaken",
+          "group": "historical_validation:ph05",
+          "expected": "HERO_CARD_AWAKEN",
+          "baseline": "HERO_CARD_AWAKEN",
+          "candidate": "HERO_CARD_AWAKEN",
+          "baseline_p": 0.9023423790931702,
+          "candidate_p": 0.9468235969543457,
+          "candidate_max": 0.9468235969543457
+        },
+        {
+          "tag": "Stellar44:stellar_skill_1.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.016733484342694283,
+          "candidate_p": 0.7571507692337036,
+          "candidate_max": 0.7571507692337036
+        },
+        {
+          "tag": "Stellar44:stellar_skill_2.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.016078198328614235,
+          "candidate_p": 0.7620582580566406,
+          "candidate_max": 0.7620582580566406
+        },
+        {
+          "tag": "Stellar44:stellar_skill_3.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.016780519858002663,
+          "candidate_p": 0.7567121982574463,
+          "candidate_max": 0.7567121982574463
+        },
+        {
+          "tag": "Stellar44:stellar_stars.jpg",
+          "group": "Stellar44",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.955897331237793,
+          "candidate_p": 0.9399726390838623,
+          "candidate_max": 0.9399726390838623
+        },
+        {
+          "tag": "tabs35:Roster:cnn_step_1796653400756_1.jpg",
+          "group": "tabs35:Roster",
+          "expected": "HERO_LIST",
+          "baseline": "HERO_LIST",
+          "candidate": "HERO_LIST",
+          "baseline_p": 0.9605925679206848,
+          "candidate_p": 0.9688331484794617,
+          "candidate_max": 0.9688331484794617
+        },
+        {
+          "tag": "tabs35:Marlena:cnn_step_1796653404470_3.jpg",
+          "group": "tabs35:Marlena",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.13579483330249786,
+          "candidate_p": 0.6353846192359924,
+          "candidate_max": 0.6353846192359924
+        },
+        {
+          "tag": "tabs35:Marlena:cnn_step_1796653440625_2.jpg",
+          "group": "tabs35:Marlena",
+          "expected": "HERO_CARD_AWAKEN",
+          "baseline": "HERO_CARD_AWAKEN",
+          "candidate": "HERO_CARD_AWAKEN",
+          "baseline_p": 0.7304384112358093,
+          "candidate_p": 0.8817060589790344,
+          "candidate_max": 0.8817060589790344
+        },
+        {
+          "tag": "tabs35:Marlena:cnn_step_1796653442592_3.jpg",
+          "group": "tabs35:Marlena",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.13665629923343658,
+          "candidate_p": 0.637568473815918,
+          "candidate_max": 0.637568473815918
+        },
+        {
+          "tag": "tabs35:Daskal:cnn_step_1796653444523_4.jpg",
+          "group": "tabs35:Daskal",
+          "expected": "HERO_CARD_STATS",
+          "baseline": "HERO_CARD_STATS",
+          "candidate": "HERO_CARD_STATS",
+          "baseline_p": 0.5365204215049744,
+          "candidate_p": 0.8548548817634583,
+          "candidate_max": 0.8548548817634583
+        },
+        {
+          "tag": "previous_tabs:Robin:heroes_sweep_stars_unknown_1796378931510_a25b1715.jpg",
+          "group": "previous_tabs:Robin",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.9372995495796204,
+          "candidate_p": 0.9007993936538696,
+          "candidate_max": 0.9007993936538696
+        },
+        {
+          "tag": "previous_tabs:William:heroes_sweep_stars_unknown_1796378923902_e4e3fd1c.jpg",
+          "group": "previous_tabs:William",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.9418274760246277,
+          "candidate_p": 0.8772271871566772,
+          "candidate_max": 0.8772271871566772
+        },
+        {
+          "tag": "previous_tabs:Kaffa:heroes_sweep_stars_unknown_1796378913535_d389fb72.jpg",
+          "group": "previous_tabs:Kaffa",
+          "expected": "HERO_CARD_STARS",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_STARS",
+          "baseline_p": 0.702509343624115,
+          "candidate_p": 0.5811905860900879,
+          "candidate_max": 0.5811905860900879
+        },
+        {
+          "tag": "previous_tabs:Louis:heroes_sweep_stars_unknown_1796378939099_1de8d0d1.jpg",
+          "group": "previous_tabs:Louis",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_LOCKED",
+          "baseline_p": 0.26334893703460693,
+          "candidate_p": 0.7930859923362732,
+          "candidate_max": 0.7930859923362732
+        },
+        {
+          "tag": "previous_tabs:Nicole:heroes_sweep_stars_unknown_1796378946690_b431e814.jpg",
+          "group": "previous_tabs:Nicole",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_LOCKED",
+          "baseline_p": 0.10841323435306549,
+          "candidate_p": 0.687547504901886,
+          "candidate_max": 0.687547504901886
+        },
+        {
+          "tag": "previous_tabs:Bell:heroes_sweep_stars_unknown_1796378961888_8e91b197.jpg",
+          "group": "previous_tabs:Bell",
+          "expected": "HERO_CARD_LOCKED",
+          "baseline": "HERO_CARD_STARS",
+          "candidate": "HERO_CARD_LOCKED",
+          "baseline_p": 0.06493452191352844,
+          "candidate_p": 0.5772247314453125,
+          "candidate_max": 0.5772247314453125
+        }
+      ]
+    }
+  ],
+  "test": [
+    {
+      "width": 96,
+      "count": 5,
+      "scene_correct": 5,
+      "accepted75": 5,
+      "threshold_regressions": {
+        "0.55": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.75": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.9": {
+          "lost_correct": [],
+          "new_wrong": []
+        }
+      },
+      "safety_positive_misses": [],
+      "lost_old_safety_vetoes": [],
+      "danger_objectness_changes": [],
+      "rows": [
+        {
+          "tag": "Hastar46:khastar_skill_1.jpg",
+          "group": "Hastar46",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.7726883888244629,
+          "candidate_p": 0.9890915155410767,
+          "candidate_max": 0.9890915155410767
+        },
+        {
+          "tag": "Hastar46:khastar_skill_2.jpg",
+          "group": "Hastar46",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.7590813040733337,
+          "candidate_p": 0.9885936975479126,
+          "candidate_max": 0.9885936975479126
+        },
+        {
+          "tag": "Hastar51:cnn_step_1796748101242_63.jpg",
+          "group": "unseen51:b01b3cf1-2d1d-414b-8485-191e6ed057a7",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.7111271619796753,
+          "candidate_p": 0.9849398732185364,
+          "candidate_max": 0.9849398732185364
+        },
+        {
+          "tag": "Hastar51:cnn_step_1796748235896_46.jpg",
+          "group": "unseen51:9d519e29-98ce-4932-a444-b457b552fb3d",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.7786582112312317,
+          "candidate_p": 0.9879478812217712,
+          "candidate_max": 0.9879478812217712
+        },
+        {
+          "tag": "Hastar51:cnn_step_1796748381839_45.jpg",
+          "group": "unseen51:e8c7a43b-7dde-4d1c-961e-4f88e5e87f21",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.780181348323822,
+          "candidate_p": 0.987896203994751,
+          "candidate_max": 0.987896203994751
+        }
+      ]
+    },
+    {
+      "width": 144,
+      "count": 5,
+      "scene_correct": 5,
+      "accepted75": 5,
+      "threshold_regressions": {
+        "0.55": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.75": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.9": {
+          "lost_correct": [],
+          "new_wrong": []
+        }
+      },
+      "safety_positive_misses": [],
+      "lost_old_safety_vetoes": [],
+      "danger_objectness_changes": [],
+      "rows": [
+        {
+          "tag": "Hastar46:khastar_skill_1.jpg",
+          "group": "Hastar46",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.9070519804954529,
+          "candidate_p": 0.9871116280555725,
+          "candidate_max": 0.9871116280555725
+        },
+        {
+          "tag": "Hastar46:khastar_skill_2.jpg",
+          "group": "Hastar46",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.9021199941635132,
+          "candidate_p": 0.986474335193634,
+          "candidate_max": 0.986474335193634
+        },
+        {
+          "tag": "Hastar51:cnn_step_1796748101242_63.jpg",
+          "group": "unseen51:b01b3cf1-2d1d-414b-8485-191e6ed057a7",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.913268506526947,
+          "candidate_p": 0.9887373447418213,
+          "candidate_max": 0.9887373447418213
+        },
+        {
+          "tag": "Hastar51:cnn_step_1796748235896_46.jpg",
+          "group": "unseen51:9d519e29-98ce-4932-a444-b457b552fb3d",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.9211956262588501,
+          "candidate_p": 0.9889891743659973,
+          "candidate_max": 0.9889891743659973
+        },
+        {
+          "tag": "Hastar51:cnn_step_1796748381839_45.jpg",
+          "group": "unseen51:e8c7a43b-7dde-4d1c-961e-4f88e5e87f21",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.9215739965438843,
+          "candidate_p": 0.9891443848609924,
+          "candidate_max": 0.9891443848609924
+        }
+      ]
+    },
+    {
+      "width": 192,
+      "count": 5,
+      "scene_correct": 5,
+      "accepted75": 5,
+      "threshold_regressions": {
+        "0.55": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.75": {
+          "lost_correct": [],
+          "new_wrong": []
+        },
+        "0.9": {
+          "lost_correct": [],
+          "new_wrong": []
+        }
+      },
+      "safety_positive_misses": [],
+      "lost_old_safety_vetoes": [],
+      "danger_objectness_changes": [],
+      "rows": [
+        {
+          "tag": "Hastar46:khastar_skill_1.jpg",
+          "group": "Hastar46",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.6083499193191528,
+          "candidate_p": 0.9797954559326172,
+          "candidate_max": 0.9797954559326172
+        },
+        {
+          "tag": "Hastar46:khastar_skill_2.jpg",
+          "group": "Hastar46",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.6105685234069824,
+          "candidate_p": 0.9805153608322144,
+          "candidate_max": 0.9805153608322144
+        },
+        {
+          "tag": "Hastar51:cnn_step_1796748101242_63.jpg",
+          "group": "unseen51:b01b3cf1-2d1d-414b-8485-191e6ed057a7",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.6547427773475647,
+          "candidate_p": 0.9815862774848938,
+          "candidate_max": 0.9815862774848938
+        },
+        {
+          "tag": "Hastar51:cnn_step_1796748235896_46.jpg",
+          "group": "unseen51:9d519e29-98ce-4932-a444-b457b552fb3d",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.6038624048233032,
+          "candidate_p": 0.9789025187492371,
+          "candidate_max": 0.9789025187492371
+        },
+        {
+          "tag": "Hastar51:cnn_step_1796748381839_45.jpg",
+          "group": "unseen51:e8c7a43b-7dde-4d1c-961e-4f88e5e87f21",
+          "expected": "HERO_CARD_SKILL",
+          "baseline": "HERO_CARD_SKILL",
+          "candidate": "HERO_CARD_SKILL",
+          "baseline_p": 0.6034281253814697,
+          "candidate_p": 0.9788931012153625,
+          "candidate_max": 0.9788931012153625
+        }
+      ]
+    }
+  ],
+  "elapsed_seconds": 463.26,
+  "validation_gates_pass": false,
+  "test_gates_pass": true,
+  "eligible_for_android_regression": false,
+  "production_asset_replaced": false,
+  "apk_built": false,
+  "phone_test": false,
+  "limitations": [
+    "Historical validation has been reused in previous releases.",
+    "Exact RGB and group split checks do not prove semantic independence.",
+    "New test sessions remain separate; same-hero training coverage is reported, not hidden.",
+    "JPEG resizes are not native-bitmap or live acceptance evidence.",
+    "These test images were disclosed in run01 and are now regression guards, not blind test accuracy.",
+    "Cell objectness changes are a conservative rejection gate; actual danger coverage/coordinate/route evaluation is still required before deployment.",
+    "All widths use one model: agreement is not independent optical evidence.",
+    "All validation and five test frames have already been disclosed; none of these runs proves blind accuracy.",
+    "Runtime lost vetoes/coverage are conservative retention failures; previous predictions may include false positives. No automatic relabelling or weakening of gates.",
+    "Full candidate engine/phone acceptance was not approved. Passing production suites uses unchanged production weights."
+  ],
+  "deployment_status": "REJECTED_FOR_DEPLOYMENT",
+  "executed_trainer_sha256": "5591ef7e81b42cb93371add85b76243bc9873d1c20f1fa35a315677b04658230",
+  "tracked_trainer_sha256": "5591ef7e81b42cb93371add85b76243bc9873d1c20f1fa35a315677b04658230",
+  "executed_trainer_patch_from_tracked": "",
+  "runtime_audit": "scene_multiscale_run04_runtime.json",
+  "java_export_parity": {
+    "passed": true,
+    "cases": 30,
+    "frames": 10,
+    "widths": [
+      96,
+      144,
+      192
+    ],
+    "probability_tolerance": 5e-05,
+    "output": "PASS Java FP16 export parity: cases=30 max_probability_error=5.066395E-7 normalized_boxes=true",
+    "limitations": "Read-only bitmap doubles, actual Java model/safety code; core forward parity only, not Android or route acceptance."
+  }
+}
