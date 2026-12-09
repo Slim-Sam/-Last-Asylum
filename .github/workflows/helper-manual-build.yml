@@ -94,33 +94,33 @@ jobs:
           fi
           cat "$RUNNER_TEMP/build.log"
           echo "::notice::Подписанный APK собран: $(stat -c %s "$RUNNER_TEMP/asylum-helper-signed.apk") байт"
-      - name: Сверить подпись с версией 1.0.50
+      - name: Сверить подпись с версией 1.0.51
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
           "$BT/apksigner" verify --verbose "$RUNNER_TEMP/asylum-helper-signed.apk"
-          gh release download helper-v1.0.50 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
+          gh release download helper-v1.0.51 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
           NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/asylum-helper-signed.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.50; публикация отменена'; exit 1; }
-          echo "::notice::Подпись совпадает с версией 1.0.50 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.51
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.51; публикация отменена'; exit 1; }
+          echo "::notice::Подпись совпадает с версией 1.0.51 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.52
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo 'Репозиторий больше не приватен' >&2; exit 1; }
-          grep -q 'android:versionName="1.0.51"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'android:versionCode="51"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'v1.0.51' asylum_helper_apk/assets/helper.html
-          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.51.apk"
+          grep -q 'android:versionName="1.0.52"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'android:versionCode="52"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'v1.0.52' asylum_helper_apk/assets/helper.html
+          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.52.apk"
           cp "$RUNNER_TEMP/asylum-helper-signed.apk" "$FILE"
           echo "::notice::SHA-256 $(sha256sum "$FILE" | cut -d' ' -f1)"
-          gh release create helper-v1.0.51 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.51' \
-            --notes 'Помощник Last Asylum 1.0.51 (versionCode 51): полная отправка диагностических отчётов со снимками и удаление локальных материалов только после подтверждения всех частей; безопасное повторное использование свежего подтверждённого after-кадра на обычных переходах без отмены проверки результата; автоматические попытки 96→144→192 на том же кадре при неуверенном определении экрана, без настройки и перезапуска обхода, с согласованием и независимым свежим подтверждением. Повышение качества диагностических JPEG исключено: миниатюры360/JPEG42, отчёты до640/JPEG60 как в1.0.50. Пороги безопасности, допуск статов±4 и ограничения записи отрядов сохранены. Регрессии не заменяют живую проверку; ошибка Гриффита и видео6секунд исправленными не объявляются.'
+          gh release create helper-v1.0.52 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.52' \
+            --notes 'Помощник Last Asylum 1.0.52 (versionCode 52): ошибки чтения характеристик отдельного героя после ограниченных повторов сохраняются в полном отчёте со снимками, OCR и расхождениями; проблемный герой не записывается в базу, прежняя подтверждённая запись сохраняется, обход безопасно продолжается со следующим героем. Убрана ранняя публикация неполных записей. Переход допускается только после подтверждения личности и безопасного выхода, по найденной стрелке; потеря личности, системная ошибка и опасные действия остаются STOP. Исправлена область автоматического повтора разрешений: порог .75 только для четырёх вкладок героя, остальные сцены по прежним порогам, LOCKED сохраняет вето. Модели прежние: экспериментальные веса отклонены. Допуск статов ±4, качество JPEG и ограничения записи отрядов не изменены. 21 набор регрессий не заменяет проверку на устройстве; исправление Гриффита и видео6секунд не заявляется.'
   publish:
     if: ${{ inputs.blob != '' }}
     runs-on: ubuntu-latest
@@ -130,7 +130,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Расшифровать ключи, собрать и подписать APK 1.0.51
+      - name: Расшифровать ключи, собрать и подписать APK 1.0.52
         env:
           GH_TOKEN: ${{ github.token }}
           ENCRYPTED_BLOB: ${{ inputs.blob }}
@@ -154,7 +154,7 @@ jobs:
           tar -xf "$SEC_DIR/sec.tar" -C "$SEC_DIR"
           if [ ! -f "$SEC_DIR/pat.txt" ]; then
             # Reuse only the previously shipped app credential, never github.token/Arena auth.
-            gh release download helper-v1.0.50 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+            gh release download helper-v1.0.51 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
             python3 -c 'import re,sys,zipfile,pathlib; d=zipfile.ZipFile(sys.argv[1]).read("classes.dex"); t=set(re.findall(rb"(?:github_pat_[A-Za-z0-9_]{50,}|ghp_[A-Za-z0-9]{30,})",d)); assert len(t)==1,"Cannot identify previous app credential"; p=pathlib.Path(sys.argv[2]); p.write_bytes(t.pop()); p.chmod(0o600)' "$RUNNER_TEMP/previous.apk" "$SEC_DIR/pat.txt"
           fi
           HELPER_PAT="$(tr -d '\r\n' < "$SEC_DIR/pat.txt")"
@@ -162,36 +162,36 @@ jobs:
           keytool -list -keystore "$SEC_DIR/release-key.jks" -storepass doublejoy2026 -alias doublejoy >/dev/null
           HELPER_GITHUB_PAT="$HELPER_PAT" \
             HELPER_KEYSTORE="$SEC_DIR/release-key.jks" \
-            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.51.apk" \
+            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.52.apk" \
             bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1 || {
               cat "$RUNNER_TEMP/build.log"
               echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
               exit 1
             }
           cat "$RUNNER_TEMP/build.log"
-          echo "::notice::Подписанный APK 1.0.51 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.51.apk") байт"
-      - name: Сверить подпись с версией 1.0.50
+          echo "::notice::Подписанный APK 1.0.52 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.52.apk") байт"
+      - name: Сверить подпись с версией 1.0.51
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          [ -f "$RUNNER_TEMP/previous.apk" ] || gh release download helper-v1.0.50 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.51.apk"
-          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.51.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='51' versionName='1.0.51'"
-          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.51.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.51.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          [ -f "$RUNNER_TEMP/previous.apk" ] || gh release download helper-v1.0.51 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.52.apk"
+          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.52.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='52' versionName='1.0.52'"
+          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.52.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.52.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
-          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.50 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.51
+          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.51 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.52
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.51.apk" | cut -d' ' -f1)
+          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.52.apk" | cut -d' ' -f1)
           echo "::notice::SHA-256 $DIGEST"
-          gh release create helper-v1.0.51 "$RUNNER_TEMP/Asylum_Helper_1.0.51.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.51' \
-            --notes 'Помощник Last Asylum 1.0.51 (versionCode 51): полная отправка диагностических отчётов со снимками и удаление локальных материалов только после подтверждения всех частей; безопасное повторное использование свежего подтверждённого after-кадра на обычных переходах без отмены проверки результата; автоматические попытки 96→144→192 на том же кадре при неуверенном определении экрана, без настройки и перезапуска обхода, с согласованием и независимым свежим подтверждением. Повышение качества диагностических JPEG исключено: миниатюры360/JPEG42, отчёты до640/JPEG60 как в1.0.50. Пороги безопасности, допуск статов±4 и ограничения записи отрядов сохранены. Регрессии не заменяют живую проверку; ошибка Гриффита и видео6секунд исправленными не объявляются.'
+          gh release create helper-v1.0.52 "$RUNNER_TEMP/Asylum_Helper_1.0.52.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.52' \
+            --notes 'Помощник Last Asylum 1.0.52 (versionCode 52): ошибки чтения характеристик отдельного героя после ограниченных повторов сохраняются в полном отчёте со снимками, OCR и расхождениями; проблемный герой не записывается в базу, прежняя подтверждённая запись сохраняется, обход безопасно продолжается со следующим героем. Убрана ранняя публикация неполных записей. Переход допускается только после подтверждения личности и безопасного выхода, по найденной стрелке; потеря личности, системная ошибка и опасные действия остаются STOP. Исправлена область автоматического повтора разрешений: порог .75 только для четырёх вкладок героя, остальные сцены по прежним порогам, LOCKED сохраняет вето. Модели прежние: экспериментальные веса отклонены. Допуск статов ±4, качество JPEG и ограничения записи отрядов не изменены. 21 набор регрессий не заменяет проверку на устройстве; исправление Гриффита и видео6секунд не заявляется.'
