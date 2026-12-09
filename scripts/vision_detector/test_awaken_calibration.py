@@ -53,7 +53,11 @@ class AwakenCalibrationTest(unittest.TestCase):
                 recovered+=1
         self.assertEqual(recovered,3,'Must reproduce all three old failures')
         report=json.loads((ROOT/'scripts/vision_detector/research/scene_ui_cnn_awaken_report.json').read_text())
-        self.assertEqual(hashlib.sha256(raw).hexdigest(),report['sha256'])
+        # This historical report describes published53, before the system-only repair.
+        baseline=subprocess.check_output(['git','show','0b3b5a2:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
+        self.assertEqual(hashlib.sha256(baseline).hexdigest(),report['sha256'])
+        from finetune_system_overlay import frozen_except_system
+        frozen_except_system(unpack_fp16_model(baseline,b'LASCEN01'),q)
         self.assertEqual(report['argmax_changes'],0)
         self.assertEqual(report['acceptance_failures'],[])
         self.assertEqual(report['counts'],{'original_replay':931,'original_evaluation':23})

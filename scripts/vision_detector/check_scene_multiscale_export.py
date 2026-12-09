@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import numpy as np
 import jax.numpy as jnp
-from train_scene_multiscale import WIDTHS, SHAPES, prepare_input, predict, softmax
+from train_scene_multiscale import WIDTHS, SHAPES, model_shapes, prepare_input, predict, softmax
 from cnn_ops import unpack_fp16_model
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -44,7 +44,7 @@ def main():
         ids.append(next(i for i,r in enumerate(rows)if r['scene']==scene and r['split']=='validation'))
     ids.append(next(i for i,r in enumerate(rows)if r['tag'].startswith('Griffith50:')))
     tensors=unpack_fp16_model(a.model.read_bytes(),b'LASCEN01')
-    params=tuple(jnp.asarray(t.reshape(shape))for t,shape in zip(tensors,SHAPES))
+    params=tuple(jnp.asarray(t.reshape(shape))for t,shape in zip(tensors,model_shapes(tensors)))
     with tempfile.TemporaryDirectory(prefix='scene-multiscale-parity-')as tmp:
         work=Path(tmp);inputs=work/'cases.bin'
         with inputs.open('wb')as output:

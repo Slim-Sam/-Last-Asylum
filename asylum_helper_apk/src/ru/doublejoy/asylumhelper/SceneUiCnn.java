@@ -168,13 +168,20 @@ final class SceneUiCnn {
     }
 
     private final float[] w1, b1, w2, b2, w3, b3, w4, b4, wa1, ba1, wa2, ba2, wb, bb;
+    // Optional learned spatial residual for the system/helper logit. Original
+    // scene/other-safety/danger tensors remain frozen, including the legacy head.
+    private final float[] systemResidualW, systemResidualB;
     private static volatile SceneUiCnn cachedInstance;
 
     private SceneUiCnn(float[][] t) { this(t, IN_W); }
     private SceneUiCnn(float[][] t, int width) {
         if (!isSupportedInputWidth(width)) throw new IllegalArgumentException("Unsupported scene model input width");
         this.inputWidth = width;
-        if (t.length != 14) throw new IllegalArgumentException("Expected 14 tensors in LASCEN01, got " + t.length);
+        if (t.length != 14 && t.length != 16) throw new IllegalArgumentException("Expected 14 or 16 tensors in LASCEN01, got " + t.length);
+        if (t.length == 16 && (t[14].length != 256 || t[15].length != 1))
+            throw new IllegalArgumentException("Invalid system overlay residual head");
+        this.systemResidualW = t.length == 16 ? t[14] : null;
+        this.systemResidualB = t.length == 16 ? t[15] : null;
         this.w1 = t[0]; this.b1 = t[1];
         this.w2 = t[2]; this.b2 = t[3];
         this.w3 = t[4]; this.b3 = t[5];
@@ -189,7 +196,10 @@ final class SceneUiCnn {
     static boolean isSupportedInputWidth(int width) { return width == 96 || width == 144 || width == 192; }
     SceneUiCnn forInputWidth(int width) {
         if (!isSupportedInputWidth(width)) throw new IllegalArgumentException("Unsupported scene model input width");
-        return new SceneUiCnn(new float[][]{w1,b1,w2,b2,w3,b3,w4,b4,wa1,ba1,wa2,ba2,wb,bb}, width);
+        float[][] tensors = systemResidualW == null
+            ? new float[][]{w1,b1,w2,b2,w3,b3,w4,b4,wa1,ba1,wa2,ba2,wb,bb}
+            : new float[][]{w1,b1,w2,b2,w3,b3,w4,b4,wa1,ba1,wa2,ba2,wb,bb,systemResidualW,systemResidualB};
+        return new SceneUiCnn(tensors, width);
     }
     String inputResolution() { return inputWidth + "x" + (inputWidth * 4 / 3); }
 
@@ -275,6 +285,11 @@ final class SceneUiCnn {
         int numS = SCENE_NAMES.length;
         int numF = FLAG_NAMES.length;
         float[] outA = CnnOps.dense(ha, wa2, ba2, 80, numS + numF, false);
+        if (systemResidualW != null) {
+            // Learned on clean cards AND actual/synthetic overlays with hard
+            // retention gates. Not a per-hero exception or a routing override.
+            outA[numS] += CnnOps.dense(featA, systemResidualW, systemResidualB, 256, 1, false)[0];
+        }
 
         float[] sLogits = new float[numS];
         System.arraycopy(outA, 0, sLogits, 0, numS);

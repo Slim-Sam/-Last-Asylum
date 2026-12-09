@@ -2015,12 +2015,19 @@ final class HeroInspectorEngine {
     }
 
     private PlannedAction handleHeroSubTabs(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        boolean opticalBanner=RuTextOcrCnn.hasScrollingTopBanner(bm);
         if(sr.helperOverlayDetected || sr.flag("overlay_system_or_helper")>=.55f
-                || sr.flag("overlay_top_banner")>=.55f || RuTextOcrCnn.hasScrollingTopBanner(bm)) {
+                || sr.flag("overlay_top_banner")>=.55f || opticalBanner) {
+            // Keep every veto and its budget. Report the actual independent source,
+            // rather than hiding a neural system-overlay false positive as a banner.
+            String overlayEvidence=" [helper_pixels="+sr.helperOverlayDetected
+                +", system_helper_cnn="+Float.toString(sr.flag("overlay_system_or_helper"))
+                +", top_banner_cnn="+Float.toString(sr.flag("overlay_top_banner"))
+                +", scrolling_banner_pixels="+opticalBanner+"]";
             skillProbeMatches=skillEvidenceFrames=0;skillProbeKey=previousSkillEvidence=null;
             if(++subTabOverlayWaitRetries<=6)return PlannedAction.waitSettle(seen,
-                "Шаг 9: вкладку перекрывает баннер/системная панель — жду исчезновения ("+subTabOverlayWaitRetries+"/6)");
-            return PlannedAction.stop(seen,"Шаг 9: перекрытие не исчезло — вкладку и данные не принимаю");
+                "Шаг 9: вкладку перекрывает баннер/системная панель — жду исчезновения ("+subTabOverlayWaitRetries+"/6)"+overlayEvidence);
+            return PlannedAction.stop(seen,"Шаг 9: перекрытие не исчезло — вкладку и данные не принимаю"+overlayEvidence);
         }
         subTabOverlayWaitRetries=0;
         if (!("HERO_CARD_STATS".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)
@@ -4399,7 +4406,10 @@ final class HeroInspectorEngine {
     private static String formatSeen(SceneUiCnn.SceneResult sr) {
         return "scene=" + sr.scene + " (p=" + Float.toString(sr.sceneConfidence) + ")"
             + ", topBanner=" + fmt2(sr.flag("overlay_top_banner"))
-            + ", errModal=" + sr.hasBlockingErrorModal();
+            + ", errModal=" + sr.hasBlockingErrorModal()
+            + ", systemHelperCnn=" + Float.toString(sr.flag("overlay_system_or_helper"))
+            + ", helperPixels=" + sr.helperOverlayDetected
+            + ", errorModalCnn=" + Float.toString(sr.flag("overlay_error_modal"));
     }
 
     private static String fmt2(float v) {

@@ -1,0 +1,239 @@
+{
+  "description": "Local regression; not device acceptance and not an APK build. The final targeted three suites were rerun after the batch. Baseline RED log is from the earlier regression test revision; final test also asserts baseline RED.",
+  "suites_passed": 28,
+  "suites_skipped": 0,
+  "suites": [
+    {
+      "suite": "scripts/test_after_frame_reuse.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.7,
+      "log_sha256": "0a0e796b8610e9da1f7f1680671fd6294f7d4eb107c516f162e81fddf33ee115",
+      "log_in_archive": "test_after_frame_reuse_checks.log"
+    },
+    {
+      "suite": "scripts/test_app_updater.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.33,
+      "log_sha256": "a31c67ef2697424bba8cee27419608d2a6ac42aa4bb51562c68a5b0a30c85a15",
+      "log_in_archive": "test_app_updater_checks.log"
+    },
+    {
+      "suite": "scripts/test_benchmark_vision.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.23,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "log_in_archive": "test_benchmark_vision_checks.log"
+    },
+    {
+      "suite": "scripts/test_crash_diagnostics.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.36,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "log_in_archive": "test_crash_diagnostics_checks.log"
+    },
+    {
+      "suite": "scripts/test_decision_report.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.98,
+      "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7",
+      "log_in_archive": "test_decision_report_checks.log"
+    },
+    {
+      "suite": "scripts/test_decision_report_capture_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "log_in_archive": "test_decision_report_capture_guard_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_observations.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.3,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "log_in_archive": "test_equipment_observations_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_route_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "log_in_archive": "test_equipment_route_guard_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_table_and_icons.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 4.31,
+      "log_sha256": "055ef768729637bb6aa5128029de9e5c4f62e7cfc5d766efb1383aac8daf4768",
+      "log_in_archive": "test_equipment_table_and_icons_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_transfer_plan.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.4,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1",
+      "log_in_archive": "test_equipment_transfer_plan_checks.log"
+    },
+    {
+      "suite": "scripts/test_helper_profile.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.46,
+      "log_sha256": "f5bad0ee894cdbfadf6b5a8fe28b28cbe665d154ea4e614b4e217697a39914a9",
+      "log_in_archive": "test_helper_profile_checks.log"
+    },
+    {
+      "suite": "scripts/test_helper_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.74,
+      "log_sha256": "dfd9c9a3c3637a91917e379315ff8156291ccf56821fd5f1a6b9af8e68735020",
+      "log_in_archive": "test_helper_safety_checks.log"
+    },
+    {
+      "suite": "scripts/test_helper_upload.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.84,
+      "log_sha256": "d94768d0d054b655a377cd4db7edeee7c42be0fadf747460078eea9a51422cb0",
+      "log_in_archive": "test_helper_upload_checks.log"
+    },
+    {
+      "suite": "scripts/test_hero_screen.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.29,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "log_in_archive": "test_hero_screen_checks.log"
+    },
+    {
+      "suite": "scripts/test_live52_tab_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 10.03,
+      "log_sha256": "2509c5cd178fb4ca0dee04467f43d2d6faa9df20190f5d188a55a278f5079f50",
+      "log_in_archive": "test_live52_tab_recovery_checks.log"
+    },
+    {
+      "suite": "scripts/test_marlena_gear_hypothesis.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.01,
+      "log_sha256": "5970ae5be615068d395eec76a912ca0dd59ea976486fad32854325e16abdaa75",
+      "log_in_archive": "test_marlena_gear_hypothesis_checks.log"
+    },
+    {
+      "suite": "scripts/test_squad_native_masks.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 3.74,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "log_in_archive": "test_squad_native_masks_checks.log"
+    },
+    {
+      "suite": "scripts/test_squad_write_authority.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.09,
+      "log_sha256": "3f4a3b485ea0f193021b733d10c138acefb90ae9b8f9688e294b73be8303a03d",
+      "log_in_archive": "test_squad_write_authority_checks.log"
+    },
+    {
+      "suite": "scripts/test_stat_read_skip.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 6.74,
+      "log_sha256": "155c09c5347642f8e1a6657fa871ea2f29599def4d2a582360a23863f6de1a1f",
+      "log_in_archive": "test_stat_read_skip_checks.log"
+    },
+    {
+      "suite": "scripts/test_video_recording.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.7,
+      "log_sha256": "112290828ba9804f7a6c15be197676b61ce43ecc3d2a8bf1f73a1d9f258c96a8",
+      "log_in_archive": "test_video_recording_checks.log"
+    },
+    {
+      "suite": "scripts/test_cnn_vision_and_route.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 235.17,
+      "log_sha256": "ca9ee2ab5c9ab772d7f49dcb61dbb355138cc85c97a5e2f29df62f19cba32553",
+      "log_in_archive": "test_cnn_vision_and_route_checks.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_scene_sr_finetune.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.38,
+      "log_sha256": "c818880db444bafa559c01015ed0a2f58145364b958e34c55a5ed0591fdc71b5",
+      "log_in_archive": "test_scene_sr_finetune_checks.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_awaken_calibration.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.16,
+      "log_sha256": "8ed56f9a4408c38089979daf6c02c6b7e2201f97bb701fc7c4f71eb04f791d82",
+      "log_in_archive": "test_awaken_calibration_checks.log"
+    },
+    {
+      "suite": "scripts/tests/helper_ui_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.17,
+      "log_sha256": "e7b1cc39bbebf110d3665d0b4aee62ce4cad073b7fb08ba4867d772be248fe85",
+      "log_in_archive": "helper_ui_test_checks.log"
+    },
+    {
+      "suite": "scripts/tests/helper_browser_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 9.16,
+      "log_sha256": "077a47f6d954b58bd1ffd8d1b672e84055ad19646c15d95d43ea754f88d99d7a",
+      "log_in_archive": "helper_browser_test_checks.log"
+    },
+    {
+      "suite": "scripts/test_live53_overlay_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 46.79,
+      "log_sha256": "788066e4bcc2d46fd4e07c673de87fb8393ac4fa5d33b88bd721a97bff77311b",
+      "log_in_archive": "test_live53_overlay_recovery_final.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_scene_multiscale.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 10.65,
+      "log_sha256": "f8c3a896fb18b46296d60268175ae73726226d259f2f88306998efa9b729624b",
+      "log_in_archive": "test_scene_multiscale_final.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_system_overlay.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 17.24,
+      "log_sha256": "623f5a05f3c25105797ac0f152a68b443c282578832af1874280f39ee53712da",
+      "log_in_archive": "test_system_overlay_final.log"
+    }
+  ],
+  "red_baseline_log_sha256": "609c794e0341910fa87b1e7d427bdf0606a5d35952a243dca025a57cb032d219",
+  "archive_sha256": "21cd050166cd72c1aef9cbe264aee1e9c84d2ec09f99713093b6724923ada74c",
+  "model_sha256": "2ea02dfa542a6bcba6fe37a4299aec6b44a73e2f97a55ab5cec3ebe8116250cf",
+  "training_report_sha256": "7b59bb10051bfa94a8dd434fa5fd8b404aca092658bf9408b7871f8c7c8ebf1d",
+  "fixture_manifest_sha256": "585095108dc0eebf439cf9c8ae509e017ba9732afda20d1e299e362f4a557b5b",
+  "reproduced_model_sha256": "2ea02dfa542a6bcba6fe37a4299aec6b44a73e2f97a55ab5cec3ebe8116250cf",
+  "java_jax_cases": 27,
+  "java_jax_max_probability_error": 1.1771917e-06
+}

@@ -1,0 +1,129 @@
+package ru.doublejoy.asylumhelper;
+
+import android.graphics.Bitmap;
+import android.content.Context;
+import java.io.*;
+import java.lang.reflect.*;
+import java.nio.file.Files;
+import org.json.*;
+
+/** Recorded JPEG sequence across sessions, not a live device replay. No DB writes. */
+public class Live53OverlayRecoveryTest {
+    static SceneUiCnn scene; static HeroIdCnn hero; static RuTextOcrCnn ocr;
+    static void ok(boolean b,String why){if(!b)throw new AssertionError(why);}
+    static void set(Object o,String n,Object v)throws Exception{Field f=o.getClass().getDeclaredField(n);f.setAccessible(true);f.set(o,v);}
+    static Bitmap load(File f)throws Exception{try(DataInputStream in=new DataInputStream(new FileInputStream(f))){int w=in.readInt(),h=in.readInt();int[] p=new int[w*h];for(int i=0;i<p.length;i++)p[i]=0xff000000|in.readUnsignedByte()<<16|in.readUnsignedByte()<<8|in.readUnsignedByte();return new Bitmap(w,h,p);}}
+    static HeroInspectorEngine engine(SceneUiCnn model)throws Exception{
+        HeroInspectorEngine e=new HeroInspectorEngine(model,hero,ocr,null,null);
+        set(e,"enteredThroughRoster",true);set(e,"curHeroNameRu","Люциус");set(e,"curHeroCode","H14");
+        // Exact route point reached when the chart has closed. Earlier equipment
+        // and stat reading are covered by the separate full route suite, not
+        // fabricated here. Partial sums only establish the tab-entry prerequisite.
+        set(e,"subPhase",HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);
+        JSONObject stats=new JSONObject();for(String k:new String[]{"attack","health","defense","leadership"})stats.put(k,new JSONObject().put("total",100).put("bonus_sum",100));
+        set(e,"curHeroObs",new JSONObject().put("stat_popups",stats));return e;
+    }
+    static void noRecord(HeroInspectorEngine e,HeroInspectorEngine.PlannedAction p){
+        ok(p.completedHeroRecord==null,"No incomplete hero may be published");
+        ok(!e.currentPartialHeroRecord().optBoolean("inspection_complete",false),"No false completion");
+    }
+    static void blocks(SceneUiCnn model,Bitmap b,String label)throws Exception{
+        HeroInspectorEngine e=engine(model);HeroInspectorEngine.PlannedAction p=null;
+        // Tab veto: six waits; existing return-to-world route: ten waits.
+        for(int i=0;i<12;i++){
+            p=e.step(b,label+":"+i);noRecord(e,p);
+            ok(p.kind.equals("wait")||p.kind.equals("stop"),label+" cannot dispatch gestures: "+p.decisionReason);
+            ok(!e.currentPartialHeroRecord().has("skills"),label+" cannot supply skill data");
+            if(p.kind.equals("stop"))break;
+        }
+        ok(p.kind.equals("stop"),label+" must be bounded");
+    }
+    public static void main(String[] args)throws Exception{
+        Context c=new Context(new File(args[0]));scene=SceneUiCnn.get(c);hero=HeroIdCnn.get(c);ocr=RuTextOcrCnn.get(c);File dir=new File(args[1]);
+        SceneUiCnn old=SceneUiCnn.fromBytes(Files.readAllBytes(new File(dir,"baseline.bin").toPath()));
+        for(String invalid:new String[]{"bad15","bad16","bad17"}){
+            boolean rejected=false;
+            try{SceneUiCnn.fromBytes(Files.readAllBytes(new File(dir,invalid+".bin").toPath()));}
+            catch(IllegalArgumentException expected){rejected=true;}
+            ok(rejected,"Reject malformed residual tensor count/shape: "+invalid);
+        }
+        SceneUiCnn zero=SceneUiCnn.fromBytes(Files.readAllBytes(new File(dir,"zero_residual.bin").toPath()));
+        Bitmap zeroFrame=load(new File(dir,"lucius_stats_a_640.raw"));
+        ok(java.util.Arrays.equals(zero.analyze(zeroFrame).flagProbs,old.analyze(zeroFrame).flagProbs),"Zero residual is exactly backward compatible");
+        // RED proof from the exact published53 asset, not an injected flag.
+        for(String id:new String[]{"a","b"}){
+            Bitmap b=load(new File(dir,"lucius_stats_"+id+"_640.raw"));
+            SceneUiCnn.SceneResult r=old.analyze(b);
+            ok(r.scene.equals("HERO_CARD_STATS")&&r.sceneConfidence>.99f,"Recorded clean card remains high-confidence");
+            ok(!r.helperOverlayDetected&&r.flag("overlay_system_or_helper")>=.55f&&!RuTextOcrCnn.hasScrollingTopBanner(b),"Published53 reproduces wrong neural overlay veto");
+            blocks(old,b,"old_false_positive_"+id);
+        }
+        JSONArray auditNames=new JSONArray(new String(Files.readAllBytes(new File(dir,"audit_names.json").toPath()),"UTF-8"));
+        ok(auditNames.length()==14,"All original wait/stop miniatures must participate");
+        for(int i=0;i<auditNames.length();i++){
+            Bitmap b=load(new File(dir,auditNames.getString(i)));
+            SceneUiCnn.SceneResult before=old.analyze(b),after=scene.analyze(b);
+            ok(before.flag("overlay_system_or_helper")>=.55f,"Original saved mini reproduces old veto (not a resize)");
+            ok(after.flag("overlay_system_or_helper")<.55f,"Post-fit correlated mini audit recovers: "+auditNames.getString(i));
+            HeroInspectorEngine e=engine(scene);HeroInspectorEngine.PlannedAction p=e.step(b,"mini:"+i);noRecord(e,p);
+            ok(p.kind.equals("tap")&&p.targetLabel.equals("Вкладка «Звёзды»"),"Mini resumes exact tab route");
+        }
+        for(int inputWidth:new int[]{96,144,192}){
+            Bitmap b=load(new File(dir,"lucius_stats_a_640.raw"));float[] x=SceneUiCnn.makeCoordConvInput(b,inputWidth);
+            SceneUiCnn.SceneResult before=old.forInputWidth(inputWidth).forwardCoordInput(x,false,false,inputWidth);
+            SceneUiCnn.SceneResult after=scene.forInputWidth(inputWidth).forwardCoordInput(x,false,false,inputWidth);
+            ok(java.util.Arrays.equals(before.sceneProbs,after.sceneProbs),"All scene logits/probabilities stay bitwise identical at every model width");
+            for(int flag=1;flag<6;flag++)ok(before.flagProbs[flag]==after.flagProbs[flag],"Other safety flags frozen");
+            for(String name:SceneUiCnn.BOX_CLASSES){
+                java.util.List<SceneUiCnn.UiBox> a=before.boxes(name,0),z=after.boxes(name,0);
+                ok(a.size()==z.size(),"All danger/navigation detections retained");
+                for(int n=0;n<a.size();n++)ok(a.get(n).score==z.get(n).score&&a.get(n).x0==z.get(n).x0&&a.get(n).y0==z.get(n).y0&&a.get(n).x1==z.get(n).x1&&a.get(n).y1==z.get(n).y1,"All decoded coordinates bitwise frozen");
+            }
+            ok(after.flag("overlay_system_or_helper")<.20f,"Residual must survive forInputWidth cloning");
+        }
+        for(int width:new int[]{360,640,720,1080})for(String id:new String[]{"a","b"}){
+            Bitmap stats=load(new File(dir,"lucius_stats_"+id+"_"+width+".raw"));
+            SceneUiCnn.SceneResult r=scene.analyze(stats);
+            System.out.println("clean "+id+" width="+width+" system_helper="+r.flag("overlay_system_or_helper")+" scene="+r.scene+" trace="+r.inputTrace);
+            ok(r.flag("overlay_system_or_helper")<.20f&&!r.helperOverlayDetected,"Clean Lucius must no longer trigger overlay veto");
+            ok(r.scene.equals("HERO_CARD_STATS")&&r.sceneConfidence>.99f,"Do not fabricate/alter scene confidence");
+            HeroInspectorEngine e=engine(scene);
+            HeroInspectorEngine.PlannedAction p=e.step(stats,"stats:"+id+":"+width);noRecord(e,p);
+            ok(p.kind.equals("tap")&&p.targetLabel.equals("Вкладка «Звёзды»"),"After chart closes, dispatch actual STARS: "+p.decisionReason);
+            Bitmap stars=load(new File(dir,"lucius_stars_"+width+".raw"));
+            p=e.step(stars,"stars:"+id+":"+width);noRecord(e,p);
+            ok(p.kind.equals("tap")&&p.targetLabel.equals("Вкладка «Навык»"),"Confirm real stars arrival then dispatch SKILL: "+p.decisionReason);
+            // Lost gesture: displaying STARS must not be mistaken for SKILL arrival.
+            p=e.step(stars,"not_arrived:"+id+":"+width);noRecord(e,p);
+            ok(p.kind.equals("wait")&&!e.currentPartialHeroRecord().has("skills"),"Dispatched tap is not arrival proof");
+            Bitmap skillA=load(new File(dir,"lucius_skill_a.raw")),skillB=load(new File(dir,"lucius_skill_b.raw"));
+            p=e.step(skillA,"skillA:"+id+":"+width);noRecord(e,p);
+            ok(p.kind.equals("wait")&&!e.currentPartialHeroRecord().has("skills"),"First JPEG skill observation cannot publish levels");
+            p=e.step(skillB,"skillB:"+id+":"+width);noRecord(e,p);
+            ok(p.kind.equals("tap")&&e.currentPartialHeroRecord().has("skills"),"Second matching observation confirms JPEG skill evidence: "+p.decisionReason);
+        }
+        for(String name:new String[]{"real_city_overlay","real_daskal_overlay","real_locked_overlay","synthetic_helper_pill","synthetic_system_volume"}){
+            Bitmap b=load(new File(dir,name+".raw"));SceneUiCnn.SceneResult r=scene.analyze(b);
+            System.out.println("overlay "+name+" system_helper="+r.flag("overlay_system_or_helper"));
+            ok(r.flag("overlay_system_or_helper")>=.55f||r.helperOverlayDetected,"Real/synthetic overlay retained: "+name);
+            blocks(scene,b,name);
+        }
+        blocks(scene,load(new File(dir,"marlena_awaken_banner.raw")),"real_scrolling_banner");
+        blocks(scene,load(new File(dir,"error_1019.raw")),"real_error1019");
+        // Explicit diagnostics and same six-wait budget for each independent veto.
+        Bitmap b=load(new File(dir,"lucius_stats_a_640.raw"));SceneUiCnn.SceneResult clear=scene.analyze(b);
+        Method analyzed=HeroInspectorEngine.class.getDeclaredMethod("stepAnalyzed",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);analyzed.setAccessible(true);
+        for(int source=0;source<3;source++){
+            float[] flags=clear.flagProbs.clone();if(source==0)flags[0]=.6f;if(source==1)flags[2]=.6f;
+            SceneUiCnn.SceneResult veto=new SceneUiCnn.SceneResult(clear.sceneIdx,clear.scene,clear.sceneConfidence,clear.runnerUpConfidence,clear.sceneProbs,flags,false,source==2,clear.boxesByClass);
+            HeroInspectorEngine e=engine(scene);
+            for(int i=0;i<7;i++){
+                HeroInspectorEngine.PlannedAction p=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,veto,"veto:"+source+":"+i);
+                noRecord(e,p);ok(p.kind.equals(i<6?"wait":"stop"),"Never weaken veto budget");
+                ok(p.decisionReason.contains("system_helper_cnn=")&&p.decisionReason.contains("scrolling_banner_pixels="),"Report independent veto evidence");
+                ok(p.seenSummary.contains("systemHelperCnn=")&&p.seenSummary.contains("helperPixels="),"Saved log contains previously missing flags");
+            }
+        }
+        System.out.println("PASS live53 overlay: published53 RED reproduced; actual corrected model stats->stars->two skill frames; lost gesture; real/synthetic overlays/error/banner block; no completion/DB publication. JPEG derivatives, NOT device acceptance.");
+    }
+}

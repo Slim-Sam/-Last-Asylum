@@ -8,7 +8,7 @@ import numpy as np
 import jax
 import jax.numpy as jnp
 from PIL import Image
-from train_scene_multiscale import WIDTHS, SHAPES, prepare_input, box_targets, forward, predict, softmax, passes_gates, retention_loss, checkpoint_key, augment_notification, augment_helper_pill
+from train_scene_multiscale import WIDTHS, SHAPES, model_shapes, prepare_input, box_targets, forward, predict, softmax, passes_gates, retention_loss, checkpoint_key, augment_notification, augment_helper_pill
 from train_scene_ui_cnn import infer_quantized_numpy, BOX_NAMES
 from cnn_ops import unpack_fp16_model, pack_fp16_model
 
@@ -20,7 +20,7 @@ class MultiscaleTests(unittest.TestCase):
     def setUpClass(cls):
         cls.raw=(ROOT/'asylum_helper_apk/assets/scene_ui_cnn.bin').read_bytes()
         cls.t=unpack_fp16_model(cls.raw,b'LASCEN01')
-        cls.p=tuple(jnp.asarray(t.reshape(s))for t,s in zip(cls.t,SHAPES))
+        cls.p=tuple(jnp.asarray(t.reshape(s))for t,s in zip(cls.t,model_shapes(cls.t)))
         cls.rgb=np.asarray(Image.open(ROOT/'scripts/fixtures/model_input/griffith_skill_stop_360.jpg').convert('RGB'))
 
     def test_actual_original_rgb_preparation_at_all_scales(self):
@@ -69,8 +69,8 @@ class MultiscaleTests(unittest.TestCase):
             a,b=forward(p,x)
             return jnp.mean(a*a)+jnp.mean(b*b)
         gradient=jax.grad(loss)(self.p)
-        self.assertEqual(len(gradient),14)
-        for g,shape in zip(gradient,SHAPES):
+        self.assertEqual(len(gradient),len(self.t))
+        for g,shape in zip(gradient,model_shapes(self.t)):
             self.assertEqual(g.shape,shape)
             self.assertTrue(np.isfinite(g).all())
             self.assertTrue(np.any(np.asarray(g)!=0),str(shape))

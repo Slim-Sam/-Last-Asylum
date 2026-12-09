@@ -16,7 +16,11 @@ ROOT = Path(__file__).resolve().parents[2]
 class SrCorrectionTest(unittest.TestCase):
     def test_frozen_outputs_and_verified_archive_frames(self):
         old = subprocess.check_output(['git','show','5db4cb5:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
-        raw = (ROOT/'asylum_helper_apk/assets/scene_ui_cnn.bin').read_bytes()
+        # Keep historical scene-only tensor checks on their recorded release.
+        raw = subprocess.check_output(['git','show','0b3b5a2:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
+        live = unpack_fp16_model((ROOT/'asylum_helper_apk/assets/scene_ui_cnn.bin').read_bytes(),b'LASCEN01')
+        from finetune_system_overlay import frozen_except_system
+        frozen_except_system(unpack_fp16_model(raw,b'LASCEN01'),live)
         t = unpack_fp16_model(old,b'LASCEN01');q=unpack_fp16_model(raw,b'LASCEN01')
         report=json.loads((Path(__file__).parent/'research/scene_ui_cnn_awaken_report.json').read_text())
         self.assertEqual(hashlib.sha256(raw).hexdigest(),report['sha256'])

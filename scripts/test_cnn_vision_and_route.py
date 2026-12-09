@@ -63,7 +63,7 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             doc = json.loads(rp.read_text(encoding="utf-8"))
             self.assertIn("sha256", doc)
 
-        current = json.loads((VISION_DIR / "research/scene_ui_cnn_awaken_report.json").read_text())
+        current = json.loads((VISION_DIR / "research/scene_ui_cnn_system_overlay_report.json").read_text())
         self.assertEqual(hashlib.sha256((ASSETS / "scene_ui_cnn.bin").read_bytes()).hexdigest(), current["sha256"])
 
     def test_hero_identity_rarities_match_catalog_or_explicit_promotion(self):

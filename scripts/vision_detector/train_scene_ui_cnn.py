@@ -931,7 +931,11 @@ def export_folded_tensors(params, bn_state) -> list[np.ndarray]:
 
 def infer_quantized_numpy(tensors: list[np.ndarray], rgb_uint8: np.ndarray, box_thresh: float = 0.50) -> dict:
     """Exact float32 inference matching SceneUiCnn.java."""
-    w1, b1, w2, b2, w3, b3, w4, b4, wa1, ba1, wa2, ba2, wb, bb = tensors
+    if len(tensors) not in (14, 16):
+        raise ValueError('Expected legacy14 or spatial-residual16 scene model')
+    if len(tensors)==16 and (tensors[14].shape!=(256,) or tensors[15].shape!=(1,)):
+        raise ValueError('Invalid system overlay residual head')
+    w1, b1, w2, b2, w3, b3, w4, b4, wa1, ba1, wa2, ba2, wb, bb = tensors[:14]
     x = prepare_input(rgb_uint8)
     h = conv2d_nhwc(x, w1.reshape(3, 3, 5, 24), b1, 2, 2, 1, 1, True)
     h = conv2d_nhwc(h, w2.reshape(3, 3, 24, 36), b2, 2, 2, 1, 1, True)
@@ -945,6 +949,8 @@ def infer_quantized_numpy(tensors: list[np.ndarray], rgb_uint8: np.ndarray, box_
     feat_a = np.concatenate([p_all, p_top, p_mid, p_bot], axis=0).astype(np.float32)
     ha = np.maximum(feat_a @ wa1.reshape(256, 80) + ba1, np.float32(0.0))
     out_a = (ha @ wa2.reshape(80, NUM_SCENES + NUM_FLAGS) + ba2).astype(np.float32)
+    if len(tensors)==16:
+        out_a[NUM_SCENES] += np.float32(feat_a @ tensors[14] + tensors[15][0])
 
     s_logits = out_a[:NUM_SCENES]
     ex = np.exp(s_logits - np.max(s_logits))

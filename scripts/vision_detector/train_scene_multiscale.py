@@ -24,6 +24,13 @@ SHAPES = ((3,3,5,24),(24,),(3,3,24,36),(36,),(3,3,36,48),(48,),
           (3,3,48,64),(64,),(256,80),(80,),(80,19),(19,),(1,1,64,70),(70,))
 
 
+def model_shapes(tensors):
+    """Never silently drop a published residual safety head when retraining."""
+    if len(tensors) not in (14,16):
+        raise ValueError('Expected legacy14 or spatial-residual16 scene model')
+    return SHAPES + (((256,),(1,)) if len(tensors)==16 else ())
+
+
 def prepare_input(rgb, width):
     assert width in WIDTHS
     height = width * 4 // 3
@@ -58,6 +65,8 @@ def forward(params, x):
                             h[:,gh//4:3*gh//4].mean((1,2)),h[:,3*gh//4:].mean((1,2))],axis=-1)
     hidden=jax.nn.relu(pooled@params[8]+params[9])
     output=hidden@params[10]+params[11]
+    if len(params)==16:
+        output=output.at[:,13].add(pooled@params[14]+params[15][0])
     boxes=jax.lax.conv_general_dilated(h, params[12], (1,1), 'VALID',
                                      dimension_numbers=('NHWC','HWIO','NHWC'))+params[13]
     return output, boxes.reshape((*h.shape[:3],14,5))
@@ -228,7 +237,7 @@ def main():
     assert len(train) and len(validation) and len(test)
     arrays,identity=prepare_cache(a.data,document)
     original=unpack_fp16_model(a.base.read_bytes(),b'LASCEN01')
-    base=tuple(jnp.asarray(t.reshape(shape))for t,shape in zip(original,SHAPES));params=base
+    base=tuple(jnp.asarray(t.reshape(shape))for t,shape in zip(original,model_shapes(original)));params=base
     steps_epoch=int(np.ceil(len(train)/a.batch))*3;steps=steps_epoch*a.epochs
     schedule=optax.cosine_decay_schedule(a.learning_rate,steps,alpha=.1)
     optimizer=optax.chain(optax.clip_by_global_norm(2.),optax.adamw(schedule,weight_decay=1e-5));state=optimizer.init(params)
@@ -271,7 +280,7 @@ def main():
     counts=np.bincount(labels[train],minlength=13);prob=1/np.sqrt(counts[labels[train]])
     prob*=np.array([2. if not rows[i]['provenance'].startswith('historical ')else 1. for i in train]);prob/=prob.sum()
     rng=np.random.default_rng(20261206);history=[];best=None;started=time.monotonic()
-    print('Training ALL14 tensors, shared weights at',WIDTHS,'counts',document['counts'],flush=True)
+    print('Training ALL'+str(len(params))+' tensors, shared weights at',WIDTHS,'counts',document['counts'],flush=True)
     for epoch in range(1,a.epochs+1):
         losses=[];start=time.monotonic()
         for width in WIDTHS:
@@ -299,7 +308,8 @@ def main():
                 params,state,value,parts=update(params,state,x,batch_labels,batch_flags,batch_masks,bt,bm)
                 losses.append(float(value))
         # Every checkpoint is FP16-quantized before selection/evaluation, matching export.
-        raw,sha=pack_fp16_model(b'LASCEN01',[np.asarray(t)for t in params]);q=tuple(jnp.asarray(t.reshape(s))for t,s in zip(unpack_fp16_model(raw,b'LASCEN01'),SHAPES))
+        raw,sha=pack_fp16_model(b'LASCEN01',[np.asarray(t)for t in params]); exported=unpack_fp16_model(raw,b'LASCEN01')
+        q=tuple(jnp.asarray(t.reshape(s))for t,s in zip(exported,model_shapes(exported)))
         validation_results=[evaluate(q,base,arrays,validation,rows,names,w)for w in WIDTHS]
         accepted=sum(r['accepted75']for r in validation_results)
         regressions=sum(sum(len(v)for v in t.values())for r in validation_results for t in r['threshold_regressions'].values())
