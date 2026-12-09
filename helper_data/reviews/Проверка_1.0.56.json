@@ -2,7 +2,7 @@
   "version": "1.0.56",
   "version_code": 56,
   "baseline_release": "helper-v1.0.55",
-  "status": "prepublication",
+  "status": "published_verified",
   "checks": [
     {
       "suite": "scripts/test_after_frame_reuse.py",
@@ -274,5 +274,71 @@
     "Local suites run with stubs, fixtures, hybrid replay and simulated frames; not Android device acceptance.",
     "Khastar selected-skill frame synthetic; Griffith full traversal and six-second video not verified on device.",
     "No APK before explicit user command; this command authorizes one build."
-  ]
+  ],
+  "publication_status": "published_verified",
+  "publication": {
+    "source_sha": "6e1c0b992cb1a9911b7974ca937aad0bf062bbdd",
+    "run_id": 48357006038,
+    "publish_job_id": 148492898463,
+    "courier_run_id": 48357153688,
+    "run_conclusion": "success",
+    "job_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.56",
+        "conclusion": "success"
+      },
+      {
+        "name": "Сверить подпись с версией 1.0.55",
+        "conclusion": "success"
+      },
+      {
+        "name": "Опубликовать закрытый релиз 1.0.56",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "safe_notices": [
+      "SHA-256 9dcdb1a857f72db7d9c132881a082846ba6e191cbc09acb84d3641f36db1467c",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.55 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.56 собран: 1143854 байт",
+      "Одноразовый открытый ключ подготовлен для запуска 48357006038"
+    ],
+    "release_id": 475539649,
+    "tag_name": "helper-v1.0.56",
+    "asset_id": 856365583,
+    "asset_name": "Asylum_Helper_1.0.56.apk",
+    "asset_size": 1143854,
+    "asset_sha256": "9dcdb1a857f72db7d9c132881a082846ba6e191cbc09acb84d3641f36db1467c",
+    "asset_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.56/Asylum_Helper_1.0.56.apk",
+    "signing_certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "tag_matches_source": true,
+    "latest_verified": true,
+    "package_and_zipalign_verified_by_workflow": true,
+    "independent_local_apk_download": false,
+    "device_acceptance": false,
+    "actions_runs_retained": true
+  }
 }
