@@ -14,7 +14,9 @@ final class AfterFramePolicy {
                             long acquiredAt, long now) {
         if (!verified || retainEvidence || !fresh(acquiredAt, now) || !"tap".equals(kind)) return false;
         // No swipes/inertia, roster/hero identity changes, equipment reads, or skill proofs.
-        return "Вкладка «Звёзды»".equals(target)
+        return "Кнопка «Герой»".equals(target)
+            || "Вкладка «Все»".equals(target)
+            || "Вкладка «Звёзды»".equals(target)
             || "Вкладка «Пробуждение»".equals(target)
             || "Вкладка «Характеристики»".equals(target)
             || "Кнопка диаграммы параметров".equals(target)

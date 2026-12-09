@@ -13,19 +13,19 @@ import org.json.*;
 public class PostRunCleanupTest {
     static final byte[] JPEG={(byte)255,(byte)216,(byte)255,1};
     static HeroInspectorRunner runner; static HeroInspectorEngine engine; static DecisionReportStore store;
-    static Looper work,main=Looper.getMainLooper(); static String session; static int finished;
+    static Looper work,main=Looper.getMainLooper(); static String session; static int finished; static String finishMessage; static boolean finishClean;
     static void ok(boolean v,String s){if(!v)throw new AssertionError(s);}
     static void set(String name,Object x)throws Exception{Field f=HeroInspectorRunner.class.getDeclaredField(name);f.setAccessible(true);f.set(runner,x);}
     static Object get(String name)throws Exception{Field f=HeroInspectorRunner.class.getDeclaredField(name);f.setAccessible(true);return f.get(runner);}
     static Object call(String name,Class<?>[] types,Object... args)throws Exception{Method m=HeroInspectorRunner.class.getDeclaredMethod(name,types);m.setAccessible(true);return m.invoke(runner,args);}
     @SuppressWarnings("unchecked") static List<String> sessions()throws Exception{return (List<String>)get("runReportSessions");}
     static void init(boolean enabled)throws Exception {
-        main.tasks.clear(); main.reject=false;work=new Looper();finished=0;
-        CaptureService.deletedMinis.clear();CaptureService.deferMiniBarrier=true;CaptureService.pendingMiniBarrier=null;
+        main.tasks.clear(); main.reject=false;work=new Looper();finished=0;finishMessage="";finishClean=false;AutoTapService.gestures=0;
+        CaptureService.deletedMinis.clear();CaptureService.miniFail=null;CaptureService.deferMiniBarrier=true;CaptureService.pendingMiniBarrier=null;
         ProfileDb.steps.clear();ProfileDb.changes.clear();ProfileDb.heroWrites=0;ProfileDb.rejectHeroWrite=false;
         runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){
             public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String s){}
-            public void onFinished(boolean clean,String msg,int n){finished++;}
+            public void onFinished(boolean clean,String msg,int n){finished++;finishMessage=msg;finishClean=clean;}
         });
         engine=new HeroInspectorEngine(null,null,null,null,null);set("engine",engine);set("worker",new Handler(work));
         set("cleanupSuccessfulScreens",enabled);
@@ -118,6 +118,15 @@ public class PostRunCleanupTest {
         File bad=new File(new File(new File((File)getRoot(),session),String.format("%06d",corrupt)),"before.jpg");Files.write(bad.toPath(),new byte[]{1,2,3});
         stopAndDrain();ok(!CaptureService.deletedMinis.contains("cnn_step_475_1.jpg"),"corrupt evidence never authorizes mini deletion");
         ok(ProfileDb.changes.stream().anyMatch(x->x.contains("Не удалось очистить снимок")),"cleanup failure logged");
+        ok(finishMessage.contains("Не удалось очистить часть снимков"),"cleanup failure is visible in final status");
+
+        // The actual async mini deletion callback reports filesystem failures.
+        init(true);int miniFail=confirmed(false,"cnn_step_480_1.jpg");independentNext();
+        CaptureService.miniFail="cnn_step_480_1.jpg";finishAndDrain(true);
+        ok(store.steps(session).getJSONObject(miniFail-1).getBoolean("images_pruned"),"report images pruned only with confirmed proof");
+        ok(!CaptureService.deletedMinis.contains("cnn_step_480_1.jpg"),"failed mini remains on disk");
+        ok(!finishClean&&finishMessage.contains("Не удалось очистить часть снимков")&&ProfileDb.changes.stream().anyMatch(x->x.contains("Не удалось удалить мини-снимок")),"mini deletion failure is visible and not clean success");
+        ok(store.uploadableSessions().contains(session),"mini error still releases safely after callback barrier");
 
         // Worker rejection is not proof that its in-flight writes finished.
         init(true);int rejectedQueue=confirmed(true,"cnn_step_490_1.jpg");heroComplete();work.reject=true;runner.stopByUser();
@@ -132,7 +141,79 @@ public class PostRunCleanupTest {
         ok(!store.uploadableSessions().contains(first)&&!store.uploadableSessions().contains(second),"first report not released mid-run");
         session=second;heroComplete();stopAndDrain();ok(store.steps(first).getJSONObject(prior-1).getBoolean("images_pruned"),"completed hero cleans previous report part");
         ok(store.uploadableSessions().contains(first)&&store.uploadableSessions().contains(second),"both reports released after mini work");
-        System.out.println("OK post-run cleanup: complete hero, ordinary, disabled, failure, incomplete, unverified, deferred-mini barrier, rollover; actual runner/store");
+        // Startup failure must reach the owner without claiming a cleanup failure.
+        main.tasks.clear();main.reject=false;finished=0;finishMessage="";
+        Context brokenContext=new Context(){@Override public File getFilesDir(){return new File("/path-that-does-not-exist-for-report-test");}};
+        HeroInspectorRunner broken=new HeroInspectorRunner(brokenContext,new HeroInspectorRunner.Callback(){
+            public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String x){}
+            public void onFinished(boolean clean,String msg,int n){finished++;finishMessage=msg;finishClean=clean;}
+        });
+        ok(!broken.start()&&!broken.running(),"report storage startup error stops before any capture/action");
+        while(!main.tasks.isEmpty())main.one();
+        ok(finished==1&&!finishClean&&finishMessage.contains("Хранилище отчётов недоступно")&&!finishMessage.contains("Очистка не выполнена"),"startup error is shown without fake cleanup warning");
+
+        // The actual capacity guard fails BEFORE dispatch: prior confirmed evidence
+        // remains leased and is cleaned only after the regular stop barrier.
+        init(true);int beforeFull=confirmed(false,"cnn_step_600_1.jpg");independentNext();
+        File full=new File((File)getRoot(),"capacity-test.bin");
+        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(full,"rw")){r.setLength(256L*1024*1024);}
+        engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="tap";engine.next.targetLabel="test";
+        Bitmap attempt=new Bitmap(720,1280);
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},attempt,30L,1000L,false);
+        ok(AutoTapService.gestures==0&&main.tasks.size()==1,"full report prevents dispatch and queues stop");
+        ok(!store.uploadableSessions().contains(session),"report lease retained while stopping after begin failure");
+        main.one();while(!work.tasks.isEmpty())work.one();
+        ok(CaptureService.pendingMiniBarrier!=null&&finished==0,"cleanup barrier retained after begin failure");
+        ok(!store.uploadableSessions().contains(session),"no upload during failure cleanup");
+        CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;while(!main.tasks.isEmpty())main.one();
+        ok(finished==1&&finishMessage.contains("Недостаточно места")&&finishMessage.contains("Обход остановлен"),"capacity failure displayed");
+        ok(store.steps(session).getJSONObject(beforeFull-1).getBoolean("images_pruned")&&CaptureService.deletedMinis.contains("cnn_step_600_1.jpg"),"previous independent success cleaned even after begin failure");
+        ok(store.uploadableSessions().contains(session),"report released only after barrier");
+
+        // The same capacity failure AFTER an action: never plan/dispatch a next
+        // action, never delete the unresolved action, keep earlier proven cleanup.
+        init(true);int earlier=confirmed(false,"cnn_step_700_1.jpg");independentNext();
+        int unresolved=store.begin(session,JPEG,720,1280,"s","d","tap","target");
+        set("currentSessionSteps",unresolved);set("inFlightStepNum",unresolved);set("inFlightMiniName","cnn_step_700_2.jpg");
+        HeroInspectorEngine.ScreenshotExpectation exp=new HeroInspectorEngine.ScreenshotExpectation();set("inFlightExpectation",exp);
+        File fullAfter=new File((File)getRoot(),"capacity-test.bin");
+        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(fullAfter,"rw")){r.setLength(256L*1024*1024);}
+        CaptureService.next=new Bitmap(720,1280);HeroInspectorEngine.PlannedAction plan=new HeroInspectorEngine.PlannedAction();plan.kind="tap";plan.targetLabel="Вкладка «Звёзды»";
+        call("confirmAfterFrame",new Class<?>[]{int.class,HeroInspectorEngine.PlannedAction.class},unresolved,plan);
+        main.one();main.one();work.one();
+        ok(main.tasks.size()==1&&AutoTapService.gestures==0&&engine.calls==0,"after write failure stops, cannot reuse or dispatch next action");
+        JSONObject failedAfter=ProfileDb.steps.get(ProfileDb.steps.size()-1);
+        ok(failedAfter.getLong("frame_capture_id")==1&&failedAfter.has("screen")&&failedAfter.getString("tap").startsWith("СТОП"),"after failure saves a separate mini with actual capture provenance when possible");
+        ok(!store.uploadableSessions().contains(session),"no premature release on after-write failure");
+        main.one();while(!work.tasks.isEmpty())work.one();
+        ok(CaptureService.pendingMiniBarrier!=null&&!store.uploadableSessions().contains(session),"lease through cleanup barrier");
+        CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;while(!main.tasks.isEmpty())main.one();
+        JSONArray afterFailure=store.steps(session);
+        ok(finished==1&&finishMessage.contains("Недостаточно места"),"after write failure explained to user");
+        ok(afterFailure.getJSONObject(earlier-1).getBoolean("images_pruned")&&CaptureService.deletedMinis.contains("cnn_step_700_1.jpg"),"previous proven step still cleaned");
+        ok(!afterFailure.getJSONObject(unresolved-1).optBoolean("images_pruned")&&store.image(session,unresolved,false).length>0&&!CaptureService.deletedMinis.contains("cnn_step_700_2.jpg"),"failed/unverified step and mini survive");
+        ok(store.uploadableSessions().contains(session),"report released after cleanup even when outcome could not fit");
+
+        // No opt-in cleanup on storage failure either.
+        init(false);int disabledFull=confirmed(false,"cnn_step_800_1.jpg");independentNext();
+        File offFull=new File((File)getRoot(),"capacity-test.bin");
+        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(offFull,"rw")){r.setLength(256L*1024*1024);}
+        engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="tap";
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),40L,1000L,false);
+        main.one();while(!work.tasks.isEmpty())work.one();CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;
+        while(!main.tasks.isEmpty())main.one();
+        ok(!store.steps(session).getJSONObject(disabledFull-1).optBoolean("images_pruned")&&CaptureService.deletedMinis.isEmpty(),"disabled setting always retains evidence on failure");
+
+        // A full storage at the final step cannot be reported as clean completion.
+        init(true);File terminalFull=new File((File)getRoot(),"capacity-test.bin");
+        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(terminalFull,"rw")){r.setLength(256L*1024*1024);}
+        engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="finish";engine.next.decisionReason="finished";
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),41L,1000L,false);
+        main.one();while(!work.tasks.isEmpty())work.one();CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;
+        while(!main.tasks.isEmpty())main.one();
+        ok(finished==1&&!finishClean&&finishMessage.contains("Недостаточно места"),"final report failure cannot claim a clean completion");
+
+        System.out.println("OK post-run cleanup: complete hero, ordinary, disabled, capacity failure before/after action, incomplete, unverified, deferred-mini barrier, rollover; actual runner/store");
     }
     static Object getRoot()throws Exception {Field f=DecisionReportStore.class.getDeclaredField("root");f.setAccessible(true);return f.get(store);}
 }

@@ -510,7 +510,9 @@ public class OverlayService extends Service {
         });
         cnnInspector=owner[0];
         render();
-        if(!cnnInspector.start()){cnnInspector=null;restore();}
+        // start() also completes asynchronously on failure. Keep ownership until
+        // onFinished so its error message is not discarded as an old callback.
+        if(!cnnInspector.start()){restore();}
     }
     private String captureKey(){
         if("heroes".equals(selected)&&hero!=null)return "heroes_"+translit(hero)+"_"+heroCat;

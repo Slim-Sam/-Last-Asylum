@@ -24,24 +24,35 @@ public class AfterFrameReuseTest {
         CaptureService.ready=true;CaptureService.video=false;AutoTapService.fg="game";ProfileDb.steps.clear();ProfileDb.heroWrites=0;ProfileDb.rejectHeroWrite=false;
         runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String s){}public void onFinished(boolean b,String s,int n){}});
         engine=new HeroInspectorEngine(null,null,null,null,null);set("engine",engine);set("worker",new Handler(work));
+        set("reportStore",new DecisionReportStore(java.nio.file.Files.createTempDirectory("reuse-reports").toFile()));
         set("inFlightExpectation",new HeroInspectorEngine.ScreenshotExpectation());
         after=new Bitmap(720,1280);CaptureService.next=after;
     }
+    @SuppressWarnings("unchecked")
     static void capture(String target,boolean verified,boolean retain)throws Exception {
         engine.verified=verified;
         HeroInspectorEngine.ScreenshotExpectation ex=(HeroInspectorEngine.ScreenshotExpectation)get("inFlightExpectation");ex.retainEvidence=retain;
         HeroInspectorEngine.PlannedAction plan=new HeroInspectorEngine.PlannedAction();plan.kind="tap";plan.targetLabel=target;
-        call("confirmAfterFrame",new Class<?>[]{int.class,HeroInspectorEngine.PlannedAction.class},-1,plan);
+        DecisionReportStore store=(DecisionReportStore)get("reportStore");String id=store.createActiveSession();
+        ((java.util.List<String>)get("runReportSessions")).add(id);set("currentSessionId",id);
+        int num=store.begin(id,new byte[]{(byte)255,(byte)216,(byte)255,1},720,1280,"scene","decision","tap",target);
+        set("currentSessionSteps",num);set("inFlightStepNum",num);
+        call("confirmAfterFrame",new Class<?>[]{int.class,HeroInspectorEngine.PlannedAction.class},num,plan);
         MAIN.one();MAIN.one(); // settle, hide, actual after-capture callback
         ok(CaptureService.grabs==1,"post-action capture still required");work.one(); // verify/archive and hand off or release
     }
     public static void main(String[] args)throws Exception {
         ok(AfterFramePolicy.fresh(0,750)&&!AfterFramePolicy.fresh(0,751)&&!AfterFramePolicy.fresh(5,4),"monotonic age bounds inclusive");
-        for(String target:new String[]{"Вкладка «Звёзды»","Вкладка «Пробуждение»","Вкладка «Характеристики»","Кнопка диаграммы параметров","Кнопка «✕» таблицы параметров"})
+        for(String target:new String[]{"Кнопка «Герой»","Вкладка «Все»","Вкладка «Звёзды»","Вкладка «Пробуждение»","Вкладка «Характеристики»","Кнопка диаграммы параметров","Кнопка «✕» таблицы параметров"})
             ok(AfterFramePolicy.reusable("tap",target,true,false,1000,1750),"navigation allowlist");
         for(String target:new String[]{"Вкладка «Навык»","Стрелка следующего героя «>»","Карточка первого героя «Марлена»","Слот снаряжения «Шлем»","Неизвестно","Кнопка «Мир»"})
             ok(!AfterFramePolicy.reusable("tap",target,true,false,0,1),"no sensitive/unknown targets");
         ok(!AfterFramePolicy.reusable("swipe","Кнопка диаграммы параметров",true,false,0,1),"no scrolling inertia");
+        for(String target:new String[]{"Кнопка «Герой»","Вкладка «Все»"}) {
+            reset();capture(target,true,false);MAIN.one();work.one();
+            ok(CaptureService.grabs==1&&engine.calls==1&&engine.source.endsWith(":frame:1")&&after.recycles==1,"confirmed list navigation reuses the same fresh frame: "+target);
+        }
+        reset();capture("Кнопка «Герой»",false,false);ok(after.recycles==1&&engine.calls==0,"unconfirmed list arrival needs fresh capture");
         reset();capture("Вкладка «Звёзды»",true,false);
         ok(after.recycles==0&&engine.checks==1&&engine.calls==0,"verification preserved, ownership transferred without analysis yet");
         MAIN.one();work.one(); // environment gate then consume same bitmap once; engine returns WAIT
@@ -136,7 +147,7 @@ public class AfterFrameReuseTest {
             &&error.getJSONObject("outcome").getString("actual").equals("none"),"WAIT failure has durable structured report and BEFORE, not a fake action");
         ok(errors.image(sid,1,false).length>0&&ProfileDb.heroWrites==0&&ProfileDb.steps.get(0).has("stat_read_error"),"full error retained in report and journal without DB write");
         errors.closeSession(sid);
-        reset();after.recycle();engine.statDiagnostic=new JSONObject().put("reason","disk unavailable");
+        reset();after.recycle();set("reportStore",null);engine.statDiagnostic=new JSONObject().put("reason","disk unavailable");
         call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),15L,1000L,false);
         ok(ProfileDb.heroWrites==0&&MAIN.tasks.size()==1,"no report storage means STOP queued, never a continuation");
         MAIN.one();ok(!runner.running(),"cannot silently continue after lost error report");

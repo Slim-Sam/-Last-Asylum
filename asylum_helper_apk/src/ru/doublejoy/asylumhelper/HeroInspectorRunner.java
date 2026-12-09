@@ -50,6 +50,7 @@ final class HeroInspectorRunner {
 
     private HeroInspectorEngine engine;
     private DecisionReportStore reportStore;
+    private volatile String reportFailureReason = "";
     private String currentSessionId;
     private int currentSessionSteps = 0;
     private final String captureRunId = java.util.UUID.randomUUID().toString();
@@ -110,14 +111,21 @@ final class HeroInspectorRunner {
             try {
                 this.reportStore = new DecisionReportStore(ctx.getFilesDir());
             } catch (IOException e) {
-                this.reportStore = null;
-                ProfileDb.get(ctx).addChange("Предупреждение отчёта CNN: " + e.getMessage());
+                throw new IOException("Хранилище отчётов недоступно: " + e.getMessage(), e);
             }
             this.workerThread = new HandlerThread("helper-cnn-worker");
             this.workerThread.start();
             this.worker = new Handler(this.workerThread.getLooper());
         } catch (Throwable e) {
-            stopInternal(false, "Не удалось загрузить нейромодели обхода: " + e.getMessage());
+            String message = "Не удалось запустить нейрообход: " + e.getMessage();
+            if (worker == null) {
+                // Nothing has been dispatched or queued yet; report the real startup
+                // failure instead of claiming that post-run cleanup failed.
+                stopped = true;
+                main.post(() -> cb.onFinished(false, message, heroesSaved));
+            } else {
+                stopInternal(false, message);
+            }
             return false;
         }
         ProfileDb.get(ctx).addChange("Нейрообход CNN запущен; авторазрешение 96x128 → 144x192 → 192x256 при неуверенности");
@@ -234,10 +242,12 @@ final class HeroInspectorRunner {
             if (HeroInspectorEngine.ACT_STOP.equals(plan.kind)) {
                 int sNum = recordTerminalStep(beforeJpeg, w, h, plan.seenSummary, plan.decisionReason);
                 logStepToProfileDb(beforeBm, sNum, plan.seenSummary, plan.decisionReason, "СТОП: нажатия запрещены", true);
+                final String stopMessage = sNum > 0 ? plan.decisionReason
+                    : plan.decisionReason + ". " + reportFailureMessage();
                 main.post(new Runnable() {
                     @Override
                     public void run() {
-                        stopInternal(false, plan.decisionReason);
+                        stopInternal(false, stopMessage);
                     }
                 });
                 return;
@@ -247,10 +257,12 @@ final class HeroInspectorRunner {
                 int sNum = recordTerminalStep(beforeJpeg, w, h, plan.seenSummary, plan.decisionReason);
                 logStepToProfileDb(beforeBm, sNum, plan.seenSummary, plan.decisionReason, "ЗАВЕРШЕНО: " + plan.targetLabel, true);
                 if (sNum > 0) cleanupPreviousSuccessfulStep(beforeBm, plan);
+                final boolean reportComplete = sNum > 0;
+                final String finishMessage = reportComplete ? plan.decisionReason : reportFailureMessage();
                 main.post(new Runnable() {
                     @Override
                     public void run() {
-                        stopInternal(true, plan.decisionReason);
+                        stopInternal(reportComplete, finishMessage);
                     }
                 });
                 return;
@@ -272,6 +284,12 @@ final class HeroInspectorRunner {
             inFlightExpectation = engine.screenshotExpectation(plan, beforeBm);
             inFlightMiniName = null;
             final int stepNum = beginReportStep(beforeJpeg, w, h, plan);
+            if (stepNum <= 0) {
+                logStepToProfileDb(beforeBm, -1, plan.seenSummary, plan.decisionReason,
+                    "СТОП: не удалось сохранить шаг отчёта; действие не отправлено", true);
+                main.post(() -> stopInternal(false, reportFailureMessage()));
+                return;
+            }
             String tapDesc = HeroInspectorEngine.ACT_BACK.equals(plan.kind)
                 ? ("BACK · " + plan.targetLabel)
                 : String.format(Locale.ROOT, "%s (%.3f, %.3f) · %s", plan.kind.toUpperCase(Locale.ROOT), plan.x0, plan.y0, plan.targetLabel);
@@ -416,15 +434,27 @@ final class HeroInspectorRunner {
                                             boolean verified = engine.screenshotExpectationObserved(inFlightExpectation, afterBm, plan);
                                             boolean retain = inFlightExpectation != null && inFlightExpectation.retainEvidence;
                                             byte[] afterJpeg = compressJpeg(afterBm);
-                                            finishReportCaptured(stepNum, afterJpeg, verified,
+                                            if (!finishReportCaptured(stepNum, afterJpeg, verified,
                                                 verified ? "Целевой экран подтверждён: " + plan.targetLabel
-                                                    : "Жест выполнен; кадр после сохранён, цель пока не подтверждена: " + plan.targetLabel);
+                                                    : "Жест выполнен; кадр после сохранён, цель пока не подтверждена: " + plan.targetLabel)) {
+                                                // Best-effort diagnostic copy of the unresolved after-frame;
+                                                // it is not a cleanup candidate or a second observation.
+                                                currentFrameId = frameId;
+                                                currentFrameAcquiredAt = acquiredAt;
+                                                currentFrameReused = false;
+                                                logStepToProfileDb(afterBm, -1, "Кадр после действия", reportFailureMessage(),
+                                                    "СТОП: не удалось сохранить результат шага", true);
+                                                main.post(() -> stopInternal(false, reportFailureMessage()));
+                                                return;
+                                            }
                                             if (AfterFramePolicy.reusable(plan.kind, plan.targetLabel, verified, retain,
                                                     acquiredAt, android.os.SystemClock.elapsedRealtime())) {
                                                 transferred = scheduleAfterFrameReuse(afterBm, frameId, acquiredAt);
                                             }
                                         } catch (Throwable e) {
                                             finishReportUnverifiedSync(stepNum, "Ошибка проверки/сохранения кадра «после»: " + e.getMessage());
+                                            main.post(() -> stopInternal(false, "Ошибка проверки или сохранения кадра после действия; обход остановлен"));
+                                            return;
                                         } finally {
                                             if (!transferred) afterBm.recycle();
                                         }
@@ -591,17 +621,19 @@ final class HeroInspectorRunner {
         return true;
     }
 
-    private synchronized void disableReportStore() {
-        // No further report writes are allowed after a storage failure; release its upload lease.
-        if(reportStore!=null)for(String session:runReportSessions)try {reportStore.closeSession(session);}catch(IOException ignored){}
-        runReportSessions.clear(); acceptedCleanup.clear(); heroEvidence.clear();
-        reportStore=null;
+    private String reportFailureMessage() {
+        String reason = reportFailureReason;
+        return "Отчёт не удалось сохранить" + (reason.isEmpty() ? "" : ": " + reason)
+            + ". Обход остановлен; отправь накопленные отчёты и проверь свободное место.";
     }
 
     private synchronized int beginReportStep(byte[] beforeJpeg, int w, int h, HeroInspectorEngine.PlannedAction plan) {
-        if (reportStore == null || beforeJpeg == null) return -1;
+        if (reportStore == null || beforeJpeg == null) {
+            reportFailureReason = "хранилище или кадр недоступны";
+            return -1;
+        }
         try {
-            if (!ensureReportSession()) return -1;
+            if (!ensureReportSession()) { reportFailureReason = "хранилище недоступно"; return -1; }
             int num = reportStore.begin(
                 currentSessionId, beforeJpeg, w, h,
                 plan.seenSummary + ", model_input=" + engine.currentSceneInputTrace(), plan.decisionReason, plan.kind, plan.targetLabel
@@ -610,8 +642,8 @@ final class HeroInspectorRunner {
             inFlightStepNum = num;
             return num;
         } catch (IOException e) {
-            ProfileDb.get(ctx).addChange("Сбой записи шага отчёта CNN: " + e.getMessage());
-            disableReportStore();
+            reportFailureReason = e.getMessage() == null ? "ошибка записи" : e.getMessage();
+            ProfileDb.get(ctx).addChange("Сбой записи шага отчёта CNN: " + reportFailureReason);
             inFlightStepNum = -1;
             return -1;
         }
@@ -633,7 +665,10 @@ final class HeroInspectorRunner {
     }
 
     private synchronized int recordTerminalStep(byte[] beforeJpeg, int w, int h, String seen, String reason) {
-        if (reportStore == null || beforeJpeg == null) return -1;
+        if (reportStore == null || beforeJpeg == null) {
+            reportFailureReason = "хранилище или финальный кадр недоступны";
+            return -1;
+        }
         try {
             if (!ensureReportSession()) return -1;
             int num = reportStore.begin(currentSessionId, beforeJpeg, w, h, seen + ", model_input=" + engine.currentSceneInputTrace(), reason, "none", "Нет действия");
@@ -642,13 +677,17 @@ final class HeroInspectorRunner {
             inFlightStepNum = -1;
             return num;
         } catch (IOException e) {
-            ProfileDb.get(ctx).addChange("Сбой записи финального шага отчёта CNN: " + e.getMessage());
+            reportFailureReason = e.getMessage() == null ? "ошибка записи" : e.getMessage();
+            ProfileDb.get(ctx).addChange("Сбой записи финального шага отчёта CNN: " + reportFailureReason);
             return -1;
         }
     }
 
-    private synchronized void finishReportCaptured(int stepNum, byte[] afterJpeg, boolean verified, String note) {
-        if (reportStore == null || stepNum <= 0 || afterJpeg == null) return;
+    private synchronized boolean finishReportCaptured(int stepNum, byte[] afterJpeg, boolean verified, String note) {
+        if (reportStore == null || stepNum <= 0 || afterJpeg == null) {
+            reportFailureReason = "хранилище или кадр после действия недоступны";
+            return false;
+        }
         try {
             reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, verified ? "confirmed" : "captured", note);
             if (verified && cleanupSuccessfulScreens && inFlightExpectation != null && !stopped) {
@@ -656,10 +695,13 @@ final class HeroInspectorRunner {
                 if (inFlightExpectation.retainEvidence) heroEvidence.add(pendingCleanup);
             }
             if (inFlightStepNum == stepNum) inFlightStepNum = -1;
+            return true;
         } catch (IOException e) {
-            ProfileDb.get(ctx).addChange("Сбой подтверждения шага отчёта CNN: " + e.getMessage());
-            disableReportStore();
-            inFlightStepNum = -1;
+            reportFailureReason = e.getMessage() == null ? "ошибка записи" : e.getMessage();
+            ProfileDb.get(ctx).addChange("Сбой подтверждения шага отчёта CNN: " + reportFailureReason);
+            // Keep the active lease and earlier accepted cleanup proofs until stop's
+            // worker barrier. The unfinished step must never become a cleanup candidate.
+            return false;
         }
     }
 
@@ -710,8 +752,8 @@ final class HeroInspectorRunner {
                     if (reportStore == null || stepNum <= 0) return;
                     try {
                         reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, "failed", note);
-                    } catch (IOException ignored) {
-                        disableReportStore();
+                    } catch (IOException e) {
+                        logCleanupProblem("Не удалось сохранить неуспешный шаг отчёта: " + e.getMessage());
                     } finally {
                         if (inFlightStepNum == stepNum) inFlightStepNum = -1;
                     }
@@ -770,6 +812,7 @@ final class HeroInspectorRunner {
         final Runnable finalizeRun = new Runnable() {
             @Override public void run() {
                 final List<String> minisToDelete = new ArrayList<>();
+                final java.util.concurrent.atomic.AtomicInteger cleanupFailures = new java.util.concurrent.atomic.AtomicInteger();
                 if (closingStore != null && cleanupSuccessfulScreens) {
                     for (final PendingCleanup item : acceptedCleanup) {
                         try {
@@ -777,6 +820,7 @@ final class HeroInspectorRunner {
                                 item.expected.retainEvidence ? "completed_hero_verified" : "expected_next_step_observed");
                             if (item.mini != null) minisToDelete.add(item.mini);
                         } catch (Exception e) {
+                            cleanupFailures.incrementAndGet();
                             logCleanupProblem("Не удалось очистить снимок успешного шага: " + e.getMessage());
                         }
                     }
@@ -785,17 +829,30 @@ final class HeroInspectorRunner {
                     @Override public void run() {
                         if (closingStore != null) for (String session : runReportSessions) try {
                             closingStore.closeSession(session);
-                        } catch (IOException e) { logCleanupProblem("Не удалось закрыть отчёт для отправки"); }
+                        } catch (IOException e) {
+                            cleanupFailures.incrementAndGet();
+                            logCleanupProblem("Не удалось закрыть отчёт для отправки");
+                        }
                         main.post(new Runnable() {
-                            @Override public void run() { cb.onFinished(clean, msg, heroesSaved); }
+                            @Override public void run() {
+                                int errors = cleanupFailures.get();
+                                cb.onFinished(clean && errors == 0, msg + (errors == 0 ? "" :
+                                    ". Не удалось очистить часть снимков или закрыть отчёт (ошибок: " + errors + "); проверь журнал"), heroesSaved);
+                            }
                         });
                     }
                 };
                 boolean queued = CaptureService.deleteConfirmedCnnMinis(minisToDelete,
                     name -> ProfileDb.get(ctx).markCnnScreenPruned(name),
-                    name -> logCleanupProblem("Не удалось удалить мини-снимок: " + name), release);
+                    name -> {
+                        cleanupFailures.incrementAndGet();
+                        logCleanupProblem("Не удалось удалить мини-снимок: " + name);
+                    }, release);
                 if (!queued) {
-                    if (!minisToDelete.isEmpty()) logCleanupProblem("Снимки успешных шагов не удалены: служба захвата недоступна");
+                    if (!minisToDelete.isEmpty()) {
+                        cleanupFailures.incrementAndGet();
+                        logCleanupProblem("Снимки успешных шагов не удалены: служба захвата недоступна");
+                    }
                     release.run(); // no deletion was queued, so no race with upload
                 }
             }
