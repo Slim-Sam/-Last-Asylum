@@ -3,14 +3,17 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const {JSDOM} = require('jsdom');
+const {JSDOM, VirtualConsole} = require('jsdom');
 
 const html = fs.readFileSync(path.join(__dirname, '../../asylum_helper_apk/assets/helper.html'), 'utf8');
 const data = fs.readFileSync(path.join(__dirname, '../../asylum_helper_apk/assets/helper_data.json'), 'utf8');
 let saved = '';
 let oldResolutionCalls = 0;
+const uiErrors = [];
+const virtualConsole = new VirtualConsole();
+virtualConsole.on('jsdomError', error => uiErrors.push(error.message));
 const dom = new JSDOM(html, {
-  url: 'https://helper.test/', runScripts: 'dangerously',
+  url: 'https://helper.test/', runScripts: 'dangerously', virtualConsole,
   beforeParse(window) {
     window.AndroidHost = {
       loadData: () => data, loadProfile: () => saved, saveProfile: s => { saved = s; return true; },
@@ -29,9 +32,81 @@ assert.strictEqual(doc.getElementById('scene-model-resolution'),null,'manual res
 assert.match(doc.getElementById('recognition-auto-mode').textContent,/автоматически/);
 assert.strictEqual(oldResolutionCalls,0,'UI must not read or write the retired native preference');
 
+// The app identity is separate from the combined profile and the four destinations.
+assert.strictEqual(doc.title, 'Помощник Last Asylum');
+assert(doc.querySelector('header h1').textContent.includes('Помощник Last Asylum'));
+assert(!doc.querySelector('header h1').textContent.includes('Карта профиля'));
+assert.deepStrictEqual([...doc.querySelectorAll('nav button b')].map(b=>b.textContent),
+  ['Карта профиля','Настройки','Скрипты','Скан и отправка']);
+assert.strictEqual(doc.getElementById('s-prof'), null, 'Heroes is not a separate destination');
+const sectionOf = id => doc.getElementById(id).closest('main > section').id;
+for (const id of ['cnn-heroes-list','hero-search','hero-cls-filter','squad-view','acc-fresh-line','fresh-heroes-badge','pb','ph','pt','cal','s-guide','cnn-scan-summary']) {
+  assert.strictEqual(sectionOf(id),'s-map',id+' belongs to profile');
+}
+for (const id of ['hero-script-cleanup','script-settings-status','recognition-auto-mode','upload-settings-button','updbtn','equipment-test-result']) {
+  assert.strictEqual(sectionOf(id),'s-settings',id+' belongs to settings');
+}
+for (const id of ['scripts-list','decision-report-list','decision-report-content']) {
+  assert.strictEqual(sectionOf(id),'s-scripts',id+' belongs to scripts');
+}
+assert.strictEqual(sectionOf('cl'),'s-scan');
+const ids=[...doc.querySelectorAll('[id]')].map(n=>n.id);
+assert.strictEqual(new Set(ids).size,ids.length,'no duplicate controls after moving sections');
+for (const tab of ['settings','scripts','scan','map']) {
+  doc.querySelector('nav [data-t="'+tab+'"]').click();
+  assert.deepStrictEqual([...doc.querySelectorAll('main > section.on')].map(n=>n.id),['s-'+tab]);
+  assert.deepStrictEqual([...doc.querySelectorAll('nav button.on')].map(n=>n.dataset.t),[tab]);
+  assert.strictEqual(doc.querySelector('nav [aria-current="page"]').dataset.t,tab);
+}
+let reportRefreshCalls=0;
+const originalReportSessions=w.AndroidHost.reportSessions;
+w.AndroidHost.reportSessions=()=>{reportRefreshCalls++;return originalReportSessions();};
+w.switchTab('scripts');
+assert.strictEqual(reportRefreshCalls,1);
+w.refreshScans();
+assert.strictEqual(reportRefreshCalls,2,'returning to scripts refreshes reports');
+w.switchTab('map');
+w.refreshScans();
+assert.strictEqual(reportRefreshCalls,2,'other destinations do not load hidden script reports');
+w.switchTab('missing');
+assert.strictEqual(doc.querySelector('main > section.on').id,'s-map','unknown destination must not blank UI');
+w.switchTab('prof');
+assert.strictEqual(doc.querySelector('main > section.on').id,'s-map','legacy hero links resolve to combined profile');
+doc.querySelector('#s-map [onclick="switchTab(\'scripts\')"]').click();
+assert.strictEqual(doc.querySelector('main > section.on').id,'s-scripts');
+doc.querySelector('#s-scripts [onclick="switchTab(\'settings\')"]').click();
+assert.strictEqual(doc.querySelector('main > section.on').id,'s-settings');
+let cleanupSetting=false,cleanupWrites=0;
+w.AndroidHost.heroScriptCleanupEnabled=()=>cleanupSetting;
+w.AndroidHost.setHeroScriptCleanupEnabled=value=>{cleanupSetting=value;cleanupWrites++;return true;};
+w.switchTab('settings');
+const cleanupBox=doc.getElementById('hero-script-cleanup');
+assert.strictEqual(cleanupBox.checked,false,'settings reread native preference');
+assert.strictEqual(cleanupWrites,0,'opening settings must not write preferences');
+cleanupBox.click();
+assert.strictEqual(cleanupSetting,true);
+assert.strictEqual(cleanupWrites,1);
+w.AndroidHost.setHeroScriptCleanupEnabled=()=>false;
+cleanupBox.click();
+assert.strictEqual(cleanupBox.checked,true,'failed save rolls the checkbox back');
+let uploadSettingsCalls=0,updateCalls=0,gameCalls=0;
+w.AndroidHost.uploadSettings=()=>{uploadSettingsCalls++;};
+w.AndroidHost.updateApk=()=>{updateCalls++;};
+w.AndroidHost.toggleOverlay=()=>{gameCalls++;};
+doc.getElementById('upload-settings-button').click();
+assert.strictEqual(uploadSettingsCalls,1);
+doc.getElementById('updbtn').click();
+assert.strictEqual(updateCalls,1);
+w.onUpdateStatus('Проверка обновлений',true,false);
+assert.strictEqual(doc.getElementById('updbtn').disabled,true);
+w.onUpdateStatus('Обновлений нет',false,false);
+assert.strictEqual(doc.getElementById('updbtn').disabled,false);
+doc.querySelector('#scripts-list [onclick="window.triggerGoToGame()"]').click();
+assert.strictEqual(gameCalls,1,'script entry still opens game via native bridge');
+w.switchTab('map');
 doc.querySelector('[onclick="testEquipmentStorage()"]').click();
 assert.strictEqual(doc.getElementById('equipment-test-result').textContent, 'Тест пройден');
-assert.match(doc.querySelector('#s-scan').textContent, /Герои \(авто\)/i);
+assert.match(doc.querySelector('#s-scripts').textContent, /Герои \(авто\)/i);
 w.refreshDecisionReports();
 doc.querySelector('#decision-report-list button').click();
 assert.match(doc.querySelector('#decision-report-content').textContent,/Действий в игре не было/);
@@ -133,5 +208,14 @@ assert(!doc.getElementById('acc-fresh-line').textContent.includes('26'));
 w.renderCl();
 assert(!w.isOwned('Эш'), 'manual checklist is not proof of ownership');
 assert(doc.getElementById('custhero'), 'manual checklist still works for an unread account');
+w.AndroidHost.getVerifiedHeroes=()=>JSON.stringify({ok:true,heroes:[{name:'Марлена',cnn_inspected:true,bm:'123',squad:'1',squad_source:'hero_inspector'}]});
+w.switchTab('scripts');
+const oldTimeout=w.setTimeout;
+w.setTimeout=callback=>{callback();return 0;};
+w.jumpToHero('Марлена');
+w.setTimeout=oldTimeout;
+assert.strictEqual(doc.querySelector('main > section.on').id,'s-map');
+assert(doc.querySelector('[data-hero-card="Марлена"]').classList.contains('open'));
+assert.deepStrictEqual(uiErrors,[],'no script errors during navigation, refreshes and actions');
 dom.window.close();
-console.log('OK: automatic resolution notice, no retired bridge calls; profile rows round-trip, optimizer names, escaping and quoted roster names');
+console.log('OK: four-tab structure/navigation, settings bridges and rollback, script entry/reports, squad-to-hero links; profile round-trip, account provenance, escaping; no JS errors');

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Помощник Last Asylum — Карта профиля</title>
+<title>Помощник Last Asylum</title>
 <style>
 :root{
   --frame-bg:#24303e;
@@ -507,17 +507,17 @@ details summary{cursor:pointer;font-weight:800;color:#1b2c3e}
   font-size:12.5px;font-weight:700;display:none
 }
 
-/* Нижняя панель из 3 игровых вкладок 1-в-1 как в Last Asylum */
+/* Нижняя панель разделов приложения */
 nav{
   position:fixed;bottom:0;left:0;right:0;z-index:20;
-  display:flex;align-items:flex-end;gap:5px;
+  display:flex;align-items:stretch;gap:5px;
   background:linear-gradient(180deg,rgba(26,37,49,.95) 0%,#151f2a 100%);
   border-top:2.5px solid #526982;
   padding:6px 8px max(6px,env(safe-area-inset-bottom));
   box-shadow:0 -5px 16px rgba(0,0,0,.52)
 }
 nav button{
-  flex:1;cursor:pointer;
+  flex:1;min-width:0;min-height:52px;cursor:pointer;
   background:linear-gradient(180deg,#475b70 0%,#334456 100%);
   border:1.5px solid #67809a;border-bottom-color:#23303e;
   color:#d2e2f2;
@@ -527,8 +527,8 @@ nav button{
   text-shadow:0 1.5px 0 rgba(12,20,28,.75);
   box-shadow:inset 0 1.5px 0 rgba(224,240,255,.24)
 }
-nav button b{display:block;font-size:13px;font-weight:900}
-nav button span{display:block;font-size:10px;opacity:.88;margin-top:1px}
+nav button b{display:block;font-size:clamp(10px,2.8vw,13px);font-weight:900;line-height:1.2;overflow-wrap:break-word}
+nav button span{display:block;font-size:clamp(8px,2.2vw,10px);opacity:.88;margin-top:1px}
 nav button.on{
   background:linear-gradient(180deg,#f1f6fb 0%,#d7e3ef 64%,#c3d3e3 100%);
   border-color:#ffffff;border-bottom-color:#a5bbd0;
@@ -545,33 +545,17 @@ nav button.on span{color:#3c556e;opacity:1}
 <header>
   <div class="brand-mark" aria-hidden="true">LA</div>
   <h1>
-    Карта профиля <small id="ver">v1.0.52</small>
-    <span class="hdr-sub">Профиль по данным чтения игры</span>
+    Помощник Last Asylum <small id="ver">v1.0.52</small>
+    <span class="hdr-sub">Данные из игры · без подстановок</span>
   </h1>
-  <button class="act gray" id="updbtn" onclick="window.triggerUpdateApk()">Обновить</button>
   <button class="act" id="ovbtn">В игру</button>
 </header>
 
 <main>
   <div id="status"></div>
 
-  <!-- ==================== ВКЛАДКА 1: ОТРЯДЫ И ПРОФИЛЬ ==================== -->
-  <section id="s-map" class="on">
-    <div class="la-sheet" id="scripts-list" style="margin-bottom:14px">
-      <div class="la-sheet-hdr"><span>Скрипты</span><small>1 доступен</small></div>
-      <div class="plate-top">
-        <div><b>Герои (авто)</b><div class="muted">Обход героев, характеристик, навыков и снаряжения</div></div>
-        <button type="button" class="act" onclick="window.triggerGoToGame()">В игру</button>
-      </div>
-      <label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px;cursor:pointer">
-        <input type="checkbox" id="hero-script-cleanup" checked style="width:20px;min-width:20px;height:20px;margin:2px 0">
-        <span>Удалять скриншоты успешных шагов</span>
-      </label>
-      <div class="la-subnote">Только после того, как на следующем шаге распознан ожидаемый результат. Ошибки, неподтверждённые переходы и последний кадр сохраняются, текстовый журнал остаётся. Без галочки — сохранять всё как раньше. Настройка применяется при следующем запуске скрипта через «Авто → Герои (авто)» в игре.</div>
-      <div id="script-settings-status" role="status" class="muted"></div>
-      <div class="la-subnote" id="recognition-auto-mode" style="margin-top:12px">Разрешение модели экрана выбирается автоматически: если 96 × 128 не даёт уверенного ответа, Помощник проверяет тот же кадр на 144 × 192 и 192 × 256. Если дополнительные ответы противоречат друг другу, нажатия по ним не разрешаются; после согласованного ответа нужен новый подтверждающий кадр. Перезапускать обход и выбирать разрешение вручную не нужно.</div>
-    </div>
-
+  <!-- ==================== КАРТА ПРОФИЛЯ ==================== -->
+  <section id="s-map" class="on" aria-label="Карта профиля">
     <div class="la-hero-plate">
       <div class="plate-top">
         <div>
@@ -583,6 +567,7 @@ nav button.on span{color:#3c556e;opacity:1}
           <div class="bm-gold" style="font-size:20px">Не считано</div>
         </div>
       </div>
+      <div id="cnn-scan-summary" class="plate-sub" style="margin-top:6px;color:#bbf7d0;display:none"></div>
       <div class="plate-kpis">
         <div class="plate-kpi"><span class="k">Ворон</span><span class="v">Не считано</span></div>
         <div class="plate-kpi"><span class="k">Лаборатория</span><span class="v">Не считано</span></div>
@@ -591,7 +576,7 @@ nav button.on span{color:#3c556e;opacity:1}
       </div>
     </div>
 
-    <!-- Боевые отряды + формула БМ отряда + чертёж эпиграфов Ворона -->
+    <!-- Назначения отрядов из обхода -->
     <div class="la-sheet">
       <div class="la-sheet-hdr">
         <span>Боевые отряды</span>
@@ -608,26 +593,13 @@ nav button.on span{color:#3c556e;opacity:1}
       <div id="squad-view"></div>
     </div>
 
-    <!-- Глобальные усилители аккаунта -->
-    <div class="la-sheet">
-      <div class="la-sheet-hdr">
-        <span>Глобальные усилители аккаунта</span>
-        <small>действуют на всех героев</small>
-      </div>
-
-      <div class="muted">Ворон, лаборатория, реликвии, здания, статуи, зал чести, клиника, VIP и выжившие: не считано. Автоматическое чтение этих разделов ещё не реализовано. Старые снимки аккаунта не подставляются. Источники характеристик конкретного героя показаны только по сохранённым результатам обхода.</div>
-    </div>
-  </section>
-
-  <!-- ==================== ВКЛАДКА 2: ГЕРОИ (ВСЕ 20+ ПАРАМЕТРОВ) ==================== -->
-  <section id="s-prof">
-    <div class="la-hero-plate">
+    <div class="la-hero-plate" id="profile-heroes">
       <div class="plate-top">
         <div>
           <div class="plate-name">Герои аккаунта и разбор всех параметров</div>
           <div class="plate-sub" id="cnn-heroes-meta">Загрузка карточек героев…</div>
         </div>
-        <button class="act" onclick="window.triggerGoToGame()">Герои (авто) в игре</button>
+        <button class="act gray" onclick="switchTab('scripts')">К скриптам</button>
       </div>
     </div>
 
@@ -650,24 +622,15 @@ nav button.on span{color:#3c556e;opacity:1}
 
       <div id="cnn-heroes-list"></div>
     </div>
-  </section>
 
-  <!-- ==================== ВКЛАДКА 3: СКАН И ОТПРАВКА ==================== -->
-  <section id="s-scan">
-    <div class="la-hero-plate">
-      <div class="plate-top">
-        <div>
-          <div class="plate-name">Обновление данных и отправка в GitHub</div>
-          <div class="plate-sub">«Герои (авто)» читает героев · остальные экраны — ручные «Снимок» и «● Видео» без автоматического заполнения профиля</div>
-        </div>
+    <!-- Глобальные усилители аккаунта -->
+    <div class="la-sheet">
+      <div class="la-sheet-hdr">
+        <span>Глобальные усилители аккаунта</span>
+        <small>действуют на всех героев</small>
       </div>
-      <div style="margin-top:8px">
-        <button class="act" onclick="window.triggerGoToGame()">🎮 В игру (плашка)</button>
-        <button class="act green" onclick="doUpload()">📤 Отправить в GitHub</button>
-        <button class="act gray" onclick="AH.exportScans()">📦 Сохранить ZIP</button>
-        <button class="act gray" onclick="AH.uploadSettings()">⚙️ Токен / Репо</button>
-      </div>
-      <div id="cnn-scan-summary" class="plate-sub" style="margin-top:6px;color:#bbf7d0;display:none"></div>
+
+      <div class="muted">Ворон, лаборатория, реликвии, здания, статуи, зал чести, клиника, VIP и выжившие: не считано. Автоматическое чтение этих разделов ещё не реализовано. Старые снимки аккаунта не подставляются. Источники характеристик конкретного героя показаны только по сохранённым результатам обхода.</div>
     </div>
 
     <!-- Свежесть разделов аккаунта -->
@@ -679,15 +642,6 @@ nav button.on span{color:#3c556e;opacity:1}
       <div class="la-row"><span class="rk">Герои (карточка + 4 всплывашки + все % характеристики + доспехи)</span><span class="rv"><span class="badge ok" id="fresh-heroes-badge">Автообход CNN</span></span></div>
       <div class="la-row"><span class="rk">Отряды 1–4</span><span class="rv">Последние назначения из обхода героев; полнота состава не подтверждена</span></div>
       <div class="la-row"><span class="rk">Ворон, чертежи, лаборатория, реликвии, здания и другие системы</span><span class="rv">Не считано · автоматическое чтение ещё не реализовано</span></div>
-    </div>
-
-    <!-- Чек-лист ручных снимков -->
-    <div class="la-sheet">
-      <div class="la-sheet-hdr">
-        <span>Чек-лист ручных снимков</span>
-        <small>что снять кнопкой «Снимок» / «Видео»</small>
-      </div>
-      <div id="cl"></div>
     </div>
 
     <!-- Подбор контр-класса на Короля Демонов + календарь + заметки профиля -->
@@ -759,24 +713,87 @@ nav button.on span{color:#3c556e;opacity:1}
         </div>
       </details>
 
-      <details>
-        <summary>Служебная диагностика и отчёты шагов</summary>
-        <div style="margin-top:8px">
-          <button class="act gray" onclick="testEquipmentStorage()">Проверить хранилище доспехов</button>
-          <button class="act gray" onclick="refreshDecisionReports()">Обновить отчёты шагов</button>
-          <div id="equipment-test-result" class="muted" style="margin:6px 0"></div>
-          <div id="decision-report-list"></div>
-          <div id="decision-report-content" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <!-- ==================== НАСТРОЙКИ ==================== -->
+  <section id="s-settings" aria-label="Настройки">
+    <div class="la-sheet" id="app-settings">
+      <div class="la-sheet-hdr"><span>Настройки приложения</span><small>обновление и отправка</small></div>
+      <p class="muted">Подключение GitHub и параметры отправки открываются в отдельном окне приложения.</p>
+      <button class="act gray" id="upload-settings-button" onclick="AH.uploadSettings()">Токен / Репозиторий GitHub</button>
+      <button class="act gray" id="updbtn" onclick="window.triggerUpdateApk()">Обновить</button>
+    </div>
+    <div class="la-sheet" id="script-settings">
+      <div class="la-sheet-hdr"><span>Настройки скриптов</span><small>для следующего запуска</small></div>
+      <label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px;cursor:pointer">
+        <input type="checkbox" id="hero-script-cleanup" checked style="width:20px;min-width:20px;height:20px;margin:2px 0">
+        <span>Удалять скриншоты успешных шагов</span>
+      </label>
+      <div class="la-subnote">Только после того, как на следующем шаге распознан ожидаемый результат. Ошибки, неподтверждённые переходы и последний кадр сохраняются, текстовый журнал остаётся. Без галочки — сохранять всё как раньше. Настройка применяется при следующем запуске скрипта через «Авто → Герои (авто)» в игре.</div>
+      <div id="script-settings-status" role="status" class="muted"></div>
+      <div class="la-subnote" id="recognition-auto-mode" style="margin-top:12px">Разрешение модели экрана выбирается автоматически: если 96 × 128 не даёт уверенного ответа, Помощник проверяет тот же кадр на 144 × 192 и 192 × 256. Если дополнительные ответы противоречат друг другу, нажатия по ним не разрешаются; после согласованного ответа нужен новый подтверждающий кадр. Перезапускать обход и выбирать разрешение вручную не нужно.</div>
+    </div>
+    <div class="la-sheet" id="storage-diagnostics">
+      <div class="la-sheet-hdr"><span>Служебная диагностика</span><small>хранилище</small></div>
+      <button class="act gray" onclick="testEquipmentStorage()">Проверить хранилище доспехов</button>
+      <div id="equipment-test-result" class="muted" style="margin:6px 0"></div>
+    </div>
+  </section>
+
+  <!-- ==================== СКРИПТЫ ==================== -->
+  <section id="s-scripts" aria-label="Скрипты">
+    <div class="la-sheet" id="scripts-list" style="margin-bottom:14px">
+      <div class="la-sheet-hdr"><span>Скрипты</span><small>1 доступен</small></div>
+      <div class="plate-top">
+        <div><b>Герои (авто)</b><div class="muted">Обход героев, характеристик, навыков и снаряжения</div></div>
+        <button type="button" class="act" onclick="window.triggerGoToGame()">В игру</button>
+      </div>
+      <p class="muted">Запуск: «В игру» → «Авто» → «Герои (авто)» на плашке Помощника. Переход в игру сам по себе не запускает обход.</p>
+      <button type="button" class="act gray" onclick="switchTab('settings')">Настройки скриптов</button>
+    </div>
+
+    <div class="la-sheet" id="script-reports">
+      <div class="la-sheet-hdr"><span>Отчёты шагов скриптов</span><small>наблюдения и действия</small></div>
+      <button class="act gray" onclick="refreshDecisionReports()">Обновить отчёты шагов</button>
+      <div id="decision-report-list"></div>
+      <div id="decision-report-content" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <!-- ==================== СКАНЫ И ОТПРАВКА ==================== -->
+  <section id="s-scan" aria-label="Скан и отправка">
+    <div class="la-hero-plate">
+      <div class="plate-top">
+        <div>
+          <div class="plate-name">Обновление данных и отправка в GitHub</div>
+          <div class="plate-sub">Ручные снимки, видео и отправка материалов. Автоматический обход и отчёты шагов — на вкладке «Скрипты».</div>
         </div>
-      </details>
+      </div>
+      <div style="margin-top:8px">
+        <button class="act" onclick="window.triggerGoToGame()">🎮 В игру (плашка)</button>
+        <button class="act green" onclick="doUpload()">📤 Отправить в GitHub</button>
+        <button class="act gray" onclick="AH.exportScans()">📦 Сохранить ZIP</button>
+        <button class="act gray" onclick="switchTab('settings')">Настройки отправки</button>
+      </div>
+    </div>
+
+    <!-- Чек-лист ручных снимков -->
+    <div class="la-sheet">
+      <div class="la-sheet-hdr">
+        <span>Чек-лист ручных снимков</span>
+        <small>что снять кнопкой «Снимок» / «Видео»</small>
+      </div>
+      <div id="cl"></div>
     </div>
   </section>
 </main>
 
-<nav>
-  <button data-t="map" class="on"><b>Отряды и Профиль</b><span>Карта · Ворон · Лаба</span></button>
-  <button data-t="prof"><b>Герои</b><span>Все 20+ параметров</span></button>
-  <button data-t="scan"><b>Скан и Отправка</b><span>Обход · GitHub</span></button>
+<nav aria-label="Основные разделы">
+  <button data-t="map" class="on" aria-current="page"><b>Карта профиля</b><span>Аккаунт · Герои</span></button>
+  <button data-t="settings"><b>Настройки</b><span>Приложение</span></button>
+  <button data-t="scripts"><b>Скрипты</b><span>Обход · Отчёты</span></button>
+  <button data-t="scan"><b>Скан и отправка</b><span>Материалы</span></button>
 </nav>
 
 <script>
@@ -834,7 +851,7 @@ window.onUpdateStatus = function(text, busy, err){
   if (typeof setStatus === 'function' && text) setStatus(text, !err);
 };
 
-/* Статические аккордеоны на вкладке «Отряды и Профиль» */
+/* Справочные аккордеоны */
 document.querySelectorAll('[data-static-acc]').forEach(function(acc){
   const hdr = acc.querySelector('.la-acc-hdr');
   if (!hdr) return;
@@ -920,12 +937,22 @@ function showDecisionReport(id){
   } catch(e) {content.textContent='Не удалось прочитать отчёт: возможно, файл или снимок повреждён.';}
 }
 
-/* ---------- Навигация 3 вкладок ---------- */
+/* ---------- Навигация разделов приложения ---------- */
 function switchTab(tabId){
-  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on', x.dataset.t===tabId));
-  document.querySelectorAll('main > section').forEach(x=>x.classList.toggle('on', x.id==='s-'+tabId));
+  // Legacy links to the former Heroes tab now open the combined profile.
+  if (tabId === 'prof') tabId = 'map';
+  const target = document.getElementById('s-' + tabId);
+  if (!target || target.parentElement !== document.querySelector('main')) return;
+  document.querySelectorAll('nav button').forEach(function(button){
+    const selected = button.dataset.t === tabId;
+    button.classList.toggle('on', selected);
+    if (selected) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('main > section').forEach(x=>x.classList.toggle('on', x===target));
   if (tabId==='scan') renderScans();
-  if (tabId==='prof' && window.refreshVerifiedHeroes) window.refreshVerifiedHeroes();
+  if (tabId==='scripts') refreshDecisionReports();
+  if (tabId==='settings') initScriptSettings();
   if (tabId==='map') {
     if (window.refreshVerifiedHeroes) window.refreshVerifiedHeroes();
     else renderSquadView();
@@ -992,7 +1019,7 @@ function jumpToHero(name){
   document.querySelectorAll('#hero-cls-filter button').forEach(b=>b.classList.toggle('on', b.dataset.cls==='all'));
   const sInput = document.getElementById('hero-search');
   if (sInput) sInput.value = '';
-  switchTab('prof');
+  switchTab('map');
   setTimeout(function(){
     document.querySelectorAll('[data-hero-card]').forEach(function(el){
       if (el.getAttribute('data-hero-card') === name && el.scrollIntoView) {
@@ -2223,7 +2250,9 @@ window.refreshScans = ()=>{
   } catch(e) {}
   try { window.refreshVerifiedHeroes(); } catch(e) {}
   try { renderCl(); } catch(e) {}
-  try { refreshDecisionReports(); } catch(e) {}
+  if (document.getElementById('s-scripts').classList.contains('on')) {
+    try { refreshDecisionReports(); } catch(e) {}
+  }
 };
 function renderScans(){ window.refreshScans(); }
 window.refreshScans();
