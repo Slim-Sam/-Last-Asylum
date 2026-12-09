@@ -1,0 +1,340 @@
+{
+  "source_log": {
+    "path": "helper_data/logs/log_20261209_104655_2beb921d.json",
+    "blob": "3a199620597928e2fb58be3391b50f1fe0f5d64b",
+    "size": 1756395,
+    "local_sha256": "ee73032ba60a662aa103aec32b7a48c534cdd4b3deb9d1b1368bd3b79652636a"
+  },
+  "version_evidence": "Journal contains downloaded/verified v1.0.52 followed by four starts; local times quoted as in device journal",
+  "all_52_runs_from_changes": [
+    {
+      "t": "09.12 09:46",
+      "what": "Обновление APK: скачана и проверена версия v1.0.52 (1121 КБ)"
+    },
+    {
+      "t": "09.12 09:46",
+      "what": "Прошлое завершение процесса: OTHER (status=0, pss=33 МБ, desc=isolated not needed)"
+    },
+    {
+      "t": "09.12 09:47",
+      "what": "Нейрообход CNN запущен; авторазрешение 96x128 → 144x192 → 192x256 при неуверенности"
+    },
+    {
+      "t": "09.12 09:48",
+      "what": "Нейрообход CNN завершён (стоп, шагов 27, героев 0): Шаг 9: не подтверждена вкладка «Пробуждение»: уверенность p=0.55684876 ниже порога 0.75 — стоп без отметки полноты"
+    },
+    {
+      "t": "09.12 09:50",
+      "what": "Нейрообход CNN запущен; авторазрешение 96x128 → 144x192 → 192x256 при неуверенности"
+    },
+    {
+      "t": "09.12 10:00",
+      "what": "Нейрообход CNN завершён (стоп, шагов 270, героев 13): Обнаружено системное или игровое модальное окно — автопроход немедленно остановлен"
+    },
+    {
+      "t": "09.12 10:26",
+      "what": "Нейрообход CNN запущен; авторазрешение 96x128 → 144x192 → 192x256 при неуверенности"
+    },
+    {
+      "t": "09.12 10:37",
+      "what": "Нейрообход CNN завершён (стоп, шагов 275, героев 13): Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.67017776 ниже порога 0.75 — стоп без отметки полноты"
+    },
+    {
+      "t": "09.12 10:38",
+      "what": "Нейрообход CNN запущен; авторазрешение 96x128 → 144x192 → 192x256 при неуверенности"
+    },
+    {
+      "t": "09.12 10:40",
+      "what": "Нейрообход CNN завершён (стоп, шагов 58, героев 13): Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.6954139 ниже порога 0.75 — стоп без отметки полноты"
+    }
+  ],
+  "first_run_terminal_screenshot": {
+    "file": "screens/cnn_step_1796784519865_27.jpg",
+    "screen_archive_blob": "913b6c3845151630c36be8bb7c4ee50ce5f47348",
+    "hero": "Марлена",
+    "tab": "Пробуждение",
+    "confidence_from_change": 0.55684876,
+    "top_banner_visible": true,
+    "full_report_not_identified": true
+  },
+  "full_report_integrity": [
+    {
+      "file": "report_1c9b4313-3462-455f-90e6-e8e117cc3e5b_53f6a40feca872f60dc6395885a1b29f8ed581edd3416e8d8daa4c73d830fd31_1.zip",
+      "git_blob": "3cef3014772275159d004feca32ab2697fd181c5",
+      "session": "1c9b4313-3462-455f-90e6-e8e117cc3e5b",
+      "part": 1,
+      "parts": 2,
+      "files_verified": 528,
+      "manifest_files": 1056,
+      "crc_ok": true,
+      "payload_sha256_ok": true
+    },
+    {
+      "file": "report_1c9b4313-3462-455f-90e6-e8e117cc3e5b_53f6a40feca872f60dc6395885a1b29f8ed581edd3416e8d8daa4c73d830fd31_2.zip",
+      "git_blob": "28e8ad9b8511964322eed692fad3f103cb9bc178",
+      "session": "1c9b4313-3462-455f-90e6-e8e117cc3e5b",
+      "part": 2,
+      "parts": 2,
+      "files_verified": 528,
+      "manifest_files": 1056,
+      "crc_ok": true,
+      "payload_sha256_ok": true
+    },
+    {
+      "file": "report_257dfd42-d9c1-4076-a2af-7536823eccce_4cf0cae725e87d1330fe0570e8999a83a912fe3b8a37c44c17fd4f164804eece_1.zip",
+      "git_blob": "80c0c6fb9d8b42cd8ff9fd456ea0b8023add2db6",
+      "session": "257dfd42-d9c1-4076-a2af-7536823eccce",
+      "part": 1,
+      "parts": 2,
+      "files_verified": 532,
+      "manifest_files": 1060,
+      "crc_ok": true,
+      "payload_sha256_ok": true
+    },
+    {
+      "file": "report_257dfd42-d9c1-4076-a2af-7536823eccce_4cf0cae725e87d1330fe0570e8999a83a912fe3b8a37c44c17fd4f164804eece_2.zip",
+      "git_blob": "96b5fc64a2b11c77c8ecd2e70a43a7cd8e2844b6",
+      "session": "257dfd42-d9c1-4076-a2af-7536823eccce",
+      "part": 2,
+      "parts": 2,
+      "files_verified": 528,
+      "manifest_files": 1060,
+      "crc_ok": true,
+      "payload_sha256_ok": true
+    },
+    {
+      "file": "report_b7cdfc29-72ce-4dc6-bb3a-0d1a36365e6b_00c85d99ec18ffe9c77f1df97f6633a922cacacbc005c402017b9a705955a6f7_1.zip",
+      "git_blob": "50bebbddbdc282bc01ab0b2b8cd988d8e0a589a7",
+      "session": "b7cdfc29-72ce-4dc6-bb3a-0d1a36365e6b",
+      "part": 1,
+      "parts": 1,
+      "files_verified": 222,
+      "manifest_files": 222,
+      "crc_ok": true,
+      "payload_sha256_ok": true
+    }
+  ],
+  "sessions": [
+    {
+      "session": "1c9b4313-3462-455f-90e6-e8e117cc3e5b",
+      "full_report_steps": 269,
+      "journal_retained_entries": 67,
+      "first_ms": 1796784616688,
+      "last_ms": 1796785248697,
+      "last_step": 269,
+      "last_reason": "Обнаружено системное или игровое модальное окно — автопроход немедленно остановлен",
+      "last_model_input": "96x128:UNKNOWN@0.78218466;standard",
+      "last_identity": {
+        "expected_hero": null,
+        "identity_confirmed": null,
+        "name_confidence": null,
+        "evidence_reason": null
+      },
+      "stat_read_error_count": 0,
+      "stat_read_skipped_count": 0,
+      "stat_read_error_step_count": 0,
+      "complete_inspections": 13,
+      "unchanged_hero_fast_paths": 0
+    },
+    {
+      "session": "257dfd42-d9c1-4076-a2af-7536823eccce",
+      "full_report_steps": 270,
+      "journal_retained_entries": 275,
+      "first_ms": 1796786793070,
+      "last_ms": 1796787442687,
+      "last_step": 270,
+      "last_reason": "Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.67017776 ниже порога 0.75 — стоп без отметки полноты",
+      "last_model_input": "96x128:HERO_CARD_SKILL@0.67017776;144x192:HERO_CARD_STARS@0.4523068;192x256:HERO_CARD_STARS@0.9490842;no_agreement",
+      "last_identity": {
+        "expected_hero": "Люциус",
+        "identity_confirmed": true,
+        "name_confidence": 0.9490849375724792,
+        "evidence_reason": "badge_description_tab_or_scale_unconfirmed"
+      },
+      "stat_read_error_count": 0,
+      "stat_read_skipped_count": 0,
+      "stat_read_error_step_count": 0,
+      "complete_inspections": 13,
+      "unchanged_hero_fast_paths": 0
+    },
+    {
+      "session": "b7cdfc29-72ce-4dc6-bb3a-0d1a36365e6b",
+      "full_report_steps": 56,
+      "journal_retained_entries": 58,
+      "first_ms": 1796787502987,
+      "last_ms": 1796787639310,
+      "last_step": 56,
+      "last_reason": "Шаг 9: не подтверждена вкладка «Навык»: уверенность p=0.6954139 ниже порога 0.75 — стоп без отметки полноты",
+      "last_model_input": "96x128:HERO_CARD_SKILL@0.6954139;144x192:HERO_CARD_STARS@0.4492575;192x256:HERO_CARD_STARS@0.9484125;no_agreement",
+      "last_identity": {
+        "expected_hero": "Люциус",
+        "identity_confirmed": true,
+        "name_confidence": 0.9450430870056152,
+        "evidence_reason": "badge_description_tab_or_scale_unconfirmed"
+      },
+      "stat_read_error_count": 0,
+      "stat_read_skipped_count": 0,
+      "stat_read_error_step_count": 0,
+      "complete_inspections": 1,
+      "unchanged_hero_fast_paths": 12
+    }
+  ],
+  "fresh_confirmed_db_records": [
+    {
+      "hero_code": "H01",
+      "name": "Марлена",
+      "complete": true,
+      "differences": {
+        "attack": 3,
+        "health": 1,
+        "defense": 2,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H02",
+      "name": "Даскал",
+      "complete": true,
+      "differences": {
+        "attack": 3,
+        "health": 1,
+        "defense": 2,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H06",
+      "name": "Синтия",
+      "complete": true,
+      "differences": {
+        "attack": 3,
+        "health": 2,
+        "defense": 3,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H07",
+      "name": "Анни",
+      "complete": true,
+      "differences": {
+        "attack": 3,
+        "health": 1,
+        "defense": 2,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H08",
+      "name": "Клэр",
+      "complete": true,
+      "differences": {
+        "attack": 3,
+        "health": 1,
+        "defense": 2,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H09",
+      "name": "Красная Леди",
+      "complete": true,
+      "differences": {
+        "attack": 3,
+        "health": 2,
+        "defense": 3,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H10",
+      "name": "Шэдоу",
+      "complete": true,
+      "differences": {
+        "attack": 2,
+        "health": 1,
+        "defense": 1,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H11",
+      "name": "Джокер",
+      "complete": true,
+      "differences": {
+        "attack": 3,
+        "health": 1,
+        "defense": 1,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H13",
+      "name": "Белла",
+      "complete": true,
+      "differences": {
+        "attack": 3,
+        "health": 1,
+        "defense": 3,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H04",
+      "name": "Зоя",
+      "complete": true,
+      "differences": {
+        "attack": 3,
+        "health": 2,
+        "defense": 2,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H03",
+      "name": "Артур",
+      "complete": true,
+      "differences": {
+        "attack": 2,
+        "health": 1,
+        "defense": 2,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H05",
+      "name": "Харпер",
+      "complete": true,
+      "differences": {
+        "attack": 3,
+        "health": 2,
+        "defense": 2,
+        "leadership": 0
+      }
+    },
+    {
+      "hero_code": "H12",
+      "name": "Ульфрид",
+      "complete": true,
+      "differences": {
+        "attack": 2,
+        "health": 0,
+        "defense": 2,
+        "leadership": 0
+      }
+    }
+  ],
+  "lucius_saved_record": {
+    "squad_observed_ms": 1796725699567,
+    "saved_bm": "2196933",
+    "live_screenshot_bm": "2205419",
+    "conclusion": "Prior saved record remains; no completed Lucius inspection in reviewed52 sessions"
+  },
+  "limits": [
+    "Raw journal retains only last400 steps; first run reconstructed from changes and mini screenshot",
+    "Checked three complete sessions, not all61 historical archives",
+    "No observed stat read failure, so live stat-skip recovery not exercised",
+    "Existing older records beyond reviewed traversal are not newly revalidated",
+    "No changes to application/database/squads/model; no new APK"
+  ]
+}
