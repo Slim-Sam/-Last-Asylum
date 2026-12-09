@@ -208,6 +208,27 @@ final class HeroInspectorRunner {
         }
     }
 
+    /** Reject demonstrably blank captures before any model, verification or game action.
+     * This is a veto, not evidence that a non-blank image is a safe game screen. */
+    static boolean unusableFrame(Bitmap frame) {
+        if (frame == null || frame.isRecycled() || frame.getWidth() < 64 || frame.getHeight() < 64) return true;
+        int w = frame.getWidth(), h = frame.getHeight();
+        int[] row = new int[w];
+        int minR = 255, minG = 255, minB = 255, maxR = 0, maxG = 0, maxB = 0;
+        for (int y = 0; y < h; y++) {
+            frame.getPixels(row, 0, w, 0, y, w, 1);
+            for (int c : row) {
+                int r = (c >>> 16) & 255, g = (c >>> 8) & 255, b = c & 255;
+                minR = Math.min(minR, r); maxR = Math.max(maxR, r);
+                minG = Math.min(minG, g); maxG = Math.max(maxG, g);
+                minB = Math.min(minB, b); maxB = Math.max(maxB, b);
+                if (Math.max(maxR, Math.max(maxG, maxB)) > 8
+                        && (maxR - minR > 2 || maxG - minG > 2 || maxB - minB > 2)) return false;
+            }
+        }
+        return true;
+    }
+
     private void processCapturedFrame(Bitmap beforeBm, long frameId, long acquiredAt, boolean reused) {
         try {
             if (stopped) return;
@@ -219,6 +240,16 @@ final class HeroInspectorRunner {
             // A capture retains its identity when reused after a gesture, even if
             // the report step number or wall clock has changed in the meantime.
             String srcRef = "cnn_live:" + captureRunId + ":frame:" + frameId;
+
+            if (unusableFrame(beforeBm)) {
+                String reason = "Пустой или одноцветный кадр захвата — обход остановлен без действий";
+                int sNum = recordTerminalStep(compressJpeg(beforeBm), w, h, "Непригодный кадр, модель не запускалась", reason, false);
+                logStepToProfileDb(beforeBm, sNum, "Непригодный кадр, модель не запускалась", reason,
+                    "СТОП: нажатия запрещены", true, false);
+                String message = sNum > 0 ? reason : reason + ". " + reportFailureMessage();
+                main.post(() -> stopInternal(false, message));
+                return;
+            }
 
             final HeroInspectorEngine.PlannedAction plan = engine.step(beforeBm, srcRef);
             // JPEG is diagnostic output only; step() above always sees the uncompressed captured bitmap.
@@ -431,6 +462,18 @@ final class HeroInspectorRunner {
                                         boolean transferred = false;
                                         try {
                                             if (stopped) return;
+                                            if (unusableFrame(afterBm)) {
+                                                String reason = "Пустой или одноцветный кадр после действия — обход остановлен без дальнейших действий";
+                                                boolean saved = finishReportCaptured(stepNum, compressJpeg(afterBm), false, reason);
+                                                currentFrameId = frameId;
+                                                currentFrameAcquiredAt = acquiredAt;
+                                                currentFrameReused = false;
+                                                logStepToProfileDb(afterBm, -1, "Непригодный кадр после действия", reason,
+                                                    "СТОП: экран не подтверждён", true, false);
+                                                String message = saved ? reason : reason + ". " + reportFailureMessage();
+                                                main.post(() -> stopInternal(false, message));
+                                                return;
+                                            }
                                             boolean verified = engine.screenshotExpectationObserved(inFlightExpectation, afterBm, plan);
                                             boolean retain = inFlightExpectation != null && inFlightExpectation.retainEvidence;
                                             byte[] afterJpeg = compressJpeg(afterBm);
@@ -519,7 +562,11 @@ final class HeroInspectorRunner {
             return false;
         }
         String fg = AutoTapService.foreground();
-        if (fg != null && !fg.isEmpty() && !AutoRoute.GAME.equals(fg)) {
+        if (fg == null || fg.isEmpty()) {
+            stopInternal(false, "Не удалось определить приложение на переднем плане — автопроход остановлен без действий");
+            return false;
+        }
+        if (!AutoRoute.GAME.equals(fg)) {
             stopInternal(false, "Игра ушла с переднего плана (" + fg + ") — автопроход немедленно остановлен");
             return false;
         }
@@ -563,12 +610,16 @@ final class HeroInspectorRunner {
     }
 
     private void logStepToProfileDb(Bitmap beforeBm, int reportStepNum, String seen, String verdict, String tap, boolean withMini) {
+        logStepToProfileDb(beforeBm, reportStepNum, seen, verdict, tap, withMini, true);
+    }
+
+    private void logStepToProfileDb(Bitmap beforeBm, int reportStepNum, String seen, String verdict, String tap, boolean withMini, boolean analyzed) {
         try {
             totalLoggedSteps++;
             JSONObject o = new JSONObject();
             o.put("t", new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date()));
             o.put("phase", "cnn");
-            o.put("scene_model_input", engine.currentSceneInputTrace());
+            o.put("scene_model_input", analyzed ? engine.currentSceneInputTrace() : "not_analyzed_invalid_capture");
             o.put("frame_capture_id", currentFrameId);
             o.put("frame_origin", currentFrameReused ? "after_reused" : "fresh_capture");
             o.put("frame_age_ms", Math.max(0L, android.os.SystemClock.elapsedRealtime() - currentFrameAcquiredAt));
@@ -577,9 +628,9 @@ final class HeroInspectorRunner {
             o.put("found", seen);
             o.put("verdict", verdict);
             o.put("tap", tap);
-            JSONObject diagnostic=engine.currentSkillDiagnostic();
+            JSONObject diagnostic=analyzed ? engine.currentSkillDiagnostic() : null;
             if(diagnostic!=null)o.put("skill_diagnostic",diagnostic);
-            JSONObject statError=engine.currentStatReadDiagnostic();
+            JSONObject statError=analyzed ? engine.currentStatReadDiagnostic() : null;
             if(statError!=null)o.put("stat_read_error",statError);
             o.put("stat_read_error_count",engine.statReadErrorCount());
             o.put("stat_read_skipped_count",engine.statReadSkippedCount());
@@ -664,14 +715,19 @@ final class HeroInspectorRunner {
         }
     }
 
-    private synchronized int recordTerminalStep(byte[] beforeJpeg, int w, int h, String seen, String reason) {
+    private int recordTerminalStep(byte[] beforeJpeg, int w, int h, String seen, String reason) {
+        return recordTerminalStep(beforeJpeg, w, h, seen, reason, true);
+    }
+
+    private synchronized int recordTerminalStep(byte[] beforeJpeg, int w, int h, String seen, String reason, boolean analyzed) {
         if (reportStore == null || beforeJpeg == null) {
             reportFailureReason = "хранилище или финальный кадр недоступны";
             return -1;
         }
         try {
             if (!ensureReportSession()) return -1;
-            int num = reportStore.begin(currentSessionId, beforeJpeg, w, h, seen + ", model_input=" + engine.currentSceneInputTrace(), reason, "none", "Нет действия");
+            int num = reportStore.begin(currentSessionId, beforeJpeg, w, h, seen + ", model_input=" +
+                (analyzed ? engine.currentSceneInputTrace() : "not_analyzed_invalid_capture"), reason, "none", "Нет действия");
             reportStore.finish(currentSessionId, num, "none", null, "not_applicable", reason);
             currentSessionSteps = num;
             inFlightStepNum = -1;

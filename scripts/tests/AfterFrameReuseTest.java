@@ -92,6 +92,8 @@ public class AfterFrameReuseTest {
         ok(after.recycles==1&&engine.calls==0,"stop after worker handoff releases frame");
         reset();capture("Вкладка «Звёзды»",true,false);AutoTapService.fg="other.app";MAIN.one();
         ok(after.recycles==1&&engine.calls==0,"foreground change stops reuse");
+        reset();capture("Вкладка «Звёзды»",true,false);AutoTapService.fg="";MAIN.one();
+        ok(after.recycles==1&&engine.calls==0&&!runner.running(),"unknown foreground stops instead of authorizing reuse");
         reset();capture("Вкладка «Звёзды»",true,false);CaptureService.video=true;MAIN.one();
         ok(after.recycles==1&&engine.calls==0,"video change stops reuse");
         reset();capture("Вкладка «Звёзды»",true,false);work.reject=true;MAIN.one();
@@ -158,7 +160,43 @@ public class AfterFrameReuseTest {
         String sameCapture=engine.source;set("currentSessionId","new-session");set("currentSessionSteps",5);SystemClock.now+=100;
         call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),42L,1000L,true);
         ok(sameCapture.equals(engine.source)&&sameCapture.endsWith(":frame:42"),"one capture keeps the same proof ID after rollover/step/time changes");
-        System.out.println("OK actual runner: after->before once, verification/provenance, WAIT fresh, age/stop/environment/rejected-post guards, bitmap ownership; legacy diagnostic JPEG sizes/quality retained");
+        // Invalid frames are vetoes, not classifications. Never let a model, a
+        // hero write, an after-frame confirmation or a game action see them.
+        reset(); after.recycle(); AutoTapService.gestures=0;
+        java.awt.image.BufferedImage worldImage=javax.imageio.ImageIO.read(new java.io.File(args[0]));
+        Bitmap world=new Bitmap(worldImage.getWidth(),worldImage.getHeight());
+        world.pixels=worldImage.getRGB(0,0,world.w,world.h,null,0,world.w);
+        ok(!HeroInspectorRunner.unusableFrame(world),"real game world fixture accepted by blank veto");world.recycle();
+        java.io.File observedBlack=new java.io.File(args[1]);
+        if(observedBlack.isFile()) {
+            java.awt.image.BufferedImage im=javax.imageio.ImageIO.read(observedBlack);
+            Bitmap observed=new Bitmap(im.getWidth(),im.getHeight());observed.pixels=im.getRGB(0,0,observed.w,observed.h,null,0,observed.w);
+            ok(HeroInspectorRunner.unusableFrame(observed),"actual cfe1838b diagnostic JPEG rejected");observed.recycle();
+            System.out.println("OK actual cfe1838b black JPEG");
+        } else System.out.println("NOTE actual cfe1838b black JPEG absent; synthetic coverage remains");
+        for(int color:new int[]{0x000000,0x080808,0xffffff,0xff0000}) {
+            Bitmap blank=new Bitmap(720,1280); blank.solid=true; blank.color=color;
+            ok(HeroInspectorRunner.unusableFrame(blank),"solid/dark capture rejected"); blank.recycle();
+        }
+        Bitmap patterned=new Bitmap(720,1280);
+        ok(!HeroInspectorRunner.unusableFrame(patterned),"nonuniform dark scene is not automatically rejected"); patterned.recycle();
+        Bitmap tooSmall=new Bitmap(20,20);ok(HeroInspectorRunner.unusableFrame(tooSmall),"tiny frame rejected");tooSmall.recycle();
+        engine.next.kind="tap"; Bitmap black=new Bitmap(720,1280);black.solid=true;black.color=0;
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},black,4L,1000L,false);
+        ok(engine.calls==0&&engine.checks==0&&AutoTapService.gestures==0&&ProfileDb.heroWrites==0,"blank before vetoes model and all actions");
+        ok(black.recycles==1&&ProfileDb.steps.get(0).getString("tap").startsWith("СТОП"),"blank before preserved diagnostically and recycled");
+        DecisionReportStore blankStore=(DecisionReportStore)get("reportStore");String blankSession=(String)get("currentSessionId");
+        ok(blankStore.image(blankSession,1,false).length>0&&blankStore.steps(blankSession).getJSONObject(0).getString("planned_action").equals("none"),"blank before is terminal report with no action");
+        MAIN.one();while(!work.tasks.isEmpty())work.one();while(!MAIN.tasks.isEmpty())MAIN.one();
+        ok(!runner.running(),"blank before stops run");
+        reset();AutoTapService.gestures=0;after.solid=true;after.color=0;
+        capture("Вкладка «Звёзды»",true,false);
+        ok(engine.checks==0&&engine.calls==0&&after.recycles==1&&AutoTapService.gestures==0,"blank after cannot confirm/reuse or trigger new action");
+        DecisionReportStore afterStore=(DecisionReportStore)get("reportStore");String afterSession=(String)get("currentSessionId");
+        ok(afterStore.image(afterSession,1,true).length>0&&!afterStore.steps(afterSession).getJSONObject(0).optBoolean("images_pruned"),"blank after retained in report");
+        MAIN.one();while(!work.tasks.isEmpty())work.one();while(!MAIN.tasks.isEmpty())MAIN.one();
+        ok(!runner.running(),"blank after stops run");
+        System.out.println("OK actual runner: after->before once, verification/provenance, WAIT fresh, age/stop/environment/rejected-post guards, bitmap ownership, blank before/after veto; legacy diagnostic JPEG sizes/quality retained");
     }
     static Object invokeReuse(Bitmap b,long id,long t)throws Exception {Method m=HeroInspectorRunner.class.getDeclaredMethod("scheduleAfterFrameReuse",Bitmap.class,long.class,long.class);m.setAccessible(true);return m.invoke(runner,b,id,t);}
 }

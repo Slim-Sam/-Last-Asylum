@@ -176,8 +176,8 @@ public class OverlayService extends Service {
             bar.addView(lbl,new LinearLayout.LayoutParams(-2,dp(28)));
             Button stopBtn=button("■ Стоп",0xffb83228,0xfffca5a5);
             add(bar,stopBtn,dp(64),28);
-            stopBtn.setOnClickListener(v->{if(cnnInspector!=null)cnnInspector.stopByUser();});
-            attachDrag(lbl,false,()->{if(cnnInspector!=null)cnnInspector.stopByUser();});
+            stopBtn.setOnClickListener(v->{if(cnnInspector!=null)startOrStopCnnSweep();});
+            attachDrag(lbl,false,()->{if(cnnInspector!=null)startOrStopCnnSweep();});
             root.addView(bar,new LinearLayout.LayoutParams(-2,-2));
             try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
             return;
@@ -368,8 +368,9 @@ public class OverlayService extends Service {
         });
         if(heroSweep==null){
             LinearLayout brow=new LinearLayout(this);LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(-1,dp(34));bp2.topMargin=dp(4);box.addView(brow,bp2);
-            boolean runningCnn=cnnInspector!=null;
-            Button sweep=button(runningCnn?"■ Остановить автообход героев":"Герои (авто, 11 шагов CNN)",
+            boolean runningCnn=cnnInspector!=null&&cnnInspector.running();
+            boolean finishingCnn=cnnInspector!=null&&!runningCnn;
+            Button sweep=button(finishingCnn?"Завершение обхода…":runningCnn?"■ Остановить автообход героев":"Герои (авто, 11 шагов CNN)",
                 runningCnn?0xff7f1d1d:0xff3f83d4,runningCnn?0xfff87171:0xff93c5fd);
             addWeighted(brow,sweep,1.2f);
             Button repBtn=button("Кадр в отчёт",0xff4a5f76,0xff8ba6c4);
@@ -491,7 +492,11 @@ public class OverlayService extends Service {
         if(!"research".equals(selected))return "";int i=labKeys.indexOf(labSub);return i<0?"":labHints.get(i);}
     /** Ключ подборки = имя файла: heroes_<герой>_<вкладка>, research_<ветка>, crow_drone_<вкладка>, relics_overview; по нему понятно, что на снимке. */
     private void startOrStopCnnSweep(){
-        if(cnnInspector!=null){cnnInspector.stopByUser();return;}
+        if(cnnInspector!=null){
+            if(cnnInspector.running())cnnInspector.stopByUser();
+            else Toast.makeText(this,"Предыдущий обход ещё завершает отчёт и очистку. Дождись сообщения о завершении; если оно долго не появляется, перезапусти Помощник.",Toast.LENGTH_LONG).show();
+            return;
+        }
         if(player!=null||teacher!=null){Toast.makeText(this,"Другой режим автопрохода уже запущен",Toast.LENGTH_LONG).show();return;}
         if(!AutoTapService.enabled()){Toast.makeText(this,"Сначала включи службу автопрохода (Ещё ▼ → Включить службу)",Toast.LENGTH_LONG).show();return;}
         if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}

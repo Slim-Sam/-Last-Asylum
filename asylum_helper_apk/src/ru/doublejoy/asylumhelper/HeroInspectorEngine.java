@@ -206,6 +206,7 @@ final class HeroInspectorEngine {
     private String previousRosterGrid = null;
     private int rosterSwipes = 0, rosterStableFrames = 0;
     private boolean rosterProbeDown = true, rosterMovementSeen = false, rosterTopMovementSeen = false;
+    private List<HeroIdCnn.GridDetection> previousRosterCards;
     private int firstHeroOpenRetries = 0;
     private int portraitLoadRetries = 0;
     private int skillEvidenceFrames = 0;
@@ -500,10 +501,14 @@ final class HeroInspectorEngine {
     private PlannedAction stepLandingToFirstHero(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         // Шаг 1: старт с Города или Карты мира -> нажать нижнюю кнопку навигации «Герой»
         if ("CITY".equals(sr.scene) || "WORLD_MAP".equals(sr.scene)) {
-            SceneUiCnn.UiBox nav = sr.box("nav_hero_button", 0.30f);
-            float tx = nav != null ? nav.cx : 0.095f;
-            float ty = nav != null ? nav.cy : 0.948f;
-            return safeTap(sr, tx, ty, seen, "Шаг 1: открываю раздел «Герои» с главного экрана (" + sr.scene + ")", "Кнопка «Герой»");
+            // A confident CNN label or its predicted box is not independent proof
+            // of the HUD. Never fall back to fixed coordinates on an unknown frame.
+            SceneUiCnn.UiBox nav = SceneUiCnn.locateMainHudHeroButton(bm);
+            if (nav == null || sr.helperOverlayDetected || sr.flag("overlay_system_or_helper") >= .55f
+                    || sr.flag("overlay_top_banner") >= .55f || RuTextOcrCnn.hasScrollingTopBanner(bm)) {
+                return PlannedAction.stop(seen, "Главный экран или кнопка «Герой» не подтверждены — нажатие запрещено");
+            }
+            return safeTap(sr, nav.cx, nav.cy, seen, "Шаг 1: открываю раздел «Герои» с главного экрана (" + sr.scene + ")", "Кнопка «Герой»");
         }
 
         // Если запуск произошёл при открытом модальном окне поверх карточки — сначала безопасно закрыть окно
@@ -566,12 +571,12 @@ final class HeroInspectorEngine {
         }
         String current = signature.toString();
         boolean same = current.equals(previousRosterGrid);
-        if (previousRosterGrid != null && !same) {
-            rosterMovementSeen = true;
-            if (!rosterProbeDown) rosterTopMovementSeen = true;
-        }
+        int movement = rosterMotion(previousRosterCards, grid);
+        if (rosterProbeDown && movement < 0) rosterMovementSeen = true;
+        if (!rosterProbeDown && movement > 0) rosterTopMovementSeen = true;
         rosterStableFrames = same ? rosterStableFrames + 1 : 0;
         previousRosterGrid = current;
+        previousRosterCards = new ArrayList<>(grid);
         if (rosterProbeDown && (rosterMovementSeen || rosterStableFrames >= 2)) {
             rosterProbeDown = false;
             rosterStableFrames = 0;
@@ -582,11 +587,45 @@ final class HeroInspectorEngine {
         if (++rosterSwipes > 24) {
             return PlannedAction.stop(seen, "Не удалось подтвердить начало списка за 24 жеста — стоп без успеха");
         }
-        return PlannedAction.swipe(.50f, rosterProbeDown ? .70f : .35f,
-            .50f, rosterProbeDown ? .35f : .78f, 650L, seen,
+        // Starting on a gutter can complete at the Android level without the
+        // game's list receiving the drag. Use the centre of a recognized card,
+        // with enough travel remaining inside the list, never a guessed point.
+        HeroIdCnn.GridDetection start = null;
+        float desiredY = rosterProbeDown ? .65f : .42f;
+        for (HeroIdCnn.GridDetection d : grid) {
+            if (d.tapX < .08f || d.tapX > .92f || d.tapY < (rosterProbeDown ? .55f : .27f)
+                    || d.tapY > (rosterProbeDown ? .74f : .52f)) continue;
+            if (start == null || Math.abs(d.tapY - desiredY) < Math.abs(start.tapY - desiredY)) start = d;
+        }
+        if (start == null) return PlannedAction.stop(seen,
+            "Нет подтверждённой карточки для безопасного жеста списка — стоп без успеха");
+        return PlannedAction.swipe(start.tapX, start.tapY,
+            start.tapX, rosterProbeDown ? .35f : .78f, 650L, seen,
             rosterProbeDown ? "Проверяю движение списка перед возвратом в начало"
                 : "Возвращаю список героев в начало; проверяю границу новым кадром",
             "Прокрутка списка героев");
+    }
+
+    /** Direction from two independently matched portraits; a changed detection
+     * signature alone may be detector jitter or motion in the wrong direction. */
+    static int rosterMotion(List<HeroIdCnn.GridDetection> before, List<HeroIdCnn.GridDetection> after) {
+        if (before == null || after == null) return 0;
+        int up = 0, down = 0;
+        for (HeroIdCnn.GridDetection a : before) {
+            int countBefore = 0, countAfter = 0;
+            HeroIdCnn.GridDetection match = null;
+            for (HeroIdCnn.GridDetection b : before)
+                if (b.match.classIdx == a.match.classIdx) countBefore++;
+            for (HeroIdCnn.GridDetection b : after)
+                if (b.match.classIdx == a.match.classIdx) { countAfter++; match = b; }
+            if (countBefore != 1 || countAfter != 1 || match.col != a.col) continue;
+            float delta = match.tapY - a.tapY;
+            if (delta >= .025f) down++;
+            else if (delta <= -.025f) up++;
+        }
+        if (down >= 2 && up == 0) return 1;
+        if (up >= 2 && down == 0) return -1;
+        return 0;
     }
 
     private PlannedAction rejectStatRead(SceneUiCnn.SceneResult sr, String seen, String reason) {
@@ -4441,15 +4480,18 @@ final class HeroInspectorEngine {
             }
         }
         Deflater deflater = new Deflater(Deflater.BEST_SPEED);
-        deflater.setInput(rawScanlines);
-        deflater.finish();
         ByteArrayOutputStream idatBos = new ByteArrayOutputStream();
-        byte[] dbuf = new byte[4096];
-        while (!deflater.finished()) {
-            int n = deflater.deflate(dbuf);
-            if (n > 0) idatBos.write(dbuf, 0, n);
+        try {
+            deflater.setInput(rawScanlines);
+            deflater.finish();
+            byte[] dbuf = new byte[4096];
+            while (!deflater.finished()) {
+                int n = deflater.deflate(dbuf);
+                if (n > 0) idatBos.write(dbuf, 0, n);
+            }
+        } finally {
+            deflater.end();
         }
-        deflater.end();
 
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         png.write(new byte[]{(byte) 137, 80, 78, 71, 13, 10, 26, 10}, 0, 8);

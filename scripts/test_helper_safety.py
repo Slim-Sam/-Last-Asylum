@@ -433,6 +433,10 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertGreaterEqual(runner.count("OverlayService.passTouches(false);"), 4)
         self.assertIn("if(cnnInspector!=null&&cnnInspector.running())", overlay)
         self.assertIn("cnnInspector.stopByUser()", overlay)
+        start = overlay[overlay.index("private void startOrStopCnnSweep()"):overlay.index("private String captureKey()")]
+        self.assertIn("if(cnnInspector.running())cnnInspector.stopByUser()", start)
+        self.assertIn("Предыдущий обход ещё завершает отчёт и очистку", start)
+        self.assertIn("Завершение обхода…", overlay)
 
     def test_single_ui_version_consistency(self):
         """В helper.html версия приложения выводится строго один раз в <small id="ver">vX.Y.Z</small> и совпадает с AndroidManifest.xml."""
@@ -565,7 +569,7 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertNotIn('id="scene-model-resolution"', HTML.read_text())
         self.assertNotIn("setSceneModelInputWidth", main)
         self.assertNotIn("scene_model_input_width", runner)
-        self.assertIn('o.put("scene_model_input", engine.currentSceneInputTrace())', runner)
+        self.assertIn('o.put("scene_model_input", analyzed ? engine.currentSceneInputTrace() : "not_analyzed_invalid_capture")', runner)
         auto = scene[scene.index("static SceneResult analyzeAutomatic("):scene.index("static boolean needsResolutionRetry(")]
         self.assertIn("pass.run(bm, 96)", auto)
         self.assertIn("pass.run(bm, 144)", auto)
@@ -579,7 +583,9 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         runner = (SRC / "HeroInspectorRunner.java").read_text()
         capture = (SRC / "CaptureService.java").read_text()
         process = runner[runner.index("private void processCapturedFrame("):runner.index("private void dispatchActionOnMain(")]
-        self.assertLess(process.index("engine.step(beforeBm, srcRef)"), process.index("compressJpeg(beforeBm)"))
+        self.assertLess(process.index("unusableFrame(beforeBm)"), process.index("engine.step(beforeBm, srcRef)"))
+        analyzed = process[process.index("engine.step(beforeBm, srcRef)"):]
+        self.assertLess(analyzed.index("engine.step(beforeBm, srcRef)"), analyzed.index("compressJpeg(beforeBm)"))
         self.assertNotIn("currentFrameDetailed", runner)
         self.assertNotIn("boolean detailed", runner)
         self.assertIn("int sw = REPORT_JPEG_MAX_W", runner)

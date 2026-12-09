@@ -311,7 +311,18 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             aw_arr[:int(0.11 * sh), :] = np.array([62, 80, 99], dtype=np.uint8)
             aw_arr[int(0.92 * sh):, :] = np.array([60, 77, 96], dtype=np.uint8)
             write_raw_rgb(Image.fromarray(aw_arr), frames_dir / "alliance_war_fake.raw")
-            write_raw_rgb(Image.open(vid_extract / "v0/003.jpg"), frames_dir / "hero_list_all.raw")
+            list_frame = Image.open(vid_extract / "v0/003.jpg").convert("RGB")
+            write_raw_rgb(list_frame, frames_dir / "hero_list_all.raw")
+            def shifted_roster(source):
+                # Synthetic single-row scroll, not an independent device capture.
+                w,h=source.size; y0=round(.185*h); y1=round(.885*h); shift=round(.185*h)
+                moved=source.copy()
+                moved.paste(source.crop((0,y0+shift,w,y1)),(0,y0))
+                moved.paste((197,205,215),(round(.035*w),y1-shift,round(.965*w),y1))
+                return moved
+            write_raw_rgb(shifted_roster(list_frame), frames_dir / "hero_list_mid_synthetic.raw")
+            top_mini=Image.open(REPO / "scripts/fixtures/hero_card_fields/roster_top.jpg").convert("RGB")
+            write_raw_rgb(shifted_roster(top_mini).resize((720,1560),Image.Resampling.BILINEAR), frames_dir / "roster_mid_synthetic_720.raw")
             eq_upg_im = Image.open(vid_extract / "v0/025.jpg").convert("RGB")
             write_raw_rgb(eq_upg_im, frames_dir / "equip_upgrade.raw")
             write_raw_rgb(
@@ -819,16 +830,22 @@ public class RouteE2ETestMain {
         HeroInspectorEngine ignoredReturn=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
         ignoredReturn.step(topRoster,"probe");
         Bitmap bottomRoster=loadRaw(new File(framesDir,"roster_scrolled_720.raw"));
-        ignoredReturn.step(bottomRoster,"probe_changed");
-        ignoredReturn.step(bottomRoster,"ignored_return1");
-        check(HeroInspectorEngine.ACT_STOP.equals(ignoredReturn.step(bottomRoster,"ignored_return2").kind),
+        Bitmap middleRoster=loadRaw(new File(framesDir,"roster_mid_synthetic_720.raw"));
+        ignoredReturn.step(middleRoster,"probe_changed");
+        ignoredReturn.step(middleRoster,"ignored_return1");
+        check(HeroInspectorEngine.ACT_STOP.equals(ignoredReturn.step(middleRoster,"ignored_return2").kind),
             "Movement away from top cannot validate ignored return");
 
         HeroInspectorEngine fromBottom=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
-        for(int i=0;i<3;i++) check(HeroInspectorEngine.ACT_SWIPE.equals(fromBottom.step(bottomRoster,"bottom").kind),"Bottom must not be opened");
+        for(int i=0;i<3;i++) check(HeroInspectorEngine.ACT_SWIPE.equals(fromBottom.step(middleRoster,"bottom").kind),"Scrolled list must not be opened");
         fromBottom.step(topRoster,"rewind_moved");
         fromBottom.step(topRoster,"rewind_stable1");
-        check(fromBottom.step(topRoster,"rewind_stable2").targetLabel.contains("Марлена"),"Scrolled initial roster must rewind to actual first");
+        check(fromBottom.step(topRoster,"rewind_stable2").targetLabel.contains("Марлена"),"Matched reverse motion must rewind to actual first");
+        HeroInspectorEngine unmatched=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+        for(int i=0;i<3;i++) unmatched.step(bottomRoster,"bottom");
+        unmatched.step(topRoster,"unmatched_transition");
+        unmatched.step(topRoster,"unmatched_stable1");
+        check(HeroInspectorEngine.ACT_STOP.equals(unmatched.step(topRoster,"unmatched_stable2").kind),"Unmatched frames do not prove return direction");
         HeroInspectorEngine endless=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
         HeroInspectorEngine.PlannedAction limit=null;
         for(int i=0;i<25;i++)limit=endless.step(i%2==0?topRoster:bottomRoster,"moving_forever");
@@ -844,7 +861,7 @@ public class RouteE2ETestMain {
         checkSafeTap(s2, scene.analyze(fListInact));
         check(s2.y0 < 0.16f && s2.x0 < 0.28f, "Step 2 must tap top-left 'Все' filter tab");
 
-        Bitmap liveLower=loadRaw(new File(framesDir,"roster_scrolled_720.raw"));
+        Bitmap liveLower=loadRaw(new File(framesDir,"hero_list_mid_synthetic.raw"));
         // Step 3: HERO_LIST (active 'Все') -> scan 4-col grid & tap top-left hero (Marlena)
         HeroInspectorEngine.PlannedAction s3 = landToTop(eng, fListAll, liveLower);
         checkSafeTap(s3, scene.analyze(fListAll));
