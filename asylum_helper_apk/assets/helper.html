@@ -129,7 +129,7 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 .plate-name{font-size:15px;font-weight:900;color:#f8fbff;text-shadow:0 1.5px 0 #101820}
 .plate-sub{font-size:11.5px;color:#bdd0e4;margin-top:2px}
 .plate-kpis{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px
 }
 .plate-kpi{
   background:rgba(15,24,34,.58);
@@ -233,14 +233,14 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 
 /* Строки источников внутри светлой панели */
 .la-row{
-  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;
   padding:4.5px 2px;
   border-bottom:1px solid #d5e0ec;
   font-size:12.5px;color:#24374b
 }
 .la-row:last-child{border-bottom:none}
-.la-row .rk{color:#31465c;font-weight:600}
-.la-row .rv{color:#16283a;font-weight:800;white-space:nowrap}
+.la-row .rk{color:#31465c;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.la-row .rv{color:#16283a;font-weight:800;max-width:100%;min-width:0;white-space:normal;text-align:right;overflow-wrap:anywhere}
 .la-row.zero .rk,.la-row.zero .rv{color:#7c91a6;font-weight:600}
 .la-subnote{
   padding:3px 8px 5px 12px;
@@ -275,12 +275,13 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
   display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:9px
 }
 @media (max-width:460px){
+  .plate-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sq-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 }
 .sq-hero{
   background:linear-gradient(180deg,#2a3b4e 0%,#1d2a38 100%);
   border:2px solid #eab02e;
-  border-radius:9px;padding:5px 3px;text-align:center;
+  border-radius:9px;padding:5px 3px;text-align:center;min-width:0;overflow-wrap:anywhere;
   cursor:pointer;position:relative;
   box-shadow:inset 0 1px 0 rgba(255,244,200,.35),0 2px 4px rgba(0,0,0,.28)
 }
@@ -304,7 +305,7 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 
 /* Слоты эпиграфов и доспехов (MR красный / UR золотой / SSR фиолетовый / SR синий) */
 .slot-grid{
-  display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:6px 0 8px
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 8px
 }
 .eq-card{
   background:linear-gradient(180deg,#f7fafe 0%,#e3ecf5 100%);
@@ -353,7 +354,7 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
   background:rgba(12,20,30,.55);border:1px solid rgba(172,198,224,.35);
   border-radius:5px;padding:1px 5px
 }
-.h-name{font-size:14.5px;font-weight:900;color:#fff;text-shadow:0 1.5px 0 #111922}
+.h-name{min-width:0;overflow-wrap:anywhere;font-size:14.5px;font-weight:900;color:#fff;text-shadow:0 1.5px 0 #111922}
 .h-bm-right{margin-left:auto;display:flex;align-items:center;gap:6px}
 .hcard-row2{
   display:flex;align-items:center;justify-content:space-between;gap:6px;
@@ -412,8 +413,8 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
   border:1.5px solid #34a86c;border-radius:8px;padding:6px 8px;
   font-size:11.5px;color:#114229;line-height:1.35;margin-top:5px
 }
-.sk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:6px 0 8px}
-@media (max-width:410px){.sk-grid{grid-template-columns:1fr}}
+.sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 8px}
+@media (max-width:410px){.sk-grid{grid-template-columns:minmax(0,1fr)}}
 .sk-card{
   background:linear-gradient(180deg,#f9fcff 0%,#e6eff8 100%);
   border:1.5px solid #9cb3cb;border-radius:9px;padding:7px 8px;
@@ -423,11 +424,11 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 .sk-card.ew4{border-color:#d89618;background:linear-gradient(180deg,#fffcf2 0%,#f7ecd1 100%)}
 .sk-card.locked{opacity:.78;background:linear-gradient(180deg,#edf2f7 0%,#dde5ee 100%)}
 .sk-card.wide{grid-column:1 / -1}
-.sk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:5px}
-.sk-title{font-size:12px;font-weight:900;color:#182a3c;line-height:1.22}
+.sk-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:5px}
+.sk-title{min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:900;color:#182a3c;line-height:1.22}
 .sk-lv{
   flex:none;font-size:10.5px;font-weight:900;padding:1.5px 6px;border-radius:5px;
-  background:#24384d;color:#f8fbff;white-space:nowrap
+  background:#24384d;color:#f8fbff;max-width:100%;white-space:normal;overflow-wrap:anywhere
 }
 .sk-lv.max{background:#1b6b3f;color:#ecfdf5}
 .sk-lv.ew4{background:#b87209;color:#fffbeb}
@@ -1408,7 +1409,7 @@ function renderHeroSkillsAndPotential(bodyHost, h, cls){
     const lvBadge = document.createElement('span');
     let lvCls = 'sk-lv';
     if (curStars >= 4) lvCls += ' ew4';
-    else if (unlocked && curLv >= maxCapNow) lvCls += ' max';
+    else if (hasLevels && unlocked && curLv >= maxCapNow) lvCls += ' max';
     lvBadge.className = lvCls;
     if (!unlocked) {
       lvBadge.textContent = isSupport ? 'Закрыт (нужен ★40)' : 'Закрыт';

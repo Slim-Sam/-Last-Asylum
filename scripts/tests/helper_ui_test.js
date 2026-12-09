@@ -176,6 +176,10 @@ assert.strictEqual(w.eval('resolveHeroSkillState({name:"Люциус"})'), null)
 const unread=doc.createElement('div');
 w.renderHeroBody(unread,{name:'Марлена',rarity:'UR',slots:[]},'Воин');
 assert(unread.textContent.includes('Процентные параметры не считаны'));
+assert.strictEqual(unread.querySelector('.sk-lv.max'),null,'unread skill reference must not look personally maxed');
+const liveMax=doc.createElement('div');
+w.renderHeroBody(liveMax,{name:'Марлена',rarity:'UR',slots:[],skills:{levels:[30,30,30,30,1],stars:[3,3,3,3,1],max_level:30,slot5_unlocked:true}},'Воин');
+assert(liveMax.querySelector('.sk-lv.max'),'actually read maxed skills retain their max indicator');
 for (const stale of ['24 104','3 748 728','171 040','Клиника 376','подтверждённые глобальные'])assert(!unread.textContent.includes(stale));
 // Read popup rows must survive as-is, with no old relic split added.
 const read=doc.createElement('div');
