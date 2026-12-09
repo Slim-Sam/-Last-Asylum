@@ -52,6 +52,7 @@ final class HeroInspectorRunner {
     private DecisionReportStore reportStore;
     private String currentSessionId;
     private int currentSessionSteps = 0;
+    private final String captureRunId = java.util.UUID.randomUUID().toString();
     private long capturedFrameNumber = 0; // Allocated at capture delivery, never at reuse/analysis.
     private long currentFrameId, currentFrameAcquiredAt;
     private boolean currentFrameReused;
@@ -207,9 +208,9 @@ final class HeroInspectorRunner {
             currentFrameId = frameId;
             currentFrameAcquiredAt = acquiredAt;
             currentFrameReused = reused;
-            String srcRef = currentSessionId != null
-                ? ("decision_report:" + currentSessionId + ":" + (currentSessionSteps + 1) + ":frame:" + frameId)
-                : ("cnn_live:" + System.currentTimeMillis() + ":frame:" + frameId);
+            // A capture retains its identity when reused after a gesture, even if
+            // the report step number or wall clock has changed in the meantime.
+            String srcRef = "cnn_live:" + captureRunId + ":frame:" + frameId;
 
             final HeroInspectorEngine.PlannedAction plan = engine.step(beforeBm, srcRef);
             // JPEG is diagnostic output only; step() above always sees the uncompressed captured bitmap.

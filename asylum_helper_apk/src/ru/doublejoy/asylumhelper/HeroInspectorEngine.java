@@ -211,6 +211,7 @@ final class HeroInspectorEngine {
     private int skillEvidenceFrames = 0;
     private int skillEvidenceAttempts = 0;
     private String previousSkillEvidence = null;
+    private final Set<String> skillEvidenceSources = new HashSet<String>();
     private int settleRetries = 0;
     private int nextHeroRetries = 0;
     private final Set<String> visitedHeroCodes = new HashSet<String>();
@@ -382,6 +383,13 @@ final class HeroInspectorEngine {
         }
 
         // 2. Проверка уверенности сцены (допускаем до MAX_SETTLE_RETRIES повторов на анимацию перехода)
+        // Narrow exception for an already-dispatched SKILL tab only. This does not
+        // change the CNN result or permit an arbitrary low-confidence route: the
+        // ordinary subtab handler still requires two distinct matching captures.
+        if (sr.sceneConfidence < .55f && lowConfidenceSkillCandidate(bm,sr)) {
+            settleRetries = 0;
+            return handleHeroSubTabs(bm,sr,seen);
+        }
         if ("UNKNOWN".equals(sr.scene) || sr.sceneConfidence < 0.55f) {
             skillEvidenceFrames=0;
             skillDescriptionMatches=0;
@@ -1999,10 +2007,41 @@ final class HeroInspectorEngine {
         }catch(JSONException ignored){}
     }
 
+    private boolean lowConfidenceSkillCandidate(Bitmap bm, SceneUiCnn.SceneResult sr) {
+        return enteredThroughRoster && !returningToWorld && skillDescriptionPlan==null
+            && subPhase==HeroSubPhase.HERO_SUBTABS && pendingHeroTab==2
+            && curHeroObs!=null && curHeroCode!=null && hasVerifiedStatSums(curHeroObs)
+            && skillFrameSource!=null && !skillFrameSource.trim().isEmpty()
+            && onlySkillStarsResolutionConflict(sr.inputTrace)
+            && sr.sceneConfidence>=0f && sr.sceneConfidence<.55f
+            && ("HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene))
+            && !sr.hasBlockingErrorModal() && !sr.helperOverlayDetected
+            && sr.flag("overlay_system_or_helper")<.55f && sr.flag("overlay_top_banner")<.55f
+            && !RuTextOcrCnn.hasScrollingTopBanner(bm) && corroboratedSkillTab(bm,sr)!=null;
+    }
+
+    private static boolean onlySkillStarsResolutionConflict(String trace) {
+        // Restrict the exception to all three actually evaluated scenes. A dialog,
+        // UNKNOWN, LOCKED, missing pass or safety veto is never overridden.
+        if(trace==null)return false;
+        String[] parts=trace.split(";",-1);
+        if(parts.length!=4 || !"no_agreement".equals(parts[3]))return false;
+        String[] prefix={"96x128:","144x192:","192x256:"};
+        for(int i=0;i<3;i++) {
+            if(!parts[i].startsWith(prefix[i]))return false;
+            String value=parts[i].substring(prefix[i].length());
+            if(!(value.startsWith("HERO_CARD_STARS@") || value.startsWith("HERO_CARD_SKILL@")))return false;
+            try {float p=Float.parseFloat(value.substring(value.indexOf('@')+1));
+                if(!(p>=0f && p<=1f))return false;
+            }catch(NumberFormatException e){return false;}
+        }
+        return true;
+    }
+
     private String corroboratedSkillTab(Bitmap bm, SceneUiCnn.SceneResult sr) {
         // Only skill-card confusions; strong LOCKED remains exclusively a boundary candidate.
         if(pendingHeroTab!=2 || !("HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)
-                || ("HERO_CARD_LOCKED".equals(sr.scene) && sr.sceneConfidence<.90f)) || sr.sceneConfidence<.55f
+                || ("HERO_CARD_LOCKED".equals(sr.scene) && sr.sceneConfidence<.90f)) || sr.sceneConfidence<0f
                 || sr.hasBlockingErrorModal() || sr.helperOverlayDetected
                 || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f
                 || curHeroNameRu==null || curHeroNameRu.isEmpty())return null;
@@ -2044,6 +2083,13 @@ final class HeroInspectorEngine {
             if(evidence!=null) {
                 if(++skillEvidenceAttempts>4)return PlannedAction.stop(seen,
                     "Шаг 9: не получены два совпадающих чтения навыков за ограниченное число кадров — стоп без записи");
+                // Resizing/re-reading one capture is not an independent observation.
+                // The bounded retry counter above also prevents duplicate-source loops.
+                if(skillFrameSource==null || skillFrameSource.trim().isEmpty()
+                        || !skillEvidenceSources.add(skillFrameSource)) {
+                    skillEvidenceFrames=0; previousSkillEvidence=null;
+                    return PlannedAction.waitSettle(seen,"Шаг 9: нужен новый независимый кадр навыка");
+                }
                 // Two matching observations: active tab, same OCR identity, description
                 // Lv/max and ALL four independently readable skill badges. No fake p=0.75.
                 skillEvidenceFrames=evidence.equals(previousSkillEvidence) ? skillEvidenceFrames+1 : 1;
@@ -2246,7 +2292,7 @@ final class HeroInspectorEngine {
         portraitLoadRetries=0;
         skillEvidenceFrames=0;
         previousSkillEvidence=null;
-        skillEvidenceAttempts=0;
+        skillEvidenceAttempts=0; skillEvidenceSources.clear();
         subPhase = HeroSubPhase.SUMMARY_AND_ID;
         curHeroCode = null;
         curHeroId = 0;

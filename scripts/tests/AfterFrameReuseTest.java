@@ -141,6 +141,12 @@ public class AfterFrameReuseTest {
         ok(ProfileDb.heroWrites==0&&MAIN.tasks.size()==1,"no report storage means STOP queued, never a continuation");
         MAIN.one();ok(!runner.running(),"cannot silently continue after lost error report");
         reset();after.recycle();
+        // Stable capture ID even across report rollover, changed step or clock.
+        reset();after.recycle();set("currentSessionId","old-session");set("currentSessionSteps",3);
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),42L,1000L,false);
+        String sameCapture=engine.source;set("currentSessionId","new-session");set("currentSessionSteps",5);SystemClock.now+=100;
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),42L,1000L,true);
+        ok(sameCapture.equals(engine.source)&&sameCapture.endsWith(":frame:42"),"one capture keeps the same proof ID after rollover/step/time changes");
         System.out.println("OK actual runner: after->before once, verification/provenance, WAIT fresh, age/stop/environment/rejected-post guards, bitmap ownership; legacy diagnostic JPEG sizes/quality retained");
     }
     static Object invokeReuse(Bitmap b,long id,long t)throws Exception {Method m=HeroInspectorRunner.class.getDeclaredMethod("scheduleAfterFrameReuse",Bitmap.class,long.class,long.class);m.setAccessible(true);return m.invoke(runner,b,id,t);}

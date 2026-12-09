@@ -658,6 +658,13 @@ public class RouteE2ETestMain {
         return new Bitmap(w, h, px);
     }
 
+    // Handler-only simulations supply the source explicitly, as public step() does.
+    private static Object invokeTab(java.lang.reflect.Method method, HeroInspectorEngine e, Bitmap b,
+                                    SceneUiCnn.SceneResult r, String simulatedSource) throws Exception {
+        java.lang.reflect.Field f=HeroInspectorEngine.class.getDeclaredField("skillFrameSource");
+        f.setAccessible(true);f.set(e,simulatedSource);
+        return method.invoke(e,b,r,simulatedSource);
+    }
     private static void check(boolean cond, String msg) {
         if (!cond) throw new AssertionError("FAIL: " + msg);
     }
@@ -1050,11 +1057,11 @@ public class RouteE2ETestMain {
                 check("[5,5,5,1,1]".equals(sk.getJSONArray("levels").toString()),"Emulator exact levels: "+sk);
                 HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                 tabObs.set(e,new JSONObject());tabName.set(e,"Гриффит");tabPending.setInt(e,2);
-                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,skill,r,"em42");
+                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,skill,r,"em42");
                 if(r.sceneConfidence<.75f) {
                     check(HeroInspectorEngine.ACT_WAIT.equals(a.kind),"Independent skill must first wait fresh frame");
                     check(!e.currentPartialHeroRecord().has("skills"),"First frame must not record skill");
-                    a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,skill,r,"em42_repeat");
+                    a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,skill,r,"em42_repeat");
                     check(e.currentPartialHeroRecord().has("skill_tab_confirmation"),"Independent proof must be exported");
                 }
                 check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Must leave ownedSSR skills safely, not STOP: "+a.decisionReason);
@@ -1063,7 +1070,7 @@ public class RouteE2ETestMain {
                 HeroInspectorEngine wrongName=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                 tabObs.set(wrongName,new JSONObject());tabName.set(wrongName,"Марлена");tabPending.setInt(wrongName,2);
                 SceneUiCnn.SceneResult low=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,.64f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,r.errorPlateDetected,r.helperOverlayDetected,r.boxesByClass);
-                for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(wrongName,skill,low,"wrong_identity");
+                for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,wrongName,skill,low,"wrong_identity");
                 check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!wrongName.currentPartialHeroRecord().has("skills"),"Different identity must not use independent confirmation");
             }
             Bitmap positive=loadRaw(new File(framesDir,"em42_skill_1_"+width+".raw"));
@@ -1075,7 +1082,7 @@ public class RouteE2ETestMain {
                 tabObs.set(negative,new JSONObject());tabName.set(negative,"Гриффит");tabPending.setInt(negative,2);
                 SceneUiCnn.SceneResult low=new SceneUiCnn.SceneResult(7,"HERO_CARD_SKILL",.64f,positiveScene.runnerUpConfidence,positiveScene.sceneProbs,positiveScene.flagProbs,false,false,positiveScene.boxesByClass);
                 HeroInspectorEngine.PlannedAction a=null;
-                for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(negative,damaged,low,"missing_"+missing);
+                for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,negative,damaged,low,"missing_"+missing);
                 check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!negative.currentPartialHeroRecord().has("skills"),"Missing evidence must stop, not record fallbackLv1");
             }
             HeroInspectorEngine unstable=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
@@ -1084,7 +1091,7 @@ public class RouteE2ETestMain {
             SceneUiCnn.SceneResult lowSkill=new SceneUiCnn.SceneResult(7,"HERO_CARD_SKILL",.64f,positiveScene.runnerUpConfidence,positiveScene.sceneProbs,positiveScene.flagProbs,false,false,positiveScene.boxesByClass);
             for(int n=0;n<5;n++){
                 previousEvidence.set(unstable,"changed_reading_"+n);
-                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(unstable,positive,lowSkill,"unstable_readings");
+                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,unstable,positive,lowSkill,"unstable_readings");
                 check((n<4?HeroInspectorEngine.ACT_WAIT:HeroInspectorEngine.ACT_STOP).equals(a.kind),"Changing evidence must have bounded wait");
             }
             check(!unstable.currentPartialHeroRecord().has("skills"),"Unstable evidence must not record skills");
@@ -1094,7 +1101,7 @@ public class RouteE2ETestMain {
                 HeroInspectorEngine negative=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                 tabObs.set(negative,new JSONObject());tabName.set(negative,"Гриффит");tabPending.setInt(negative,2);
                 HeroInspectorEngine.PlannedAction a=null;
-                for(int n=0;n<7;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(negative,positive,blocked,"blocked");
+                for(int n=0;n<7;n++)a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,negative,positive,blocked,"blocked");
                 check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!negative.currentPartialHeroRecord().has("skills"),"Overlay/error/banner must veto corroboration");
             }
             Bitmap stars=loadRaw(new File(framesDir,"em42_stars_"+width+".raw"));
@@ -1111,17 +1118,17 @@ public class RouteE2ETestMain {
                     SceneUiCnn.SceneResult nativeLike=new SceneUiCnn.SceneResult(6,"HERO_CARD_STARS",confidence,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
                     HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                     tabObs.set(e,new JSONObject());tabName.set(e,"Селия");tabPending.setInt(e,2);
-                    HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"celia43");
+                    HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"celia43");
                     check(HeroInspectorEngine.ACT_WAIT.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"First reading must wait/no writes");
-                    a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"celia43_second");
+                    a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"celia43_second");
                     JSONObject obs=e.currentPartialHeroRecord();
                     if(width==1080 && EquipmentTable.strictSkillEvidenceKey(b,ocr,"Селия")==null) {
-                        a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"synthetic_blur");
+                        a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"synthetic_blur");
                         // Enlarging compressed JPEG is NOT native1080 evidence. Missing
                         // strict badge evidence must fail closed, not lower OCR thresholds.
-                        if(confidence>=.75f)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"synthetic_blur_repeat");
-                        if(HeroInspectorEngine.ACT_WAIT.equals(a.kind))a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"synthetic_blur_wait");
-                        if(HeroInspectorEngine.ACT_WAIT.equals(a.kind))a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,nativeLike,"synthetic_blur_stop");
+                        if(confidence>=.75f)a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"synthetic_blur_repeat");
+                        if(HeroInspectorEngine.ACT_WAIT.equals(a.kind))a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"synthetic_blur_wait");
+                        if(HeroInspectorEngine.ACT_WAIT.equals(a.kind))a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"synthetic_blur_stop");
                         check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!obs.has("skills"),"Unreadable synthetic1080 must stop");
                         continue;
                     }
@@ -1145,7 +1152,7 @@ public class RouteE2ETestMain {
                     tabObs.set(e,new JSONObject());tabName.set(e,forbidden.equals("wrong_name")?"Марлена":"Селия");tabPending.setInt(e,forbidden.equals("wrong_pending")?3:2);
                     HeroInspectorEngine.PlannedAction a=null;
                     for(int n=0;n<7;n++) {
-                        a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,bad,"negative43");
+                        a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,bad,"negative43");
                         check(!a.kind.equals("tap")&&!a.kind.equals("back")&&a.completedHeroRecord==null,"Blocked frame cannot gesture/write during bounded wait");
                     }
                     check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Forbidden "+forbidden+" must not read skills");
@@ -1164,7 +1171,7 @@ public class RouteE2ETestMain {
                 SceneUiCnn.SceneResult actual=scene.analyze(b);
                 SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(6,"HERO_CARD_STARS",.64f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
                 HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);tabObs.set(e,new JSONObject());tabName.set(e,"Селия");tabPending.setInt(e,2);
-                HeroInspectorEngine.PlannedAction a=null;for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,r,"negative_image");
+                HeroInspectorEngine.PlannedAction a=null;for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,r,"negative_image");
                 check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Negative image must stop: "+name);
             }
         }
@@ -1406,7 +1413,7 @@ public class RouteE2ETestMain {
             HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Хастар");tabPending.setInt(e,2);
             HeroInspectorEngine.PlannedAction a=null;
             for(int n=0;n<3;n++) {
-                a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"khastar46");
+                a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"khastar46_simulated_frame_"+n);
                 if(!HeroInspectorEngine.ACT_WAIT.equals(a.kind))break;
                 check(!e.currentPartialHeroRecord().has("skills"),"No Khastar skills before second confirmation");
             }
@@ -1465,7 +1472,7 @@ public class RouteE2ETestMain {
                 for (int i=0;i<sequence.length;i++) {
                     Bitmap frame=loadRaw(new File(framesDir,"recovery35_"+sequence[i]+"_"+width+".raw"));
                     SceneUiCnn.SceneResult result=scene.analyze(frame);
-                    HeroInspectorEngine.PlannedAction action=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(
+                    HeroInspectorEngine.PlannedAction action=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,
                         tabEngine,frame,result,"recovery35");
                     checkSafeTap(action,result);
                     check(action.targetLabel.equals("Вкладка «"+targets[i]+"»"),
@@ -1488,7 +1495,7 @@ public class RouteE2ETestMain {
                 confidence,realAwaken.runnerUpConfidence,realAwaken.sceneProbs,realAwaken.flagProbs,
                 realAwaken.errorPlateDetected,realAwaken.helperOverlayDetected,realAwaken.boxesByClass);
             for(int attempt=0;attempt<3;attempt++) {
-                HeroInspectorEngine.PlannedAction action=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(
+                HeroInspectorEngine.PlannedAction action=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,
                     lowEngine,arthurAwaken,low,"low-confidence");
                 check((attempt<2 ? HeroInspectorEngine.ACT_WAIT : HeroInspectorEngine.ACT_STOP).equals(action.kind),
                     "Low-confidence expected scene must wait twice then STOP without tapping");

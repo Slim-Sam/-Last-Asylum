@@ -6,9 +6,10 @@ import java.io.File;
 import java.lang.reflect.Field;
 import org.json.JSONObject;
 
-/** Known failure regression, NOT a recovery claim or independent live evidence.
- * Unlike handler-only tests, this exercises public step() and the global scene gate.
- * Repeated pixels with synthetic source labels simulate a failed wait loop, not fresh proofs.
+/** Regression for insufficient route prerequisites; NOT a recovery replay.
+ * Unlike handler-only tests, exercises public step() and the global scene gate.
+ * No verified stat sums or hero code are provided, so even readable evidence
+ * cannot authorize the new narrow path. Synthetic labels are not fresh captures.
  */
 public class GriffithSceneFailureTest {
     static void ok(boolean value, String reason) { if (!value) throw new AssertionError(reason); }
@@ -23,7 +24,7 @@ public class GriffithSceneFailureTest {
         Bitmap failed = SceneInputSizeTest.load(new File(args[1], "griffith_skill_stop_360.raw"));
         SceneUiCnn.SceneResult sr = scene.analyze(failed);
         ok(!sr.resolutionRecovered && sr.sceneConfidence < .55f && sr.inputTrace.endsWith("no_agreement"),
-            "known Griffith failure must not be silently advertised as resolved");
+            "the CNN itself must remain uncertain; no fabricated confidence");
         ok("3:1/30:5:5:5:1".equals(EquipmentTable.strictSkillEvidenceKey(failed, ocr, "Гриффит")),
             "the actual failure still has readable selected4/levels; not a missing-digit regression");
         RuTextOcrCnn.HeroNameRead name = ocr.readHeroName(failed);
@@ -38,13 +39,13 @@ public class GriffithSceneFailureTest {
         for (int i = 0; i < 4; i++) {
             HeroInspectorEngine.PlannedAction plan = engine.step(failed, "synthetic_failed_retry:" + i);
             ok((i < 3 ? HeroInspectorEngine.ACT_WAIT : HeroInspectorEngine.ACT_STOP).equals(plan.kind),
-                "full public dispatcher must remain closed, not merely pass a direct subtab-handler test");
+                "public dispatcher remains closed without route prerequisites");
             ok(plan.completedHeroRecord == null && !observations.has("skills"),
                 "diagnostic evidence must never write skills through the closed global gate");
             ok(plan.decisionReason.contains(i < 3 ? "переходном" : "не подтверждён моделью"),
-                "the failure is the global .55 scene gate before skill corroboration");
+                "missing prerequisites preserve the global .55 gate");
         }
         failed.recycle();
-        System.out.println("OK known Griffith failure: public step WAIT3/STOP, readable identity/strict skill key, auto no_agreement, no taps or skill writes; NOT a fix");
+        System.out.println("OK Griffith without route prerequisites: WAIT3/STOP, readable identity/strict key, no taps or skill writes");
     }
 }
