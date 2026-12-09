@@ -1094,7 +1094,7 @@ public class RouteE2ETestMain {
                 HeroInspectorEngine negative=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                 tabObs.set(negative,new JSONObject());tabName.set(negative,"Гриффит");tabPending.setInt(negative,2);
                 HeroInspectorEngine.PlannedAction a=null;
-                for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(negative,positive,blocked,"blocked");
+                for(int n=0;n<7;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(negative,positive,blocked,"blocked");
                 check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!negative.currentPartialHeroRecord().has("skills"),"Overlay/error/banner must veto corroboration");
             }
             Bitmap stars=loadRaw(new File(framesDir,"em42_stars_"+width+".raw"));
@@ -1144,7 +1144,10 @@ public class RouteE2ETestMain {
                     HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                     tabObs.set(e,new JSONObject());tabName.set(e,forbidden.equals("wrong_name")?"Марлена":"Селия");tabPending.setInt(e,forbidden.equals("wrong_pending")?3:2);
                     HeroInspectorEngine.PlannedAction a=null;
-                    for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,bad,"negative43");
+                    for(int n=0;n<7;n++) {
+                        a=(HeroInspectorEngine.PlannedAction)tabHandler.invoke(e,b,bad,"negative43");
+                        check(!a.kind.equals("tap")&&!a.kind.equals("back")&&a.completedHeroRecord==null,"Blocked frame cannot gesture/write during bounded wait");
+                    }
                     check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Forbidden "+forbidden+" must not read skills");
                 }
                 // Actual miniJPEG below .55 retains the ordinary global stabilization gate.
@@ -1341,22 +1344,37 @@ public class RouteE2ETestMain {
             for(String overlay:new String[]{"selected2_overlay","selected4_overlay"})check(EquipmentTable.confirmedSelectedSkill(loadRaw(new File(framesDir,"em49_"+overlay+".raw")))==-1,"Occluded corners never default to slot0");
             SceneUiCnn.SceneResult actual=scene.analyze(start);
             SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",.80f,actual.runnerUpConfidence,actual.sceneProbs,new float[actual.flagProbs.length],false,false,actual.boxesByClass);
-            for(String mode:new String[]{"success","ignored","duplicate","changing","blank","helper","banner","system","wrong_hero","wrong_scene","danger"}) {
+            for(String mode:new String[]{"success","ignored","duplicate","changing","blank","helper","banner","system","wrong_hero","wrong_scene","danger","low_success","low_ignored","low_duplicate_probe","low_danger"}) {
                 HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                 testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Люциус");tabPending.setInt(e,2);
                 SceneUiCnn.SceneResult initial=r;
-                if(mode.equals("danger")) {
+                boolean low=mode.startsWith("low_");
+                if(low) {
+                    java.lang.reflect.Field code=HeroInspectorEngine.class.getDeclaredField("curHeroCode");code.setAccessible(true);code.set(e,"H14");
+                    JSONObject sums=new JSONObject();for(String stat:new String[]{"attack","health","defense","leadership"})sums.put(stat,new JSONObject().put("total",100).put("bonus_sum",100));
+                    e.currentPartialHeroRecord().put("stat_popups",sums);
+                    initial=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,.65f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,r.boxesByClass);
+                }
+                if(mode.equals("danger")||mode.equals("low_danger")) {
                     java.util.Map<String,java.util.List<SceneUiCnn.UiBox>> boxes=new java.util.HashMap<String,java.util.List<SceneUiCnn.UiBox>>(r.boxesByClass);
                     boxes.put("danger_bottom_spend_btn",java.util.Collections.singletonList(new SceneUiCnn.UiBox("danger_bottom_spend_btn",1f,.84f,.25f,.95f,.35f)));
-                    initial=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,.8f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,boxes);
+                    initial=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,low?.65f:.8f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,boxes);
                 }
                 HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,start,initial,"fallback_start");
-                if(mode.equals("danger")) {check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Original danger zone must veto icon tap");continue;}
+                if(low) {
+                    check(a.kind.equals("wait")&&!e.currentPartialHeroRecord().has("skills"),"Low-confidence probe first waits without a write");
+                    if(mode.equals("low_duplicate_probe")) {
+                        for(int n=0;n<5&&!a.kind.equals("stop");n++)a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,start,initial,"fallback_start");
+                        check(a.kind.equals("stop")&&!e.currentPartialHeroRecord().has("skills"),"Repeated source cannot authorize a probe");continue;
+                    }
+                    a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,start,initial,"probe_fresh");
+                }
+                if(mode.equals("danger")||mode.equals("low_danger")) {check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Original danger zone must veto icon tap");continue;}
                 check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.startsWith("Значок навыка 4"),"Start fallback must tap only skill4: "+a.decisionReason);checkSafeTap(a,r);
                 check(a.y0<.4f && a.x0>.8f && !e.currentPartialHeroRecord().has("skills"),"No upgrade/arrow taps or premature skills");
                 for(int n=0;n<5;n++) {
-                    Bitmap image=mode.equals("ignored")?start:mode.equals("blank")?loadRaw(new File(framesDir,"em49_missing_center.raw")):chosen;
-                    SceneUiCnn.SceneResult rr=r;
+                    Bitmap image=(mode.equals("ignored")||mode.equals("low_ignored"))?start:mode.equals("blank")?loadRaw(new File(framesDir,"em49_missing_center.raw")):chosen;
+                    SceneUiCnn.SceneResult rr=low?initial:r;
                     if(mode.equals("helper")||mode.equals("banner")||mode.equals("system")) {
                         float[] flags=new float[r.flagProbs.length];if(mode.equals("banner"))flags[2]=1;if(mode.equals("system"))flags[0]=1;
                         rr=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,.80f,r.runnerUpConfidence,r.sceneProbs,flags,false,mode.equals("helper"),r.boxesByClass);
@@ -1368,9 +1386,9 @@ public class RouteE2ETestMain {
                     a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,image,rr,source);
                     if(!HeroInspectorEngine.ACT_WAIT.equals(a.kind))break;
                     check(!e.currentPartialHeroRecord().has("skills"),"WAIT cannot expose unconfirmed skills");
-                    if(mode.equals("success"))check(e.retainSkillDescriptionFrame(),"First central WAIT proof must retain screenshot");
+                    if(mode.equals("success")||mode.equals("low_success"))check(e.retainSkillDescriptionFrame(),"First central WAIT proof must retain screenshot");
                 }
-                if(mode.equals("success")) {
+                if(mode.equals("success")||mode.equals("low_success")) {
                     check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.equals("Вкладка «Характеристики»"),"Two fresh central reads must advance "+a.decisionReason);
                     JSONObject obs=e.currentPartialHeroRecord();check(obs.getJSONObject("skills").getJSONArray("levels").toString().equals("[11,11,11,11,1]")&&obs.getInt("skill_reader_revision")==HeroInspectorEngine.SKILL_READER_REVISION,"Exact fallback skills");
                     check(obs.getJSONArray("skill_description_reads").length()==2&&obs.getJSONObject("skill_tab_confirmation").getInt("slot")==4,"Keep both source-frame proofs");

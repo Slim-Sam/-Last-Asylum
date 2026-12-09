@@ -1,0 +1,167 @@
+{
+  "status": "sources_only_no_apk",
+  "scope": "bounded independent ambiguous skill-icon probe and positive banner wait; CNN scores/weights unchanged",
+  "device_acceptance": false,
+  "suites": [
+    {
+      "suite": "scripts/test_after_frame_reuse.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.81,
+      "log_sha256": "0a0e796b8610e9da1f7f1680671fd6294f7d4eb107c516f162e81fddf33ee115"
+    },
+    {
+      "suite": "scripts/test_app_updater.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.55,
+      "log_sha256": "afffdba5d2affaf16080e7e4b4ee100e53ff301f487e4766a55f2911f7b1542d"
+    },
+    {
+      "suite": "scripts/test_benchmark_vision.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.25,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a"
+    },
+    {
+      "suite": "scripts/test_crash_diagnostics.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.52,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b"
+    },
+    {
+      "suite": "scripts/test_decision_report.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.87,
+      "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7"
+    },
+    {
+      "suite": "scripts/test_decision_report_capture_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4"
+    },
+    {
+      "suite": "scripts/test_equipment_observations.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.28,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08"
+    },
+    {
+      "suite": "scripts/test_equipment_route_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.04,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0"
+    },
+    {
+      "suite": "scripts/test_equipment_table_and_icons.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 4.37,
+      "log_sha256": "bf7ef326a5621232de6c712b70bac85c268072eab7b94480010d9107616fc27c"
+    },
+    {
+      "suite": "scripts/test_equipment_transfer_plan.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.21,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1"
+    },
+    {
+      "suite": "scripts/test_helper_profile.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.25,
+      "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7"
+    },
+    {
+      "suite": "scripts/test_helper_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.58,
+      "log_sha256": "2a1394e44bdb160a8dd4ea594e5f895d77b87673ae4431f34cc02b5e366b7793"
+    },
+    {
+      "suite": "scripts/test_helper_upload.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.42,
+      "log_sha256": "8e7137a2a918984f4d790dd067a4f1a0f5033f141c9314672358f423fa3a3827"
+    },
+    {
+      "suite": "scripts/test_hero_screen.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.34,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c"
+    },
+    {
+      "suite": "scripts/test_live52_tab_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 10.62,
+      "log_sha256": "9a4dd4f63d882d9f7d38dd7c4091217ad04b7f62890270ecf58c910815c1c5a7"
+    },
+    {
+      "suite": "scripts/test_marlena_gear_hypothesis.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.02,
+      "log_sha256": "5970ae5be615068d395eec76a912ca0dd59ea976486fad32854325e16abdaa75"
+    },
+    {
+      "suite": "scripts/test_squad_native_masks.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.52,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324"
+    },
+    {
+      "suite": "scripts/test_squad_write_authority.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.08,
+      "log_sha256": "64ceedfe1e18aec55c3776e3bf78a2908f379714fa40809f86c0c7e3edd1fde9"
+    },
+    {
+      "suite": "scripts/test_stat_read_skip.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 5.19,
+      "log_sha256": "4450e1c3d70c04f71efe6f8bc07220664cf11a65c90c8ca8b433f07197baa444"
+    },
+    {
+      "suite": "scripts/test_video_recording.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.31,
+      "log_sha256": "9d0521857d1d15ec8d6bf038fc246898a06f8a448fe6a5d7881d249506a55ba9"
+    },
+    {
+      "suite": "scripts/test_cnn_vision_and_route.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 233.98,
+      "log_sha256": "bf5205a625cc3d44756577fa5db492be86191db7e96eb5a8f48a5609171b10be"
+    },
+    {
+      "suite": "scripts/tests/helper_ui_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.02,
+      "log_sha256": "715060b31d2719447c7e43454d02273e42fd6a9459f9c806206a35024678d3ee"
+    }
+  ],
+  "source_scene_model_sha256": "289f22745c85999839a4129bbfb0a2d3da569618a93ccbd422cad77bc8a7b5fb",
+  "source_files_sha256": {
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroInspectorEngine.java": "41b2fa64685c856adcc9db6c99b81d382581a1b68b5e9eb7822f0f9305fae7ce",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/EquipmentTable.java": "e7263dedd2640d9d0969d737bad6d51d709830adc52a2a5b2cb0a87f556a32e1",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/RuTextOcrCnn.java": "2c566e92986f8bc73cfe80d2b8247951995e65a177c85a0bbe611a3d80bad42b"
+  }
+}

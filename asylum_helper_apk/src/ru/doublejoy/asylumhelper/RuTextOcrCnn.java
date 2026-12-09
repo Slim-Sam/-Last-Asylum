@@ -315,6 +315,29 @@ final class RuTextOcrCnn {
     }
 
     /** Проверка тёмного бегущего мирового баннера поверх шапки имени героя (#052, #055, #058, Кафа/Уильям). */
+    /** Positive scrolling-banner text evidence. A dark card header alone is NOT
+     * a banner (notably clean awakening cards). Keep legacy OCR veto separate. */
+    static boolean hasScrollingTopBanner(Bitmap bm) {
+        if(bm==null || !hasTopBannerOcclusion(bm))return false;
+        int w=bm.getWidth(),h=bm.getHeight(),rows=0;
+        int y0=Math.round(.03f*h),height=Math.round(.10f*h)-y0;
+        int[] pixels=new int[w*height];bm.getPixels(pixels,0,w,0,y0,w,height);
+        for(int y=0;y<height;y++) {
+            int[] bands=new int[12];
+            for(int x=0;x<w;x++) {
+                int c=pixels[y*w+x],r=(c>>16)&255,g=(c>>8)&255,b=c&255;
+                if(Math.min(r,Math.min(g,b))>=165 && Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))<=50)
+                    bands[Math.min(11,x*12/w)]++;
+            }
+            int count=0,left=0,right=0;
+            for(int k=0;k<12;k++)if(bands[k]>=Math.max(2,w/240)) {
+                count++;if(k<3)left++;if(k>=9)right++;
+            }
+            if(count>=7 && left>0 && right>0)rows++;
+        }
+        return rows>=Math.max(2,h/500);
+    }
+
     static boolean hasTopBannerOcclusion(Bitmap bm) {
         int w = bm.getWidth();
         int h = bm.getHeight();

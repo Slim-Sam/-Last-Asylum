@@ -1479,27 +1479,41 @@ final class EquipmentTable {
 
     // A narrow fallback: exactly one visible ambiguous multi-digit combat badge.
     // Missing/erased badges, SR layouts, support Lv1/1 and multi-slot ambiguity fail closed.
+    // Pure audit validation, also replayed against preserved native diagnostics.
+    // Never supplies a level for the unresolved slot.
+    static int ambiguousSkillTarget(JSONObject audit) {
+        int selected=audit.optInt("selected_slot",-1),level=audit.optInt("description_level",-1);
+        int cap=audit.optInt("description_max",-1);
+        if(selected<0 || selected>=4 || level<1 || cap<5 || cap>40 || level>cap)return -1;
+        JSONArray badges=audit.optJSONArray("badges");if(badges==null || badges.length()!=4)return -1;
+        int target=-1;
+        for(int i=0;i<4;i++) {
+            JSONObject b=badges.optJSONObject(i);if(b==null)return -1;
+            int value=b.optInt("strict_value",-1);boolean bad=value<1;
+            for(String key:new String[]{"native_key","width360_key","width400_key"}) {
+                String[] parts=audit.optString(key,"").split(":");
+                if(parts.length==6 && parseSkillIntSafe(parts[i+2])!=value)bad=true;
+            }
+            if(bad) {
+                if(target>=0 || b.optBoolean("single_digit",true) || b.optInt("template_value",-1)<10)return -1;
+                target=i;
+            } else if(value>cap || (i==selected && value!=level))return -1;
+        }
+        return target;
+    }
+
     static JSONObject planSkillDescriptionFallback(Bitmap bm,RuTextOcrCnn ocr,String hero,boolean ew) {
         if(!activeCombatSkills(bm,hero))return null;
         JSONObject audit=skillReadAudit(bm,ocr,hero);int selected=confirmedSelectedSkill(bm);
         int[] desc=readDescSelectedAndMaxLv(bm);int cap=desc[1];
         if(selected<0 || selected>=4 || desc[0]<1 || cap<5 || cap>40 || desc[0]>cap)return null;
         JSONArray badges=audit.optJSONArray("badges");if(badges==null || badges.length()!=4)return null;
-        int[] levels=new int[5];int target=-1;
-        for(int i=0;i<4;i++) {
-            JSONObject b=badges.optJSONObject(i);if(b==null)return null;
-            int value=b.optInt("strict_value",-1);boolean bad=value<1;
-            for(String key:new String[]{"native_key","width360_key","width400_key"}) {
-                String ev=audit.optString(key,"");String[] parts=ev.split(":");
-                if(parts.length==6 && parseSkillIntSafe(parts[i+2])!=value)bad=true;
-            }
-            if(bad) {
-                if(target>=0 || b.optBoolean("single_digit",true) || b.optInt("template_value",-1)<10)return null;
-                target=i;
-            } else if(value>cap)return null;
-            levels[i]=value;
-        }
-        if(target<0 || (selected!=target && levels[selected]!=desc[0]))return null;
+        int target=ambiguousSkillTarget(audit);if(target<0)return null;
+        int[] levels=new int[5];
+        for(int i=0;i<4;i++)levels[i]=badges.optJSONObject(i).optInt("strict_value",-1);
+        // The audit selector is diagnostic; the independent corner selector
+        // above must also agree with the current central level.
+        if(selected!=target && levels[selected]!=desc[0])return null;
         float[][] sq=refineFiveSkillSquares(bm);if(!visibleCombatSkillStars(bm,sq))return null;
         boolean u5=isSkillSlotUnlocked(bm,sq[4]);levels[4]=u5?1:0;
         int[] stars=resolveSkillStars(bm,sq,cap,u5,ew,false,canHaveExclusiveWeapon(hero,ew));
