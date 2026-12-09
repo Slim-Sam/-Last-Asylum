@@ -232,6 +232,11 @@ final class DecisionReportStore {
     }
     /** Current-run opt-in cleanup: JSON proof is durable before either JPEG is unlinked. */
     void pruneConfirmedImages(String session, int number, String expectedScene) throws IOException {
+        pruneConfirmedImages(session, number, expectedScene, "expected_next_step_observed");
+    }
+    void pruneConfirmedImages(String session, int number, String expectedScene, String reason) throws IOException {
+        if (!"expected_next_step_observed".equals(reason) && !"completed_hero_verified".equals(reason))
+            throw new IOException("Недопустимое основание очистки");
         synchronized (LOCK) {
             File dir = stepDir(session, number);
             JSONObject out = readJson(new File(dir, "outcome/outcome.json"));
@@ -246,7 +251,7 @@ final class DecisionReportStore {
                 verifyImage(new File(dir, "outcome"), "after.jpg", out.optString("after_sha256"));
                 File stage = new File(dir, ".prune-" + UUID.randomUUID());
                 try {
-                    JSONObject proof = new JSONObject().put("reason", "expected_next_step_observed")
+                    JSONObject proof = new JSONObject().put("reason", reason)
                         .put("expected_scene", expectedScene).put("created_ms", System.currentTimeMillis());
                     writeNew(stage, proof.toString().getBytes(StandardCharsets.UTF_8));
                 } catch (JSONException e) { throw new IOException("Не удалось записать очистку", e); }
@@ -265,7 +270,8 @@ final class DecisionReportStore {
         if (!marker.isFile()) return false;
         JSONObject proof = readJson(marker);
         JSONObject out = readJson(new File(dir, "outcome/outcome.json"));
-        if (!"expected_next_step_observed".equals(proof.optString("reason")) || proof.optString("expected_scene").isEmpty()
+        if ((!"expected_next_step_observed".equals(proof.optString("reason"))
+                && !"completed_hero_verified".equals(proof.optString("reason"))) || proof.optString("expected_scene").isEmpty()
                 || !"executed".equals(out.optString("actual")) || !"confirmed".equals(out.optString("verification")))
             throw new IOException("Неверная отметка очистки снимков");
         return true;

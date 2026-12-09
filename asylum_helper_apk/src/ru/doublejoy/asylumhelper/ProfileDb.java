@@ -603,7 +603,8 @@ final class ProfileDb {
             save();
             return target;
         } catch (Exception e) {
-            return target;
+            // An in-memory target is NOT proof that the verified hero was saved.
+            throw new IllegalStateException("Не удалось сохранить подтверждённого героя", e);
         }
     }
 

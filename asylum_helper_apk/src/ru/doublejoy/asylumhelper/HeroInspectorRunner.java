@@ -15,6 +15,8 @@ import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -60,6 +62,10 @@ final class HeroInspectorRunner {
     private String inFlightMiniName;
     private PendingCleanup pendingCleanup;
     private HeroInspectorEngine.ScreenshotExpectation inFlightExpectation;
+    // Current run only. No old reports or unrelated scan files are candidates.
+    private final List<PendingCleanup> acceptedCleanup = new ArrayList<>();
+    private final List<PendingCleanup> heroEvidence = new ArrayList<>();
+    private final List<String> runReportSessions = new ArrayList<>();
 
     private static final class PendingCleanup {
         final String session, mini;
@@ -212,6 +218,8 @@ final class HeroInspectorRunner {
                 ? null : compressJpeg(beforeBm);
             int statErrorStep=-1;
             if (statError!=null) {
+                // Never transfer rejected hero evidence to the next hero.
+                heroEvidence.clear();
                 statErrorStep=recordStatReadError(beforeJpeg,w,h,plan,statError);
                 if (statErrorStep<=0) throw new IllegalStateException("Ошибка характеристик не сохранена в отчёте — продолжение запрещено");
             }
@@ -269,6 +277,15 @@ final class HeroInspectorRunner {
             logStepToProfileDb(beforeBm, stepNum, plan.seenSummary, plan.decisionReason, tapDesc, true);
             // Keep the confirming current frame durable before deleting its predecessor.
             if (stepNum > 0) cleanupPreviousSuccessfulStep(beforeBm, plan);
+            // A completed record is emitted only after the engine accepted the hero;
+            // its DB write above must also have succeeded. A skipped/rejected hero
+            // has no completed record and must never donate evidence to the next.
+            if (cleanupSuccessfulScreens && plan.completedHeroRecord != null) {
+                acceptedCleanup.addAll(heroEvidence);
+                heroEvidence.clear();
+            } else if ("Стрелка следующего героя «>»".equals(plan.targetLabel)) {
+                heroEvidence.clear();
+            }
 
             main.post(new Runnable() {
                 @Override
@@ -497,6 +514,7 @@ final class HeroInspectorRunner {
                 rec.optString("leadership", ""),
                 rec
             );
+            if (updated == null) throw new IllegalStateException("Подтверждённый герой не сохранён в профиле");
             if (updated != null) {
                 boolean observed = rec.optBoolean("squad_observed", false);
                 boolean applied = db.updateSquadFromHeroInspection(code, rec.optString("name", ""),
@@ -553,28 +571,19 @@ final class HeroInspectorRunner {
         // WAIT is not proof of success. Keep the candidate until a stable accepted step.
         if (HeroInspectorEngine.ACT_WAIT.equals(next.kind)) return;
         pendingCleanup = null;
-        // A successful return from Skill does not prove the OCR digits were right.
-        // Keep that accepted frame, its native badge audit and mini for later review.
-        if(previous.expected.retainEvidence)return;
+        // Sensitive chart/skill evidence is collected at outcome time and is
+        // eligible only after this SAME hero is fully verified and saved.
+        if (previous.expected.retainEvidence) return;
         if (!engine.screenshotExpectationObserved(previous.expected, current, next)) return;
-        try {
-            reportStore.pruneConfirmedImages(previous.session, previous.step, previous.expected.scene);
-            if (previous.mini != null) {
-                final String mini = previous.mini;
-                CaptureService.deleteConfirmedCnnMini(mini, new Runnable() {
-                    @Override public void run() { ProfileDb.get(ctx).markCnnScreenPruned(mini); }
-                });
-            }
-        } catch (IOException e) {
-            ProfileDb.get(ctx).addChange("Не удалось очистить снимок успешного шага: " + e.getMessage());
-        }
+        acceptedCleanup.add(previous); // deletion is deferred until the run stops
     }
 
     private synchronized boolean ensureReportSession() throws IOException {
         if (reportStore == null) return false;
         if (currentSessionId == null || currentSessionSteps >= REPORT_ROLLOVER_STEPS) {
-            reportStore.closeSession(currentSessionId);
+            // Every part of the current run remains leased until post-run cleanup.
             currentSessionId = reportStore.createActiveSession();
+            runReportSessions.add(currentSessionId);
             currentSessionSteps = 0;
             inFlightStepNum = -1;
         }
@@ -583,7 +592,8 @@ final class HeroInspectorRunner {
 
     private synchronized void disableReportStore() {
         // No further report writes are allowed after a storage failure; release its upload lease.
-        if(reportStore!=null)try {reportStore.closeSession(currentSessionId);}catch(IOException ignored){}
+        if(reportStore!=null)for(String session:runReportSessions)try {reportStore.closeSession(session);}catch(IOException ignored){}
+        runReportSessions.clear(); acceptedCleanup.clear(); heroEvidence.clear();
         reportStore=null;
     }
 
@@ -642,6 +652,7 @@ final class HeroInspectorRunner {
             reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, verified ? "confirmed" : "captured", note);
             if (verified && cleanupSuccessfulScreens && inFlightExpectation != null && !stopped) {
                 pendingCleanup = new PendingCleanup(currentSessionId, stepNum, inFlightMiniName, inFlightExpectation);
+                if (inFlightExpectation.retainEvidence) heroEvidence.add(pendingCleanup);
             }
             if (inFlightStepNum == stepNum) inFlightStepNum = -1;
         } catch (IOException e) {
@@ -738,6 +749,11 @@ final class HeroInspectorRunner {
         cb.onStatusChanged(s);
     }
 
+    private void logCleanupProblem(String message) {
+        try { ProfileDb.get(ctx).addChange(message); }
+        catch (RuntimeException ignored) { /* Cleanup must still release report leases on a broken profile. */ }
+    }
+
     private void stopInternal(boolean clean, String msg) {
         if (stopped) return;
         stopped = true;
@@ -747,20 +763,57 @@ final class HeroInspectorRunner {
         if (pendingStep > 0) {
             finishReportUnverified(pendingStep, "Остановлено: " + msg);
         }
-        // Queue release AFTER all already queued report writes, never race an active writer.
+        // Drain all already queued report writes first. Active leases stay held
+        // through pruning AND the asynchronous mini deletion barrier.
         final DecisionReportStore closingStore=reportStore;
-        if(closingStore!=null)postWorker(new Runnable() {
-            @Override public void run() {synchronized(HeroInspectorRunner.this) {try {closingStore.closeSession(currentSessionId);}
-                catch(IOException e){ProfileDb.get(ctx).addChange("Не удалось закрыть отчёт для отправки");}}}
-        });
+        final Runnable finalizeRun = new Runnable() {
+            @Override public void run() {
+                final List<String> minisToDelete = new ArrayList<>();
+                if (closingStore != null && cleanupSuccessfulScreens) {
+                    for (final PendingCleanup item : acceptedCleanup) {
+                        try {
+                            closingStore.pruneConfirmedImages(item.session, item.step, item.expected.scene,
+                                item.expected.retainEvidence ? "completed_hero_verified" : "expected_next_step_observed");
+                            if (item.mini != null) minisToDelete.add(item.mini);
+                        } catch (Exception e) {
+                            logCleanupProblem("Не удалось очистить снимок успешного шага: " + e.getMessage());
+                        }
+                    }
+                }
+                final Runnable release = new Runnable() {
+                    @Override public void run() {
+                        if (closingStore != null) for (String session : runReportSessions) try {
+                            closingStore.closeSession(session);
+                        } catch (IOException e) { logCleanupProblem("Не удалось закрыть отчёт для отправки"); }
+                        main.post(new Runnable() {
+                            @Override public void run() { cb.onFinished(clean, msg, heroesSaved); }
+                        });
+                    }
+                };
+                boolean queued = CaptureService.deleteConfirmedCnnMinis(minisToDelete,
+                    name -> ProfileDb.get(ctx).markCnnScreenPruned(name),
+                    name -> logCleanupProblem("Не удалось удалить мини-снимок: " + name), release);
+                if (!queued) {
+                    if (!minisToDelete.isEmpty()) logCleanupProblem("Снимки успешных шагов не удалены: служба захвата недоступна");
+                    release.run(); // no deletion was queued, so no race with upload
+                }
+            }
+        };
+        if (!postWorker(finalizeRun)) {
+            // A rejected queue does NOT prove a worker has finished an in-flight
+            // write. Do not prune or release active report leases concurrently.
+            // Process-local leases disappear on app restart; all evidence survives.
+            logCleanupProblem("Очистка не выполнена: рабочий поток недоступен; перезапустите Помощник перед отправкой отчёта");
+            main.post(new Runnable() {
+                @Override public void run() { cb.onFinished(false,
+                    msg + ". Очистка не выполнена; перезапустите Помощник перед отправкой отчёта", heroesSaved); }
+            });
+        }
         HandlerThread wt = this.workerThread;
         this.worker = null;
         this.workerThread = null;
-        if (wt != null) {
-            wt.quitSafely();
-        }
+        if (wt != null) wt.quitSafely();
         ProfileDb.get(ctx).addChange("Нейрообход CNN завершён (" + (clean ? "успех" : "стоп")
             + ", шагов " + totalLoggedSteps + ", героев " + heroesSaved + "): " + msg);
-        cb.onFinished(clean, msg, heroesSaved);
     }
 }

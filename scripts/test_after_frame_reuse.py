@@ -32,8 +32,8 @@ class VerifiedEquipmentCache {VerifiedEquipmentCache(File f){}}
 class OverlayService {static void passTouches(boolean b){}}
 class AutoRoute {static final String GAME="game";}
 class AutoTapService {static String fg="game";static boolean enabled(){return true;}static String foreground(){return fg;}static boolean back(){return true;}interface Done{void done(boolean ok);}static boolean gesture(float a,float b,float c,float d,long ms,Done done){done.done(true);return true;}}
-class CaptureService {static final int CAP_MAX_W=720;static int grabs;static Bitmap next;static boolean ready=true,video;static int minis;static boolean isReady(){return ready;}static boolean isVideoMode(){return video;}interface TimedFrameDone{void done(Bitmap b,long acquiredAt);}static boolean grabTimedFrame(TimedFrameDone cb){grabs++;cb.done(next,android.os.SystemClock.elapsedRealtime());next=null;return true;}static boolean saveMini(Bitmap b,String n){if(b.isRecycled())throw new AssertionError("saved recycled");minis++;return true;}static boolean deleteConfirmedCnnMini(String s,Runnable r){r.run();return true;}}
-class ProfileDb {static final ProfileDb DB=new ProfileDb();static List<JSONObject> steps=new ArrayList<>();static int heroWrites;static ProfileDb get(Context c){return DB;}void addChange(String s){}void addStep(JSONObject s){steps.add(s);}void addTap(String s){}void markCnnScreenPruned(String s){}JSONObject upsertVerifiedHeroByName(String a,int b,String c,String d,String e,String f,String g,String h,String i,String j,JSONObject k){heroWrites++;return null;}boolean updateSquadFromHeroInspection(String a,String b,String c,JSONObject d){throw new AssertionError("no squad writes");}}
+class CaptureService {static final int CAP_MAX_W=720;static int grabs;static Bitmap next;static boolean ready=true,video;static int minis;static boolean deferMiniBarrier;static Runnable pendingMiniBarrier;static List<String> deletedMinis=new ArrayList<>();static boolean isReady(){return ready;}static boolean isVideoMode(){return video;}interface TimedFrameDone{void done(Bitmap b,long acquiredAt);}static boolean grabTimedFrame(TimedFrameDone cb){grabs++;cb.done(next,android.os.SystemClock.elapsedRealtime());next=null;return true;}static boolean saveMini(Bitmap b,String n){if(b.isRecycled())throw new AssertionError("saved recycled");minis++;return true;}static boolean deleteConfirmedCnnMini(String s,Runnable r){deletedMinis.add(s);r.run();return true;}static boolean deleteConfirmedCnnMinis(List<String> names,java.util.function.Consumer<String> yes,java.util.function.Consumer<String> no,Runnable done){Runnable r=()->{for(String s:names){deletedMinis.add(s);yes.accept(s);}done.run();};if(deferMiniBarrier)pendingMiniBarrier=r;else r.run();return true;}}
+class ProfileDb {static final ProfileDb DB=new ProfileDb();static List<JSONObject> steps=new ArrayList<>();static List<String> changes=new ArrayList<>();static int heroWrites;static boolean rejectHeroWrite;static ProfileDb get(Context c){return DB;}void addChange(String s){changes.add(s);}void addStep(JSONObject s){steps.add(s);}void addTap(String s){}void markCnnScreenPruned(String s){}JSONObject upsertVerifiedHeroByName(String a,int b,String c,String d,String e,String f,String g,String h,String i,String j,JSONObject k){heroWrites++;return rejectHeroWrite?null:new JSONObject();}boolean updateSquadFromHeroInspection(String a,String b,String c,JSONObject d){return true;}}
 class HeroInspectorEngine {
  static final String ACT_STOP="stop",ACT_WAIT="wait",ACT_FINISH="finish",ACT_TAP="tap",ACT_SWIPE="swipe",ACT_BACK="back";
  static class PlannedAction {String kind="wait",targetLabel="none",seenSummary="test",decisionReason="test";float x0,y0,x1,y1;long durationMs=10;JSONObject completedHeroRecord;}
@@ -50,6 +50,7 @@ class HeroInspectorEngine {
 cap = (SRC / 'CaptureService.java').read_text()
 methods = cap[cap.index('    public static boolean grabFrame('):cap.index('    /** Мини-скрин шага')]
 methods += cap[cap.index('    public static boolean saveMini('):cap.index('    static boolean deleteConfirmedCnnMini(')]
+methods += cap[cap.index('    static boolean deleteConfirmedCnnMini('):cap.index('    /** Как thumb(),')]
 methods += cap[cap.index('    private void frame(TimedFrameDone cb)'):cap.index('    private static Bitmap toBitmap(')]
 STUBS['capturetest/CaptureService.java'] = '''package capturetest;
 import android.graphics.Bitmap;import android.os.*;import java.io.*;
@@ -67,6 +68,7 @@ public class CaptureService {
 STUBS['capturetest/CaptureMethodsTest.java'] = (REPO / 'scripts/tests/CaptureMethodsTest.java').read_text()
 STUBS[PKG+'SceneSettingsBridgeTest.java'] = (REPO / 'scripts/tests/SceneSettingsBridgeTest.java').read_text()
 STUBS[PKG+'AfterFrameReuseTest.java'] = (REPO / 'scripts/tests/AfterFrameReuseTest.java').read_text()
+STUBS[PKG+'PostRunCleanupTest.java'] = (REPO / 'scripts/tests/PostRunCleanupTest.java').read_text()
 with tempfile.TemporaryDirectory(prefix='after-frame-runner-') as tmp:
     root = Path(tmp)
     for name, text in STUBS.items():
@@ -78,5 +80,6 @@ with tempfile.TemporaryDirectory(prefix='after-frame-runner-') as tmp:
                     *map(str, root.rglob('*.java')), *map(str, originals)], check=True)
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.AfterFrameReuseTest'], check=True)
 
+    subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.PostRunCleanupTest'], check=True)
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'capturetest.CaptureMethodsTest', str(root / 'scans')], check=True)
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.SceneSettingsBridgeTest', str(REPO)], check=True)

@@ -21,7 +21,7 @@ public class AfterFrameReuseTest {
         for(Bitmap b:Bitmap.all)ok(b.recycles==1,"all delivered/scaled frames released exactly once");
         Bitmap.all.clear();MAIN.tasks.clear();MAIN.reject=false;SystemClock.now=1000;
         work=new Looper();CaptureService.grabs=0;CaptureService.next=null;CaptureService.minis=0;
-        CaptureService.ready=true;CaptureService.video=false;AutoTapService.fg="game";ProfileDb.steps.clear();ProfileDb.heroWrites=0;
+        CaptureService.ready=true;CaptureService.video=false;AutoTapService.fg="game";ProfileDb.steps.clear();ProfileDb.heroWrites=0;ProfileDb.rejectHeroWrite=false;
         runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String s){}public void onFinished(boolean b,String s,int n){}});
         engine=new HeroInspectorEngine(null,null,null,null,null);set("engine",engine);set("worker",new Handler(work));
         set("inFlightExpectation",new HeroInspectorEngine.ScreenshotExpectation());

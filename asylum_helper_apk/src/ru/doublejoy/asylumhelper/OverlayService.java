@@ -497,15 +497,18 @@ public class OverlayService extends Service {
         if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
         if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
         menu=0;collapsed=true;
-        cnnInspector=new HeroInspectorRunner(this,new HeroInspectorRunner.Callback(){
+        final HeroInspectorRunner[] owner = new HeroInspectorRunner[1];
+        owner[0]=new HeroInspectorRunner(this,new HeroInspectorRunner.Callback(){
             public void onOverlayHide(){hideForCapture();}
             public void onOverlayRestore(){restore();}
             public void onStatusChanged(String status){if(instance==OverlayService.this&&root!=null&&root.getVisibility()==View.VISIBLE)render();}
             public void onFinished(boolean clean,String msg,int saved){
+                if (cnnInspector != owner[0]) return; // an old delayed cleanup cannot stop a newer run
                 cnnInspector=null;restore();
                 Toast.makeText(OverlayService.this,(clean?"✓ ":"⏹ ")+msg+" · героев обновлено: "+saved,Toast.LENGTH_LONG).show();
             }
         });
+        cnnInspector=owner[0];
         render();
         if(!cnnInspector.start()){cnnInspector=null;restore();}
     }

@@ -26,6 +26,18 @@ public class CaptureMethodsTest {
         worker.reject=true;Bitmap rejected=new Bitmap(720,1280);int n=Bitmap.all.size();
         ok(!CaptureService.saveMini(rejected,"rejected.jpg"),"rejected write reported");
         ok(Bitmap.all.get(n).recycles==1&&!rejected.isRecycled(),"rejected post releases only owned copy");rejected.recycle();worker.reject=false;
+        // Writes, narrowly scoped deletion and barrier run FIFO on the REAL capture method bodies.
+        Bitmap toDelete=new Bitmap(720,1280);String mini="cnn_step_123_1.jpg";
+        final boolean[] deleted={false},barrier={false};
+        ok(CaptureService.saveMini(toDelete,mini),"mini write queued");toDelete.recycle();
+        ok(!CaptureService.deleteConfirmedCnnMinis(java.util.Arrays.asList("../other.jpg"),item->{},item->{},()->{}),"path traversal rejected");
+        ok(CaptureService.deleteConfirmedCnnMinis(java.util.Arrays.asList(mini),item->deleted[0]=true,item->{throw new AssertionError("delete failed");},()->barrier[0]=true),"mini cleanup and barrier queued as one task");
+        worker.one();ok(new File(dir,mini).isFile()&&!deleted[0]&&!barrier[0],"write precedes delete");
+        worker.one();ok(!new File(dir,mini).exists()&&deleted[0]&&barrier[0],"deletion precedes completion in same task");
+        worker.reject=true;ok(!CaptureService.deleteConfirmedCnnMinis(java.util.Arrays.asList(mini),item->{},item->{},()->{}),"rejected task queues no deletion");worker.reject=false;
+        final boolean[] deletionError={false},doneAfterError={false};c.dir=null;
+        ok(CaptureService.deleteConfirmedCnnMinis(java.util.Arrays.asList(mini),item->{throw new AssertionError("invalid dir deleted");},item->deletionError[0]=true,()->doneAfterError[0]=true),"failed deletion task queued");
+        worker.one();ok(deletionError[0]&&doneAfterError[0],"cleanup failure reported and report-release callback still runs");c.dir=dir;
         Bitmap captured=new Bitmap(720,1280);c.reader.image=new Image(captured);SystemClock.now=123;
         final long[] result={-1};
         ok(CaptureService.grabTimedFrame((b,t)->{ok(b==captured,"original RGB bitmap");result[0]=t;b.recycle();}),"timed capture queued");

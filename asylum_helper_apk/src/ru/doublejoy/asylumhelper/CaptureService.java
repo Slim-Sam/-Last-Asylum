@@ -261,6 +261,31 @@ public class CaptureService extends Service {
         });
     }
 
+    /** One queued task is both the mini cleanup AND its completion barrier.
+     * If posting fails, no mini has been scheduled for deletion. */
+    static boolean deleteConfirmedCnnMinis(java.util.List<String> names,
+            java.util.function.Consumer<String> onDeleted,
+            java.util.function.Consumer<String> onError, Runnable done) {
+        CaptureService s = instance;
+        if (s == null || s.worker == null || names == null || done == null) return false;
+        final java.util.List<String> copy = new java.util.ArrayList<>(names);
+        for (String name : copy)
+            if (name == null || !name.matches("cnn_step_[0-9]+_[0-9]+\\.jpg")) return false;
+        return s.worker.post(() -> {
+            try {
+                for (String name : copy) {
+                    try {
+                        java.io.File dir = s.getExternalFilesDir("scan");
+                        java.io.File file = dir == null ? null : new java.io.File(dir, name);
+                        if (file != null && (!file.exists() || file.delete())) {
+                            if (onDeleted != null) onDeleted.accept(name);
+                        } else if (onError != null) onError.accept(name);
+                    } catch (Exception e) { if (onError != null) onError.accept(name); }
+                }
+            } finally { done.run(); }
+        });
+    }
+
     /** Как thumb(), но отдаёт весь кадр; новых кадров нет, пока экран не меняется, — отдаётся последний. */
     private void frame(TimedFrameDone cb) {
         final long acquiredAt = android.os.SystemClock.elapsedRealtime();

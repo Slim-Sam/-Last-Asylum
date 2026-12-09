@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory(prefix='helper-profile-test-') as temp:
     files={
       'android/content/Context.java': '''package android.content; public abstract class Context { public Context getApplicationContext(){return this;} public abstract java.io.File getFilesDir(); public abstract android.content.res.AssetManager getAssets(); }''',
       'android/content/res/AssetManager.java': '''package android.content.res; public class AssetManager { public java.io.InputStream open(String n) throws java.io.IOException { return new java.io.ByteArrayInputStream("{\\"heroes\\":[],\\"gear\\":[]}".getBytes(java.nio.charset.StandardCharsets.UTF_8)); } }''',
-      'android/util/AtomicFile.java': '''package android.util; public class AtomicFile { final java.io.File f; public AtomicFile(java.io.File f){this.f=f;} public java.io.FileInputStream openRead()throws java.io.IOException{return new java.io.FileInputStream(f);} public java.io.FileOutputStream startWrite()throws java.io.IOException{return new java.io.FileOutputStream(f);} public void finishWrite(java.io.FileOutputStream out){try{out.close();}catch(java.io.IOException e){}} public void failWrite(java.io.FileOutputStream out){try{out.close();}catch(java.io.IOException e){}} }''',
+      'android/util/AtomicFile.java': '''package android.util; public class AtomicFile { public static boolean failNext; final java.io.File f; public AtomicFile(java.io.File f){this.f=f;} public java.io.FileInputStream openRead()throws java.io.IOException{return new java.io.FileInputStream(f);} public java.io.FileOutputStream startWrite()throws java.io.IOException{if(failNext){failNext=false;throw new java.io.IOException("injected failure");}return new java.io.FileOutputStream(f);} public void finishWrite(java.io.FileOutputStream out){try{out.close();}catch(java.io.IOException e){}} public void failWrite(java.io.FileOutputStream out){try{out.close();}catch(java.io.IOException e){}} }''',
       'ru/doublejoy/asylumhelper/ProfileTest.java': '''package ru.doublejoy.asylumhelper;
 import android.content.*; import java.nio.file.*; import java.io.*;
 public class ProfileTest {
@@ -110,6 +110,11 @@ public class ProfileTest {
   org.json.JSONObject newUnknown=p.newHero(new int[]{70,80,90},3,"123456","1","2","3","4");
   if(newUnknown==legacy||!"?".equals(newUnknown.optString("name"))||!legacy.optBoolean("seed"))throw new AssertionError("identity inferred from historical power");
   if(!"4".equals(assignedOnly.optString("squad")))throw new AssertionError("assignment overwritten");
+  // A failed write MUST NOT be returned as a successfully saved hero.
+  byte[] onDisk=Files.readAllBytes(f.toPath());android.util.AtomicFile.failNext=true;
+  try{p.upsertVerifiedHeroByName("H01",1,"Марлена","UR","150","100","10","20","30","40",attack);throw new AssertionError("failed hero save reported success");}
+  catch(IllegalStateException expected){}
+  if(!java.util.Arrays.equals(onDisk,Files.readAllBytes(f.toPath())))throw new AssertionError("failed hero save changed on-disk profile");
   // New installation must work without opening any seed asset.
   singleton.set(null,null);File fresh=new File(d,"fresh");fresh.mkdir();
   ProfileDb empty=ProfileDb.get(new C(fresh));
