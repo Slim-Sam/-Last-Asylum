@@ -477,10 +477,15 @@ final class ProfileDb {
                 || sk.optInt("max_level", -1) < 1 || sk.optInt("max_level", 100) > 40
                 || !sk.has("slot5_unlocked")) return false;
         boolean sr = "SR".equals(hero.optString("rarity"));
+        int maxLevel=sk.optInt("max_level",-1);
+        if(sr && maxLevel>30)return false;
         for (int i = 0; i < 5; i++) {
             int lv = levels.optInt(i, -1), st = stars.optInt(i, -1);
             int min = i < 3 || (i == 3 && !sr) ? 1 : 0;
             if (lv < min || lv > 40 || st < 0 || st > 5) return false;
+            if (i < (sr ? 3 : 4) && lv > maxLevel) return false;
+            // Physical SR support is logical slot 5, never combat slot 4.
+            if (sr && i == 3 && (lv != 0 || st != 0)) return false;
         }
         return sk.optBoolean("slot5_unlocked") ? levels.optInt(4, -1) == 1 : levels.optInt(4, -1) == 0;
     }

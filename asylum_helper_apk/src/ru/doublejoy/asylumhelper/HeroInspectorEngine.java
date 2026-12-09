@@ -1961,7 +1961,7 @@ final class HeroInspectorEngine {
         try {skillDiagnostic.put("ambiguous_tab_probe",new JSONObject().put("plan",plan)
             .put("matching_observations",skillProbeMatches).put("source",skillFrameSource));}catch(JSONException ignored){}
         if(skillProbeMatches<2)return PlannedAction.waitSettle(seen,
-            "Шаг 9: активный Навык, личность, описание и три уровня подтверждены; жду свежий кадр перед проверкой четвёртого (1/2)");
+            "Шаг 9: вкладка и личность подтверждены; жду свежий кадр перед проверкой нечитабельного навыка (1/2)");
         return startSkillDescriptionPlan(bm,sr,seen,plan);
     }
 
@@ -2303,7 +2303,8 @@ final class HeroInspectorEngine {
 
     private PlannedAction safeTap(SceneUiCnn.SceneResult sr, float tx, float ty,
                                   String seen, String reason, String target) {
-        if (tx < 0.01f || tx > 0.99f || ty < 0.008f || ty > 0.995f) {
+        if (Float.isNaN(tx) || Float.isInfinite(tx) || Float.isNaN(ty) || Float.isInfinite(ty)
+                || tx < 0.01f || tx > 0.99f || ty < 0.008f || ty > 0.995f) {
             return PlannedAction.stop(seen, "Координаты нажатия вне допустимых границ экрана (" + fmt2(tx) + ", " + fmt2(ty) + ") — стоп");
         }
         if (sr.isTapInsideDangerZone(tx, ty)) {
@@ -4201,7 +4202,7 @@ final class HeroInspectorEngine {
         );
         JSONObject audit=EquipmentTable.skillReadAudit(bm,ocrCnn,curHeroNameRu);
         try {curHeroObs.put("skill_read_audit",audit);}catch(JSONException ignored) {}
-        if(EquipmentTable.skillEvidenceConflicts(sk,audit) || (requireStrictEvidence
+        if(sk==null || EquipmentTable.skillEvidenceConflicts(sk,audit) || (requireStrictEvidence
                 && !EquipmentTable.skillsMatchStrictEvidence(sk,
                     EquipmentTable.strictSkillEvidenceKey(bm,ocrCnn,curHeroNameRu)))) {
             curHeroObs.remove("skills");

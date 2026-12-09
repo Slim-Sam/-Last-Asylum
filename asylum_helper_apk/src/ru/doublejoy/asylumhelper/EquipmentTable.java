@@ -1269,7 +1269,7 @@ final class EquipmentTable {
         // Preserve logical schema slots 1/2/3/5; slot 4 does not exist for SR.
         if (isSr) sq[4] = sq[3];
         int[] desc = readDescSelectedAndMaxLv(bm);
-        int selIdx = findSelectedSkillIdx(bm, sq);
+        int selIdx = logicalSelectedSkill(findSelectedSkillIdx(bm, sq),isSr);
         int maxLv = desc[1];
 
         // The selected support skill has its own Lv.1/1, not a combat cap.
@@ -1320,6 +1320,12 @@ final class EquipmentTable {
         } catch (JSONException e) {
             return null;
         }
+    }
+
+    // SR support is the fourth physical icon, but logical slot 5. Because the
+    // square is shared, findSelectedSkillIdx returns physical index 3 first.
+    static int logicalSelectedSkill(int physical,boolean isSr) {
+        return isSr && physical==3 ? 4 : physical;
     }
 
     /** Independent positive evidence for a low-confidence OWNED skill screen.
@@ -1403,9 +1409,23 @@ final class EquipmentTable {
                     rows.put(row.toString());}
                 d.put("slot",i+1).put("strict_value",value).put("pixel_x",x).put("pixel_y",y)
                     .put("pixel_width",w).put("pixel_height",h).put("native_white_mask",rows);
+                if(isTrueSrHero(hero)) {
+                    d.put("role",i<3?"combat":"support");
+                    if(i<3 && bm.getWidth()<=720) {
+                        JSONObject normal=new JSONObject();
+                        int ordinaryCap=selected==3 && max==1?40:max;
+                        int ordinary=readSkillIconBadgeLvLayout(bm,ocr,b,ordinaryCap,i==selected?desc[0]:-1,true,true,false,normal);
+                        d.put("normal_value",ordinary).put("normal_reader",normal);
+                    }
+                }
                 badges.put(d);
             }
             out.put("badges",badges);
+            if(isTrueSrHero(hero) && bm.getWidth()>720) {
+                Bitmap normalized=Bitmap.createScaledBitmap(bm,720,Math.round(bm.getHeight()*720f/bm.getWidth()),true);
+                try {out.put("normal_reader_720",skillReadAudit(normalized,ocr,hero));}
+                finally {normalized.recycle();}
+            }
         } catch(Exception ignored) {}
         return out;
     }
@@ -1457,7 +1477,11 @@ final class EquipmentTable {
     }
 
     private static boolean visibleCombatSkillStars(Bitmap bm,float[][] squares) {
-        for(int i=0;i<4;i++) {
+        return visibleCombatSkillStars(bm,squares,4);
+    }
+
+    private static boolean visibleCombatSkillStars(Bitmap bm,float[][] squares,int count) {
+        for(int i=0;i<count;i++) {
             float[] b=squares[i];int x=Math.round((b[0]+.15f*(b[2]-b[0]))*bm.getWidth());
             int y=Math.round((b[1]+.78f*(b[3]-b[1]))*bm.getHeight());
             int w=Math.max(1,Math.round(.7f*(b[2]-b[0])*bm.getWidth()));
@@ -1533,6 +1557,7 @@ final class EquipmentTable {
     }
 
     static JSONObject planSkillDescriptionFallback(Bitmap bm,RuTextOcrCnn ocr,String hero,boolean ew) {
+        if(isTrueSrHero(hero))return planSrSkillDescriptionFallback(bm,ocr,hero,ew);
         if(!activeCombatSkills(bm,hero))return null;
         return planSkillDescriptionFallbackFromAudit(bm,ocr,hero,ew,skillReadAudit(bm,ocr,hero));
     }
@@ -1572,6 +1597,7 @@ final class EquipmentTable {
     }
 
     static JSONObject readSelectedSkillDescription(Bitmap bm,RuTextOcrCnn ocr,String hero,boolean ew,JSONObject plan) {
+        if(isTrueSrHero(hero))return readSelectedSrSkillDescription(bm,ocr,hero,ew,plan);
         if(plan==null || !activeCombatSkills(bm,hero))return null;
         int target=plan.optInt("slot",-1);if(target<0 || target>=4 || confirmedSelectedSkill(bm)!=target)return null;
         int[] desc=readDescSelectedAndMaxLv(bm);
@@ -1607,6 +1633,109 @@ final class EquipmentTable {
             levels.put(target,desc[0]);
             return new JSONObject().put("levels",levels).put("stars",new JSONArray(plan.getJSONArray("stars").toString()))
                 .put("max_level",desc[1]).put("slot5_unlocked",u5);
+        }catch(JSONException ignored){return null;}
+    }
+
+    // SR has only three combat icons. Physical icon 4 is logical support 5.
+    // Use the ordinary SR reader to locate the actual rejection: the generic
+    // diagnostic reader has different cropping and may positively read it.
+    private static JSONObject planSrSkillDescriptionFallback(Bitmap bm,RuTextOcrCnn ocr,String hero,boolean ew) {
+        if(bm==null || ocr==null)return null;
+        if(bm.getWidth()>720) {
+            Bitmap small=Bitmap.createScaledBitmap(bm,720,Math.round(bm.getHeight()*720f/bm.getWidth()),true);
+            try{return planSrSkillDescriptionFallback(small,ocr,hero,ew);}finally{small.recycle();}
+        }
+        int[][] tabs=HeroScreen.tabs(bm);
+        if(tabs==null || tabs.length<3 || HeroScreen.active(bm,tabs)!=2)return null;
+        int selected=confirmedSelectedSkill(bm);int[] desc=readDescSelectedAndMaxLv(bm);
+        int cap=desc[1];
+        if(selected<0 || selected>=3 || cap<5 || cap>30 || desc[0]<1 || desc[0]>cap)return null;
+        float[][] sq=refineFiveSkillSquares(bm);
+        if(!visibleCombatSkillStars(bm,sq,3))return null;
+        int[] levels=new int[5];int target=-1;
+        for(int i=0;i<3;i++) {
+            JSONObject audit=new JSONObject();
+            int value=readSkillIconBadgeLvLayout(bm,ocr,sq[i],cap,i==selected?desc[0]:-1,true,true,false,audit);
+            if(value<1 || value>cap) {
+                // Unknown evidence may trigger selection only, not a guessed value.
+                if(target>=0 || !hasVisibleSkillBadge(audit))return null;
+                target=i;
+            } else {
+                if(i==selected && value!=desc[0])return null;
+                levels[i]=value;
+            }
+        }
+        if(target<0)return null;
+        sq[4]=sq[3];boolean support=isSkillSlotUnlocked(bm,sq[4]);levels[4]=support?1:0;
+        int[] stars=resolveSkillStars(bm,sq,cap,support,ew,true,canHaveExclusiveWeapon(hero,ew));
+        try {
+            JSONArray lv=new JSONArray(),st=new JSONArray();
+            for(int n:levels)lv.put(n);for(int n:stars)st.put(n);
+            float[] b=sq[target];
+            return new JSONObject().put("slot",target).put("sr_layout",true).put("hero",hero).put("max_level",cap)
+                .put("levels",lv).put("stars",st).put("slot5_unlocked",support)
+                .put("requires_two_frame_probe",true)
+                .put("tap_x",(b[0]+b[2])*.5f).put("tap_y",(b[1]+b[3])*.5f);
+        }catch(JSONException ignored){return null;}
+    }
+
+    // Strict optical corroboration at this scale; description alone could lose
+    // the leading digit of 12. No fallback to support or nonexistent slot 4.
+    private static String selectedSrEvidenceAtScale(Bitmap bm,RuTextOcrCnn ocr,int target) {
+        int[] desc=readDescSelectedAndMaxLv(bm);
+        if(desc[1]<5 || desc[1]>30 || desc[0]<1 || desc[0]>desc[1]
+                || confirmedSelectedSkill(bm)!=target)return null;
+        float[][] sq=refineFiveSkillSquares(bm);
+        StringBuilder key=new StringBuilder().append(desc[0]).append('/').append(desc[1]);
+        for(int i=0;i<3;i++) {
+            int v=readSkillIconBadgeLvLayout(bm,ocr,sq[i],desc[1],i==target?desc[0]:-1,true,true,true,null);
+            if(v<1 || v>desc[1] || (i==target && v!=desc[0]))return null;
+            key.append(':').append(v);
+        }
+        return key.toString();
+    }
+
+    private static JSONObject readSelectedSrSkillDescription(Bitmap bm,RuTextOcrCnn ocr,String hero,boolean ew,JSONObject plan) {
+        if(bm==null || ocr==null || plan==null || !plan.optBoolean("sr_layout",false)
+                || hero==null || !hero.equals(plan.optString("hero","")))return null;
+        if(bm.getWidth()>720) {
+            Bitmap small=Bitmap.createScaledBitmap(bm,720,Math.round(bm.getHeight()*720f/bm.getWidth()),true);
+            try{return readSelectedSrSkillDescription(small,ocr,hero,ew,plan);}finally{small.recycle();}
+        }
+        int[][] tabs=HeroScreen.tabs(bm);if(tabs==null || tabs.length<3 || HeroScreen.active(bm,tabs)!=2)return null;
+        int target=plan.optInt("slot",-1),cap=plan.optInt("max_level",-1);
+        int[] desc=readDescSelectedAndMaxLv(bm);
+        JSONArray levels=plan.optJSONArray("levels"),expectedStars=plan.optJSONArray("stars");
+        if(target<0 || target>=3 || cap<5 || cap>30 || desc[1]!=cap || desc[0]<1 || desc[0]>cap
+                || levels==null || levels.length()!=5 || expectedStars==null || expectedStars.length()!=5
+                || levels.optInt(target,-1)!=0 || levels.optInt(3,-1)!=0
+                || confirmedSelectedSkill(bm)!=target)return null;
+        float[][] sq=refineFiveSkillSquares(bm);if(!visibleCombatSkillStars(bm,sq,3))return null;
+        sq[4]=sq[3];boolean support=isSkillSlotUnlocked(bm,sq[4]);
+        if(support!=plan.optBoolean("slot5_unlocked") || levels.optInt(4,-1)!=(support?1:0))return null;
+        int[] stars=resolveSkillStars(bm,sq,cap,support,ew,true,canHaveExclusiveWeapon(hero,ew));
+        for(int i=0;i<5;i++)if(stars[i]!=expectedStars.optInt(i,-1))return null;
+        StringBuilder expected=new StringBuilder().append(desc[0]).append('/').append(cap);
+        for(int i=0;i<3;i++)expected.append(':').append(i==target?desc[0]:levels.optInt(i,-1));
+        String nativeKey=selectedSrEvidenceAtScale(bm,ocr,target);
+        if(!expected.toString().equals(nativeKey) || bm.getWidth()<=360)return null;
+        // At least one other complete scale must agree, and no positive scale
+        // may disagree. A failed scale alone is not proof of a conflict.
+        boolean corroborated=false;
+        for(int width:new int[]{360,400}) {
+            if(width>=bm.getWidth())continue;
+            Bitmap small=Bitmap.createScaledBitmap(bm,width,Math.round(bm.getHeight()*width/(float)bm.getWidth()),true);
+            try {
+                String other=selectedSrEvidenceAtScale(small,ocr,target);
+                if(other!=null && !nativeKey.equals(other))return null;
+                if(other!=null)corroborated=true;
+            } finally{small.recycle();}
+        }
+        if(!corroborated)return null;
+        try {
+            JSONArray result=new JSONArray(levels.toString());result.put(target,desc[0]);
+            return new JSONObject().put("levels",result).put("stars",new JSONArray(expectedStars.toString()))
+                .put("max_level",cap).put("slot5_unlocked",support);
         }catch(JSONException ignored){return null;}
     }
 
