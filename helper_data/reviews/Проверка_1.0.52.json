@@ -169,6 +169,67 @@
     }
   ],
   "publication": {
-    "status": "awaiting_single_dispatch_after_source_push"
+    "status": "published_verified",
+    "source_sha": "a910ab9520a9aeab390c346212fcf8d41595283f",
+    "sources_pushed_before_dispatch": true,
+    "run_id": 48213753519,
+    "job_id": 147996241292,
+    "run_conclusion": "success",
+    "publish_job_conclusion": "success",
+    "publish_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.52",
+        "conclusion": "success"
+      },
+      {
+        "name": "Сверить подпись с версией 1.0.51",
+        "conclusion": "success"
+      },
+      {
+        "name": "Опубликовать закрытый релиз 1.0.52",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "release_id": 474601013,
+    "asset_id": 853344184,
+    "asset_name": "Asylum_Helper_1.0.52.apk",
+    "size_bytes": 1147950,
+    "sha256": "ca362a29cba1d5ea2561ecc466c0d3453212d92926402a2929432e540232f29b",
+    "signing_certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "signature_matches_baseline": "1.0.51",
+    "apk_package_version_zipalign_verified_on_runner": true,
+    "local_apk_download_or_device_test": false,
+    "browser_download_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.52/Asylum_Helper_1.0.52.apk",
+    "tag_matches_source": true,
+    "notices": [
+      "SHA-256 ca362a29cba1d5ea2561ecc466c0d3453212d92926402a2929432e540232f29b",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.51 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.52 собран: 1147950 байт"
+    ],
+    "sensitive_actions_run_cleanup": "deleted_verified_HTTP404"
   }
 }
