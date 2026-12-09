@@ -21,7 +21,7 @@ public class AfterFrameReuseTest {
         for(Bitmap b:Bitmap.all)ok(b.recycles==1,"all delivered/scaled frames released exactly once");
         Bitmap.all.clear();MAIN.tasks.clear();MAIN.reject=false;SystemClock.now=1000;
         work=new Looper();CaptureService.grabs=0;CaptureService.next=null;CaptureService.minis=0;
-        CaptureService.ready=true;CaptureService.video=false;AutoTapService.fg="game";ProfileDb.steps.clear();
+        CaptureService.ready=true;CaptureService.video=false;AutoTapService.fg="game";ProfileDb.steps.clear();ProfileDb.heroWrites=0;
         runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String s){}public void onFinished(boolean b,String s,int n){}});
         engine=new HeroInspectorEngine(null,null,null,null,null);set("engine",engine);set("worker",new Handler(work));
         set("inFlightExpectation",new HeroInspectorEngine.ScreenshotExpectation());
@@ -114,6 +114,32 @@ public class AfterFrameReuseTest {
             if(encoded!=input)ok(encoded.recycles==1,"scaled output released");
             input.recycle();
         }
+        reset();after.recycle();
+        // Actual runner writer boundary: partial observations are never published.
+        reset();after.recycle();engine.partial=new JSONObject().put("name","bad").put("inspection_complete",false);
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),11L,1000L,false);
+        ok(ProfileDb.heroWrites==0,"partial hero must remain in engine, not profile DB");
+        reset();after.recycle();engine.next.kind="tap";engine.next.completedHeroRecord=new JSONObject().put("inspection_complete",true);
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),12L,1000L,false);
+        ok(ProfileDb.heroWrites==1,"completed hero still reaches original writer exactly once");
+        reset();after.recycle();engine.next.kind="tap";engine.next.completedHeroRecord=new JSONObject().put("inspection_complete",false);
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),13L,1000L,false);
+        ok(ProfileDb.heroWrites==0,"incomplete completed-record injection must fail closed");
+        reset();after.recycle();
+        java.io.File errorDir=java.nio.file.Files.createTempDirectory("runner-stat-error").toFile();
+        DecisionReportStore errors=new DecisionReportStore(errorDir);set("reportStore",errors);
+        engine.statDiagnostic=new JSONObject().put("name","bad").put("reason","sum mismatch").put("database_write",false);
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),14L,1000L,false);
+        String sid=(String)get("currentSessionId");
+        JSONObject error=errors.steps(sid).getJSONObject(0);
+        ok(error.getJSONObject("stat_read_error").getString("reason").equals("sum mismatch")
+            &&error.getJSONObject("outcome").getString("actual").equals("none"),"WAIT failure has durable structured report and BEFORE, not a fake action");
+        ok(errors.image(sid,1,false).length>0&&ProfileDb.heroWrites==0&&ProfileDb.steps.get(0).has("stat_read_error"),"full error retained in report and journal without DB write");
+        errors.closeSession(sid);
+        reset();after.recycle();engine.statDiagnostic=new JSONObject().put("reason","disk unavailable");
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),15L,1000L,false);
+        ok(ProfileDb.heroWrites==0&&MAIN.tasks.size()==1,"no report storage means STOP queued, never a continuation");
+        MAIN.one();ok(!runner.running(),"cannot silently continue after lost error report");
         reset();after.recycle();
         System.out.println("OK actual runner: after->before once, verification/provenance, WAIT fresh, age/stop/environment/rejected-post guards, bitmap ownership; legacy diagnostic JPEG sizes/quality retained");
     }

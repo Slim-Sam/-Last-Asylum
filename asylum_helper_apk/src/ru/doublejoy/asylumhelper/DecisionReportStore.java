@@ -20,6 +20,7 @@ import org.json.JSONObject;
 final class DecisionReportStore {
     private static final Object LOCK = new Object();
     private static final int MAX_IMAGE = 4 * 1024 * 1024, MAX_JSON = 128 * 1024;
+    private static final int MAX_STEP_JSON = 4 * 1024 * 1024; // Complete multi-page stat failure evidence.
     private static final long MAX_STORE = 256L * 1024 * 1024, RESERVE = 64L * 1024 * 1024;
     private static final int MAX_SESSIONS = 500, MAX_STEPS = 1000;
     private final File root;
@@ -155,6 +156,11 @@ final class DecisionReportStore {
     /** Commit the before-frame and plan BEFORE any game action is dispatched. */
     int begin(String session, byte[] before, int width, int height, String seen, String decision,
               String action, String target) throws IOException {
+        return begin(session,before,width,height,seen,decision,action,target,null);
+    }
+    /** Diagnostic is committed atomically with BEFORE, before any recovery gesture. */
+    int begin(String session, byte[] before, int width, int height, String seen, String decision,
+              String action, String target, JSONObject statReadError) throws IOException {
         synchronized (LOCK) {
             File dir = sessionDir(session); verifyJpeg(before);
             if (width <= 0 || height <= 0 || width > 10000 || height > 10000) throw new IOException("Неверный размер кадра");
@@ -184,8 +190,12 @@ final class DecisionReportStore {
                 JSONObject info = new JSONObject().put("number", number).put("created_ms", System.currentTimeMillis())
                     .put("width", width).put("height", height).put("seen", seen).put("decision", decision)
                     .put("planned_action", action).put("target", target).put("before_sha256", sha(before));
+                if (statReadError!=null) info.put("stat_read_error",new JSONObject(statReadError.toString()));
+                byte[] json=info.toString().getBytes(StandardCharsets.UTF_8);
+                if(json.length>MAX_STEP_JSON)throw new IOException("Диагностика шага превышает допустимый размер; продолжение запрещено");
+                capacity(before.length+json.length);
                 writeNew(new File(stage, "before.jpg"), before);
-                writeNew(new File(stage, "step.json"), info.toString().getBytes(StandardCharsets.UTF_8));
+                writeNew(new File(stage, "step.json"), json);
             } catch (JSONException e) { throw new IOException("Не удалось записать шаг", e); }
             if (dest.exists() || !stage.renameTo(dest)) throw new IOException("Не удалось сохранить шаг");
             return number;
@@ -418,7 +428,10 @@ final class DecisionReportStore {
         List<Integer> ns=new ArrayList<>(); for(String n:names) if(n.matches("[0-9]{6}") && new File(dir,n).isDirectory()) ns.add(Integer.parseInt(n));
         Collections.sort(ns); return ns;
     }
-    private JSONObject readStepInfo(File dir) throws IOException { return readJson(new File(dir,"step.json")); }
+    private JSONObject readStepInfo(File dir) throws IOException {
+        try {return new JSONObject(new String(read(new File(dir,"step.json"),MAX_STEP_JSON),StandardCharsets.UTF_8));}
+        catch(JSONException e){throw new IOException("Не удалось прочитать шаг отчёта",e);}
+    }
     private static JSONObject readJson(File f) throws IOException {
         try { return new JSONObject(new String(read(f,MAX_JSON),StandardCharsets.UTF_8)); }
         catch(JSONException e) { throw new IOException("Повреждён файл отчёта",e); }

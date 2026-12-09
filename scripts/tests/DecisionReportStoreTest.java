@@ -56,9 +56,31 @@ public class DecisionReportStoreTest {
         fail(()->reopened.begin(cancelled,before,720,1280,"x","y","tap","x"));
         fail(()->reopened.steps("../outside"));
         fail(()->reopened.begin(id,new byte[]{1,2,3},720,1280,"x","y","none","нет"));
+        String statSession=reopened.createSession();
+        char[] chars=new char[180000];Arrays.fill(chars,'x');
+        JSONObject diagnostic=new JSONObject().put("kind","hero_stat_read_error").put("name","bad")
+            .put("observations",new JSONObject().put("all_pages",new String(chars))).put("database_write",false);
+        int statStep=reopened.begin(statSession,before,720,1280,"stat popup","sum mismatch","none","skip after fresh frame",diagnostic);
+        reopened.finish(statSession,statStep,"none",null,"not_applicable","error recorded, no hero write");
+        diagnostic.put("name","mutated");
+        JSONObject stored=new DecisionReportStore(files).steps(statSession).getJSONObject(0).getJSONObject("stat_read_error");
+        ok(stored.getString("name").equals("bad")&&stored.getJSONObject("observations").getString("all_pages").length()==180000,"complete multi-page diagnostic persisted atomically, not truncated at128K");
+        fail(()->reopened.pruneConfirmedImages(statSession,statStep,"HERO_CARD_STATS"));
+        ok(Arrays.equals(before,reopened.image(statSession,statStep,false)),"error BEFORE must survive cleanup");
+        java.io.ByteArrayOutputStream statZip=new java.io.ByteArrayOutputStream();reopened.exportZip(statSession,statZip);
+        boolean hasDiagnostic=false;
+        try(java.util.zip.ZipInputStream zin=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(statZip.toByteArray()))){
+            java.util.zip.ZipEntry entry;while((entry=zin.getNextEntry())!=null)if(entry.getName().equals("report.json")){
+                java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] b=new byte[8192];int len;while((len=zin.read(b))!=-1)out.write(b,0,len);
+                hasDiagnostic=new JSONObject(out.toString("UTF-8")).getJSONArray("steps").getJSONObject(0).getJSONObject("stat_read_error").getString("name").equals("bad");
+            }
+        }
+        ok(hasDiagnostic,"error diagnostic must reach exported full report");
+        int continuation=reopened.begin(statSession,before,720,1280,"fresh card","safe next hero","none","test");
+        reopened.finish(statSession,continuation,"none",null,"not_applicable","end");
         Files.write(new File(files,"decision_reports/"+id+"/000001/before.jpg").toPath(),new byte[]{1,2});
         fail(()->reopened.steps(id));
-        ok(reopened.sessions().length()==2,"session missing");
+        ok(reopened.sessions().length()==3,"session missing after additional stat-error report");
         // Opt-in successful-step cleanup preserves JSON and export, not the two redundant JPEGs.
         String clean=r.createSession();
         int cleanStep=r.begin(clean,before,720,1280,"статы","открыть навыки","tap","Навык");

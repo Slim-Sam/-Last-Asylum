@@ -207,17 +207,17 @@ final class HeroInspectorRunner {
 
             final HeroInspectorEngine.PlannedAction plan = engine.step(beforeBm, srcRef);
             // JPEG is diagnostic output only; step() above always sees the uncompressed captured bitmap.
-            final byte[] beforeJpeg = HeroInspectorEngine.ACT_WAIT.equals(plan.kind)
+            final JSONObject statError=engine.currentStatReadDiagnostic();
+            final byte[] beforeJpeg = HeroInspectorEngine.ACT_WAIT.equals(plan.kind) && statError==null
                 ? null : compressJpeg(beforeBm);
-
-            // Как только личность и статы героя подтверждены двухфакторно на Шаге 4 — сразу фиксируем базовую запись,
-            // чтобы при ранней остановке обхода подтверждённая карточка не терялась; при защитном ACT_STOP запись запрещена.
-            if (!HeroInspectorEngine.ACT_STOP.equals(plan.kind)) {
-                JSONObject partialHero = engine.currentPartialHeroRecord();
-                if (partialHero != null) {
-                    saveVerifiedHeroToProfile(partialHero);
-                }
+            int statErrorStep=-1;
+            if (statError!=null) {
+                statErrorStep=recordStatReadError(beforeJpeg,w,h,plan,statError);
+                if (statErrorStep<=0) throw new IllegalStateException("Ошибка характеристик не сохранена в отчёте — продолжение запрещено");
             }
+
+            // Transactional hero writes: never publish a partial observation before
+            // later chart/popup verification can reject it. Keep old verified DB data.
             if (plan.completedHeroRecord != null) {
                 saveVerifiedHeroToProfile(plan.completedHeroRecord);
             }
@@ -248,7 +248,7 @@ final class HeroInspectorRunner {
             }
 
             if (HeroInspectorEngine.ACT_WAIT.equals(plan.kind)) {
-                logStepToProfileDb(beforeBm, -1, plan.seenSummary, plan.decisionReason, "ожидание " + plan.durationMs + " мс", true);
+                logStepToProfileDb(beforeBm, statErrorStep, plan.seenSummary, plan.decisionReason, "ожидание " + plan.durationMs + " мс", true);
                 main.post(new Runnable() {
                     @Override
                     public void run() {
@@ -479,6 +479,8 @@ final class HeroInspectorRunner {
     }
 
     private void saveVerifiedHeroToProfile(JSONObject rec) {
+        if (!rec.optBoolean("inspection_complete",false))
+            throw new IllegalStateException("Незавершённый герой не может быть записан в базу");
         try {
             String code = rec.optString("hero_code", "");
             ProfileDb db = ProfileDb.get(ctx);
@@ -528,6 +530,10 @@ final class HeroInspectorRunner {
             o.put("tap", tap);
             JSONObject diagnostic=engine.currentSkillDiagnostic();
             if(diagnostic!=null)o.put("skill_diagnostic",diagnostic);
+            JSONObject statError=engine.currentStatReadDiagnostic();
+            if(statError!=null)o.put("stat_read_error",statError);
+            o.put("stat_read_error_count",engine.statReadErrorCount());
+            o.put("stat_read_skipped_count",engine.statReadSkippedCount());
             if (withMini && beforeBm != null && !beforeBm.isRecycled()) {
                 String miniName = "cnn_step_" + System.currentTimeMillis() + "_" + totalLoggedSteps + ".jpg";
                 if (CaptureService.saveMini(beforeBm, miniName)) {
@@ -596,6 +602,21 @@ final class HeroInspectorRunner {
             ProfileDb.get(ctx).addChange("Сбой записи шага отчёта CNN: " + e.getMessage());
             disableReportStore();
             inFlightStepNum = -1;
+            return -1;
+        }
+    }
+
+    private synchronized int recordStatReadError(byte[] jpeg,int w,int h,HeroInspectorEngine.PlannedAction plan,JSONObject diagnostic) {
+        if(reportStore==null || jpeg==null)return -1;
+        try {
+            if(!ensureReportSession())return -1;
+            int num=reportStore.begin(currentSessionId,jpeg,w,h,plan.seenSummary,plan.decisionReason,
+                "none","Ошибка чтения характеристик — герой без записи",diagnostic);
+            reportStore.finish(currentSessionId,num,"none",null,"not_applicable","Данные отклонены; продолжение только по свежему безопасному кадру");
+            currentSessionSteps=num;inFlightStepNum=-1;
+            return num;
+        } catch(IOException e) {
+            ProfileDb.get(ctx).addChange("Не удалось сохранить ошибку характеристик: "+e.getMessage());
             return -1;
         }
     }

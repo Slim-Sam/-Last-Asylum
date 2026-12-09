@@ -52,6 +52,7 @@ final class HeroInspectorEngine {
 
     enum HeroSubPhase {
         SUMMARY_AND_ID,
+        STAT_READ_SKIP_RECOVERY,
         STAT_POPUPS,
         STATS_CHART_OPEN,
         STATS_CHART_SCROLL,
@@ -173,7 +174,10 @@ final class HeroInspectorEngine {
         }
         // Unknown action/expectation: retain diagnostics, never guess success.
         return scene == null ? null : new ScreenshotExpectation(scene, flag, flagValue, previousHero, chart,
-            target.startsWith("Вкладка «") && HeroScreen.active(before,HeroScreen.tabs(before))==2);
+            target.startsWith("Таблица параметров") || target.contains("таблицы параметров")
+                || target.contains("диаграммы параметров") || target.startsWith("Параметр «")
+                || target.startsWith("Повторное нажатие «") || target.contains("окна показателя")
+                || (target.startsWith("Вкладка «") && HeroScreen.active(before,HeroScreen.tabs(before))==2));
     }
 
     boolean screenshotExpectationObserved(ScreenshotExpectation expected, Bitmap current, PlannedAction next) {
@@ -221,6 +225,21 @@ final class HeroInspectorEngine {
     private String curHeroBm = null;
     private String curHeroLevel = null;
     private JSONObject curHeroObs = null;
+    private JSONObject statReadDiagnostic;
+    private boolean statReadRejected;
+    private boolean statSkipNeedsOwnershipProof;
+    private int statSkipRecoveryAttempts;
+    private int statReadErrorCount;
+    private String statSkipLastSource;
+    private final Set<String> statReadSkippedHeroCodes = new HashSet<String>();
+
+    JSONObject currentStatReadDiagnostic() {
+        try { return statReadDiagnostic == null ? null : new JSONObject(statReadDiagnostic.toString()); }
+        catch (JSONException e) { throw new IllegalStateException("Диагностика характеристик повреждена", e); }
+    }
+    int statReadSkippedCount() { return statReadSkippedHeroCodes.size(); }
+    int statReadErrorCount() { return statReadErrorCount; }
+
     private boolean[] curHeroSlotEquipped = null;
     private float[][] curHeroSlotSigs = null;
     private String[] curHeroSlotBadgeLevels = null;
@@ -327,6 +346,7 @@ final class HeroInspectorEngine {
     }
 
     PlannedAction step(Bitmap bm, String sourceRef) {
+        statReadDiagnostic=null;
         if (bm == null || bm.getWidth() < 64 || bm.getHeight() < 64) {
             sceneInputTrace = "frame_unavailable";
             resolutionCandidateScene = resolutionCandidateSource = null;
@@ -347,6 +367,7 @@ final class HeroInspectorEngine {
     private PlannedAction stepAnalyzed(Bitmap bm, SceneUiCnn.SceneResult sr, String sourceRef) {
         String seen = formatSeen(sr);
         skillDiagnostic=null;
+        statReadDiagnostic=null;
         skillFrameSource=sourceRef;
         if(subPhase==HeroSubPhase.HERO_SUBTABS && pendingHeroTab==2)ensureSkillDiagnostic(bm,sr);
 
@@ -367,6 +388,8 @@ final class HeroInspectorEngine {
         }
         settleRetries = 0;
 
+        if (subPhase == HeroSubPhase.STAT_READ_SKIP_RECOVERY)
+            return recoverAfterStatReadFailure(bm, sr, seen, sourceRef);
         if (returningToWorld) return stepReturnToWorld(bm, sr, seen);
         if(skillDescriptionPlan!=null && enteredThroughRoster) return handleSkillDescriptionFallback(bm,sr,seen,sourceRef);
 
@@ -419,7 +442,9 @@ final class HeroInspectorEngine {
             return PlannedAction.stop(seen, "Возврат в мир: нет согласия сцены и кнопки назначения — без статуса успеха");
         }
         if ("WORLD_MAP".equals(sr.scene)) {
-            return PlannedAction.finish(seen, "Первый закрытый герой подтверждён; выход на карту мира проверен новым кадром — обход завершён", null);
+            return PlannedAction.finish(seen, "Первый закрытый герой подтверждён; выход на карту мира проверен новым кадром — обход завершён"
+                + (statReadErrorCount==0 ? "" : "; с ошибками чтения характеристик: " + statReadErrorCount
+                    + ", пропущено без записи: " + statReadSkippedHeroCodes.size() + "; подробности в отчёте"), null);
         }
         if (++returnAttempts > MAX_RETURN_ATTEMPTS)
             return PlannedAction.stop(seen, "Лимит возврата в мир: переход не подтверждён — без статуса успеха");
@@ -542,6 +567,80 @@ final class HeroInspectorEngine {
             "Прокрутка списка героев");
     }
 
+    private PlannedAction rejectStatRead(SceneUiCnn.SceneResult sr, String seen, String reason) {
+        // Only explicitly classified stat-reading failures enter this path. Never
+        // convert generic STOPs, identity conflicts, danger vetoes or game errors.
+        if (curHeroCode == null || curHeroNameRu == null || !enteredThroughRoster)
+            return PlannedAction.stop(seen, reason);
+        try {
+            statReadDiagnostic = new JSONObject().put("schema",1).put("kind", "hero_stat_read_error")
+                .put("error_number",statReadErrorCount+1).put("at_ms",System.currentTimeMillis())
+                .put("hero_code",curHeroCode).put("hero_id",curHeroId).put("name",curHeroNameRu)
+                .put("phase",subPhase.name()).put("reason",reason).put("source",skillFrameSource)
+                .put("scene",sr.scene).put("confidence",sr.sceneConfidence).put("model_input",sceneInputTrace)
+                .put("flags",new JSONArray(sr.flagProbs)).put("scene_probabilities",new JSONArray(sr.sceneProbs))
+                .put("stat_index",statPopupIndex)
+                .put("chart_scroll_count",chartScrollCount).put("database_write",false)
+                .put("observations",curHeroObs == null ? new JSONObject() : new JSONObject(curHeroObs.toString()));
+        } catch (JSONException e) { throw new IllegalStateException("Не удалось зафиксировать ошибку характеристик",e); }
+        statReadErrorCount++;
+        statReadRejected=true;
+        // A failed summary never passed the existing locked-preview stats check.
+        // Do not let unreadable numbers become permission to skip an unowned boundary.
+        statSkipNeedsOwnershipProof=subPhase==HeroSubPhase.SUMMARY_AND_ID;
+        curHeroObs=null; // Report-only snapshot above must never become a hero record.
+        statSkipLastSource=skillFrameSource;
+        statSkipRecoveryAttempts=0;
+        subPhase=HeroSubPhase.STAT_READ_SKIP_RECOVERY;
+        return PlannedAction.waitSettle(seen,"Ошибка чтения характеристик героя «"+curHeroNameRu
+            +"»: "+reason+". Данные героя отклонены; фиксирую отчёт и жду свежий кадр для безопасного пропуска");
+    }
+
+    private PlannedAction recoverAfterStatReadFailure(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String source) {
+        if (!statReadRejected || curHeroCode==null)
+            return PlannedAction.stop(seen,"Нет контекста отклонённого героя — продолжение запрещено");
+        if (++statSkipRecoveryAttempts > 6)
+            return PlannedAction.stop(seen,"Не удалось безопасно пропустить героя после ошибки характеристик — стоп без записи");
+        if (source==null || source.trim().isEmpty() || source.equals(statSkipLastSource))
+            return PlannedAction.waitSettle(seen,"Для пропуска героя нужен новый независимый кадр");
+        statSkipLastSource=source;
+        if (sr.helperOverlayDetected || sr.flag("overlay_system_or_helper")>=.55f
+                || sr.flag("overlay_top_banner")>=.55f || RuTextOcrCnn.hasTopBannerOcclusion(bm))
+            return PlannedAction.waitSettle(seen,"Жду исчезновения перекрытия перед пропуском героя");
+        if (("HERO_STATS_DIALOG".equals(sr.scene) || "STAT_POPUP".equals(sr.scene)) && sr.sceneConfidence>=.75f)
+            return PlannedAction.back(seen,"Чтение характеристик отклонено; закрываю подтверждённое окно перед пропуском героя",
+                "Системное «Назад» (ошибка чтения характеристик)");
+        if (!"HERO_CARD_STATS".equals(sr.scene) || sr.sceneConfidence<.90f
+                || HeroScreen.loadingPortrait(bm))
+            return PlannedAction.stop(seen,"После ошибки чтения не подтверждена безопасная карточка героя — стоп без записи");
+        HeroIdCnn.HeroMatch portrait=heroCnn.identifyPersonalCard(bm);
+        RuTextOcrCnn.HeroNameRead name=ocrCnn.readHeroName(bm);
+        boolean conflict=portrait.classIdx>0 && name.heroClassIdx>0 && portrait.classIdx!=name.heroClassIdx;
+        boolean samePortrait=portrait.classIdx>0 && portrait.confidence>=.92f
+            && curHeroCode.equals(HeroIdCnn.HERO_CODES[portrait.classIdx]);
+        boolean sameName=name.heroClassIdx>0 && name.confidence>=.92f && !name.occludedByBanner
+            && curHeroCode.equals(HeroIdCnn.HERO_CODES[name.heroClassIdx]);
+        if (conflict || name.occludedByBanner || (!samePortrait && !sameName))
+            return PlannedAction.stop(seen,"Личность пропускаемого героя не подтверждена — стоп без записи");
+        JSONObject ownedSnapshot=verifiedEquipCache==null ? null : verifiedEquipCache.getVerifiedHeroSnapshot(curHeroCode);
+        boolean knownOwned=ownedSnapshot!=null && ownedSnapshot.optBoolean("inspection_complete",false)
+            && curHeroCode.equals(ownedSnapshot.optString("hero_code"));
+        if (statSkipNeedsOwnershipProof && !knownOwned && !hasEquippedBadgeOnCard(bm,sr))
+            return PlannedAction.stop(seen,"После ошибки сводных чисел принадлежность героя не подтверждена — границу закрытых героев не пропускаю");
+        float[] next=HeroScreen.nextButton(bm);
+        if (next==null) return PlannedAction.stop(seen,"Не найдена правая стрелка следующего героя — слепой пропуск запрещён");
+        PlannedAction plan=safeTap(sr,next[0],next[1],seen,
+            "Герой «"+curHeroNameRu+"» пропущен из-за ошибки характеристик; данные в базу не записаны",
+            "Стрелка следующего героя «>»");
+        if (ACT_TAP.equals(plan.kind)) {
+            statReadSkippedHeroCodes.add(curHeroCode);
+            visitedHeroCodes.add(curHeroCode); // Attempted, not successfully saved; prevents cycles.
+            lastFinishedHeroCode=curHeroCode;
+            resetHeroState();
+        }
+        return plan; // No completedHeroRecord, no equipment/hero cache writes.
+    }
+
     private PlannedAction stepHeroInspection(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String sourceRef) {
         switch (subPhase) {
             case SUMMARY_AND_ID:
@@ -619,7 +718,7 @@ final class HeroInspectorEngine {
                                 "Кнопка диаграммы параметров");
                         }
                     }
-                    return PlannedAction.stop(seen, "Ожидалось окно диаграммы характеристик HERO_STATS_DIALOG, получено " + sr.scene + " — стоп");
+                    return rejectStatRead(sr, seen, "Ожидалось окно диаграммы характеристик HERO_STATS_DIALOG, получено " + sr.scene);
                 }
                 chartOpenWaitRetries = 0;
 
@@ -705,7 +804,7 @@ final class HeroInspectorEngine {
                         }
                         SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
                         if (closeX == null) {
-                            return PlannedAction.stop(seen, "Не найдена кнопка «✕» закрытия диаграммы характеристик — слепое нажатие запрещено");
+                            return rejectStatRead(sr, seen, "Не найдена кнопка «✕» закрытия диаграммы характеристик — слепое нажатие запрещено");
                         }
                         lastChartClosedAtBottom = Boolean.valueOf(chartScrollDown);
                         prevChartBottomFp = null;
@@ -764,7 +863,7 @@ final class HeroInspectorEngine {
 
             case STATS_CHART_CLOSE: {
                 if (!"HERO_STATS_DIALOG".equals(sr.scene)) {
-                    return PlannedAction.stop(seen, "Потеряно окно таблицы параметров при чтении нижней части — стоп");
+                    return rejectStatRead(sr, seen, "Потеряно окно таблицы параметров при чтении нижней части");
                 }
                 JSONArray bottomRows = readChartPageRowsInverted(bm);
                 if (curHeroObs != null) {
@@ -775,7 +874,7 @@ final class HeroInspectorEngine {
                 }
                 SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
                 if (closeX == null) {
-                    return PlannedAction.stop(seen, "Не найдена кнопка «✕» закрытия таблицы параметров — слепое нажатие запрещено");
+                    return rejectStatRead(sr, seen, "Не найдена кнопка «✕» закрытия таблицы параметров — слепое нажатие запрещено");
                 }
                 chartCloseRetries = 0;
                 subPhase = HeroSubPhase.EXCL_WEAPON_OPEN;
@@ -1035,7 +1134,22 @@ final class HeroInspectorEngine {
         RuTextOcrCnn.SquadRead squadRead = ocrCnn.observeCardSquad(bm);
         String observedSquad = squadRead.value;
         if (!stats.crossCheckedOk) {
-            return PlannedAction.stop(seen, "Сводные численные параметры героя «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» не прошли перекрёстную проверку OCR — стоп");
+            // Identity above is already resolved; numeric failure is not identity failure.
+            curHeroCode=code;curHeroId=HeroIdCnn.HERO_IDS[resolvedIdx];
+            curHeroNameRu=HeroIdCnn.HERO_NAMES_RU[resolvedIdx];
+            curHeroObs=new JSONObject();
+            try {
+                JSONObject lines=new JSONObject();
+                if(stats.lines!=null)for(Map.Entry<String,RuTextOcrCnn.OcrLine> entry:stats.lines.entrySet()) {
+                    RuTextOcrCnn.OcrLine line=entry.getValue();
+                    if(line!=null)lines.put(entry.getKey(),new JSONObject().put("raw",line.rawText)
+                        .put("confidence",line.confidence).put("t_valid",line.tValid));
+                }
+                curHeroObs.put("card_stats_read",new JSONObject().put("bm",stats.bm).put("level",stats.level)
+                    .put("attack",stats.attack).put("health",stats.health).put("defense",stats.defense)
+                    .put("leadership",stats.leadership).put("cross_checked",false).put("ocr_lines",lines));
+            }catch(JSONException e){throw new IllegalStateException("Не удалось зафиксировать чтение чисел",e);}
+            return rejectStatRead(sr,seen,"Сводные численные параметры героя не прошли перекрёстную проверку OCR");
         }
 
         // Retry ONLY on an already identified card. Unknown never means "no squad".
@@ -1210,7 +1324,7 @@ final class HeroInspectorEngine {
                 }
             }
             if (!"STAT_POPUP".equals(sr.scene)) {
-                return PlannedAction.stop(seen,
+                return rejectStatRead(sr, seen,
                     "Ожидалось всплывающее окно показателя «" + STAT_NAMES_RU[statPopupIndex] + "» (STAT_POPUP), получено " + sr.scene + " — стоп без записи");
             }
             statPopupOpenWaitRetries = 0;
@@ -1221,7 +1335,7 @@ final class HeroInspectorEngine {
                     return PlannedAction.waitSettle(seen,
                         "Шаг 5: границы всплывающего окна «" + STAT_NAMES_RU[statPopupIndex] + "» ещё не стабилизировались — жду (" + statPopupOcclusionRetries + "/" + MAX_POPUP_OCCLUSION_RETRIES + ")");
                 }
-                return PlannedAction.stop(seen,
+                return rejectStatRead(sr, seen,
                     "Границы всплывающего окна «" + STAT_NAMES_RU[statPopupIndex] + "» не подтверждены — стоп без недостоверных данных");
             }
 
@@ -1231,7 +1345,7 @@ final class HeroInspectorEngine {
                         "Шаг 5: системное перекрытие (громкость/уведомление) закрывает окно «" + STAT_NAMES_RU[statPopupIndex]
                         + "» — жду исчезновения (" + statPopupOcclusionRetries + "/" + MAX_POPUP_OCCLUSION_RETRIES + ")");
                 }
-                return PlannedAction.stop(seen,
+                return rejectStatRead(sr, seen,
                     "Окно показателя «" + STAT_NAMES_RU[statPopupIndex] + "» остаётся перекрытым системной панелью — стоп без принятия неполных данных");
             }
 
@@ -1246,7 +1360,7 @@ final class HeroInspectorEngine {
                 JSONObject afterSumCheck = currentStatSumCheck(STAT_KEYS[statPopupIndex]);
                 String sumFailure = afterSumCheck != beforeSumCheck
                     ? describeStatSumFailure(afterSumCheck, STAT_NAMES_RU[statPopupIndex]) : null;
-                return PlannedAction.stop(seen, sumFailure != null ? sumFailure
+                return rejectStatRead(sr, seen, sumFailure != null ? sumFailure
                     : "Не удалось полностью прочитать и сверить числа в окне «"
                         + STAT_NAMES_RU[statPopupIndex] + "» — стоп без записи");
             }
@@ -1962,7 +2076,9 @@ final class HeroInspectorEngine {
         if (!"HERO_CARD_STATS".equals(sr.scene)) {
             return ensureHeroStatsTab(bm, sr, seen);
         }
-        if (!heroSkillsObserved || !hasCompleteSkills(curHeroObs) || !hasVerifiedStatSums(curHeroObs)) {
+        if (!hasVerifiedStatSums(curHeroObs))
+            return rejectStatRead(sr, seen, "Осмотр героя не содержит подтверждённых сумм характеристик");
+        if (!heroSkillsObserved || !hasCompleteSkills(curHeroObs)) {
             return PlannedAction.stop(seen, "Осмотр героя неполный: навыки или суммы характеристик не подтверждены — стоп без записи в кэш");
         }
         if (curHeroObs != null) {
@@ -1992,6 +2108,7 @@ final class HeroInspectorEngine {
     }
 
     private void persistCompletedHeroInCache() {
+        if (statReadRejected) return;
         if (verifiedEquipCache == null || !curHeroAllEquipSlotsVerified
                 || curHeroCode == null || curHeroBm == null || curHeroBm.isEmpty()
                 || curHeroSlotEquipped == null || curHeroSlotSigs == null || curHeroSlotBadgeLevels == null) {
@@ -2042,6 +2159,7 @@ final class HeroInspectorEngine {
     }
 
     private void commitCurrentSlotToVerifiedCache() {
+        if (statReadRejected) return;
         if (curHeroCode == null || equipSlotIndex < 0 || equipSlotIndex >= 4 || curSlotSig == null) return;
         String slotKey = SLOT_KEYS[equipSlotIndex];
         try {
@@ -2071,6 +2189,7 @@ final class HeroInspectorEngine {
     }
 
     private void resetHeroState() {
+        statReadRejected=false;statSkipNeedsOwnershipProof=false;statSkipRecoveryAttempts=0;statSkipLastSource=null;
         skillDescriptionPlan=skillDescriptionCandidate=null;
         skillDescriptionAttempts=skillDescriptionMatches=0;skillDescriptionTried=false;
         previousSkillDescription=null;skillDescriptionSources.clear();

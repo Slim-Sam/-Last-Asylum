@@ -1,0 +1,128 @@
+[
+  {
+    "suite": "scripts/test_after_frame_reuse.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.71
+  },
+  {
+    "suite": "scripts/test_app_updater.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.46
+  },
+  {
+    "suite": "scripts/test_benchmark_vision.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.19
+  },
+  {
+    "suite": "scripts/test_crash_diagnostics.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.35
+  },
+  {
+    "suite": "scripts/test_decision_report.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.67
+  },
+  {
+    "suite": "scripts/test_decision_report_capture_guard.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.04
+  },
+  {
+    "suite": "scripts/test_equipment_observations.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.24
+  },
+  {
+    "suite": "scripts/test_equipment_route_guard.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.04
+  },
+  {
+    "suite": "scripts/test_equipment_table_and_icons.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 4.21
+  },
+  {
+    "suite": "scripts/test_equipment_transfer_plan.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.22
+  },
+  {
+    "suite": "scripts/test_helper_profile.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.43
+  },
+  {
+    "suite": "scripts/test_helper_safety.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.63
+  },
+  {
+    "suite": "scripts/test_helper_upload.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 2.37
+  },
+  {
+    "suite": "scripts/test_hero_screen.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.25
+  },
+  {
+    "suite": "scripts/test_marlena_gear_hypothesis.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.01
+  },
+  {
+    "suite": "scripts/test_squad_native_masks.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 2.38
+  },
+  {
+    "suite": "scripts/test_squad_write_authority.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.08
+  },
+  {
+    "suite": "scripts/test_stat_read_skip.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 5.12
+  },
+  {
+    "suite": "scripts/test_video_recording.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.3
+  },
+  {
+    "suite": "scripts/test_cnn_vision_and_route.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 233.64
+  },
+  {
+    "suite": "scripts/tests/helper_ui_test.js",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.95
+  }
+]
