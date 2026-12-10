@@ -1320,7 +1320,13 @@ final class AutoRoute {
                 o.put("tap", tap);
                 if (screen && frame != null && !frame.isRecycled()) {
                     String name = miniName(System.currentTimeMillis(), ++stepNo);
-                    if (CaptureService.saveMini(frame, name)) o.put("screen", name);
+                    o.put("screen_pending", name);
+                    db.addStep(o);
+                    boolean queued = false;
+                    try { queued = CaptureService.saveMini(frame, name, saved -> db.finishMiniStep(o, name, saved)); }
+                    catch (Throwable ignored) { }
+                    if (!queued) db.finishMiniStep(o, name, false);
+                    return;
                 }
             } catch (Exception ignored) {}
             db.addStep(o);

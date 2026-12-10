@@ -720,14 +720,21 @@ final class HeroInspectorRunner {
             if(statError!=null)o.put("stat_read_error",statError);
             o.put("stat_read_error_count",engine.statReadErrorCount());
             o.put("stat_read_skipped_count",engine.statReadSkippedCount());
+            ProfileDb profile = ProfileDb.get(ctx);
             if (withMini && beforeBm != null && !beforeBm.isRecycled()) {
                 String miniName = miniName(System.currentTimeMillis(), totalLoggedSteps);
-                if (CaptureService.saveMini(beforeBm, miniName)) {
-                    o.put("screen", miniName);
+                o.put("screen_pending", miniName);
+                // Register first: the capture worker may complete before saveMini returns.
+                profile.addStep(o);
+                boolean queued = false;
+                try { queued = CaptureService.saveMini(beforeBm, miniName, saved -> profile.finishMiniStep(o, miniName, saved)); }
+                catch (Throwable ignored) { }
+                if (queued) {
                     if (reportStepNum > 0) inFlightMiniName = miniName;
-                }
+                } else profile.finishMiniStep(o, miniName, false);
+                return;
             }
-            ProfileDb.get(ctx).addStep(o);
+            profile.addStep(o);
         } catch (Exception ignored) {
         }
     }

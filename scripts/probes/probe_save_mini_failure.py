@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Show queued mini write can fail silently after saveMini returns true.
+"""Regression: accepted mini write must report a subsequent storage failure.
 
 Uses actual extracted CaptureService methods with deterministic worker/bitmap doubles.
-The test injects missing storage; it does not establish Android reachability.
-Exit 0 confirms the observed unresolved behaviour, NOT a passing durability guarantee.
+The test injects missing storage; it does not establish Android reachability or durability.
 """
 from pathlib import Path
 import subprocess, sys, tempfile
@@ -11,10 +10,11 @@ root=Path(__file__).resolve().parents[2]
 runner=(root/'scripts/test_after_frame_reuse.py').read_text()
 test=(root/'scripts/tests/CaptureMethodsTest.java').read_text()
 needle='        worker.reject=true;Bitmap rejected=new Bitmap(720,1280);int n=Bitmap.all.size();'
-addition='''        c.dir=null;Bitmap noStorage=new Bitmap(720,1280);
-        boolean accepted=CaptureService.saveMini(noStorage,"queued-but-not-written.jpg");noStorage.recycle();worker.one();c.dir=dir;
-        ok(accepted&&!new File(dir,"queued-but-not-written.jpg").exists(),"accepted mini can fail to persist silently");
-        System.out.println("PROBE: saveMini returned true but queued write produced no file");
+addition='''        c.dir=null;Bitmap noStorage=new Bitmap(720,1280);java.util.List<Boolean> completion=new java.util.ArrayList<>();
+        boolean accepted=CaptureService.saveMini(noStorage,"queued-but-not-written.jpg",completion::add);noStorage.recycle();
+        ok(accepted&&completion.isEmpty(),"accepted is not yet a completed write");worker.one();c.dir=dir;
+        ok(completion.equals(java.util.Arrays.asList(false))&&!new File(dir,"queued-but-not-written.jpg").exists(),"failed publication must report failure");
+        System.out.println("PASS: accepted mini write reports missing storage");
 '''
 assert test.count(needle)==1
 test=test.replace(needle,addition+needle)

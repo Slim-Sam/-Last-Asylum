@@ -289,7 +289,7 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         upl = (SRC / "ProfileUploader.java").read_text()
         self.assertIn('pr.put("taps",db.recentTaps())', upl)
         self.assertIn('private void logStep(String found, String verdict, String tap, boolean screen)', sweep)
-        self.assertIn('CaptureService.saveMini(frame, name)', sweep)
+        self.assertIn('CaptureService.saveMini(frame, name,', sweep)
         self.assertIn('db.addStep(o)', sweep)
         self.assertIn('addStep(JSONObject o)', db_src)
         self.assertIn('STEPS_CAP = 400', db_src)
@@ -602,7 +602,8 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         log = runner[runner.index("private void logStepToProfileDb("):runner.index("private void cleanupPreviousSuccessfulStep(")]
         self.assertIn('o.put("skill_diagnostic",diagnostic)', log)
         self.assertIn('engine.currentSkillDiagnostic()', log)
-        self.assertIn('ProfileDb.get(ctx).addStep(o)', log)
+        self.assertIn('ProfileDb profile = ProfileDb.get(ctx)', log)
+        self.assertIn('profile.addStep(o)', log)
         self.assertNotIn('saveVerifiedHeroToProfile', log)
         stop = runner[runner.index('if (HeroInspectorEngine.ACT_STOP.equals(plan.kind)) {'):runner.index('if (HeroInspectorEngine.ACT_FINISH.equals(plan.kind)) {')]
         self.assertIn('logStepToProfileDb(', stop)

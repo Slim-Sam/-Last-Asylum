@@ -22,6 +22,7 @@ public class PostRunCleanupTest {
     static void init(boolean enabled)throws Exception {
         main.tasks.clear(); main.reject=false;work=new Looper();finished=0;finishMessage="";finishClean=false;AutoTapService.gestures=0;
         CaptureService.deletedMinis.clear();CaptureService.miniFail=null;CaptureService.deferMiniBarrier=true;CaptureService.pendingMiniBarrier=null;
+        CaptureService.miniAccept=true;CaptureService.miniDefer=false;CaptureService.miniSuccess=true;CaptureService.miniCallback=null;
         ProfileDb.steps.clear();ProfileDb.changes.clear();ProfileDb.heroWrites=0;ProfileDb.rejectHeroWrite=false;
         runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){
             public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String s){}
@@ -65,6 +66,18 @@ public class PostRunCleanupTest {
         init(true);String firstName=(String)call("miniName",new Class<?>[]{long.class,int.class},123L,1);
         init(true);String secondName=(String)call("miniName",new Class<?>[]{long.class,int.class},123L,1);
         ok(!firstName.equals(secondName),"different runs must not publish the same mini name at the same time and step");
+        // A queued write must not be reported as an existing file.
+        init(true);CaptureService.miniDefer=true;Bitmap pendingBitmap=new Bitmap(720,1280);
+        call("logStepToProfileDb",new Class<?>[]{Bitmap.class,int.class,String.class,String.class,String.class,boolean.class},pendingBitmap,0,"s","v","a",true);
+        JSONObject pending=ProfileDb.steps.get(0);ok(pending.has("screen_pending")&&!pending.has("screen"),"pending mini is not advertised as saved");
+        CaptureService.miniSuccess=false;CaptureService.miniCallback.run();pendingBitmap.recycle();
+        ok(!pending.has("screen_pending")&&!pending.has("screen")&&pending.optBoolean("screen_save_failed"),"failed mini is not a dangling file reference");
+        init(true);CaptureService.miniAccept=false;Bitmap rejectedBitmap=new Bitmap(720,1280);
+        call("logStepToProfileDb",new Class<?>[]{Bitmap.class,int.class,String.class,String.class,String.class,boolean.class},rejectedBitmap,0,"s","v","a",true);rejectedBitmap.recycle();
+        ok(ProfileDb.steps.size()==1&&ProfileDb.steps.get(0).optBoolean("screen_save_failed")&&!ProfileDb.steps.get(0).has("screen"),"rejected mini recorded as failure exactly once");
+        init(true);Bitmap immediate=new Bitmap(720,1280);
+        call("logStepToProfileDb",new Class<?>[]{Bitmap.class,int.class,String.class,String.class,String.class,boolean.class},immediate,0,"s","v","a",true);immediate.recycle();
+        ok(ProfileDb.steps.size()==1&&ProfileDb.steps.get(0).has("screen")&&!ProfileDb.steps.get(0).has("screen_pending"),"synchronous completion after registration publishes saved mini");
         // Confirmed chart plus ordinary successful action, same hero verified and persisted.
         init(true);int chart=confirmed(true,"cnn_step_100_1.jpg");int ordinary=confirmed(false,"cnn_step_100_2.jpg");independentNext();
         ok(store.image(session,chart,false).length>0&&store.image(session,ordinary,false).length>0,"no early deletion");

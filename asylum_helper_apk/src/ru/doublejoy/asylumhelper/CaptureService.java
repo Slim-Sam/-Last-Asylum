@@ -231,7 +231,12 @@ public class CaptureService extends Service {
     /** Мини-скрин шага (протокол решений, запрос 58): уменьшенный JPEG текущего кадра в scan-папку.
      *  Масштабированная копия создаётся синхронно ДО возврата из saveMini, чтобы вызывающий поток
      *  мог безопасно вызвать src.recycle() без гонки с нативным Skia в потоке helper-capture. */
+    public interface MiniDone { void done(boolean saved); }
+    /** The boolean means only queue acceptance; MiniDone reports actual publication. */
     public static boolean saveMini(android.graphics.Bitmap src, String name) {
+        return saveMini(src, name, null);
+    }
+    public static boolean saveMini(android.graphics.Bitmap src, String name, MiniDone done) {
         CaptureService s = instance;
         if (s == null || !s.ready || src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) return false;
         final android.graphics.Bitmap ownedSmall;
@@ -249,23 +254,26 @@ public class CaptureService extends Service {
             return false;
         }
         boolean posted = s.worker.post(() -> {
+            boolean saved = false;
             try {
                 java.io.File dir = s.getExternalFilesDir("scan");
-                if (dir == null) return;
-                java.io.File dst = new java.io.File(dir, name);
-                java.io.File tmp = new java.io.File(dir, name + ".tmp");
-                try {
-                    boolean ok;
-                    try (java.io.FileOutputStream f = new java.io.FileOutputStream(tmp)) {
-                        ok = ownedSmall.compress(android.graphics.Bitmap.CompressFormat.JPEG, 42, f);
+                if (dir != null) {
+                    java.io.File dst = new java.io.File(dir, name);
+                    java.io.File tmp = new java.io.File(dir, name + ".tmp");
+                    try {
+                        boolean ok;
+                        try (java.io.FileOutputStream f = new java.io.FileOutputStream(tmp)) {
+                            ok = ownedSmall.compress(android.graphics.Bitmap.CompressFormat.JPEG, 42, f);
+                        }
+                        saved = ok && tmp.renameTo(dst);
+                    } finally {
+                        if (tmp.exists()) tmp.delete();
                     }
-                    if (ok) tmp.renameTo(dst);
-                } finally {
-                    if (tmp.exists()) tmp.delete();
                 }
             } catch (Throwable ignored) {
             } finally {
-                ownedSmall.recycle();
+                try { ownedSmall.recycle(); }
+                finally { if (done != null) try { done.done(saved); } catch (Throwable ignored) { } }
             }
         });
         if (!posted) ownedSmall.recycle();

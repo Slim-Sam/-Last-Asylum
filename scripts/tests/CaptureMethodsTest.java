@@ -23,9 +23,21 @@ public class CaptureMethodsTest {
             ok(owned.quality==42&&owned.recycles==1,"quality and release after encoding");
             ok(new File(dir,name).isFile()&&!new File(dir,name+".tmp").exists(),"atomic final file publication");
         }
+        final java.util.List<Boolean> miniResults=new java.util.ArrayList<>();
+        Bitmap savedWithCallback=new Bitmap(720,1280);
+        ok(CaptureService.saveMini(savedWithCallback,"mini_saved.jpg",miniResults::add),"callback mini accepted");savedWithCallback.recycle();
+        ok(miniResults.isEmpty(),"queued is not saved yet");worker.one();
+        ok(miniResults.equals(java.util.Arrays.asList(true))&&new File(dir,"mini_saved.jpg").isFile(),"success callback follows final publication");
+        miniResults.clear();Bitmap missingDir=new Bitmap(720,1280);c.dir=null;
+        ok(CaptureService.saveMini(missingDir,"mini_failed.jpg",miniResults::add),"unwritable mini initially queued");missingDir.recycle();worker.one();c.dir=dir;
+        ok(miniResults.equals(java.util.Arrays.asList(false))&&!new File(dir,"mini_failed.jpg").exists(),"failed write reports failure exactly once");
+        miniResults.clear();File blocked=new File(dir,"mini_blocked.jpg");ok(blocked.mkdir(),"block final rename");
+        try(FileOutputStream out=new FileOutputStream(new File(blocked,"occupied"))){out.write(1);}
+        Bitmap blockedBitmap=new Bitmap(720,1280);ok(CaptureService.saveMini(blockedBitmap,"mini_blocked.jpg",miniResults::add),"blocked rename queued");blockedBitmap.recycle();worker.one();
+        ok(miniResults.equals(java.util.Arrays.asList(false))&&!new File(dir,"mini_blocked.jpg.tmp").exists(),"failed rename is reported and tmp cleaned");
         worker.reject=true;Bitmap rejected=new Bitmap(720,1280);int n=Bitmap.all.size();
-        ok(!CaptureService.saveMini(rejected,"rejected.jpg"),"rejected write reported");
-        ok(Bitmap.all.get(n).recycles==1&&!rejected.isRecycled(),"rejected post releases only owned copy");rejected.recycle();worker.reject=false;
+        miniResults.clear();ok(!CaptureService.saveMini(rejected,"rejected.jpg",miniResults::add),"rejected write reported");
+        ok(miniResults.isEmpty()&&Bitmap.all.get(n).recycles==1&&!rejected.isRecycled(),"rejected post does not callback and releases only owned copy");rejected.recycle();worker.reject=false;
         // Writes, narrowly scoped deletion and barrier run FIFO on the REAL capture method bodies.
         Bitmap toDelete=new Bitmap(720,1280);String mini="cnn_step_123_1.jpg";
         final boolean[] deleted={false},barrier={false};

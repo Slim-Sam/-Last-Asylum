@@ -210,6 +210,16 @@ final class ProfileDb {
         while (stepsArr.length() > STEPS_CAP) stepsArr.remove(0);
     }
 
+    /** Update only the step that still awaits this specific mini publication. */
+    synchronized void finishMiniStep(JSONObject step, String name, boolean saved) {
+        if (step == null || name == null || !name.equals(step.optString("screen_pending"))) return;
+        step.remove("screen_pending");
+        try {
+            if (saved) step.put("screen", name);
+            else step.put("screen_save_failed", true);
+        } catch (Exception ignored) { }
+    }
+
     synchronized void markCnnScreenPruned(String screen) {
         for (int i = 0; i < stepsArr.length(); i++) {
             JSONObject step = stepsArr.optJSONObject(i);
@@ -220,11 +230,10 @@ final class ProfileDb {
         }
     }
 
-    /** Последние шаги для manifest (копия). */
+    /** Independent snapshot: a later mini callback/prune must not mutate an in-flight manifest. */
     public synchronized JSONArray recentSteps() {
-        JSONArray out = new JSONArray();
-        for (int i = 0; i < stepsArr.length(); i++) out.put(stepsArr.opt(i));
-        return out;
+        try { return new JSONArray(stepsArr.toString()); }
+        catch (Exception e) { throw new IllegalStateException("Не удалось скопировать шаги журнала", e); }
     }
 
     /** Удалить конкретного героя (07.12: «?»-дубли сбоев удаляются по объекту, не по БМ —

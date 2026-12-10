@@ -20,6 +20,14 @@ public class ProfileTest {
   for(int i=0;i<2;i++){try{ProfileDb.get(new C(d));throw new AssertionError("corrupt profile accepted");}catch(IllegalStateException expected){} if(!java.util.Arrays.equals(broken,Files.readAllBytes(f.toPath())))throw new AssertionError("corrupt profile changed");}
   Files.write(f.toPath(),"{\\"heroes\\":[],\\"gear\\":[],\\"changes\\":[]}".getBytes("UTF-8"));
   ProfileDb p=ProfileDb.get(new C(d));p.addChange("test");if(!new String(Files.readAllBytes(f.toPath()),"UTF-8").contains("test"))throw new AssertionError("valid profile not saved");
+  org.json.JSONObject pending=new org.json.JSONObject().put("phase","cnn").put("screen_pending","mini.jpg");p.addStep(pending);
+  p.finishMiniStep(pending,"wrong.jpg",true);if(pending.has("screen")||!pending.has("screen_pending"))throw new AssertionError("wrong completion owns pending mini");
+  org.json.JSONArray snapshot=p.recentSteps();
+  p.finishMiniStep(pending,"mini.jpg",true);if(!"mini.jpg".equals(pending.optString("screen"))||pending.has("screen_pending"))throw new AssertionError("saved mini not published");
+  if(!snapshot.getJSONObject(0).has("screen_pending")||snapshot.getJSONObject(0).has("screen"))throw new AssertionError("snapshot changed while mini callback finished");
+  p.markCnnScreenPruned("mini.jpg");p.finishMiniStep(pending,"mini.jpg",true);if(pending.has("screen")||!pending.optBoolean("screen_pruned"))throw new AssertionError("late completion resurrected pruned screen");
+  org.json.JSONObject failed=new org.json.JSONObject().put("phase","legacy").put("screen_pending","failed.jpg");p.addStep(failed);p.finishMiniStep(failed,"failed.jpg",false);
+  if(failed.has("screen")||failed.has("screen_pending")||!failed.optBoolean("screen_save_failed"))throw new AssertionError("failed mini falsely published");
   // Однозначная именованная запись допустима, но «?» и любые пересекающиеся
   // кандидаты не должны выбираться, даже когда один отпечаток ближе другого.
   java.lang.reflect.Field field=ProfileDb.class.getDeclaredField("db");field.setAccessible(true);
