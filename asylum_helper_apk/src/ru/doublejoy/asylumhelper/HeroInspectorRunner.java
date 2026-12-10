@@ -57,6 +57,14 @@ final class HeroInspectorRunner {
     private long capturedFrameNumber = 0; // Allocated at capture delivery, never at reuse/analysis.
     private long currentFrameId, currentFrameAcquiredAt;
     private boolean currentFrameReused;
+    // A fresh capture can also be the previous chart swipe's result. It must
+    // never serve as an independent proof for deleting that same evidence.
+    private boolean currentFrameSharesPreviousOutcome;
+    private volatile DeferredChartCapture deferredChartCapture;
+    private static final class DeferredChartCapture {
+        final int step; final HeroInspectorEngine.PlannedAction plan;
+        DeferredChartCapture(int step,HeroInspectorEngine.PlannedAction plan) {this.step=step;this.plan=plan;}
+    }
     private volatile int inFlightStepNum = -1;
     private int totalLoggedSteps = 0;
 
@@ -145,20 +153,25 @@ final class HeroInspectorRunner {
 
     private void requestNextCycle(long delayMs) {
         if (stopped) return;
-        main.postDelayed(new Runnable() {
+        boolean scheduled=main.postDelayed(new Runnable() {
             @Override
             public void run() {
                 if (stopped) return;
                 if (!checkEnvironmentSafe()) return;
                 cb.onOverlayHide();
-                main.postDelayed(new Runnable() {
+                boolean hiddenCaptureScheduled=main.postDelayed(new Runnable() {
                     @Override
                     public void run() {
                         grabAndStep(0);
                     }
                 }, HIDE_DELAY_MS);
+                if(!hiddenCaptureScheduled) {
+                    cb.onOverlayRestore();
+                    stopInternal(false,"Не удалось запланировать следующий захват — обход остановлен");
+                }
             }
         }, delayMs);
+        if(!scheduled)stopInternal(false,"Не удалось запланировать следующий захват — обход остановлен");
     }
 
     private void grabAndStep(final int attempt) {
@@ -237,13 +250,35 @@ final class HeroInspectorRunner {
             currentFrameId = frameId;
             currentFrameAcquiredAt = acquiredAt;
             currentFrameReused = reused;
+            currentFrameSharesPreviousOutcome = false;
             // A capture retains its identity when reused after a gesture, even if
             // the report step number or wall clock has changed in the meantime.
             String srcRef = "cnn_live:" + captureRunId + ":frame:" + frameId;
 
-            if (unusableFrame(beforeBm)) {
+            boolean invalidFrame=unusableFrame(beforeBm);
+            byte[] sharedJpeg=null;
+            DeferredChartCapture deferred=deferredChartCapture;
+            if(deferred!=null) {
+                if(reused || deferred.step!=inFlightStepNum)throw new IllegalStateException("Потеряна связь снимка с прокруткой");
+                // This is the next normal frame, not a second capture. Close the
+                // previous report atomically BEFORE planning or dispatching more.
+                boolean verified=!invalidFrame && engine.screenshotExpectationObserved(inFlightExpectation,beforeBm,deferred.plan);
+                sharedJpeg=compressJpeg(beforeBm);
+                if(!finishReportCaptured(deferred.step,sharedJpeg,verified,
+                        verified?"Экран таблицы подтверждён следующим обычным кадром":
+                            "Следующий обычный кадр сохранён; результат прокрутки не подтверждён")) {
+                    logStepToProfileDb(beforeBm,-1,"Кадр после прокрутки",reportFailureMessage(),
+                        "СТОП: не удалось сохранить результат шага",true,false);
+                    main.post(() -> stopInternal(false,reportFailureMessage()));
+                    return;
+                }
+                deferredChartCapture=null;
+                currentFrameSharesPreviousOutcome=true;
+                if(stopped)return;
+            }
+            if (invalidFrame) {
                 String reason = "Пустой или одноцветный кадр захвата — обход остановлен без действий";
-                int sNum = recordTerminalStep(compressJpeg(beforeBm), w, h, "Непригодный кадр, модель не запускалась", reason, false);
+                int sNum = recordTerminalStep(sharedJpeg!=null?sharedJpeg:compressJpeg(beforeBm), w, h, "Непригодный кадр, модель не запускалась", reason, false);
                 logStepToProfileDb(beforeBm, sNum, "Непригодный кадр, модель не запускалась", reason,
                     "СТОП: нажатия запрещены", true, false);
                 String message = sNum > 0 ? reason : reason + ". " + reportFailureMessage();
@@ -255,7 +290,7 @@ final class HeroInspectorRunner {
             // JPEG is diagnostic output only; step() above always sees the uncompressed captured bitmap.
             final JSONObject statError=engine.currentStatReadDiagnostic();
             final byte[] beforeJpeg = HeroInspectorEngine.ACT_WAIT.equals(plan.kind) && statError==null
-                ? null : compressJpeg(beforeBm);
+                ? null : (sharedJpeg!=null?sharedJpeg:compressJpeg(beforeBm));
             int statErrorStep=-1;
             if (statError!=null) {
                 // Never transfer rejected hero evidence to the next hero.
@@ -413,7 +448,7 @@ final class HeroInspectorRunner {
                             stopInternal(false, "Жест автопрохода был отменён системой");
                             return;
                         }
-                        confirmAfterFrame(stepNum, plan);
+                        afterGestureCompleted(stepNum, plan);
                     }
                 });
                 if (!sent) {
@@ -423,6 +458,17 @@ final class HeroInspectorRunner {
                 }
             }
         }, 60L);
+    }
+
+    private void afterGestureCompleted(int stepNum,HeroInspectorEngine.PlannedAction plan) {
+        if(stopped) {finishReportUnverified(stepNum,"Обход остановлен после жеста");return;}
+        if(AfterFramePolicy.chartUsesNextFrame(plan.kind,plan.targetLabel)) {
+            if(deferredChartCapture!=null || stepNum<=0 || stepNum!=inFlightStepNum) {
+                stopInternal(false,"Не удалось связать прокрутку с последующим кадром");return;
+            }
+            deferredChartCapture=new DeferredChartCapture(stepNum,plan);
+            requestNextCycle(AfterFramePolicy.settleDelayMs(plan.kind,plan.targetLabel,ACTION_SETTLE_MS));
+        } else confirmAfterFrame(stepNum,plan);
     }
 
     private void confirmAfterFrame(final int stepNum, final HeroInspectorEngine.PlannedAction plan) {
@@ -622,6 +668,7 @@ final class HeroInspectorRunner {
             o.put("scene_model_input", analyzed ? engine.currentSceneInputTrace() : "not_analyzed_invalid_capture");
             o.put("frame_capture_id", currentFrameId);
             o.put("frame_origin", currentFrameReused ? "after_reused" : "fresh_capture");
+            if(currentFrameSharesPreviousOutcome)o.put("frame_shared_with_previous_outcome",true);
             o.put("frame_age_ms", Math.max(0L, android.os.SystemClock.elapsedRealtime() - currentFrameAcquiredAt));
             if (currentSessionId != null) o.put("report_session", currentSessionId);
             if (reportStepNum > 0) o.put("report_step", reportStepNum);
@@ -648,7 +695,7 @@ final class HeroInspectorRunner {
 
     private void cleanupPreviousSuccessfulStep(Bitmap current, HeroInspectorEngine.PlannedAction next) {
         PendingCleanup previous = pendingCleanup;
-        if (!cleanupSuccessfulScreens || previous == null || stopped || reportStore == null || currentFrameReused) return;
+        if (!cleanupSuccessfulScreens || previous == null || stopped || reportStore == null || currentFrameReused || currentFrameSharesPreviousOutcome) return;
         // Reusing the confirming after-frame is NOT an independent next-frame cleanup proof.
         // WAIT is not proof of success. Keep the candidate until a stable accepted step.
         if (HeroInspectorEngine.ACT_WAIT.equals(next.kind)) return;

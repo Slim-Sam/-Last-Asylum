@@ -69,6 +69,7 @@ STUBS['capturetest/CaptureMethodsTest.java'] = (REPO / 'scripts/tests/CaptureMet
 STUBS[PKG+'SceneSettingsBridgeTest.java'] = (REPO / 'scripts/tests/SceneSettingsBridgeTest.java').read_text()
 STUBS[PKG+'AfterFrameReuseTest.java'] = (REPO / 'scripts/tests/AfterFrameReuseTest.java').read_text()
 STUBS[PKG+'PostRunCleanupTest.java'] = (REPO / 'scripts/tests/PostRunCleanupTest.java').read_text()
+STUBS[PKG+'ChartNextFrameTest.java'] = (REPO / 'scripts/tests/ChartNextFrameTest.java').read_text()
 with tempfile.TemporaryDirectory(prefix='after-frame-runner-') as tmp:
     root = Path(tmp)
     for name, text in STUBS.items():
@@ -80,6 +81,7 @@ with tempfile.TemporaryDirectory(prefix='after-frame-runner-') as tmp:
                     *map(str, root.rglob('*.java')), *map(str, originals)], check=True)
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.AfterFrameReuseTest', str(REPO / 'scripts/fixtures/return_to_world/world.png'), str(REPO / '.cache/roster56/cfe1_raw_000001_before.jpg')], check=True)
 
+    subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.ChartNextFrameTest'], check=True)
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.PostRunCleanupTest'], check=True)
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'capturetest.CaptureMethodsTest', str(root / 'scans')], check=True)
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.SceneSettingsBridgeTest', str(REPO)], check=True)

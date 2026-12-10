@@ -559,7 +559,7 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         wait = process[process.index("if (HeroInspectorEngine.ACT_WAIT.equals(plan.kind)) {"):]
         self.assertIn('"ожидание " + plan.durationMs + " мс", true)', wait)
         self.assertIn("requestNextCycle(plan.durationMs)", wait)
-        self.assertIn("|| currentFrameReused) return", runner)
+        self.assertIn("|| currentFrameReused || currentFrameSharesPreviousOutcome) return", runner)
 
     def test_scene_resolution_retries_are_automatic_and_not_settings(self):
         main = (SRC / "MainActivity.java").read_text()

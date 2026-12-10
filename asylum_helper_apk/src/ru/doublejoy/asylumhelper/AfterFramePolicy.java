@@ -10,9 +10,14 @@ final class AfterFramePolicy {
         return acquiredAt >= 0 && age >= 0 && age <= MAX_AGE_MS;
     }
 
+    // For chart scrolling there is no separate confirmation capture: the
+    // next normal capture is both the result of the swipe and the next input.
+    static boolean chartUsesNextFrame(String kind,String target) {
+        return "swipe".equals(kind) && target!=null && target.startsWith("Таблица параметров (прокрутка");
+    }
+
     static long settleDelayMs(String kind,String target,long defaultDelayMs) {
-        return "swipe".equals(kind) && target!=null && target.startsWith("Таблица параметров (прокрутка")
-            ? 1200L : defaultDelayMs;
+        return chartUsesNextFrame(kind,target) ? 1200L : defaultDelayMs;
     }
 
     static boolean reusable(String kind, String target, boolean verified, boolean retainEvidence,
@@ -21,10 +26,7 @@ final class AfterFramePolicy {
         // may be analyzed once. Runner preserves capture ID, saves after.jpg and
         // does not use this same capture to authorize cleanup.
         if (!verified || !fresh(acquiredAt, now) || target == null) return false;
-        // A chart swipe is reused only when its viewport fingerprint actually
-        // changed and the expected chart scene was verified. Runner waits longer
-        // for inertia first. Unchanged/unknown swipes still require a fresh frame.
-        if ("swipe".equals(kind)) return target.startsWith("Таблица параметров (прокрутка");
+        // Chart swipes bypass the confirmation-capture path entirely.
         if (!"tap".equals(kind)) return false;
         // Each entry also has an explicit screenshotExpectation in the engine.
         // Engine independently checks the current scene, identity and danger

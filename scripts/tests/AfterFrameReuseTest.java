@@ -28,7 +28,6 @@ public class AfterFrameReuseTest {
         set("inFlightExpectation",new HeroInspectorEngine.ScreenshotExpectation());
         after=new Bitmap(720,1280);CaptureService.next=after;
     }
-    @SuppressWarnings("unchecked")
     static void capture(String target,boolean verified,boolean retain)throws Exception {
         captureAction("tap",target,verified,retain);
     }
@@ -55,13 +54,9 @@ public class AfterFrameReuseTest {
             ok(!AfterFramePolicy.reusable("tap",target,true,false,0,1),"no sensitive/unknown targets");
         ok(!AfterFramePolicy.reusable("swipe","Кнопка диаграммы параметров",true,false,0,1),"unknown swipe never reused");
         ok(!AfterFramePolicy.reusable("swipe","Таблица параметров (прокрутка вниз 1)",false,true,0,1),"unconfirmed chart swipe not reused");
-        ok(AfterFramePolicy.reusable("swipe","Таблица параметров (прокрутка вниз 1)",true,true,0,1),"verified chart swipe can reuse");
+        ok(!AfterFramePolicy.reusable("swipe","Таблица параметров (прокрутка вниз 1)",true,true,0,1),"chart swipe bypasses confirmation capture entirely");
+        ok(AfterFramePolicy.chartUsesNextFrame("swipe","Таблица параметров (прокрутка вниз 1)"),"normal next frame replaces separate confirmation");
         ok(AfterFramePolicy.settleDelayMs("swipe","Таблица параметров (прокрутка вниз 1)",720)==1200 && AfterFramePolicy.settleDelayMs("swipe","Список героев",720)==720,"longer settle only for chart");
-        reset();captureAction("swipe","Таблица параметров (прокрутка вниз 1)",true,true);MAIN.one();work.one();
-        ok(CaptureService.grabs==1&&engine.calls==1&&engine.source.endsWith(":frame:1")&&after.recycles==1,"verified chart swipe after is next before with original ID");
-        ok(((java.util.List<?>)get("heroEvidence")).size()==1,"chart swipe evidence remains retained");
-        reset();captureAction("swipe","Таблица параметров (прокрутка вниз 1)",false,true);
-        ok(after.recycles==1&&engine.calls==0,"unchanged/unconfirmed chart requires new capture");
         for(String target:new String[]{"Кнопка «Герой»","Вкладка «Все»"}) {
             reset();capture(target,true,false);MAIN.one();work.one();
             ok(CaptureService.grabs==1&&engine.calls==1&&engine.source.endsWith(":frame:1")&&after.recycles==1,"confirmed list navigation reuses the same fresh frame: "+target);
