@@ -12,7 +12,7 @@ SRC = REPO / 'asylum_helper_apk/src/ru/doublejoy/asylumhelper'
 JAR = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/helper-env/json.jar')
 STUBS = {
 'android/os/SystemClock.java': '''package android.os; public class SystemClock {public static long now=1000;public static long elapsedRealtime(){return now;}}''',
-'android/os/Looper.java': '''package android.os;import java.util.*;public class Looper {public static final Looper MAIN=new Looper();public final ArrayDeque<Runnable> tasks=new ArrayDeque<>();public boolean reject;public static Looper getMainLooper(){return MAIN;}public void one(){if(tasks.isEmpty())throw new AssertionError("empty queue");tasks.remove().run();}}''',
+'android/os/Looper.java': '''package android.os;import java.util.*;public class Looper {public static final Looper MAIN=new Looper();public final ArrayDeque<Runnable> tasks=new ArrayDeque<>();public boolean reject;public static boolean onMain=true;public static Looper myLooper(){return onMain?MAIN:new Looper();}public static Looper getMainLooper(){return MAIN;}public void one(){if(tasks.isEmpty())throw new AssertionError("empty queue");tasks.remove().run();}}''',
 'android/os/Handler.java': '''package android.os; public class Handler {public static long lastDelay;public final Looper l;public Handler(Looper l){this.l=l;}public boolean post(Runnable r){if(l.reject)return false;l.tasks.add(r);return true;}public boolean postDelayed(Runnable r,long ms){lastDelay=ms;return post(r);}}''',
 'android/os/HandlerThread.java': '''package android.os;public class HandlerThread {public HandlerThread(String s){}public void start(){}public Looper getLooper(){return new Looper();}public void quitSafely(){}}''',
 'android/content/Context.java': '''package android.content;import java.io.*;public class Context {public static final String WINDOW_SERVICE="window";public Context getApplicationContext(){return this;}public Object getSystemService(String s){return new android.view.WindowManager();}public File getFilesDir(){return new File(".");}public SharedPreferences getSharedPreferences(String s,int m){return new SharedPreferences();}}''',
@@ -65,6 +65,7 @@ public class CaptureService {
  byte[] thumbOf(Bitmap b){return new byte[0];}
  public interface FrameDone{void done(Bitmap b);}
 ''' + methods + '}\n'
+STUBS['capturetest/CaptureVisibilityGuard.java'] = (SRC / 'CaptureVisibilityGuard.java').read_text().replace('package ru.doublejoy.asylumhelper;', 'package capturetest;')
 STUBS['capturetest/CaptureMethodsTest.java'] = (REPO / 'scripts/tests/CaptureMethodsTest.java').read_text()
 STUBS[PKG+'TouchRunnerOwnershipTest.java'] = (REPO / 'scripts/tests/TouchRunnerOwnershipTest.java').read_text()
 STUBS[PKG+'RunnerVisibilityOwnershipTest.java'] = (REPO / 'scripts/tests/RunnerVisibilityOwnershipTest.java').read_text()

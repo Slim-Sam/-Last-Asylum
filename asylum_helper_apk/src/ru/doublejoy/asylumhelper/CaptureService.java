@@ -177,8 +177,17 @@ public class CaptureService extends Service {
     private long lastThumbAt = -1L;
     private static final long MAX_THUMB_AGE_MS = 1500L;
     public static boolean grabThumb(ThumbDone cb) {
+        // Overlay creation and frame requests are serialized on the UI thread.
+        if (Looper.myLooper() != Looper.getMainLooper()) return false;
         CaptureService s = instance;
-        return s != null && s.ready && s.worker.post(() -> s.thumb(cb));
+        if (s == null || !s.ready) return false;
+        Object task = new Object();
+        CaptureVisibilityGuard.begin(task);
+        boolean posted = false;
+        try {
+            posted = s.worker.post(() -> { try { s.thumb(cb); } finally { CaptureVisibilityGuard.end(task); } });
+            return posted;
+        } finally { if (!posted) CaptureVisibilityGuard.end(task); }
     }
     /** Reuse a recent static-screen thumbnail only while capture is healthy. */
     private void thumb(ThumbDone cb) {
@@ -223,14 +232,22 @@ public class CaptureService extends Service {
     }
     /** Manual reports may time out while this task is still queued; never cache their frame. */
     static boolean grabReportFrame(FrameDone cb) {
-        CaptureService s = instance;
-        return s != null && s.ready && s.worker.post(() -> s.frame((bitmap, acquiredAt) -> cb.done(bitmap), false));
+        return postFrame((bitmap, acquiredAt) -> cb.done(bitmap), false);
     }
     /** Monotonic acquisition time travels WITH the bitmap, including main-queue delays. */
     public interface TimedFrameDone { void done(android.graphics.Bitmap frame, long acquiredAt); }
-    public static boolean grabTimedFrame(TimedFrameDone cb) {
+    public static boolean grabTimedFrame(TimedFrameDone cb) { return postFrame(cb, true); }
+    private static boolean postFrame(TimedFrameDone cb, boolean cacheThumb) {
+        if (Looper.myLooper() != Looper.getMainLooper()) return false;
         CaptureService s = instance;
-        return s != null && s.ready && s.worker.post(() -> s.frame(cb));
+        if (s == null || !s.ready) return false;
+        Object task = new Object();
+        CaptureVisibilityGuard.begin(task);
+        boolean posted = false;
+        try {
+            posted = s.worker.post(() -> { try { s.frame(cb, cacheThumb); } finally { CaptureVisibilityGuard.end(task); } });
+            return posted;
+        } finally { if (!posted) CaptureVisibilityGuard.end(task); }
     }
 
     /** Мини-скрин шага (протокол решений, запрос 58): уменьшенный JPEG текущего кадра в scan-папку.
@@ -459,6 +476,7 @@ public class CaptureService extends Service {
         if (recording) { toast("Идёт запись видео — сначала нажми «■ Стоп»"); shot.complete(main, false); return; }
         capturing = true;
         activeShot = shot;
+        CaptureVisibilityGuard.begin(shot);
         tries = 0;
         category = key != null && key.matches("[a-z0-9_]{1,60}") ? key : "scan";
         // Окно скрывается на UI-потоке ДО отсчёта задержки нового кадра.
@@ -486,6 +504,7 @@ public class CaptureService extends Service {
         if (!capturing || activeShot != shot) return;
         capturing = false;
         activeShot = null;
+        CaptureVisibilityGuard.end(shot);
         OverlayService.restore(shot);
         shot.complete(main, saved);
     }
@@ -496,6 +515,11 @@ public class CaptureService extends Service {
         if (!worker.postDelayed(() -> grab(shot), FIRST_GRAB_MS)) finishShot(shot, false);
     }
     private void grab(ShotRequest shot) {
+        Object inFlight = new Object();
+        CaptureVisibilityGuard.begin(inFlight);
+        try { grabShot(shot); } finally { CaptureVisibilityGuard.end(inFlight); }
+    }
+    private void grabShot(ShotRequest shot) {
         if (!capturing || activeShot != shot) return;
         if (closing || !ready || reader == null) { finishShot(shot, false); return; }
         Image img = null;
@@ -535,10 +559,18 @@ public class CaptureService extends Service {
                 try (FileOutputStream out = new FileOutputStream(tmp)) {
                     if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw new IllegalStateException("Ошибка записи JPEG");
                 }
-                if (!tmp.renameTo(file)) throw new IllegalStateException("Не удалось завершить запись снимка");
-                saved = true;
+                byte[] newThumb = null;
+                try { newThumb = thumbOf(bitmap); } catch (Throwable ignored) {}
+                // Cancellation and publication must choose one winner. Do not let an
+                // in-flight frame publish after cleanup already reported failure.
+                synchronized (this) {
+                    if (!capturing || activeShot != shot || !ready || closing) return;
+                    if (!tmp.renameTo(file)) throw new IllegalStateException("Не удалось завершить запись снимка");
+                    saved = true;
+                    if (newThumb != null) { lastThumb = newThumb; lastThumbAt = thumbAcquiredAt; }
+                    finishShot(shot, true);
+                }
             } finally { tmp.delete(); }
-            try { lastThumb = thumbOf(bitmap); lastThumbAt = thumbAcquiredAt; } catch (Throwable ignored) {}
             toast("Снимок сохранён: " + category);
             final String savedCategory = category;
             main.post(() -> {
@@ -693,10 +725,12 @@ public class CaptureService extends Service {
             toast("Внимание: в видео записалось только " + got + " с из " + seconds + " с. Обнаружен разрыв записи; причина требует проверки, диагностика добавлена в отчёт.");
     }
     private void cleanup() {
-        if (closing) return;
-        closing = true;
-        ready = false;
-        if (activeShot != null) finishShot(activeShot, false);
+        synchronized (this) {
+            if (closing) return;
+            closing = true;
+            ready = false;
+            if (activeShot != null) finishShot(activeShot, false);
+        }
         if (videoMode || video != null) endVideo(false);
         if (instance == this) instance = null;
         if (display != null) { try { display.release(); } catch (Exception ignored) {} display = null; }
@@ -710,7 +744,10 @@ public class CaptureService extends Service {
     }
     private void toast(String message) { main.post(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show()); }
     @Override public void onDestroy() {
-        ready = false;
+        synchronized (this) {
+            ready = false;
+            if (activeShot != null) finishShot(activeShot, false);
+        }
         if (instance == this) instance = null;
         worker.post(() -> { cleanup(); captureThread.quitSafely(); });
         super.onDestroy();

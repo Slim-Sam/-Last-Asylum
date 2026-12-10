@@ -35,6 +35,7 @@ public class CaptureMethodsTest {
         try(FileOutputStream out=new FileOutputStream(new File(blocked,"occupied"))){out.write(1);}
         Bitmap blockedBitmap=new Bitmap(720,1280);ok(CaptureService.saveMini(blockedBitmap,"mini_blocked.jpg",miniResults::add),"blocked rename queued");blockedBitmap.recycle();worker.one();
         ok(miniResults.equals(java.util.Arrays.asList(false))&&!new File(dir,"mini_blocked.jpg.tmp").exists(),"failed rename is reported and tmp cleaned");
+        worker.reject=true;ok(!CaptureService.grabTimedFrame((b,t)->{}),"rejected frame post reported");ok(!CaptureVisibilityGuard.busy(),"rejected frame post releases overlay gate");worker.reject=false;
         worker.reject=true;Bitmap rejected=new Bitmap(720,1280);int n=Bitmap.all.size();
         miniResults.clear();ok(!CaptureService.saveMini(rejected,"rejected.jpg",miniResults::add),"rejected write reported");
         ok(miniResults.isEmpty()&&Bitmap.all.get(n).recycles==1&&!rejected.isRecycled(),"rejected post does not callback and releases only owned copy");rejected.recycle();worker.reject=false;
@@ -57,10 +58,11 @@ public class CaptureMethodsTest {
         final boolean[] deletionError={false},doneAfterError={false};c.dir=null;
         ok(CaptureService.deleteConfirmedCnnMinis(java.util.Arrays.asList(mini),item->{throw new AssertionError("invalid dir deleted");},item->deletionError[0]=true,()->doneAfterError[0]=true),"failed deletion task queued");
         worker.one();ok(deletionError[0]&&doneAfterError[0],"cleanup failure reported and report-release callback still runs");c.dir=dir;
+        Looper.onMain=false;ok(!CaptureService.grabTimedFrame((b,t)->{}),"background full-frame request rejected");ok(!CaptureVisibilityGuard.busy(),"background rejection does not retain gate");Looper.onMain=true;
         Bitmap captured=new Bitmap(720,1280);c.reader.image=new Image(captured);SystemClock.now=123;
         final long[] result={-1};
         ok(CaptureService.grabTimedFrame((b,t)->{ok(b==captured,"original RGB bitmap");result[0]=t;b.recycle();}),"timed capture queued");
-        worker.one();SystemClock.now=9000;main.one();
+        ok(CaptureVisibilityGuard.busy(),"queued frame blocks new overlay");worker.one();ok(!CaptureVisibilityGuard.busy(),"frame completion releases overlay gate");SystemClock.now=9000;main.one();
         ok(result[0]==123,"timestamp is acquisition, not delayed main callback time");
         Bitmap legacy=new Bitmap(720,1280);c.reader.image=new Image(legacy);
         ok(CaptureService.grabFrame(b->{ok(b==legacy,"old FrameDone API preserved");b.recycle();}),"legacy capture queued");worker.one();main.one();

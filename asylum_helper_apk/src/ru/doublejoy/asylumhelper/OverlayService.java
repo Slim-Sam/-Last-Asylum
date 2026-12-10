@@ -52,6 +52,7 @@ public class OverlayService extends Service {
     private final java.util.Map<String,Object> scanVisibilityOwners = new java.util.HashMap<>();
     private final java.util.Map<String,Object> installVisibilityOwners = new java.util.HashMap<>();
     private LinearLayout root;
+    private boolean preserveCaptureOnDestroy;
     private boolean collapsed;
     /** Открытый список: 0 нет, 1 разделы, 2 герои, 3 категории героя, 4 подраздел (ветка лаборатории / вкладка Ворона / реликвия). */
     private int menu;
@@ -150,8 +151,16 @@ public class OverlayService extends Service {
             public boolean runRoute(JSONObject route,Duty.Done done){org.json.JSONArray one=new org.json.JSONArray();one.put(route);return play(one,done,false);}
             public void changed(){render();}
         });
+        if (deferOverlayDuringCapture()) return;
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         try{wm.addView(root,lp);render();}catch(Exception e){running=false;instance=null;stopSelf();}
+    }
+    /** Never introduce a new visible window into a frame already being acquired. */
+    private boolean deferOverlayDuringCapture(){
+        if(!CaptureVisibilityGuard.busy())return false;
+        preserveCaptureOnDestroy=true;
+        Toast.makeText(this,"Захват ещё выполняется. Дождись завершения и снова открой окно. Если ожидание затянулось, принудительно останови Помощник в настройках Android и запусти снова.",Toast.LENGTH_LONG).show();
+        stopSelf();return true;
     }
     /** Обновление таймера записи раз в секунду, пока идёт видео. */
     private final Runnable tick=new Runnable(){public void run(){if(root==null)return;if(CaptureService.isVideoMode()){render();root.postDelayed(this,1000);}}};
@@ -694,7 +703,14 @@ public class OverlayService extends Service {
             else new android.os.Handler(android.os.Looper.getMainLooper()).post(show);
         }
     }
-    @Override public void onDestroy(){if(duty!=null)duty.destroy();if(cnnInspector!=null)cnnInspector.stopByUser();if(player!=null)player.stop("Плавающее окно закрыто");if(teacher!=null)teacher.finish(false);running=false;instance=null;if(root!=null)root.removeCallbacks(tick);stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
+    @Override public void onDestroy(){
+        if(duty!=null)duty.destroy();if(cnnInspector!=null)cnnInspector.stopByUser();if(player!=null)player.stop("Плавающее окно закрыто");if(teacher!=null)teacher.finish(false);
+        boolean currentOrNone=instance==this||instance==null;
+        if(instance==this){running=false;instance=null;}
+        if(root!=null)root.removeCallbacks(tick);
+        if(currentOrNone&&!preserveCaptureOnDestroy)stopService(new Intent(this,CaptureService.class));
+        if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();
+    }
     @Override public int onStartCommand(Intent i,int f,int id){return START_NOT_STICKY;}
     @Override public IBinder onBind(Intent i){return null;}
 }
