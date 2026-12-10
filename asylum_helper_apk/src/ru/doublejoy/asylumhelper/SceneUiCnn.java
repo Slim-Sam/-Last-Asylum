@@ -3,9 +3,7 @@ package ru.doublejoy.asylumhelper;
 import android.content.Context;
 import android.graphics.Bitmap;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -20,6 +18,8 @@ import java.util.Map;
 final class SceneUiCnn {
     static final String ASSET_NAME = "scene_ui_cnn.bin";
     static final String MAGIC = "LASCEN01";
+    // Update together with the packaged asset after a verified model export.
+    private static final String ASSET_SHA256 = "2ea02dfa542a6bcba6fe37a4299aec6b44a73e2f97a55ab5cec3ebe8116250cf";
     static final int IN_H = 128;
     static final int IN_W = 96;
     static final int GRID_H = 16;
@@ -178,8 +178,12 @@ final class SceneUiCnn {
         if (!isSupportedInputWidth(width)) throw new IllegalArgumentException("Unsupported scene model input width");
         this.inputWidth = width;
         if (t.length != 14 && t.length != 16) throw new IllegalArgumentException("Expected 14 or 16 tensors in LASCEN01, got " + t.length);
-        if (t.length == 16 && (t[14].length != 256 || t[15].length != 1))
-            throw new IllegalArgumentException("Invalid system overlay residual head");
+        int[] baseCounts = {3*3*5*24,24,3*3*24*36,36,3*3*36*48,48,3*3*48*64,64,
+            256*80,80,80*(SCENE_NAMES.length+FLAG_NAMES.length),SCENE_NAMES.length+FLAG_NAMES.length,
+            64*BOX_CLASSES.length*5,BOX_CLASSES.length*5};
+        int[] expected = t.length == 16 ? java.util.Arrays.copyOf(baseCounts, 16) : baseCounts;
+        if (t.length == 16) { expected[14] = 256; expected[15] = 1; }
+        CnnOps.validateTensorSizes(t, expected);
         this.systemResidualW = t.length == 16 ? t[14] : null;
         this.systemResidualB = t.length == 16 ? t[15] : null;
         this.w1 = t[0]; this.b1 = t[1];
@@ -212,7 +216,7 @@ final class SceneUiCnn {
         if (inst != null) return inst;
         synchronized (SceneUiCnn.class) {
             if (cachedInstance == null) {
-                cachedInstance = fromBytes(readAllBytes(ctx.getAssets().open(ASSET_NAME)));
+                cachedInstance = fromBytes(CnnOps.readPinnedModel(ctx.getAssets().open(ASSET_NAME), ASSET_SHA256));
             }
             return cachedInstance;
         }
@@ -1089,17 +1093,4 @@ final class SceneUiCnn {
         return Math.max(lo, Math.min(hi, v));
     }
 
-    private static byte[] readAllBytes(InputStream in) throws IOException {
-        try {
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) >= 0) {
-                bos.write(buf, 0, n);
-            }
-            return bos.toByteArray();
-        } finally {
-            in.close();
-        }
-    }
 }

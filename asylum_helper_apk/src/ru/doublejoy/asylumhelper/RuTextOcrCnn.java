@@ -3,9 +3,7 @@ package ru.doublejoy.asylumhelper;
 import android.content.Context;
 import android.graphics.Bitmap;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -20,6 +18,8 @@ import java.util.Map;
 final class RuTextOcrCnn {
     static final String ASSET_NAME = "ru_ocr_cnn.bin";
     static final String MAGIC = "LAOCR_01";
+    // Update together with the packaged asset after a verified model export.
+    private static final String ASSET_SHA256 = "3b3c8d7f31348a172061c04e7697912a8308fe99ba9e96f04e31c58170db7aed";
     static final int STRIP_H = 24;
     static final int STRIP_W = 128;
     static final int TIME_STEPS = 32;
@@ -102,7 +102,7 @@ final class RuTextOcrCnn {
     private static volatile RuTextOcrCnn cachedInstance;
 
     private RuTextOcrCnn(float[][] t) {
-        if (t.length != 12) throw new IllegalArgumentException("Expected 12 tensors in LAOCR_01, got " + t.length);
+        CnnOps.validateTensorSizes(t, new int[]{3*3*3*24,24,3*3*24*40,40,3*3*40*64,64,3*3*64*80,80,1*3*80*80,80,80*NUM_CLASSES,NUM_CLASSES});
         this.w1 = t[0]; this.b1 = t[1];
         this.w2 = t[2]; this.b2 = t[3];
         this.w3 = t[4]; this.b3 = t[5];
@@ -120,7 +120,7 @@ final class RuTextOcrCnn {
         if (inst != null) return inst;
         synchronized (RuTextOcrCnn.class) {
             if (cachedInstance == null) {
-                cachedInstance = fromBytes(readAllBytes(ctx.getAssets().open(ASSET_NAME)));
+                cachedInstance = fromBytes(CnnOps.readPinnedModel(ctx.getAssets().open(ASSET_NAME), ASSET_SHA256));
             }
             return cachedInstance;
         }
@@ -862,17 +862,4 @@ final class RuTextOcrCnn {
         return dp[b.length()];
     }
 
-    private static byte[] readAllBytes(InputStream in) throws IOException {
-        try {
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) >= 0) {
-                bos.write(buf, 0, n);
-            }
-            return bos.toByteArray();
-        } finally {
-            in.close();
-        }
-    }
 }

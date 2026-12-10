@@ -3,9 +3,7 @@ package ru.doublejoy.asylumhelper;
 import android.content.Context;
 import android.graphics.Bitmap;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -19,6 +17,8 @@ import java.util.List;
 final class HeroIdCnn {
     static final String ASSET_NAME = "hero_id_cnn.bin";
     static final String MAGIC = "LAHERO01";
+    // Update together with the packaged asset after a verified model export.
+    private static final String ASSET_SHA256 = "0e3904a77bc789e769c455d4f7b00ba3efd0f16302fe138c5592018e4fa8ed59";
     static final int INPUT_SIDE = 40;
     static final int EMBED_DIM = 96;
     static final int NUM_CLASSES = 32; // 0 = UNKNOWN/NON_HERO, 1..31 = H01..H31
@@ -119,7 +119,7 @@ final class HeroIdCnn {
     private static volatile HeroIdCnn cachedInstance;
 
     private HeroIdCnn(float[][] t) {
-        if (t.length != 12) throw new IllegalArgumentException("Expected 12 tensors in LAHERO01, got " + t.length);
+        CnnOps.validateTensorSizes(t, new int[]{3*3*3*24,24,3*3*24*40,40,3*3*40*64,64,3*3*64*96,96,288*EMBED_DIM,EMBED_DIM,EMBED_DIM*34,34});
         this.w1 = t[0]; this.b1 = t[1];
         this.w2 = t[2]; this.b2 = t[3];
         this.w3 = t[4]; this.b3 = t[5];
@@ -137,7 +137,7 @@ final class HeroIdCnn {
         if (inst != null) return inst;
         synchronized (HeroIdCnn.class) {
             if (cachedInstance == null) {
-                cachedInstance = fromBytes(readAllBytes(ctx.getAssets().open(ASSET_NAME)));
+                cachedInstance = fromBytes(CnnOps.readPinnedModel(ctx.getAssets().open(ASSET_NAME), ASSET_SHA256));
             }
             return cachedInstance;
         }
@@ -282,17 +282,4 @@ final class HeroIdCnn {
         return kept;
     }
 
-    private static byte[] readAllBytes(InputStream in) throws IOException {
-        try {
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) >= 0) {
-                bos.write(buf, 0, n);
-            }
-            return bos.toByteArray();
-        } finally {
-            in.close();
-        }
-    }
 }

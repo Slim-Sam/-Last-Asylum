@@ -84,8 +84,8 @@ final class CnnOps {
     }
 
     static float[][] unpackFp16Bytes(byte[] raw, String expectedMagic, int[] expectedCounts) throws IOException {
-        if (raw == null || expectedMagic == null || expectedMagic.length() != 8 || raw.length < 16) {
-            throw new IOException("Некорректный заголовок модели");
+        if (raw == null || expectedMagic == null || expectedMagic.length() != 8 || raw.length < 16 || raw.length > MAX_MODEL_BYTES) {
+            throw new IOException("Некорректный размер или заголовок модели");
         }
         for (int i = 0; i < 8; i++) {
             if (raw[i] != (byte) expectedMagic.charAt(i)) {
@@ -97,6 +97,8 @@ final class CnnOps {
         int version = bb.getInt();
         int numTensors = bb.getInt();
         if (version != 1) throw new IOException("Неподдерживаемая версия формата модели: " + version);
+        if (numTensors <= 0 || numTensors > 64 || 16L + numTensors * 4L > raw.length)
+            throw new IOException("Некорректное число тензоров модели: " + numTensors);
         if (expectedCounts != null && numTensors != expectedCounts.length) {
             throw new IOException("Неожиданное число тензоров модели: " + numTensors);
         }
@@ -351,6 +353,22 @@ final class CnnOps {
             for (int j = 0; j < outDim; j++) {
                 out[j] += v * weights[wOff + j];
             }
+        }
+    }
+
+    /** Runtime assets are pinned separately from fromBytes, which also accepts research models. */
+    static byte[] readPinnedModel(InputStream input, String sha256) throws IOException {
+        byte[] raw = readStreamLimited(input, MAX_MODEL_BYTES);
+        if (!sha256Hex(raw).equals(sha256)) throw new IOException("Контрольная сумма модели не совпадает");
+        return raw;
+    }
+
+    static void validateTensorSizes(float[][] tensors, int[] counts) {
+        if (tensors == null || tensors.length != counts.length)
+            throw new IllegalArgumentException("Неожиданное число тензоров модели");
+        for (int i = 0; i < counts.length; i++) {
+            if (tensors[i] == null || tensors[i].length != counts[i])
+                throw new IllegalArgumentException("Неверный размер тензора модели #" + i);
         }
     }
 
