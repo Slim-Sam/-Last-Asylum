@@ -180,21 +180,26 @@ final class AutoRoute {
                         st.put("ms", swipe ? Math.max(150, Math.min(2000, held)) : Math.max(50, Math.min(1500, held)));
                         st.put("wait", Math.max(MIN_WAIT, Math.min(MAX_WAIT, downAt - lastEnd)));
                         busy = true; update();
-                        withThumb(st, 0, () -> forward(st));
+                        withThumb(st, downToken, 0, () -> forward(st));
                     } catch (Exception ex) { busy = false; update(); }
                     return true;
                 default:
                     return true;
             }
         }
-        /** Эскиз приходит из потока захвата через ~10–50 мс; ждём до 0,5 с, без эскиза шаг сохраняется непроверяемым. */
-        private void withThumb(JSONObject st, int tries, Runnable then) {
+        /** Эскиз приходит из потока захвата через ~10–50 мс; ждём до 0,5 с. */
+        private boolean active(int token) { return !finished && busy && token == downToken; }
+        private void withThumb(JSONObject st, int token, int tries, Runnable then) {
+            if (!active(token)) return;
             if (downThumb != null || tries >= 10) {
                 try { if (downThumb != null) st.put("thumb", enc(downThumb)); } catch (Exception ignored) {}
                 then.run();
                 return;
             }
-            main.postDelayed(() -> withThumb(st, tries + 1, then), 50);
+            if (!main.postDelayed(() -> withThumb(st, token, tries + 1, then), 50)) {
+                toast(c, "Не удалось дождаться эскиза — действие отменено");
+                release();
+            }
         }
         private void touchable(boolean on) {
             if (on) lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; else lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
@@ -202,41 +207,47 @@ final class AutoRoute {
         }
         /** Слой на время касания становится «прозрачным для пальца», касание уходит в игру, потом слой снова ловит. */
         private void forward(JSONObject st) {
-            if (finished) return;
+            final int token = downToken;
+            if (!active(token)) return;
             touchable(false);
-            main.postDelayed(() -> {
-                if (finished) return;
+            if (!main.postDelayed(() -> {
+                if (!active(token)) return;
                 float x0 = (float) st.optDouble("x0") * dm.widthPixels, y0 = (float) st.optDouble("y0") * dm.heightPixels;
                 float x1 = (float) st.optDouble("x1") * dm.widthPixels, y1 = (float) st.optDouble("y1") * dm.heightPixels;
+                final boolean[] completed = {false}; // callbacks are delivered on the UI thread
                 boolean sent = AutoTapService.gesture(x0, y0, x1, y1, st.optLong("ms", 60), ok -> {
+                    if (!active(token) || completed[0]) return;
+                    completed[0] = true;
                     if (ok) steps.put(st); else toast(c, "Касание не дошло до игры — шаг не записан, повтори");
-                    main.postDelayed(this::release, 250);
+                    if (!main.postDelayed(() -> { if (active(token)) release(); }, 250)) release();
                 });
-                if (!sent) { toast(c, "Служба автопрохода выключена — включи её в Спецвозможностях"); release(); }
-            }, 60);
+                if (!sent && active(token)) { toast(c, "Служба автопрохода выключена — включи её в Спецвозможностях"); release(); }
+            }, 60)) { toast(c, "Не удалось запланировать касание — действие отменено"); release(); }
         }
-        private void release() { if (finished) return; touchable(true); lastEnd = System.currentTimeMillis(); busy = false; update(); }
+        private void release() { if (finished) return; ++downToken; touchable(true); lastEnd = System.currentTimeMillis(); busy = false; update(); }
         private void shot() {
             if (busy || finished) return;
             busy = true; update();
             downThumb = null;
             final int token = ++downToken;
-            CaptureService.grabThumb(t -> { if (token == downToken) downThumb = t; });
+            CaptureService.grabThumb(t -> { if (active(token)) downThumb = t; });
             try {
                 JSONObject st = new JSONObject();
                 st.put("type", "shot");
                 st.put("key", String.format(Locale.ROOT, "%s_s%02d", category, shots + 1));
                 st.put("wait", Math.max(MIN_WAIT, Math.min(MAX_WAIT, System.currentTimeMillis() - lastEnd)));
-                withThumb(st, 0, () -> {
+                withThumb(st, token, 0, () -> {
                     panel.setVisibility(View.INVISIBLE); layer.setBackground(null);
-                    main.postDelayed(() -> {
+                    if (!main.postDelayed(() -> {
+                        if (!active(token)) return;
                         boolean started = CaptureService.takeScreenshot(st.optString("key"), saved -> {
+                            if (!active(token)) return;
                             panel.setVisibility(View.VISIBLE); layer.setBackground(frame);
                             if (saved) { steps.put(st); shots++; }
                             release();
                         });
-                        if (!started) { panel.setVisibility(View.VISIBLE); layer.setBackground(frame); toast(c, "Захват экрана выключен: нажми «В игру» в Помощнике"); release(); }
-                    }, 80);
+                        if (!started && active(token)) { panel.setVisibility(View.VISIBLE); layer.setBackground(frame); toast(c, "Захват экрана выключен: нажми «В игру» в Помощнике"); release(); }
+                    }, 80)) { panel.setVisibility(View.VISIBLE); layer.setBackground(frame); toast(c, "Не удалось запланировать снимок — действие отменено"); release(); }
                 });
             } catch (Exception e) { release(); }
         }
@@ -245,21 +256,23 @@ final class AutoRoute {
             busy = true; update();
             downThumb = null;
             final int token = ++downToken;
-            CaptureService.grabThumb(t -> { if (token == downToken) downThumb = t; });
+            CaptureService.grabThumb(t -> { if (active(token)) downThumb = t; });
             try {
                 JSONObject st = new JSONObject();
                 st.put("type", "back");
                 st.put("wait", Math.max(MIN_WAIT, Math.min(MAX_WAIT, System.currentTimeMillis() - lastEnd)));
-                withThumb(st, 0, () -> {
+                withThumb(st, token, 0, () -> {
                     if (AutoTapService.back()) steps.put(st); else toast(c, "Служба автопрохода выключена");
-                    main.postDelayed(this::release, 300);
+                    if (!main.postDelayed(() -> { if (active(token)) release(); }, 300)) release();
                 });
             } catch (Exception e) { release(); }
         }
         void finish(boolean keep) {
             if (finished) return;
+            if (keep && busy) { toast(c, "Дождись завершения действия перед сохранением маршрута"); return; }
             if (keep && shots == 0) { toast(c, "Отметь хотя бы один «📷 Снимок» — иначе маршрут ничего не соберёт"); return; }
             finished = true;
+            ++downToken; // invalidate queued work and late callbacks
             try { wm.removeView(layer); } catch (Exception ignored) {}
             if (keep) {
                 try {
@@ -515,19 +528,24 @@ final class AutoRoute {
             db.addChange("Обход героев завершён: " + why + " — выход из списка героев");
             if (!AutoTapService.enabled() || !GAME.equals(AutoTapService.foreground())) { exiting = false; stop(why); return; }
             if (!AutoTapService.back()) { exiting = false; stop(why); return; }
-            main.postDelayed(() -> {
+            if (!main.postDelayed(() -> {
                 if (stopped) return;
+                if (!GAME.equals(AutoTapService.foreground())) { exiting = false; stop(why); return; }
                 final int t = token;
-                CaptureService.grabFrame(bm -> {
-                    if (stopped || t != token) { if (bm != null) bm.recycle(); exiting = false; stop(why); return; }
-                    boolean stillList = bm != null && (listScreen(bm) || goldBtn(bm) < 800);
+                final boolean[] answered = {false}; // frame callbacks are delivered on the UI thread
+                boolean asked = CaptureService.grabFrame(bm -> {
+                    if (stopped || t != token || !exiting || answered[0]) { if (bm != null) bm.recycle(); return; }
+                    answered[0] = true;
+                    boolean stillList = bm != null && listScreen(bm);
                     if (bm != null) bm.recycle();
-                    if (stillList) {   // всё ещё список героев — второй «Назад» в город
+                    if (stillList && GAME.equals(AutoTapService.foreground())) {
+                        // Only an identified list, not an arbitrary non-city frame, justifies Back.
                         if (!AutoTapService.back()) { exiting = false; stop(why); return; }
-                        main.postDelayed(() -> { exiting = false; stop(why); }, TAP_WAIT);
+                        if (!main.postDelayed(() -> { exiting = false; stop(why); }, TAP_WAIT)) { exiting = false; stop(why); }
                     } else { exiting = false; stop(why); }
                 });
-            }, TAP_WAIT);
+                if (!asked && !answered[0] && !stopped) { exiting = false; stop(why); }
+            }, TAP_WAIT)) { exiting = false; stop(why); }
         }
 
         private boolean expired() { return System.currentTimeMillis() - startedAt > TIMEOUT_MS; }
