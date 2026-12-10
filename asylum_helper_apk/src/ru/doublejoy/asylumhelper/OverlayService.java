@@ -44,6 +44,8 @@ public class OverlayService extends Service {
     private WindowManager.LayoutParams lp;
     // Only the operation that acquired touch passthrough can release it.
     private Object touchOwner;
+    // A restore queued before a later hide must not show that later capture.
+    private final java.util.concurrent.atomic.AtomicLong visibilityEpoch = new java.util.concurrent.atomic.AtomicLong();
     private LinearLayout root;
     private boolean collapsed;
     /** Открытый список: 0 нет, 1 разделы, 2 герои, 3 категории героя, 4 подраздел (ветка лаборатории / вкладка Ворона / реликвия). */
@@ -546,7 +548,7 @@ public class OverlayService extends Service {
     private String label(String key){for(int i=0;i<keys.length;i++)if(keys[i].equals(key))return labels[i];return "Другое";}
     private int countScans(){return ProfileUploader.pendingCount(this,captureKey());}
     private void openMain(){Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);}
-    private void launch(String action){try{root.setVisibility(View.INVISIBLE);Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",captureKey());i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){root.setVisibility(View.VISIBLE);Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
+    private void launch(String action){if(instance!=this)return;try{hideForCapture();Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",captureKey());i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){root.setVisibility(View.VISIBLE);Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
     /** Автопроход: на время касания окно Помощника пропускает пальцы насквозь, чтобы касание по точке под плашкой ушло в игру. */
     public static void passTouches(final boolean pass, final Object owner){
         final OverlayService target=instance;
@@ -565,13 +567,20 @@ public class OverlayService extends Service {
         try{wm.updateViewLayout(root,lp);}catch(Throwable ignored){}
     }
     public static void hideForCapture(){
+        final OverlayService s=instance;if(s==null)return;
+        final long epoch=s.visibilityEpoch.incrementAndGet();
+        Runnable hide=()->{if(instance==s&&s.visibilityEpoch.get()==epoch&&s.root!=null)s.root.setVisibility(View.INVISIBLE);};
         if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper()){
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){hideForCapture();}});
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(hide);
             return;
         }
-        OverlayService s=instance;if(s!=null&&s.root!=null)s.root.setVisibility(View.INVISIBLE);
+        hide.run();
     }
-    public static void restore(){OverlayService s=instance;if(s!=null&&s.root!=null)s.root.post(()->{if(instance==s){s.root.setVisibility(View.VISIBLE);s.render();}});}
+    public static void restore(){
+        final OverlayService s=instance;if(s==null||s.root==null)return;
+        final long epoch=s.visibilityEpoch.get();
+        s.root.post(()->{if(instance==s&&s.root!=null&&s.visibilityEpoch.get()==epoch){s.root.setVisibility(View.VISIBLE);s.render();}});
+    }
     @Override public void onDestroy(){if(duty!=null)duty.destroy();if(cnnInspector!=null)cnnInspector.stopByUser();if(player!=null)player.stop("Плавающее окно закрыто");if(teacher!=null)teacher.finish(false);running=false;instance=null;if(root!=null)root.removeCallbacks(tick);stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
     @Override public int onStartCommand(Intent i,int f,int id){return START_NOT_STICKY;}
     @Override public IBinder onBind(Intent i){return null;}
