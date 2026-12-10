@@ -318,7 +318,10 @@ final class AutoRoute {
             String fg = AutoTapService.foreground();
             if (!GAME.equals(fg)) { stop("Игра не на экране" + (fg.isEmpty() ? "" : " (" + fg + ")") + " — остановлено, ничего не нажато"); return; }
             final byte[] want = dec(st.optString("thumb", ""));
-            if (want == null) { act(st); return; }
+            if (want == null || want.length != CaptureService.THUMB_W * CaptureService.THUMB_H) {
+                stop("У шага нет корректного эскиза экрана — переобучи маршрут; ничего не нажато");
+                return;
+            }
             final int t = token;
             boolean asked = CaptureService.grabThumb(got -> {
                 if (stopped || t != token) return;
@@ -338,7 +341,8 @@ final class AutoRoute {
                 boolean started = CaptureService.takeScreenshot(st.optString("key", "auto"), saved -> {
                     if (stopped || my != token) return;
                     token++;
-                    if (saved) shots++;
+                    if (!saved) { stop("Снимок не сохранён — остановлено"); return; }
+                    shots++;
                     advance();
                 });
                 if (!started) { stop("Захват экрана выключен — остановлено"); return; }
