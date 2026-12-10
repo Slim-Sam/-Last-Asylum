@@ -21,20 +21,28 @@ final class AutoRoute {
  static final String GAME="game";private static final int CELL_DIFF=40,VERIFY_TRIES=6,VERIFY_RETRY_MS=700,SHOT_TIMEOUT_MS=8000;private static final double SCREEN_DIFF=.30;
  static Handler main=new Handler();static DisplayMetrics real(WindowManager w){return new DisplayMetrics();}static int count(JSONObject r,String t){return r.getJSONArray("steps").length();}
 ''' + comparison + player + '''}
-class Handler {static class Entry {long at,order;Runnable r;Entry(long a,long o,Runnable b){at=a;order=o;r=b;}}long now,serial;java.util.PriorityQueue<Entry> q=new java.util.PriorityQueue<>((a,b)->a.at==b.at?Long.compare(a.order,b.order):Long.compare(a.at,b.at));void postDelayed(Runnable r,long d){q.add(new Entry(now+d,serial++,r));}void run(){int n=0;while(!q.isEmpty()){if(++n>100)throw new AssertionError("queue loop");Entry e=q.remove();now=e.at;e.r.run();}}}
+class Handler {static class Entry {long at,order;Runnable r;Entry(long a,long o,Runnable b){at=a;order=o;r=b;}}long now,serial;boolean switchAtGesture;java.util.PriorityQueue<Entry> q=new java.util.PriorityQueue<>((a,b)->a.at==b.at?Long.compare(a.order,b.order):Long.compare(a.at,b.at));void postDelayed(Runnable r,long d){q.add(new Entry(now+d,serial++,r));}void run(){int n=0;while(!q.isEmpty()){if(++n>100)throw new AssertionError("queue loop");Entry e=q.remove();now=e.at;if(switchAtGesture && now==1560)AutoTapService.fg="other";e.r.run();}}}
 class OverlayService {static void passTouches(boolean v){}}
-class AutoTapService {static int gestures;static boolean enabled(){return true;}static String foreground(){return "game";}interface Done {void done(boolean b);}static boolean back(){gestures++;return true;}static boolean gesture(float a,float b,float c,float d,long ms,Done cb){gestures++;cb.done(true);return true;}}
-class CaptureService {static final int THUMB_W=18,THUMB_H=36;static byte[] thumb;static boolean shotResult;interface ThumbDone{void done(byte[] b);}interface ShotDone{void done(boolean b);}static boolean grabThumb(ThumbDone c){c.done(thumb);return true;}static boolean takeScreenshot(String k,ShotDone c){c.done(shotResult);return true;}}
+class AutoTapService {static int gestures;static String fg="game";static boolean enabled(){return true;}static String foreground(){return fg;}interface Done {void done(boolean b);}static boolean back(){gestures++;return true;}static boolean gesture(float a,float b,float c,float d,long ms,Done cb){gestures++;cb.done(true);return true;}}
+class CaptureService {static final int THUMB_W=18,THUMB_H=36;static byte[] thumb;static int shots;static boolean shotResult,switchOnThumb;interface ThumbDone{void done(byte[] b);}interface ShotDone{void done(boolean b);}static boolean grabThumb(ThumbDone c){if(switchOnThumb)AutoTapService.fg="other";c.done(thumb);return true;}static boolean takeScreenshot(String k,ShotDone c){shots++;c.done(shotResult);return true;}}
 ''',
 'ru/doublejoy/asylumhelper/RouteSafetyTest.java': '''package ru.doublejoy.asylumhelper;
 import org.json.*;import android.content.Context;import java.util.Base64;
 public class RouteSafetyTest {
  static void ok(boolean b,String s){if(!b)throw new AssertionError(s);}static int gestures;static String ended;
- static void run(String thumb,boolean shot,boolean saved)throws Exception {AutoRoute.main=new Handler();AutoTapService.gestures=0;ended=null;CaptureService.thumb=new byte[648];CaptureService.shotResult=saved;
+ static void run(String thumb,boolean shot,boolean saved)throws Exception {AutoRoute.main=new Handler();AutoTapService.gestures=0;AutoTapService.fg="game";CaptureService.switchOnThumb=false;ended=null;CaptureService.thumb=new byte[648];CaptureService.shotResult=saved;
  JSONObject step=new JSONObject().put("type",shot?"shot":"tap").put("x0",.2).put("x1",.2).put("y0",.2).put("y1",.2);if(thumb!=null)step.put("thumb",thumb);
  JSONArray steps=new JSONArray().put(step);if(shot)steps.put(new JSONObject().put("type","tap").put("thumb",Base64.getEncoder().encodeToString(new byte[648])).put("x0",.2).put("x1",.2).put("y0",.2).put("y1",.2));
  JSONArray routes=new JSONArray().put(new JSONObject().put("steps",steps));new AutoRoute.Player(new Context(),routes,new AutoRoute.Player.Listener(){public void changed(){}public void ended(String m,int s){ended=m;}}).start();AutoRoute.main.run();gestures=AutoTapService.gestures;}
+ static void race(String type,boolean afterThumb,boolean beforeGesture)throws Exception {
+  AutoRoute.main=new Handler();AutoRoute.main.switchAtGesture=beforeGesture;AutoTapService.fg="game";AutoTapService.gestures=0;CaptureService.shots=0;CaptureService.switchOnThumb=afterThumb;CaptureService.thumb=new byte[648];ended=null;
+  JSONObject st=new JSONObject().put("type",type).put("thumb",Base64.getEncoder().encodeToString(new byte[648])).put("x0",.2).put("x1",.3).put("y0",.2).put("y1",.3);
+  new AutoRoute.Player(new Context(),new JSONArray().put(new JSONObject().put("steps",new JSONArray().put(st))),new AutoRoute.Player.Listener(){public void changed(){}public void ended(String m,int shots){ended=m;}}).start();
+  AutoRoute.main.run();ok(AutoTapService.gestures==0 && CaptureService.shots==0 && ended!=null && !ended.startsWith("Автопроход завершён"),"no "+type+" when foreground changes, afterThumb="+afterThumb+" delay="+beforeGesture+" ended="+ended);
+ }
  public static void main(String[] a)throws Exception {String valid=Base64.getEncoder().encodeToString(new byte[648]);
+ for(String type:new String[]{"tap","swipe","back","shot"})race(type,true,false);
+ for(String type:new String[]{"tap","swipe"})race(type,false,true);
  run(valid,true,false);ok(gestures==0 && !ended.startsWith("Автопроход завершён"),"failed shot must stop before next tap");
  run("not-base64!",false,false);ok(gestures==0 && !ended.startsWith("Автопроход завершён"),"invalid thumb must stop");
  run(Base64.getEncoder().encodeToString(new byte[1]),false,false);ok(gestures==0 && !ended.startsWith("Автопроход завершён"),"wrong thumb size must stop");
@@ -42,7 +50,7 @@ public class RouteSafetyTest {
  run(valid,false,false);ok(gestures==1 && ended.startsWith("Автопроход завершён"),"matching valid thumb proceeds");
  run(null,false,false);ok(gestures==0 && !ended.startsWith("Автопроход завершён"),"missing thumb must stop before gesture");
  run(valid,true,true);ok(gestures==1 && ended.startsWith("Автопроход завершён"),"successful shot proceeds");
- System.out.println("PASS actual Player: absent/invalid thumb, matched thumb, failed/successful screenshot");}
+ System.out.println("PASS actual Player: foreground races, absent/invalid thumb, matched thumb, failed/successful screenshot");}
 }'''
 }
 with tempfile.TemporaryDirectory(prefix='recorded-route-safety-') as d:

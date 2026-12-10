@@ -18,15 +18,22 @@ public class AutoTapService extends AccessibilityService {
     public interface Done { void done(boolean ok); }
     private final Handler main = new Handler(Looper.getMainLooper());
 
-    @Override protected void onServiceConnected() { instance = this; }
+    @Override protected void onServiceConnected() { lastPackage = ""; instance = this; }
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (e == null || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || e.getPackageName() == null) return;
-        String p = e.getPackageName().toString();
-        if (!p.equals(getPackageName()) && !p.equals("com.android.systemui")) lastPackage = p;
+        if (instance != this || e == null || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        CharSequence p = e.getPackageName();
+        // A helper/system/unknown window must invalidate a previous game event.
+        lastPackage = p == null ? "" : p.toString();
     }
     @Override public void onInterrupt() {}
-    @Override public boolean onUnbind(android.content.Intent intent) { instance = null; return super.onUnbind(intent); }
-    @Override public void onDestroy() { instance = null; super.onDestroy(); }
+    @Override public boolean onUnbind(android.content.Intent intent) {
+        if (instance == this) { instance = null; lastPackage = ""; }
+        return super.onUnbind(intent);
+    }
+    @Override public void onDestroy() {
+        if (instance == this) { instance = null; lastPackage = ""; }
+        super.onDestroy();
+    }
 
     public static boolean enabled() { return instance != null; }
     /** Пакет активного окна; если окно не читается — последний пакет из событий смены окна. */
@@ -38,7 +45,8 @@ public class AutoTapService extends AccessibilityService {
             if (n != null) {
                 CharSequence p = n.getPackageName();
                 n.recycle();
-                if (p != null && !p.toString().equals(s.getPackageName())) return p.toString();
+                // An active helper window is not evidence that the game is foreground.
+                return p == null ? "" : p.toString();
             }
         } catch (Exception ignored) {}
         return lastPackage;

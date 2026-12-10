@@ -334,6 +334,11 @@ final class AutoRoute {
         private void advance() { step++; doneSteps++; next(); }
         private void act(JSONObject st) {
             if (stopped) return;
+            // The asynchronous thumbnail may have arrived after the player left
+            // the game. Do not use its earlier foreground check for this action.
+            if (!AutoTapService.enabled() || !GAME.equals(AutoTapService.foreground())) {
+                stop("Игра или служба автопрохода недоступна — остановлено без действий"); return;
+            }
             String type = st.optString("type");
             final int t = token;
             if ("shot".equals(type)) {
@@ -357,6 +362,10 @@ final class AutoRoute {
                 OverlayService.passTouches(true);
                 main.postDelayed(() -> {
                     if (stopped || t != token) { OverlayService.passTouches(false); return; }
+                    if (!AutoTapService.enabled() || !GAME.equals(AutoTapService.foreground())) {
+                        OverlayService.passTouches(false);
+                        stop("Игра или служба автопрохода недоступна — остановлено без касания"); return;
+                    }
                     boolean sent = AutoTapService.gesture(x0, y0, x1, y1, st.optLong("ms", 60), ok -> {
                         OverlayService.passTouches(false);
                         if (stopped || t != token) return;
