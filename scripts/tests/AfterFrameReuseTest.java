@@ -30,24 +30,38 @@ public class AfterFrameReuseTest {
     }
     @SuppressWarnings("unchecked")
     static void capture(String target,boolean verified,boolean retain)throws Exception {
+        captureAction("tap",target,verified,retain);
+    }
+    @SuppressWarnings("unchecked")
+    static void captureAction(String kind,String target,boolean verified,boolean retain)throws Exception {
         engine.verified=verified;
         HeroInspectorEngine.ScreenshotExpectation ex=(HeroInspectorEngine.ScreenshotExpectation)get("inFlightExpectation");ex.retainEvidence=retain;
-        HeroInspectorEngine.PlannedAction plan=new HeroInspectorEngine.PlannedAction();plan.kind="tap";plan.targetLabel=target;
+        HeroInspectorEngine.PlannedAction plan=new HeroInspectorEngine.PlannedAction();plan.kind=kind;plan.targetLabel=target;
         DecisionReportStore store=(DecisionReportStore)get("reportStore");String id=store.createActiveSession();
         ((java.util.List<String>)get("runReportSessions")).add(id);set("currentSessionId",id);
         int num=store.begin(id,new byte[]{(byte)255,(byte)216,(byte)255,1},720,1280,"scene","decision","tap",target);
         set("currentSessionSteps",num);set("inFlightStepNum",num);
         call("confirmAfterFrame",new Class<?>[]{int.class,HeroInspectorEngine.PlannedAction.class},num,plan);
+        if(kind.equals("swipe") && target.startsWith("Таблица параметров (прокрутка"))
+            ok(Handler.lastDelay==1200L,"chart scroll waits longer before after capture");
         MAIN.one();MAIN.one(); // settle, hide, actual after-capture callback
         ok(CaptureService.grabs==1,"post-action capture still required");work.one(); // verify/archive and hand off or release
     }
     public static void main(String[] args)throws Exception {
         ok(AfterFramePolicy.fresh(0,750)&&!AfterFramePolicy.fresh(0,751)&&!AfterFramePolicy.fresh(5,4),"monotonic age bounds inclusive");
-        for(String target:new String[]{"Кнопка «Герой»","Вкладка «Все»","Вкладка «Звёзды»","Вкладка «Пробуждение»","Вкладка «Характеристики»","Кнопка диаграммы параметров","Кнопка «✕» таблицы параметров"})
+        for(String target:new String[]{"Кнопка «Герой»","Вкладка «Все»","Вкладка «Звёзды»","Вкладка «Навык»","Вкладка «Пробуждение»","Вкладка «Характеристики»","Кнопка диаграммы параметров","Кнопка «✕» таблицы параметров"})
             ok(AfterFramePolicy.reusable("tap",target,true,false,1000,1750),"navigation allowlist");
-        for(String target:new String[]{"Вкладка «Навык»","Стрелка следующего героя «>»","Карточка первого героя «Марлена»","Слот снаряжения «Шлем»","Неизвестно","Кнопка «Мир»"})
+        for(String target:new String[]{"Стрелка следующего героя «>»","Карточка первого героя «Марлена»","Неизвестно","Кнопка «Мир»"})
             ok(!AfterFramePolicy.reusable("tap",target,true,false,0,1),"no sensitive/unknown targets");
-        ok(!AfterFramePolicy.reusable("swipe","Кнопка диаграммы параметров",true,false,0,1),"no scrolling inertia");
+        ok(!AfterFramePolicy.reusable("swipe","Кнопка диаграммы параметров",true,false,0,1),"unknown swipe never reused");
+        ok(!AfterFramePolicy.reusable("swipe","Таблица параметров (прокрутка вниз 1)",false,true,0,1),"unconfirmed chart swipe not reused");
+        ok(AfterFramePolicy.reusable("swipe","Таблица параметров (прокрутка вниз 1)",true,true,0,1),"verified chart swipe can reuse");
+        ok(AfterFramePolicy.settleDelayMs("swipe","Таблица параметров (прокрутка вниз 1)",720)==1200 && AfterFramePolicy.settleDelayMs("swipe","Список героев",720)==720,"longer settle only for chart");
+        reset();captureAction("swipe","Таблица параметров (прокрутка вниз 1)",true,true);MAIN.one();work.one();
+        ok(CaptureService.grabs==1&&engine.calls==1&&engine.source.endsWith(":frame:1")&&after.recycles==1,"verified chart swipe after is next before with original ID");
+        ok(((java.util.List<?>)get("heroEvidence")).size()==1,"chart swipe evidence remains retained");
+        reset();captureAction("swipe","Таблица параметров (прокрутка вниз 1)",false,true);
+        ok(after.recycles==1&&engine.calls==0,"unchanged/unconfirmed chart requires new capture");
         for(String target:new String[]{"Кнопка «Герой»","Вкладка «Все»"}) {
             reset();capture(target,true,false);MAIN.one();work.one();
             ok(CaptureService.grabs==1&&engine.calls==1&&engine.source.endsWith(":frame:1")&&after.recycles==1,"confirmed list navigation reuses the same fresh frame: "+target);
@@ -78,8 +92,16 @@ public class AfterFrameReuseTest {
         reset();capture("Вкладка «Звёзды»",false,false);
         ok(after.recycles==1&&engine.calls==0&&after.quality==-1,"unconfirmed after never encoded at increased native quality, never reused");
         reset();capture("Вкладка «Звёзды»",true,true);
-        ok(after.recycles==1&&engine.calls==0&&after.quality==-1,"retained skill evidence forces fresh next capture, no quality increase");
-        reset();capture("Вкладка «Навык»",true,false);ok(after.recycles==1&&engine.calls==0,"skill arrivals never reused");
+        ok(after.recycles==0&&engine.calls==0&&after.quality==-1,"retained evidence stays available while bitmap is transferred");
+        java.util.List<?> heroEvidence=(java.util.List<?>)get("heroEvidence");
+        ok(heroEvidence.size()==1,"sensitive outcome remains retained until hero is verified");
+        MAIN.one();work.one();
+        ok(engine.calls==1 && CaptureService.grabs==1 && after.recycles==1 && heroEvidence.size()==1,"retained outcome reused once without early cleanup");
+        for(String target:new String[]{"Вкладка «Навык»","Кнопка диаграммы параметров","Кнопка «✕» таблицы параметров", "Слот эксклюзивного оружия","Слот снаряжения «Шлем»", "Параметр «Атака»", "Кнопка «!» базовых характеристик", "Кнопка «✕» окна базовых характеристик", "Верхняя вкладка «Повысить»", "Кнопка «✕» окна снаряжения", "Кнопка «✕» эксклюзивного оружия", "Повторное нажатие «Атака»", "Повторное закрытие окна показателя"}) {
+            reset();capture(target,true,true);MAIN.one();work.one();
+            ok(CaptureService.grabs==1&&engine.calls==1&&engine.source.endsWith(":frame:1")&&after.recycles==1,"confirmed retained tap is reused once: "+target);
+        }
+        reset();capture("Вкладка «Навык»",false,true);ok(after.recycles==1&&engine.calls==0,"unconfirmed skill arrival not reused");
         reset();engine.verifyDelay=751;capture("Вкладка «Звёзды»",true,false);
         ok(after.recycles==1&&engine.calls==0,"slow verification/encoding falls back to new capture");
         reset();capture("Вкладка «Звёзды»",true,false);SystemClock.now+=751;MAIN.one();

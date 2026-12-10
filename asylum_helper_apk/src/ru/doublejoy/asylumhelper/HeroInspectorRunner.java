@@ -523,7 +523,7 @@ final class HeroInspectorRunner {
                     }
                 }, HIDE_DELAY_MS);
             }
-        }, ACTION_SETTLE_MS);
+        }, AfterFramePolicy.settleDelayMs(plan.kind,plan.targetLabel,ACTION_SETTLE_MS));
     }
 
     /** Ownership transfers only when post succeeds; no cached frame survives a WAIT or another action. */
