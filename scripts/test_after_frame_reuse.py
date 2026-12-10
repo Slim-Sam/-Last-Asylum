@@ -59,7 +59,7 @@ class Reader {Image image;Image acquireLatestImage(){Image result=image;image=nu
 public class CaptureService {
  static final int CAP_MAX_W=720;static CaptureService instance;
  boolean ready=true,closing,recording,capturing;Reader reader=new Reader();
- Handler worker=new Handler(new Looper()),main=new Handler(Looper.getMainLooper());byte[] lastThumb;
+ Handler worker=new Handler(new Looper()),main=new Handler(Looper.getMainLooper());byte[] lastThumb;long lastThumbAt=-1;
  File dir;CaptureService(File d){dir=d;instance=this;}
  File getExternalFilesDir(String k){return dir;}static Bitmap toBitmap(Image i){return i.b;}
  byte[] thumbOf(Bitmap b){return new byte[0];}

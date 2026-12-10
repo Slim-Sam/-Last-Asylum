@@ -8,12 +8,13 @@ api = s[s.index('    public static boolean takeScreenshot(String key)'):s.index(
 methods = s[s.index('    private void requestFrame('):s.index('    private void beginVideo(')]
 methods += s[s.index('    private void cleanup()'):s.index('    private void toast(')]
 stubs = {
+'android/os/SystemClock.java':'package android.os;public class SystemClock {public static long elapsedRealtime(){return 1000;}}',
 'ru/doublejoy/asylumhelper/CaptureService.java': '''package ru.doublejoy.asylumhelper;
 import java.io.*;import java.nio.ByteBuffer;
 public class CaptureService {
  static final int JPEG_QUALITY=85,FIRST_GRAB_MS=150,RETRY_MS=80,MAX_TRIES=12;static CaptureService instance;
  Handler worker=new Handler(),main=new Handler();boolean ready=true,closing,capturing;static boolean recording;
- Reader reader=new Reader();int tries;String category;byte[] lastThumb;File dir;boolean videoMode;Object video,callback;FakeDisplay display;FakeProjection projection;void endVideo(boolean b){}void stopForeground(boolean b){}
+ Reader reader=new Reader();int tries;String category;byte[] lastThumb;long lastThumbAt=-1;File dir;boolean videoMode;Object video,callback;FakeDisplay display;FakeProjection projection;void endVideo(boolean b){}void stopForeground(boolean b){}
  CaptureService(File f){instance=this;dir=f;recording=false;}File getExternalFilesDir(String x){return dir;}void toast(String s){}static byte[] thumbOf(Bitmap b){return new byte[1];}
 ''' + api + methods + '''}
 class Handler {java.util.ArrayDeque<Runnable> q=new java.util.ArrayDeque<>();boolean reject;boolean post(Runnable r){if(reject)return false;q.add(r);return true;}boolean postDelayed(Runnable r,long ms){return post(r);}void one(){Runnable r=q.poll();if(r==null)throw new AssertionError("empty queue");r.run();}void drain(){int n=0;while(!q.isEmpty()){if(++n>100)throw new AssertionError("queue loop");one();}}}

@@ -54,7 +54,7 @@ public class CaptureService extends Service {
     private int density, width, height, tries;
     private String category = "scan";
     private volatile boolean ready;
-    private boolean closing, capturing;
+    private volatile boolean closing, capturing;
     private volatile SurfaceVideoRecorder video;
     private volatile int videoPart;
     private volatile boolean videoMode;
@@ -155,7 +155,6 @@ public class CaptureService extends Service {
                 }
                 if (!tmp.renameTo(file)) throw new IllegalStateException("Не удалось сохранить кадр");
                 saved = true;
-                try { s.lastThumb = thumbOf(copy); } catch (Throwable ignored) {}
             } catch (Exception | OutOfMemoryError ignored) {
             } finally {
                 if (tmp != null && tmp.exists()) tmp.delete();
@@ -174,32 +173,47 @@ public class CaptureService extends Service {
     public interface ThumbDone { void done(byte[] thumb); }
     static final int THUMB_W = 18, THUMB_H = 36;
     private byte[] lastThumb;
+    private long lastThumbAt = -1L;
+    private static final long MAX_THUMB_AGE_MS = 1500L;
     public static boolean grabThumb(ThumbDone cb) {
         CaptureService s = instance;
         return s != null && s.ready && s.worker.post(() -> s.thumb(cb));
     }
-    /** Новых кадров нет, пока экран не меняется, — тогда годится эскиз последнего полученного кадра. */
+    /** Reuse a recent static-screen thumbnail only while capture is healthy. */
     private void thumb(ThumbDone cb) {
-        byte[] result = lastThumb;
-        if (!closing && reader != null && !recording && !capturing) {
+        byte[] result = null;
+        if (!closing && ready && reader != null && !recording && !capturing) {
             Image img = null;
             Bitmap bitmap = null;
             try {
                 img = reader.acquireLatestImage();
                 if (img != null) {
+                    long acquiredAt = android.os.SystemClock.elapsedRealtime();
                     bitmap = toBitmap(img);
                     img.close();
                     img = null;
                     result = lastThumb = thumbOf(bitmap);
+                    lastThumbAt = acquiredAt;
+                } else {
+                    long age = android.os.SystemClock.elapsedRealtime() - lastThumbAt;
+                    if (lastThumbAt >= 0 && age >= 0 && age <= MAX_THUMB_AGE_MS) result = lastThumb;
                 }
             } catch (Throwable ignored) {
+                lastThumb = null; lastThumbAt = -1L;
             } finally {
                 if (bitmap != null) bitmap.recycle();
                 if (img != null) img.close();
             }
+        } else {
+            lastThumb = null; lastThumbAt = -1L;
         }
         final byte[] out = result;
-        main.post(() -> cb.done(out));
+        final long outAt = lastThumbAt;
+        main.post(() -> {
+            long age = android.os.SystemClock.elapsedRealtime() - outAt;
+            cb.done(out != null && instance == this && ready && !closing && !recording && !capturing
+                && outAt >= 0 && age >= 0 && age <= MAX_THUMB_AGE_MS ? out : null);
+        });
     }
     /** Обход героев: полный кадр (копия) для распознавания; потребитель обязан вызвать bitmap.recycle(). */
     public interface FrameDone { void done(android.graphics.Bitmap frame); }
@@ -307,7 +321,7 @@ public class CaptureService extends Service {
                     img.close();
                     img = null;
                     result = bitmap;
-                    try { lastThumb = thumbOf(bitmap); } catch (Throwable ignored) {}
+                    try { lastThumb = thumbOf(bitmap); lastThumbAt = acquiredAt; } catch (Throwable ignored) {}
                 }
             } catch (Throwable ignored) {
             } finally {
@@ -480,6 +494,7 @@ public class CaptureService extends Service {
                 if (++tries < MAX_TRIES && worker.postDelayed(() -> grab(shot), RETRY_MS)) { retry = true; return; }
                 throw new IllegalStateException("Кадр не получен");
             }
+            long thumbAcquiredAt = android.os.SystemClock.elapsedRealtime();
             int w = img.getWidth(), h = img.getHeight();
             Image.Plane p = img.getPlanes()[0];
             int pixel = p.getPixelStride(), row = p.getRowStride();
@@ -510,7 +525,7 @@ public class CaptureService extends Service {
                 if (!tmp.renameTo(file)) throw new IllegalStateException("Не удалось завершить запись снимка");
                 saved = true;
             } finally { tmp.delete(); }
-            try { lastThumb = thumbOf(bitmap); } catch (Throwable ignored) {}
+            try { lastThumb = thumbOf(bitmap); lastThumbAt = thumbAcquiredAt; } catch (Throwable ignored) {}
             toast("Снимок сохранён: " + category);
             final String savedCategory = category;
             main.post(() -> {
