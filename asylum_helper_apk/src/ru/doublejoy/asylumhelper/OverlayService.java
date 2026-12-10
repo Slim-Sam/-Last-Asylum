@@ -582,6 +582,15 @@ public class OverlayService extends Service {
         if(pass)lp.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;else lp.flags&=~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         try{wm.updateViewLayout(root,lp);}catch(Throwable ignored){}
     }
+    /** Update controls without releasing any operation's visibility ownership. */
+    public static void refresh(){
+        final OverlayService s=instance;if(s==null||s.root==null)return;
+        Runnable update=()->{if(instance==s&&s.root!=null)s.render();};
+        if (!s.root.post(update)) {
+            if (android.os.Looper.myLooper()==android.os.Looper.getMainLooper()) update.run();
+            else new android.os.Handler(android.os.Looper.getMainLooper()).post(update);
+        }
+    }
     public static void hideForCapture(){hideForCapture(LEGACY_VISIBILITY_OWNER);}
     /** Each migrated operation supplies a fresh owner; legacy calls remain isolated from it. */
     public static boolean hideForCapture(final Object owner){

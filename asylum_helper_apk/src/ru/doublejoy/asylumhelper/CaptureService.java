@@ -550,14 +550,14 @@ public class CaptureService extends Service {
         }
     }
     private void beginVideo(String key) {
-        if (closing || display == null || reader == null) { OverlayService.restore(); return; }
+        if (closing || display == null || reader == null) { OverlayService.refresh(); return; }
         if (videoMode || recording) { toast("Запись уже идёт"); return; }
         if (capturing) { toast("Снимок ещё создаётся — повтори через секунду"); return; }
         videoCategory = key != null && key.matches("[a-z0-9_]{1,60}") ? key : "scan";
         videoW = Math.max(16, (width / 16) * 16);
         videoH = Math.max(16, (height / 16) * 16);
         File dir = getExternalFilesDir("scan");
-        if (dir == null) { toast("Хранилище недоступно"); OverlayService.restore(); return; }
+        if (dir == null) { toast("Хранилище недоступно"); OverlayService.refresh(); return; }
         videoMode = true;
         savedParts.clear(); videoPart = 1;
         try {
@@ -584,7 +584,7 @@ public class CaptureService extends Service {
             VideoDiagnostics.event(this, "start", "start_failed", e.toString());
             endVideo(false);
             toast("Не удалось начать запись: " + e.getMessage());
-        } finally { OverlayService.restore(); }
+        } finally { OverlayService.refresh(); }
     }
     private void scheduleVideoPump(final SurfaceVideoRecorder owner) {
         if (!worker.postDelayed(() -> {
@@ -663,7 +663,7 @@ public class CaptureService extends Service {
             checkRecordedLength(seconds);
         } else toast("Завершённого MP4 нет. Диагностика записи добавлена в отчёт.");
         if (!finalized) toast("Последняя часть завершена с ошибкой. Готовые части не тронуты; подробности в отчёте.");
-        OverlayService.restore();
+        OverlayService.refresh();
     }
     /** 03.12 (BlueStacks): в файлах урока было по 30 с при записи 1:07 и 2:51 — остальное пропало.
      *  Сверяем длительность сохранённых частей с таймером и честно предупреждаем игрока. */
@@ -699,7 +699,7 @@ public class CaptureService extends Service {
             try { projection.unregisterCallback(callback); projection.stop(); } catch (Exception ignored) {}
             projection = null;
         }
-        OverlayService.restore();
+        OverlayService.refresh();
         stopForeground(true);
     }
     private void toast(String message) { main.post(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show()); }

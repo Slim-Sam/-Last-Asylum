@@ -21,7 +21,7 @@ class Handler {boolean reject;ArrayDeque<Runnable> q=new ArrayDeque<>();boolean 
 class Display {void resize(int w,int h,int dpi){}void setSurface(Object s){}}
 class VideoTimeline {static boolean belongs(Object active,Object owner,boolean recording){return recording&&active==owner;}}
 class VideoDiagnostics {static void event(CaptureService c,String s,String event,String data){}}
-class OverlayService {static void restore(){}}
+class OverlayService {static boolean otherHide;static void restore(){otherHide=false;}static void refresh(){}}
 class MainActivity {static MainActivity get(){return null;}void notifyScanDone(String s,String n){}}
 class SurfaceVideoRecorder {interface Part {void accept(File file,int part);}int pumps,events;boolean fail;SurfaceVideoRecorder(){}SurfaceVideoRecorder(CaptureService c,File dir,String key,int w,int h,int count,Part p){}Object surface(){return new Object();}void start(){}void pump() throws Exception {pumps++;if(fail)throw new Exception("fake codec error");}int part(){return 1;}void event(String a,String b){events++;}}
 class VideoPumpHandoffTest {
@@ -29,6 +29,8 @@ class VideoPumpHandoffTest {
  static void schedule(CaptureService c,SurfaceVideoRecorder o)throws Exception{java.lang.reflect.Method m=CaptureService.class.getDeclaredMethod("scheduleVideoPump",SurfaceVideoRecorder.class);m.setAccessible(true);m.invoke(c,o);}
  static CaptureService start(SurfaceVideoRecorder r){CaptureService c=new CaptureService();c.video=r;c.recording=true;return c;}
  public static void main(String[] args)throws Exception {
+  OverlayService.otherHide=true;CaptureService overlap=new CaptureService();java.lang.reflect.Method overlapBegin=CaptureService.class.getDeclaredMethod("beginVideo",String.class);overlapBegin.setAccessible(true);overlapBegin.invoke(overlap,"heroes");
+  ok(OverlayService.otherHide,"video start cannot release a different operation's hidden overlay");
   SurfaceVideoRecorder a=new SurfaceVideoRecorder();CaptureService c=start(a);c.worker.reject=true;schedule(c,a);
   ok(!c.recording&&c.stops==1&&a.events>0&&!c.messages.isEmpty(),"initial rejection must stop recording, log and warn");
   c=new CaptureService();c.worker.reject=true;java.lang.reflect.Method begin=CaptureService.class.getDeclaredMethod("beginVideo",String.class);begin.setAccessible(true);begin.invoke(c,"heroes");

@@ -18,7 +18,7 @@ public class CaptureService {
  CaptureService(File f){instance=this;dir=f;recording=false;}File getExternalFilesDir(String x){return dir;}void toast(String s){}static byte[] thumbOf(Bitmap b){return new byte[1];}
 ''' + api + methods + '''}
 class Handler {java.util.ArrayDeque<Runnable> q=new java.util.ArrayDeque<>();boolean reject;boolean post(Runnable r){if(reject)return false;q.add(r);return true;}boolean postDelayed(Runnable r,long ms){return post(r);}void one(){Runnable r=q.poll();if(r==null)throw new AssertionError("empty queue");r.run();}void drain(){int n=0;while(!q.isEmpty()){if(++n>100)throw new AssertionError("queue loop");one();}}}
-class OverlayService {static int hides,restores;static boolean invalidateOnHide,rejectHide;static final java.util.Set<Object> owners=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object,Boolean>());static void restore(){restores++;}static void restore(Object owner){restores++;owners.remove(owner);}static void hideForCapture(){hides++;}static boolean hideForCapture(Object owner){if(rejectHide)return false;hides++;owners.add(owner);if(invalidateOnHide){invalidateOnHide=false;CaptureService.instance.ready=false;}return true;}}
+class OverlayService {static int hides,restores;static boolean invalidateOnHide,rejectHide,legacyHidden;static final java.util.Set<Object> owners=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object,Boolean>());static void restore(){restores++;legacyHidden=false;}static void refresh(){}static void restore(Object owner){restores++;owners.remove(owner);}static void hideForCapture(){hides++;}static boolean hideForCapture(Object owner){if(rejectHide)return false;hides++;owners.add(owner);if(invalidateOnHide){invalidateOnHide=false;CaptureService.instance.ready=false;}return true;}}
 class MainActivity {static MainActivity get(){return null;}void notifyScanDone(String key,String name){}}
 class Reader {Image next;Image acquireLatestImage(){Image x=next;next=null;return x;}void close(){}}
 class FakeDisplay{void release(){}}class FakeProjection{void unregisterCallback(Object c){}void stop(){}}
@@ -62,7 +62,8 @@ class ShotCallbacksTest {
   ok(CaptureService.takeScreenshot("x",got::add),"shot queued");c.worker.one();deliver(c);ok(OverlayService.owners.size()==1,"shot owns its hide");
   Object other=new Object();OverlayService.hideForCapture(other);c.worker.drain();deliver(c);
   ok(got.equals(Arrays.asList(false))&&!c.capturing&&OverlayService.owners.size()==1&&OverlayService.owners.contains(other),"shot failure cannot restore another hide");
-  OverlayService.restore(other);OverlayService.rejectHide=true;c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"shot accepted before hide refusal");c.worker.one();deliver(c);OverlayService.rejectHide=false;
+  OverlayService.restore(other);OverlayService.legacyHidden=true;c=new CaptureService(dir);cleanup(c);ok(OverlayService.legacyHidden,"capture service cleanup cannot release unrelated legacy hide");
+  OverlayService.rejectHide=true;c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"shot accepted before hide refusal");c.worker.one();deliver(c);OverlayService.rejectHide=false;
   ok(got.equals(Arrays.asList(false))&&!c.capturing&&c.worker.q.isEmpty(),"failed hide stops the shot and clears state");
  }
  public static void main(String[] a){File d=new File(a[0]);ok(d.mkdir(),"dir");overlap(d);rejectStates(d);noFrame(d);lifecycle(d);visibilityOwnership(d);System.out.println("PASS actual screenshot methods: overlap, owned visibility, rejection, no frame, stop and cleanup");}

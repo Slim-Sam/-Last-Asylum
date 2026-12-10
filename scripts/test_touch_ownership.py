@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil,subprocess,tempfile
 root=Path(__file__).resolve().parents[1]
 s=(root/'asylum_helper_apk/src/ru/doublejoy/asylumhelper/OverlayService.java').read_text()
-part=s[s.index('    public static void passTouches('):s.index('    public static void hideForCapture()')]
+part=s[s.index('    public static void passTouches('):s.index('    /** Update controls without releasing')]
 files={
 'android/os/Looper.java':'''package android.os;public class Looper {static Looper main=new Looper();public static boolean onMain=true;public static Looper myLooper(){return onMain?main:new Looper();}public static Looper getMainLooper(){return main;}}''',
 'android/os/Handler.java':'''package android.os;public class Handler {public static java.util.ArrayDeque<Runnable> q=new java.util.ArrayDeque<>();public Handler(Looper l){}public boolean post(Runnable r){q.add(r);return true;}public static void flush(){Looper.onMain=true;while(!q.isEmpty())q.remove().run();}}''',
