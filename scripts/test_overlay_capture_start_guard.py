@@ -24,10 +24,10 @@ files={
 import android.widget.Toast;import android.content.Intent;
 class BaseService {public void onDestroy(){}}
 class CaptureService {}
-class Duty {void destroy(){}}class Inspector {void stopByUser(){}}class Player {void stop(String s){}}class Teacher {void finish(boolean b){}}
+class Sweep {void stop(String s){}}class Duty {void destroy(){}}class Inspector {void stopByUser(){}}class Player {void stop(String s){}}class Teacher {void finish(boolean b){}}
 class Root {void removeCallbacks(Runnable r){}}class WM {void removeView(Root r){}}
-class OverlayService extends BaseService {static boolean running;static OverlayService instance;boolean preserveCaptureOnDestroy,stopped,captureStopped;Duty duty;Inspector cnnInspector;Player player;Teacher teacher;Root root;WM wm;Runnable tick=()->{};
- void stopSelf(){stopped=true;}void stopService(Intent i){captureStopped=true;}boolean attempt(){return deferOverlayDuringCapture();}
+class OverlayService extends BaseService {static boolean running;static OverlayService instance;boolean preserveCaptureOnDestroy,stopped,captureStopped,reportCaptureBusy;Object reportHideOwner;Sweep heroSweep;Duty duty;Inspector cnnInspector;Player player;Teacher teacher;Root root;WM wm;Runnable tick=()->{};
+ void releaseReportHide(Object o){CaptureVisibilityGuard.end(o);reportHideOwner=null;}void stopSelf(){stopped=true;}void stopService(Intent i){captureStopped=true;}boolean attempt(){return deferOverlayDuringCapture();}
 ''' + defer + destroy + '''
 }
 class OverlayCaptureStartGuardTest {static void ok(boolean b,String m){if(!b)throw new AssertionError(m);}public static void main(String[]a){
@@ -35,7 +35,7 @@ class OverlayCaptureStartGuardTest {static void ok(boolean b,String m){if(!b)thr
  OverlayService blocked=new OverlayService();OverlayService.instance=blocked;ok(blocked.attempt()&&blocked.stopped,"new overlay is refused before it becomes visible");blocked.onDestroy();ok(!blocked.captureStopped,"refused overlay must not stop active capture service");
  CaptureVisibilityGuard.end(pending);ok(CaptureVisibilityGuard.busy(),"an in-flight task remains a barrier after earlier cancellation");CaptureVisibilityGuard.end(inFlight);ok(!CaptureVisibilityGuard.busy(),"all completed work releases barrier");
  OverlayService normal=new OverlayService();OverlayService.instance=normal;normal.root=new Root();normal.wm=new WM();ok(!normal.attempt(),"overlay can start after the last task completes");normal.onDestroy();ok(normal.captureStopped,"normal overlay shutdown still stops capture");
- OverlayService stale=new OverlayService(),replacement=new OverlayService();OverlayService.instance=replacement;OverlayService.running=true;stale.onDestroy();ok(OverlayService.instance==replacement&&OverlayService.running&&!stale.captureStopped,"old service teardown must not clear replacement or stop its capture");
+ OverlayService stale=new OverlayService(),replacement=new OverlayService();Object abandonedReport=new Object();stale.reportHideOwner=abandonedReport;stale.reportCaptureBusy=true;CaptureVisibilityGuard.begin(abandonedReport);OverlayService.instance=replacement;OverlayService.running=true;stale.onDestroy();ok(!CaptureVisibilityGuard.busy()&&stale.reportHideOwner==null&&!stale.reportCaptureBusy,"destroy releases stale report barrier");ok(OverlayService.instance==replacement&&OverlayService.running&&!stale.captureStopped,"old service teardown must not clear replacement or stop its capture");
  System.out.println("PASS actual overlay start guard and teardown: pending, in-flight, refusal and retry");}}
 '''
 }

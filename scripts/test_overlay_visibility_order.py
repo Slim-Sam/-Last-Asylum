@@ -7,6 +7,7 @@ s=(root/'asylum_helper_apk/src/ru/doublejoy/asylumhelper/OverlayService.java').r
 methods=s[s.index('    public static boolean hideForCapture(final Object owner)'):s.index('    @Override public void onDestroy()')]
 launch=s[s.index('    private void launch(String action)'):s.index('    /** Автопроход:',s.index('    private void launch(String action)'))]
 files={
+'ru/doublejoy/asylumhelper/CaptureVisibilityGuard.java':(root/'asylum_helper_apk/src/ru/doublejoy/asylumhelper/CaptureVisibilityGuard.java').read_text(),
 'android/os/Looper.java':'package android.os;public class Looper {static final Looper MAIN=new Looper();public static boolean onMain=true;public static Looper myLooper(){return onMain?MAIN:new Looper();}public static Looper getMainLooper(){return MAIN;}}',
 'android/os/Handler.java':'package android.os;public class Handler {static java.util.ArrayDeque<Runnable> q=new java.util.ArrayDeque<>();public Handler(Looper l){}public boolean post(Runnable r){q.add(r);return true;}public static void flush(){Looper.onMain=true;while(!q.isEmpty())q.remove().run();}}',
 'android/view/View.java':'package android.view;public class View {public static final int VISIBLE=0,INVISIBLE=4;}',
@@ -15,7 +16,7 @@ files={
 'ru/doublejoy/asylumhelper/OverlayService.java':'''package ru.doublejoy.asylumhelper;
 import android.view.View;import android.content.Intent;import android.widget.Toast;import java.util.*;
 class ScanActivity {}
-class OverlayService {static OverlayService instance;final java.util.concurrent.atomic.AtomicLong visibilityEpoch=new java.util.concurrent.atomic.AtomicLong();final Object visibilityLock=new Object();static final String SCAN_VISIBILITY_EXTRA="overlay_visibility_id";final Map<String,Object> scanVisibilityOwners=new HashMap<>();final java.util.Set<Object> visibilityOwners=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object,Boolean>());Root root=new Root();boolean failLaunch;int starts;Intent lastIntent;void render(){}String captureKey(){return "heroes";}void startActivity(Intent i){starts++;if(failLaunch)throw new RuntimeException("failed");lastIntent=i;}void start(String action){launch(action);}
+class OverlayService {static OverlayService instance;final java.util.concurrent.atomic.AtomicLong visibilityEpoch=new java.util.concurrent.atomic.AtomicLong();static final Object visibilityLock=new Object();static final java.util.Map<Object,Object> processVisibilityOwners=new java.util.IdentityHashMap<Object,Object>();static final String SCAN_VISIBILITY_EXTRA="overlay_visibility_id";static final Object externalVisibilityLock=new Object();static final Map<String,Object> scanVisibilityOwners=new HashMap<>();final java.util.Set<Object> visibilityOwners=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object,Boolean>());Root root=new Root();boolean failLaunch;int starts;Intent lastIntent;void render(){}String captureKey(){return "heroes";}void startActivity(Intent i){starts++;if(failLaunch)throw new RuntimeException("failed");lastIntent=i;}void start(String action){launch(action);}
 ''' + launch + methods + '''
  static class Root {int visibility=View.VISIBLE;ArrayDeque<Runnable> q=new ArrayDeque<>();void setVisibility(int v){visibility=v;}boolean post(Runnable r){q.add(r);return true;}void flush(){while(!q.isEmpty())q.remove().run();}}
 }''',
@@ -25,9 +26,8 @@ class StaleRestoreProbe {static void ok(boolean b,String m){if(!b)throw new Asse
  OverlayService.hideForCapture(a);OverlayService.restore(a);s.root.flush();ok(s.root.visibility==View.VISIBLE,"current restore must show current overlay");
  OverlayService.hideForCapture(a);OverlayService.restore(a);OverlayService.hideForCapture(b);s.root.flush();ok(s.root.visibility==View.INVISIBLE,"older queued restore must not show a later hide");
  OverlayService.restore(b);OverlayService replacement=new OverlayService();OverlayService.instance=replacement;replacement.root.visibility=View.INVISIBLE;s.root.flush();ok(replacement.root.visibility==View.INVISIBLE,"old queued restore must not show replacement instance");
- Looper.onMain=false;OverlayService.hideForCapture(c);OverlayService third=new OverlayService();OverlayService.instance=third;Handler.flush();ok(third.root.visibility==View.VISIBLE,"old queued hide must not hide replacement instance");
- Looper.onMain=false;OverlayService.hideForCapture(c);Looper.onMain=true;OverlayService.hideForCapture(d);Handler.flush();ok(third.root.visibility==View.INVISIBLE,"older queued hide cannot override later hide");
- OverlayService.restore(c);OverlayService.restore(d);third.root.flush();ok(third.root.visibility==View.VISIBLE,"latest hide can be restored");
+ Looper.onMain=false;ok(!OverlayService.hideForCapture(c),"background hide refused before capture can start");OverlayService third=new OverlayService();OverlayService.instance=third;Looper.onMain=true;ok(OverlayService.hideForCapture(d),"UI hide accepted");ok(third.root.visibility==View.INVISIBLE,"UI hide applied before return");
+ OverlayService.restore(d);third.root.flush();ok(third.root.visibility==View.VISIBLE,"latest hide can be restored");
  s.start("upload");ok(s.starts==0&&third.root.visibility==View.VISIBLE,"stale overlay cannot start activity or hide the current window");
  OverlayService.hideForCapture(a);OverlayService.restore(a);third.start("upload");third.root.flush();ok(third.starts==1&&third.root.visibility==View.INVISIBLE,"queued restore cannot reveal overlay after opening files");
  OverlayService.releaseScanVisibility(third.lastIntent.extras.get(OverlayService.SCAN_VISIBILITY_EXTRA));third.root.flush();third.failLaunch=true;third.start("upload");third.root.flush();ok(third.root.visibility==View.VISIBLE,"failed activity launch restores overlay");

@@ -27,8 +27,9 @@ public final class UpdateInstallReceiver extends BroadcastReceiver {
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
             if (confirm != null) {
+                int hidden = 0;
                 try {
-                    int hidden = OverlayService.hideInstallVisibility(visibilityId);
+                    hidden = OverlayService.hideInstallVisibility(visibilityId);
                     if (hidden == 0) throw new IllegalStateException("Не удалось безопасно скрыть окно для установки");
                     if (hidden == 2) return; // duplicate pending callback; do not release its existing owner
                     Activity fg = MainActivity.get();
@@ -40,7 +41,7 @@ public final class UpdateInstallReceiver extends BroadcastReceiver {
                     }
                     AppUpdater.notifyUi("Подтверди установку обновления в системном окне Android", false, false);
                 } catch (Throwable e) {
-                    OverlayService.releaseInstallVisibility(visibilityId);
+                    if (hidden == 1) OverlayService.releaseInstallVisibility(visibilityId);
                     String msg = "Не удалось открыть окно установки: " + e.getClass().getSimpleName();
                     AppUpdater.notifyUi(msg, false, true);
                     Toast.makeText(context.getApplicationContext(), msg, Toast.LENGTH_LONG).show();

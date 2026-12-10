@@ -321,6 +321,8 @@ public class AppUpdaterTest {
             pending1.extras.put(Intent.EXTRA_INTENT,new Intent("confirm"));pending2.extras.put(Intent.EXTRA_INTENT,new Intent("confirm"));
             finished1.extras.put(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE_ABORTED);
             UpdateInstallReceiver receiver=new UpdateInstallReceiver();receiver.onReceive(ctx,pending1);int afterFirst=ctx.started.size();receiver.onReceive(ctx,pending1);if(ctx.started.size()!=afterFirst)throw new AssertionError("duplicate pending reopened installer");receiver.onReceive(ctx,pending2);receiver.onReceive(ctx,finished1);
+            OverlayService.reject=true;receiver.onReceive(ctx,pending2);OverlayService.reject=false;
+            if(!OverlayService.hidden||!OverlayService.owners.contains("request:second"))throw new AssertionError("refused duplicate must not release previously acquired installer owner");
             if(!OverlayService.hidden)throw new AssertionError("old installer result restored newer installer visibility");
             Intent finished2=new Intent();finished2.extras.put(UpdateInstallReceiver.VISIBILITY_ID_EXTRA,"second");finished2.extras.put(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE_ABORTED);receiver.onReceive(ctx,finished2);
             if(OverlayService.hidden)throw new AssertionError("last installer result did not release its visibility");
