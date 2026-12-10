@@ -35,6 +35,31 @@ public class CaptureMethodsTest {
         try(FileOutputStream out=new FileOutputStream(new File(blocked,"occupied"))){out.write(1);}
         Bitmap blockedBitmap=new Bitmap(720,1280);ok(CaptureService.saveMini(blockedBitmap,"mini_blocked.jpg",miniResults::add),"blocked rename queued");blockedBitmap.recycle();worker.one();
         ok(miniResults.equals(java.util.Arrays.asList(false))&&!new File(dir,"mini_blocked.jpg.tmp").exists(),"failed rename is reported and tmp cleaned");
+        // Artificial malformed names and pre-existing data: these callers are internal;
+        // the test checks the real writer, not Android filesystem behavior.
+        String miniCase=System.getenv("MINI_CASE");
+        if(miniCase==null||miniCase.equals("path")) {
+            Bitmap bad=new Bitmap(720,1280);int before=Bitmap.all.size();miniResults.clear();
+            ok(!CaptureService.saveMini(bad,"../outside.jpg",miniResults::add),"path traversal must be rejected before queueing");
+            ok(Bitmap.all.size()==before&&miniResults.isEmpty(),"invalid path allocates no copy and sends no callback");bad.recycle();
+            Bitmap nul=new Bitmap(720,1280);ok(!CaptureService.saveMini(nul,null),"null filename rejected before queueing");nul.recycle();
+        }
+        if(miniCase==null||miniCase.equals("destination")) {
+            File existing=new File(dir,"existing.jpg");java.nio.file.Files.write(existing.toPath(),new byte[]{9,8,7});
+            Bitmap candidate=new Bitmap(720,1280);miniResults.clear();ok(CaptureService.saveMini(candidate,"existing.jpg",miniResults::add),"existing destination request accepted for worker check");candidate.recycle();worker.one();
+            ok(miniResults.equals(java.util.Arrays.asList(false))&&java.util.Arrays.equals(java.nio.file.Files.readAllBytes(existing.toPath()),new byte[]{9,8,7}),"existing final mini must not be replaced");
+        }
+        if(miniCase==null||miniCase.equals("temporary")) {
+            File existingTmp=new File(dir,"orphan.jpg.tmp");java.nio.file.Files.write(existingTmp.toPath(),new byte[]{7,6,5});
+            Bitmap candidate=new Bitmap(720,1280);miniResults.clear();ok(CaptureService.saveMini(candidate,"orphan.jpg",miniResults::add),"orphan tmp request accepted for worker check");candidate.recycle();worker.one();
+            ok(miniResults.equals(java.util.Arrays.asList(false))&&java.util.Arrays.equals(java.nio.file.Files.readAllBytes(existingTmp.toPath()),new byte[]{7,6,5})&&!new File(dir,"orphan.jpg").exists(),"pre-existing temporary file must be preserved");
+        }
+        Bitmap firstMini=new Bitmap(720,1280),secondMini=new Bitmap(720,1280);
+        String repeated="step_123_1-0123456789abcdef0123456789abcdef.jpg";
+        java.util.List<Boolean> firstResults=new java.util.ArrayList<>(),secondResults=new java.util.ArrayList<>();
+        ok(CaptureService.saveMini(firstMini,repeated,firstResults::add)&&CaptureService.saveMini(secondMini,repeated,secondResults::add),"both duplicate requests enter queue");firstMini.recycle();secondMini.recycle();
+        worker.one();byte[] original=java.nio.file.Files.readAllBytes(new File(dir,repeated).toPath());worker.one();
+        ok(firstResults.equals(java.util.Arrays.asList(true))&&secondResults.equals(java.util.Arrays.asList(false))&&java.util.Arrays.equals(original,java.nio.file.Files.readAllBytes(new File(dir,repeated).toPath())),"duplicate queued writer reports failure without replacing first mini");
         worker.reject=true;ok(!CaptureService.grabTimedFrame((b,t)->{}),"rejected frame post reported");ok(!CaptureVisibilityGuard.busy(),"rejected frame post releases overlay gate");worker.reject=false;
         worker.reject=true;Bitmap rejected=new Bitmap(720,1280);int n=Bitmap.all.size();
         miniResults.clear();ok(!CaptureService.saveMini(rejected,"rejected.jpg",miniResults::add),"rejected write reported");

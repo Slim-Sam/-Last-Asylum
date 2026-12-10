@@ -260,7 +260,9 @@ public class CaptureService extends Service {
     }
     public static boolean saveMini(android.graphics.Bitmap src, String name, MiniDone done) {
         CaptureService s = instance;
-        if (s == null || !s.ready || src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) return false;
+        // A mini name is a single local JPEG basename, never a caller-supplied path.
+        if (s == null || !s.ready || name == null || !name.matches("[A-Za-z0-9_-]{1,120}\\.jpg")
+                || src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) return false;
         final android.graphics.Bitmap ownedSmall;
         try {
             int w = 360, h = Math.max(1, Math.round(src.getHeight() * (360f / src.getWidth())));
@@ -282,14 +284,19 @@ public class CaptureService extends Service {
                 if (dir != null) {
                     java.io.File dst = new java.io.File(dir, name);
                     java.io.File tmp = new java.io.File(dir, name + ".tmp");
+                    boolean ownsTmp = false;
                     try {
-                        boolean ok;
-                        try (java.io.FileOutputStream f = new java.io.FileOutputStream(tmp)) {
-                            ok = ownedSmall.compress(android.graphics.Bitmap.CompressFormat.JPEG, 42, f);
+                        // A duplicate final name or interrupted/foreign temporary file is
+                        // evidence to preserve, not permission to overwrite it.
+                        if (!dst.exists() && (ownsTmp = tmp.createNewFile())) {
+                            boolean ok;
+                            try (java.io.FileOutputStream f = new java.io.FileOutputStream(tmp)) {
+                                ok = ownedSmall.compress(android.graphics.Bitmap.CompressFormat.JPEG, 42, f);
+                            }
+                            saved = ok && !dst.exists() && tmp.renameTo(dst);
                         }
-                        saved = ok && tmp.renameTo(dst);
                     } finally {
-                        if (tmp.exists()) tmp.delete();
+                        if (ownsTmp && tmp.exists()) tmp.delete();
                     }
                 }
             } catch (Throwable ignored) {
