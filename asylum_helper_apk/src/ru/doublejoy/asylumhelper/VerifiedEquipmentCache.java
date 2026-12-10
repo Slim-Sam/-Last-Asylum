@@ -61,10 +61,17 @@ final class VerifiedEquipmentCache {
     }
 
     static float cosineSimilarity(float[] a, float[] b) {
-        if (a == null || b == null || a.length != b.length) return 0f;
-        float dot = 0f;
-        for (int i = 0; i < a.length; i++) dot += a[i] * b[i];
-        return dot;
+        if (a == null || b == null || a.length != ICON_GRID * ICON_GRID * 3 || b.length != a.length) return 0f;
+        double dot = 0, normA = 0, normB = 0;
+        for (int i = 0; i < a.length; i++) {
+            float x = a[i], y = b[i];
+            if (Float.isNaN(x) || Float.isInfinite(x) || Float.isNaN(y) || Float.isInfinite(y)
+                    || x < 0f || y < 0f || x > 1.00001f || y > 1.00001f) return 0f;
+            dot += (double) x * y; normA += (double) x * x; normB += (double) y * y;
+        }
+        // Both vectors are L2-normalized RGB; allow for the cache's 5-decimal rounding.
+        if (Math.abs(normA - 1.0) > 0.001 || Math.abs(normB - 1.0) > 0.001) return 0f;
+        return (float) dot;
     }
 
     /**
@@ -108,7 +115,10 @@ final class VerifiedEquipmentCache {
         if (sigArr == null || sigArr.length() != expectedLen) return null;
         float[] out = new float[expectedLen];
         for (int i = 0; i < expectedLen; i++) {
-            out[i] = (float) sigArr.optDouble(i, 0.0);
+            Object value = sigArr.opt(i);
+            if (!(value instanceof Number)) return null;
+            out[i] = ((Number) value).floatValue();
+            if (Float.isNaN(out[i]) || Float.isInfinite(out[i])) return null;
         }
         return out;
     }
@@ -138,11 +148,38 @@ final class VerifiedEquipmentCache {
             return false;
         }
         String savedLv = normalizeBadgeLevel(entry.optString("badge_level", ""));
-        if (savedLv.isEmpty() || !curLv.equals(savedLv)) {
+        if (savedLv.isEmpty() || !curLv.equals(savedLv)
+                || !validSlotDetails(slotKey, savedLv, entry.optJSONObject("details"))) {
             return false;
         }
         float[] savedSig = jsonToSig(entry.optJSONArray("icon_sig"), currentSig.length);
         return savedSig != null && cosineSimilarity(savedSig, currentSig) >= MIN_ICON_COSINE;
+    }
+
+    /** Missing, partial or contradictory details cannot authorize skipping a slot or hero. */
+    private static boolean validSlotDetails(String slotKey, String badgeLevel, JSONObject details) {
+        if (details == null || !details.optBoolean("table_verified", false)
+                || !details.optBoolean("equipped", false)) return false;
+        int level = details.optInt("level", -1);
+        if (level < 0 || !badgeLevel.equals(Integer.toString(level))) return false;
+        EquipmentTable.EquipEntry item = EquipmentTable.lookup(slotKey, details.optString("rarity", ""),
+            level, details.optInt("stars", -1), details.optInt("star_stage", -1));
+        if (item == null || !item.equipped) return false;
+        JSONObject canonical = item.toSlotJson(badgeLevel, "dialog_table_verified");
+        String[] fields = {"slot_key", "equipped", "base_id", "table_verified", "item_name", "item_name_ru",
+            "rarity", "level", "max_level", "badge_level", "card_badge_level", "stars", "star_stage", "star_label",
+            "bm", "card_base_atk", "card_base_hp", "card_base_def", "hero_bonus_atk_exact", "hero_bonus_hp_exact",
+            "hero_bonus_def_exact", "base_stats_summary", "milestone_bonuses"};
+        for (String field : fields) {
+            Object expected = canonical.opt(field), actual = details.opt(field);
+            if (expected == null || actual == null) return false;
+            if (expected instanceof Number && actual instanceof Number) {
+                if (Double.compare(((Number) expected).doubleValue(), ((Number) actual).doubleValue()) != 0) return false;
+            } else if (expected instanceof org.json.JSONArray && actual instanceof org.json.JSONArray) {
+                if (!expected.toString().equals(actual.toString())) return false;
+            } else if (!expected.equals(actual)) return false;
+        }
+        return true;
     }
 
     synchronized JSONObject getVerifiedSlotDetails(
@@ -244,7 +281,9 @@ final class VerifiedEquipmentCache {
             }
         }
         JSONObject slotStates = h.optJSONObject("slot_states");
-        if (slotStates == null) return false;
+        JSONObject snapshot = h.optJSONObject("hero_snapshot");
+        JSONObject snapshotSlots = snapshot == null ? null : snapshot.optJSONObject("equipment_slots");
+        if (slotStates == null || snapshotSlots == null) return false;
         for (int i = 0; i < 4; i++) {
             String slotKey = SLOT_KEYS[i];
             JSONObject st = slotStates.optJSONObject(slotKey);
@@ -253,10 +292,19 @@ final class VerifiedEquipmentCache {
             if (currentEquipped[i] != wasEquipped) {
                 return false;
             }
+            JSONObject snapshotSlot = snapshotSlots.optJSONObject(slotKey);
+            if (snapshotSlot == null || snapshotSlot.optBoolean("equipped", !currentEquipped[i]) != currentEquipped[i]) return false;
             if (currentEquipped[i]) {
-                if (!maySkipSlot(heroCode, slotKey, currentSlotSigs[i], currentBadgeLevels[i])) {
-                    return false;
-                }
+                if (!maySkipSlot(heroCode, slotKey, currentSlotSigs[i], currentBadgeLevels[i])) return false;
+                String level = normalizeBadgeLevel(currentBadgeLevels[i]);
+                if (!validSlotDetails(slotKey, level, snapshotSlot)) return false;
+                JSONObject slots = rootJson.optJSONObject("slots");
+                JSONObject entry = slots == null ? null : slots.optJSONObject(heroCode + ":" + slotKey);
+                JSONObject details = entry == null ? null : entry.optJSONObject("details");
+                // A newer per-slot inspection must not authorize an older hero snapshot.
+                if (details == null || !snapshotSlot.optString("rarity").equals(details.optString("rarity"))
+                        || snapshotSlot.optInt("stars", -1) != details.optInt("stars", -1)
+                        || snapshotSlot.optInt("star_stage", -1) != details.optInt("star_stage", -1)) return false;
             } else {
                 if (currentSlotSigs[i] == null) return false;
                 float[] savedEmptySig = jsonToSig(st.optJSONArray("icon_sig"), currentSlotSigs[i].length);

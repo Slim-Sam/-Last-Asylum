@@ -1631,7 +1631,32 @@ public class RouteE2ETestMain {
         HeroInspectorEngine.PlannedAction dkExclClose = eng.step(fExclDlg, "dk_s7_close");
         checkSafeTap(dkExclClose, scene.analyze(fExclDlg));
 
-        // --- Pass 2: Fast Hero Skip when BOTH BM and all 4 armor slots match VerifiedEquipmentCache ---
+        // These dialog frames are intentionally reused for different slots, so the first-pass
+        // slot details may be absent or disagree with the card badge. They are NOT proof of
+        // equipment identity, and must never authorize a warm whole-hero skip.
+        HeroInspectorEngine badGearWarm = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+        landToTop(badGearWarm, fListAll, liveLower);
+        HeroInspectorEngine.PlannedAction badGearAction=badGearWarm.step(fMarlena,"bad_gear_no_skip");
+        check(badGearAction.completedHeroRecord==null && badGearAction.targetLabel.contains("диаграммы"),
+            "Incomplete/contradictory first-pass gear must not authorize warm skip");
+        // Independently exercise the warm path using explicitly synthetic, internally
+        // consistent table rows while retaining the real card's signatures and badge OCR.
+        java.lang.reflect.Field warmRootField=VerifiedEquipmentCache.class.getDeclaredField("rootJson");warmRootField.setAccessible(true);
+        JSONObject warmRoot=(JSONObject)warmRootField.get(eqCache);
+        JSONObject warmSlots=warmRoot.getJSONObject("slots");
+        JSONObject warmSnapSlots=warmRoot.getJSONObject("heroes").getJSONObject("H01").getJSONObject("hero_snapshot").getJSONObject("equipment_slots");
+        for(String key:new String[]{"tl","bl","tr","br"}) {
+            JSONObject cachedSlot=warmSlots.getJSONObject("H01:"+key);String lv=cachedSlot.getString("badge_level");
+            EquipmentTable.EquipEntry valid=null;
+            for(String rar:new String[]{"SSR","UR","MR","SR","R"})for(int st=0;st<=5;st++)for(int stage=0;stage<=5;stage++) {
+                EquipmentTable.EquipEntry candidate=EquipmentTable.lookup(key,rar,Integer.parseInt(lv),st,stage);
+                if(valid==null && candidate!=null && candidate.equipped)valid=candidate;
+            }
+            check(valid!=null,"synthetic warm gear row for "+key+" level "+lv);
+            JSONObject canonical=valid.toSlotJson(lv,"dialog_table_verified");
+            cachedSlot.put("details",new JSONObject(canonical.toString()));warmSnapSlots.put(key,new JSONObject(canonical.toString()));
+        }
+        // --- Pass 2: Fast Hero Skip when BOTH BM and all 4 validated armor slots match ---
         HeroInspectorEngine engWarm = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
         landToTop(engWarm, fListAll, liveLower);
         HeroInspectorEngine.PlannedAction fastSkipMarlena = engWarm.step(fMarlena, "w_fast_skip_marlena");

@@ -93,8 +93,16 @@ final class Duty {
     private long reportEvery() { return Math.max(10, Math.min(240, task.optInt("report_every_min", 30))) * 60_000L; }
     private boolean expired() {
         String until = task.optString("until", "");
-        if (until.isEmpty()) return false;
-        try { return System.currentTimeMillis() > iso().parse(until.replace("Z", "+0000")).getTime(); } catch (Exception e) { return false; }
+        if (until.isEmpty()) return false; // no deadline was supplied
+        // A malformed deadline must not enable an otherwise expired automation task.
+        if (!until.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:?[0-9]{2})")) return true;
+        String normalized = until.endsWith("Z") ? until.substring(0, until.length() - 1) + "+0000" : until;
+        if (normalized.length() == 25) normalized = normalized.substring(0, 22) + normalized.substring(23);
+        SimpleDateFormat parser = iso();
+        parser.setLenient(false);
+        java.text.ParsePosition pos = new java.text.ParsePosition(0);
+        Date deadline = parser.parse(normalized, pos);
+        return deadline == null || pos.getIndex() != normalized.length() || System.currentTimeMillis() > deadline.getTime();
     }
     private static SimpleDateFormat iso() { SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.ROOT); f.setTimeZone(TimeZone.getTimeZone("UTC")); return f; }
     private static String nowIso() { return iso().format(new Date()).replace("+0000", "Z"); }

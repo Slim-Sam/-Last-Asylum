@@ -1,0 +1,95 @@
+package ru.doublejoy.asylumhelper;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import java.io.*;
+import java.lang.reflect.*;
+import java.util.*;
+import org.json.*;
+
+/** Real engine/cache, injected scene and cache fixture; not device or game interaction. */
+public class IncompleteGearCacheTest {
+    static void check(boolean x,String why){if(!x)throw new AssertionError(why);}
+    static void set(Object o,String n,Object v)throws Exception{Field f=o.getClass().getDeclaredField(n);f.setAccessible(true);f.set(o,v);}
+    static Object get(Object o,String n)throws Exception{Field f=o.getClass().getDeclaredField(n);f.setAccessible(true);return f.get(o);}
+    static Bitmap load(File f)throws Exception{try(DataInputStream in=new DataInputStream(new FileInputStream(f))){int w=in.readInt(),h=in.readInt();int[] p=new int[w*h];for(int i=0;i<p.length;i++)p[i]=0xff000000|in.readUnsignedByte()<<16|in.readUnsignedByte()<<8|in.readUnsignedByte();return new Bitmap(w,h,p);}}
+    static SceneUiCnn.SceneResult scene(){return new SceneUiCnn.SceneResult(4,"HERO_CARD_STATS",.99f,.01f,new float[13],new float[6],false,false,new HashMap<String,List<SceneUiCnn.UiBox>>());}
+    static HeroInspectorEngine.PlannedAction run(HeroInspectorEngine engine,Bitmap b)throws Exception{
+        Method m=HeroInspectorEngine.class.getDeclaredMethod("handleEquipmentSlots",Bitmap.class,SceneUiCnn.SceneResult.class,String.class,String.class);m.setAccessible(true);
+        return (HeroInspectorEngine.PlannedAction)m.invoke(engine,b,scene(),"fixture","fixture");
+    }
+    static String badge(HeroInspectorEngine engine,Bitmap b,float[] box,EquipmentTable.IconRead ir)throws Exception{
+        if(!ir.badgeLevel.isEmpty() && ir.levelReject<=22.5f)return VerifiedEquipmentCache.normalizeBadgeLevel(ir.badgeLevel);
+        Method m=HeroInspectorEngine.class.getDeclaredMethod("readSlotBadgeLevel",Bitmap.class,float[].class);m.setAccessible(true);return (String)m.invoke(engine,b,box);
+    }
+    public static void main(String[] args)throws Exception{
+        Context c=new Context(new File(args[0]));SceneUiCnn sceneCnn=SceneUiCnn.get(c);HeroIdCnn hero=HeroIdCnn.get(c);RuTextOcrCnn ocr=RuTextOcrCnn.get(c);
+        Bitmap b=load(new File(args[1],"card.raw"));float[][] boxes=EquipmentTable.refineFourSlotSquares(b);
+        HeroInspectorEngine probe=new HeroInspectorEngine(sceneCnn,hero,ocr,null,null);int selected=-1;String level="";
+        for(int i=0;i<4;i++){EquipmentTable.IconRead v=EquipmentTable.analyzeSlotIcon(b,i,boxes[i],false);String lv=badge(probe,b,boxes[i],v);System.out.println("slot "+i+" badge="+lv+" empty="+v.definitelyEmpty+" raw="+v.badgeLevel);if(!v.definitelyEmpty&&!lv.isEmpty()){selected=i;level=lv;break;}}
+        check(selected>=0,"fixture must have identifiable equipped badge");String[] keys={"tl","bl","tr","br"};String key=keys[selected];float[] sig=VerifiedEquipmentCache.computeSlotIconSignature(b,boxes[selected][0],boxes[selected][1],boxes[selected][2],boxes[selected][3]);
+        EquipmentTable.EquipEntry item=null;
+        for(String rarity:new String[]{"R","SR","SSR","UR","MR"})for(int stars=0;stars<=5;stars++)for(int stage=0;stage<=5;stage++){
+            EquipmentTable.EquipEntry candidate=EquipmentTable.lookup(key,rarity,Integer.parseInt(level),stars,stage);
+            if(item==null && candidate!=null && candidate.equipped)item=candidate;
+        }
+        check(item!=null,"fixture badge must have a valid table row");
+        for(int kind=0;kind<4;kind++){
+            VerifiedEquipmentCache cache=new VerifiedEquipmentCache(new File(args[1],"cache"+kind));
+            JSONObject detail=kind==0?null:kind==1?new JSONObject().put("rarity","BOGUS").put("level",Integer.parseInt(level)):item.toSlotJson(level,"dialog_table_verified");
+            if(kind==2) detail.put("bm",item.bm+1);
+            cache.putVerifiedSlot("TEST",key,sig,level,"fixture",detail,true,true,true);
+            boolean[] equipped=new boolean[4];equipped[selected]=true;float[][] sigs=new float[4][];String[] levels=new String[4];
+            for(int i=0;i<4;i++){sigs[i]=VerifiedEquipmentCache.computeSlotIconSignature(b,boxes[i][0],boxes[i][1],boxes[i][2],boxes[i][3]);levels[i]=i==selected?level:"";}
+            JSONObject snapSlots=new JSONObject();
+            for(int i=0;i<4;i++)snapSlots.put(keys[i],i==selected?item.toSlotJson(level,"dialog_table_verified"):EquipmentTable.EquipEntry.empty(i).toSlotJson("","empty"));
+            JSONObject snapshot=new JSONObject().put("inspection_complete",true).put("equipment_slots",snapSlots);
+            cache.putVerifiedHero("TEST","123","1",equipped,sigs,levels,false,null,snapshot);
+            boolean canSkip=cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null);
+            check(canSkip==(kind==3),"invalid slot details authorized whole-hero skip, or valid blocked: kind="+kind);
+            if(kind==3) {
+                int empty=(selected+1)%4;
+                float[][] bad=sigs.clone();bad[empty]=sigs[empty].clone();bad[empty][0]=Float.NaN;
+                check(!cache.maySkipHero("TEST","123",equipped,bad,levels,false,null),"NaN empty signature authorized skip");
+                bad[empty][0]=Float.POSITIVE_INFINITY;
+                check(!cache.maySkipHero("TEST","123",equipped,bad,levels,false,null),"infinite empty signature authorized skip");
+                float[] badEquipped=sigs[selected].clone();badEquipped[0]=Float.POSITIVE_INFINITY;
+                check(!cache.maySkipSlot("TEST",key,badEquipped,level),"infinite equipped signature authorized skip");
+                cache.putVerifiedHero("TEST","123","1",equipped,sigs,levels,true,sig,snapshot);
+                check(cache.maySkipHero("TEST","123",equipped,sigs,levels,true,sig),"valid exclusive signature");
+                float[] badExcl=sig.clone();badExcl[0]=Float.NaN;
+                check(!cache.maySkipHero("TEST","123",equipped,sigs,levels,true,badExcl),"NaN exclusive signature authorized skip");
+                float[] huge=sig.clone();Arrays.fill(huge,1f);
+                check(!cache.maySkipHero("TEST","123",equipped,sigs,levels,true,huge),"unnormalized exclusive signature authorized skip");
+                Field rootField=VerifiedEquipmentCache.class.getDeclaredField("rootJson");rootField.setAccessible(true);
+                JSONObject root=(JSONObject)rootField.get(cache);
+                JSONArray saved=root.getJSONObject("heroes").getJSONObject("TEST").getJSONArray("exclusive_weapon_sig");
+                Object original=saved.get(0);saved.put(0,"NaN");
+                check(!cache.maySkipHero("TEST","123",equipped,sigs,levels,true,sig),"malformed stored signature authorized skip");
+                saved.put(0,original.toString());
+                check(!cache.maySkipHero("TEST","123",equipped,sigs,levels,true,sig),"string-valued stored signature authorized skip");
+                saved.put(0,original);
+                cache.putVerifiedHero("TEST","123","1",equipped,sigs,levels,false,null,snapshot);
+                EquipmentTable.EquipEntry other=null;
+                for(String rarity:new String[]{"R","SR","SSR","UR","MR"})for(int stars=0;stars<=5;stars++)for(int stage=0;stage<=5;stage++){
+                    EquipmentTable.EquipEntry candidate=EquipmentTable.lookup(key,rarity,Integer.parseInt(level),stars,stage);
+                    if(other==null && candidate!=null && candidate.equipped && (candidate.baseId!=item.baseId || candidate.stars!=item.stars || candidate.stage!=item.stage))other=candidate;
+                }
+                check(other!=null,"second table row fixture");
+                cache.putVerifiedSlot("TEST",key,sig,level,"new",other.toSlotJson(level,"dialog_table_verified"),true,true,true);
+                check(!cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null),"changed slot cache authorized stale hero snapshot");
+                cache.putVerifiedSlot("TEST",key,sig,level,"fixture",item.toSlotJson(level,"dialog_table_verified"),true,true,true);
+            }
+            if(args.length>2 && args[2].equals("hero")) continue;
+            HeroInspectorEngine e=new HeroInspectorEngine(sceneCnn,hero,ocr,null,cache);set(e,"curHeroCode","TEST");set(e,"curHeroNameRu","fixture");
+            set(e,"curEquipSlotBoxes",boxes);boolean[] done={true,true,true,true};done[selected]=false;set(e,"curHeroSlotDone",done);
+            set(e,"curHeroIconReads",new EquipmentTable.IconRead[4]);set(e,"curHeroDialogResolved",new EquipmentTable.EquipEntry[4]);
+            set(e,"curHeroObs",new JSONObject().put("equipment_slots",new JSONObject()));
+            HeroInspectorEngine.PlannedAction action=run(e,b);
+            check(((boolean[])get(e,"curHeroSlotDone"))[selected]==(kind==3),"invalid cache details marked done or valid rejected: kind="+kind+" action="+action.targetLabel);
+            check(action.completedHeroRecord==null,"not a complete hero record");
+            check(e.currentPartialHeroRecord().getJSONObject("equipment_slots").has(key)==(kind==3),"wrong cached slot recorded");
+        }
+        System.out.println("PASS real engine/cache: absent, invalid, contradictory details cannot complete slot/hero; valid cache still works");
+    }
+}

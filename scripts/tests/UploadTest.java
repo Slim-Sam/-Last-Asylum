@@ -17,6 +17,18 @@ public class UploadTest {
   HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",19148),0);server.createContext("/",UploadTest::handler);server.start();
   try{
    File d=Files.createTempDirectory("uploadtest").toFile();C c=new C(d);
+   // Malformed deadlines must never enable an old automated task indefinitely.
+   Duty deadlineDuty=new Duty(c,new Duty.Host(){public boolean runRoute(JSONObject r,Duty.Done cb){return false;}public void changed(){}});
+   java.lang.reflect.Field dutyTask=Duty.class.getDeclaredField("task");dutyTask.setAccessible(true);
+   java.lang.reflect.Method expired=Duty.class.getDeclaredMethod("expired");expired.setAccessible(true);
+   for(String bad:new String[]{"broken","2026-02-30T10:00:00Z","2026-01-01T00:00:00Zgarbage"}){
+    dutyTask.set(deadlineDuty,new JSONObject().put("until",bad));check((boolean)expired.invoke(deadlineDuty),"invalid deadline must block task: "+bad);
+   }
+   dutyTask.set(deadlineDuty,new JSONObject());check(!(boolean)expired.invoke(deadlineDuty),"missing deadline remains indefinite");
+   dutyTask.set(deadlineDuty,new JSONObject().put("until","2000-01-01T00:00:00Z"));check((boolean)expired.invoke(deadlineDuty),"past deadline expired");
+   for(String future:new String[]{"2099-01-01T00:00:00Z","2099-01-01T00:00:00+0000","2099-01-01T00:00:00+00:00"}){
+    dutyTask.set(deadlineDuty,new JSONObject().put("until",future));check(!(boolean)expired.invoke(deadlineDuty),"valid future deadline: "+future);
+   }
    c.getSharedPreferences("helper_upload_settings",0).edit().putString("token","legacy-token").commit();
    check("test-token".equals(ProfileUploader.token(c)),"legacy token must not silently override");
    file(d,"heroes_404.png",10);accessCode=404;Result noAccess=run(c);

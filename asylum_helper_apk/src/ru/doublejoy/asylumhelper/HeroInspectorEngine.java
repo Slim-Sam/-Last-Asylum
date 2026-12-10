@@ -1574,17 +1574,18 @@ final class HeroInspectorEngine {
             if (verifiedEquipCache != null && verifiedEquipCache.maySkipSlot(curHeroCode, slotKey, sig, badgeLv)) {
                 JSONObject cachedDetails = verifiedEquipCache.getVerifiedSlotDetails(curHeroCode, slotKey, sig, badgeLv);
                 EquipmentTable.EquipEntry cachedEntry = reconstructEntryFromSlotJson(slotKey, cachedDetails);
-                if (cachedEntry != null) {
-                    curHeroDialogResolved[i] = cachedEntry;
+                // Cache validation and retrieval are separate calls. Never finish a slot
+                // if details disappeared or could not be reconstructed in between.
+                if (cachedEntry != null && cachedDetails != null) {
+                    try {
+                        cachedDetails.put("skipped_from_verified_cache", true);
+                        cachedDetails.put("badge_level", badgeLv);
+                        curHeroObs.getJSONObject("equipment_slots").put(slotKey, cachedDetails);
+                        curHeroDialogResolved[i] = cachedEntry;
+                        curHeroSlotDone[i] = true;
+                    } catch (JSONException ignored) {
+                    }
                 }
-                try {
-                    JSONObject skipInfo = cachedDetails != null ? cachedDetails : new JSONObject();
-                    skipInfo.put("skipped_from_verified_cache", true);
-                    skipInfo.put("badge_level", badgeLv);
-                    curHeroObs.getJSONObject("equipment_slots").put(slotKey, skipInfo);
-                } catch (JSONException ignored) {
-                }
-                curHeroSlotDone[i] = true;
             }
         }
 
