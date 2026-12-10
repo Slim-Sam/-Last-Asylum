@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Known-negative probe; currently fails when cleanup unlinks a replacement.
+"""Regression for the former cleanup path-replacement race.
 
 Usage: python3 scripts/probes/probe_upload_cleanup_race.py /path/to/org-json.jar
 Compiles the actual uploader with one injected hook immediately after SHA-256:
@@ -14,7 +14,9 @@ if len(sys.argv)!=2: raise SystemExit(__doc__)
 runner=(root/'scripts/test_helper_upload.py').read_text()
 runner=runner.replace('repo = Path(__file__).resolve().parents[1]',f'repo = Path({str(root)!r})')
 original=(root/'scripts/tests/UploadTest.java').read_text()
-hook=''' static void replaceAfterHash(File f)throws Exception {if(f.getName().equals("race.jpg")){java.nio.file.Path p=f.toPath().resolveSibling("race.jpg.tmp");Files.write(p,new byte[]{9,9,9});Files.move(p,f.toPath(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}}
+hook=''' static boolean raceInjected;
+ static void replaceAfterHash(File f)throws Exception {if(f.getName().equals("race.jpg") && !raceInjected){raceInjected=true;java.nio.file.Path p=f.toPath().resolveSibling("race.jpg.tmp");Files.write(p,new byte[]{9,9,9});Files.move(p,f.toPath(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}}
+ static boolean containsRace(File d)throws Exception{File[] files=d.listFiles();if(files==null)return false;for(File f:files){if(f.isDirectory()&&containsRace(f))return true;if(f.isFile()&&Arrays.equals(Files.readAllBytes(f.toPath()),new byte[]{9,9,9}))return true;}return false;}
  static String sha256File(File f)throws Exception{byte[] bytes=MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(f.toPath()));StringBuilder b=new StringBuilder();for(byte x:bytes)b.append(String.format("%02x",x&255));return b.toString();}
 '''
 assert original.count(' static String sha(byte[] b)throws Exception')==1
@@ -24,7 +26,9 @@ addition='''
    File race=new File(d,"race.jpg");Files.write(race.toPath(),new byte[]{1,2,3});
    c.getSharedPreferences("helper_uploaded_files",0).edit().putString("verified_route","private_v2").putString("verified",new JSONObject().put("race.jpg",sha256File(race)).toString()).commit();
    java.lang.reflect.Method clean=ProfileUploader.class.getDeclaredMethod("cleanup",File.class,android.content.SharedPreferences.class);clean.setAccessible(true);clean.invoke(null,d,c.getSharedPreferences("helper_uploaded_files",0));
-   check(race.exists() && Arrays.equals(Files.readAllBytes(race.toPath()),new byte[]{9,9,9}),"replacement after hash must never be deleted");
+   check(containsRace(d),"replacement after hash must never be deleted, even if renamed for recovery");
+   for(File f:d.listFiles())if(f.isFile()&&Arrays.equals(Files.readAllBytes(f.toPath()),new byte[]{9,9,9}))f.delete(); // test fixture only
+
 '''
 assert original.count(needle)==1
 original=original.replace(needle,needle+addition)

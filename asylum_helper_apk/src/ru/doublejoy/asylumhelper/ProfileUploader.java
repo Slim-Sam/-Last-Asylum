@@ -38,6 +38,7 @@ public final class ProfileUploader {
     private static final String LOG_DIR="helper_data/logs";
     private static final String SETTINGS="helper_upload_settings", SENT="helper_uploaded_files";
     private static final long MAX_TOTAL=16L*1024*1024;
+    private static final String CLEANUP_PREFIX=".upload-cleanup-";
     private static final AtomicBoolean RUNNING=new AtomicBoolean(false);
     private ProfileUploader() {}
     public interface Callback { void progress(int sent,int total,String status); void done(boolean success,String text); }
@@ -57,6 +58,7 @@ public final class ProfileUploader {
         SharedPreferences p=c.getSharedPreferences(SENT,0);JSONObject v=verified(p);
         File d=c.getExternalFilesDir("scan");File[] files=d==null?null:d.listFiles();if(files==null)throw new IllegalStateException("Папка снимков недоступна");JSONArray names=new JSONArray();
         if(files!=null)for(File f:files)if(isScan(f)&&!v.has(f.getName()))names.put(f.getName());
+        addStagedPending(d,null,names);
         try {for(String id:reportStore(c).uploadableSessions())names.put("Отчёт "+id);}
         catch(Exception e){throw new IllegalStateException("Отчёты недоступны",e);}
         return names;
@@ -65,11 +67,19 @@ public final class ProfileUploader {
         SharedPreferences p=c.getSharedPreferences(SENT,0);JSONObject v=verified(p);
         File d=c.getExternalFilesDir("scan");File[] files=d==null?null:d.listFiles();int count=0;
         if(files!=null)for(File f:files)if(isScan(f)&&(category==null||f.getName().startsWith(category+"_"))&&!v.has(f.getName()))count++;
+        JSONArray staged=new JSONArray();addStagedPending(d,category,staged);count+=staged.length();
         if(category==null)try {count+=reportStore(c).uploadableSessions().size();}
         catch(Exception e){return count+1;} // Unknown archive state must not look like an empty queue.
         return count;
     }
     private static void report(Handler h,Callback cb,int sent,int total,String text){h.post(()->cb.progress(sent,total,text));}
+    /** Exclude upload cleanup while a manual ZIP lists and reads scan files. */
+    static boolean beginManualExport(File dir)throws Exception{
+        if(!RUNNING.compareAndSet(false,true))return false;
+        try { if(dir==null||!dir.isDirectory())throw new Exception("папка снимков недоступна");recoverCleanupFiles(dir);return true; }
+        catch(Exception|Error e){RUNNING.set(false);throw e;}
+    }
+    static void endManualExport(){RUNNING.set(false);}
     public static boolean start(Context ctx,Callback callback){
         if(!RUNNING.compareAndSet(false,true))return false;
         Context c=ctx.getApplicationContext();Handler h=new Handler(Looper.getMainLooper());
@@ -89,6 +99,7 @@ public final class ProfileUploader {
         String token=token(c);if(token.isEmpty())throw new Exception("нет токена отправки: открой настройки GitHub");
         SharedPreferences p=c.getSharedPreferences(SENT,0);File dir=c.getExternalFilesDir("scan");
         if(dir==null||!dir.isDirectory())throw new Exception("папка снимков недоступна");
+        recoverCleanupFiles(dir);
         report(h,cb,0,pendingCount(c,null),"Проверка доступа к репозиторию…");
         checkPrivate(token);
         // Старые подтверждения могли относиться к публичному репозиторию и не содержали назначения.
@@ -293,13 +304,64 @@ public final class ProfileUploader {
             File f=new File(dir,name);
             if(!f.exists()){v.remove(name);continue;}
             if(!f.isFile()||!v.getString(name).equals(hashFile(f))){v.remove(name);continue;} // изменённый файл остаётся в очереди
-            if(f.delete())v.remove(name);else failed++;
+            // Isolate the path before the final hash. A concurrent publisher may
+            // replace the original name, but cannot replace the isolated path.
+            File stage=new File(dir,CLEANUP_PREFIX+UUID.randomUUID().toString().replace("-",""));
+            if(!stage.mkdir()){failed++;continue;}
+            File isolated=new File(stage,name);
+            try {
+                if(!f.renameTo(isolated)){failed++;continue;}
+                if(!isolated.isFile()||!v.getString(name).equals(hashFile(isolated))){v.remove(name);continue;}
+                if(isolated.delete())v.remove(name);else failed++;
+            } finally {
+                // A mismatch, failure, or interruption must never discard the file.
+                // Recovery renames it to a fresh queue name without touching a replacement.
+                recoverCleanupStage(dir,stage);
+            }
         }
         // Старые отметки содержат только имена, без хеша. Не удалять по ним файлы:
         // повторно поставить существующие копии в очередь, даже если это создаст дубликат на GitHub.
         old.clear();
         if(!p.edit().putString("verified",v.toString()).putStringSet("files",old).commit())throw new Exception("не удалось сохранить состояние очистки");
         return failed;
+    }
+    private static boolean cleanupStage(File f){
+        return f!=null && f.isDirectory() && f.getName().matches("\\.upload-cleanup-[0-9a-f]{32}");
+    }
+    /** Staged data is pending, not hidden just because the process stopped mid-cleanup. */
+    private static void addStagedPending(File dir,String category,JSONArray names){
+        File[] all=dir==null?null:dir.listFiles();if(all==null)return;
+        for(File stage:all)if(cleanupStage(stage)){
+            File[] children=stage.listFiles();
+            if(children==null){if(category==null)names.put("Восстановление снимков недоступно");continue;}
+            for(File f:children){
+                if(isScan(f)&&(category==null||f.getName().startsWith(category+"_")))names.put("Восстановление: "+f.getName());
+                else if(category==null)names.put("Неизвестный файл восстановления: "+f.getName());
+            }
+        }
+    }
+    private static void recoverCleanupFiles(File dir)throws Exception{
+        File[] all=dir.listFiles();if(all==null)throw new Exception("папка снимков недоступна");
+        for(File stage:all)if(cleanupStage(stage))recoverCleanupStage(dir,stage);
+    }
+    /** Preserve every staged file on restart, including one not confirmed as uploaded. */
+    private static void recoverCleanupStage(File dir,File stage)throws Exception{
+        File[] files=stage.listFiles();if(files==null)throw new Exception("не удалось прочитать папку восстановления; файлы сохранены");
+        for(File src:files){
+            if(!isScan(src))throw new Exception("неизвестный файл восстановления; файлы сохранены");
+            String name=src.getName();int dot=name.lastIndexOf('.');
+            if(dot<=0)throw new Exception("неверное имя файла восстановления");
+            String stem=pathFor(name);
+            if("other".equals(stem))stem=name.substring(0,dot);
+            if(stem.length()>160)stem=stem.substring(0,160);
+            File dst=null;
+            for(int i=0;i<4;i++){
+                File candidate=new File(dir,stem+"_"+System.currentTimeMillis()+"_"+UUID.randomUUID().toString().replace("-","")+name.substring(dot));
+                if(!candidate.exists()){dst=candidate;break;}
+            }
+            if(dst==null||!src.renameTo(dst))throw new Exception("не удалось восстановить файл в очередь; оригинал сохранён");
+        }
+        if(!stage.delete()&&stage.exists())throw new Exception("не удалось завершить восстановление снимков");
     }
     private static String hashFile(File f)throws Exception{MessageDigest d=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)d.update(b,0,n);}return hex(d.digest());}
     private static String hex(byte[] bytes){StringBuilder s=new StringBuilder(bytes.length*2);for(byte b:bytes)s.append(String.format(Locale.US,"%02x",b&255));return s.toString();}

@@ -10,6 +10,8 @@ public class UploadTest {
  static void respond(HttpExchange e,int code,String s)throws Exception{byte[] b=s.getBytes(StandardCharsets.UTF_8);e.sendResponseHeaders(code,b.length);try(OutputStream o=e.getResponseBody()){o.write(b);}}
  static void handler(HttpExchange e){try{String path=e.getRequestURI().getPath();lastAuth=e.getRequestHeaders().getFirst("Authorization");if(path.startsWith("/repos/Slim-Sam/Double-joy"))publicReads++;if(path.contains("/contents/helper_data/") && !path.startsWith("/repos/Slim-Sam/-Last-Asylum/"))throw new AssertionError("all helper uploads must be private");if(path.contains("/contents/helper_data/reports/")){reports++;respond(e,201,"{}");return;}if(path.contains("/contents/helper_data/logs/")){check(path.startsWith("/repos/Slim-Sam/-Last-Asylum/"),"journal must be private");logs++;JSONObject req=new JSONObject(new String(e.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));JSONObject log=new JSONObject(new String(java.util.Base64.getDecoder().decode(req.getString("content")),StandardCharsets.UTF_8));check(log.getJSONObject("profile").has("steps"),"profile data");respond(e,failLog?403:201,"{}");return;}if(!path.contains("/contents/")){if(path.equals("/repos/Slim-Sam/-Last-Asylum"))privateChecks++;if(accessCode!=200){respond(e,accessCode,"{}");return;}respond(e,200,"{\"private\":"+(privateRepo && privateChecks<=privateUntil)+",\"permissions\":{\"push\":true}}");return;}String name=path.substring(path.lastIndexOf('/')+1);if(e.getRequestMethod().equals("GET")){if(failRecovery){respond(e,503,"{}");return;}String hash=archives.get(name);respond(e,hash==null?404:200,hash==null?"{}":new JSONObject().put("sha",hash).toString());return;}JSONObject req=new JSONObject(new String(e.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));byte[] zip=java.util.Base64.getDecoder().decode(req.getString("content"));String hash=sha(zip);putCount++;if(putCount==dropBeforeAt){respond(e,503,"{}");return;}archives.put(name,hash);archiveData.put(name,zip);if(mutate!=null){try(FileOutputStream f=new FileOutputStream(mutate)){f.write(new byte[]{1,2,3,4,5,6,7});}mutate=null;}if(putCount==failAt){respond(e,503,"{}");return;}respond(e,201,new JSONObject().put("content",new JSONObject().put("sha",hash)).toString());}catch(Exception x){x.printStackTrace();try{respond(e,500,"{}");}catch(Exception ignored){}}}
  static void check(boolean x,String m){if(!x)throw new AssertionError(m);}
+ static boolean archived(byte[] expected)throws Exception{for(byte[] zip:archiveData.values())try(java.util.zip.ZipInputStream z=new java.util.zip.ZipInputStream(new ByteArrayInputStream(zip))){java.util.zip.ZipEntry e;while((e=z.getNextEntry())!=null)if(e.getName().startsWith("screens/")&&Arrays.equals(z.readAllBytes(),expected))return true;}return false;}
+
  static void file(File d,String n,int bytes)throws Exception{try(OutputStream o=new FileOutputStream(new File(d,n))){byte[] b=new byte[8192];for(int i=0;i<bytes;){int k=Math.min(b.length,bytes-i);o.write(b,0,k);i+=k;}}}
  static class Result implements ProfileUploader.Callback{boolean ok;String text;List<String> progress=new ArrayList<>();CountDownLatch latch=new CountDownLatch(1);public void progress(int n,int total,String s){progress.add(n+"/"+total+" "+s);}public void done(boolean success,String msg){ok=success;text=msg;latch.countDown();}}
  static Result run(C c)throws Exception{Result r=new Result();check(ProfileUploader.start(c,r),"already running");check(r.latch.await(60,TimeUnit.SECONDS),"timeout");return r;}
@@ -17,6 +19,40 @@ public class UploadTest {
   HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",19148),0);server.createContext("/",UploadTest::handler);server.start();
   try{
    File d=Files.createTempDirectory("uploadtest").toFile();C c=new C(d);
+   // Simulate process death after an uploaded path was moved to a cleanup quarantine.
+   File restartDir=Files.createTempDirectory("upload-cleanup-restart").toFile();C restartCtx=new C(restartDir);
+   File stage=new File(restartDir,".upload-cleanup-0123456789abcdef0123456789abcdef");check(stage.mkdir(),"quarantine directory");
+   byte[] isolated={9,8,7},replacement={6,5,4};Files.write(new File(stage,"heroes_race.jpg").toPath(),isolated);Files.write(new File(restartDir,"heroes_race.jpg").toPath(),replacement);
+   check(ProfileUploader.pendingCount(restartCtx,null)==2 && ProfileUploader.pendingNames(restartCtx).length()==2,"isolated file and replacement both visible in pending queue");
+   Result recoveredStage=run(restartCtx);
+   check(recoveredStage.ok && ProfileUploader.pendingCount(restartCtx,null)==0,"interrupted cleanup recovered and sent");
+   check(archived(isolated)&&archived(replacement),"both distinct byte sequences archived without overwriting");
+   check(!stage.exists(),"empty quarantine removed only after recovery");
+   File namedStage=new File(restartDir,".upload-cleanup-33333333333333333333333333333333");check(namedStage.mkdir(),"named stage");
+   Files.write(new File(namedStage,"heroes_marlena_awaken_12345678_abcdef12.jpg").toPath(),new byte[]{5});
+   check(ProfileUploader.beginManualExport(restartDir),"recover named stage");ProfileUploader.endManualExport();
+   File[] restored=restartDir.listFiles((dir,name)->name.endsWith(".jpg"));
+   check(restored.length==1&&ProfileUploader.pathFor(restored[0].getName()).equals("heroes_marlena_awaken"),"recovered file retains collection path");
+   restored[0].delete(); // test fixture only
+   archives.clear();archiveData.clear();putCount=0;privateChecks=0;logs=0;
+
+   // Manual export first recovers interrupted cleanup and excludes concurrent upload.
+   File exportDir=Files.createTempDirectory("upload-cleanup-export").toFile();C exportCtx=new C(exportDir);
+   File exportStage=new File(exportDir,".upload-cleanup-11111111111111111111111111111111");check(exportStage.mkdir(),"export stage");
+   Files.write(new File(exportStage,"heroes_export.jpg").toPath(),new byte[]{2,4,6});
+   check(ProfileUploader.beginManualExport(exportDir),"manual export acquires scan ownership");
+   check(!exportStage.exists()&&ProfileUploader.pendingCount(exportCtx,null)==1,"manual export recovers staged file before listing");
+   check(!ProfileUploader.start(exportCtx,new Result()),"upload blocked while manual export owns scan files");
+   ProfileUploader.endManualExport();Result exportRetry=run(exportCtx);check(exportRetry.ok&&archived(new byte[]{2,4,6}),"upload works after export releases ownership");
+   archives.clear();archiveData.clear();putCount=0;privateChecks=0;logs=0;
+   File errorDir=Files.createTempDirectory("upload-cleanup-unknown").toFile();C errorCtx=new C(errorDir);
+   File badStage=new File(errorDir,".upload-cleanup-22222222222222222222222222222222");check(badStage.mkdir(),"bad stage");
+   File unknown=new File(badStage,"unknown.bin");Files.write(unknown.toPath(),new byte[]{3,1,4});
+   check(ProfileUploader.pendingCount(errorCtx,null)>0,"unknown quarantine data does not appear empty");
+   boolean recoveryFailed=false;try{ProfileUploader.beginManualExport(errorDir);}catch(Exception ex){recoveryFailed=true;}
+   check(recoveryFailed&&unknown.exists(),"unexpected quarantine data is preserved and blocks export");
+   check(!ProfileUploader.isRunning(),"failed recovery releases export lock");
+   Result badResult=run(errorCtx);check(!badResult.ok&&unknown.exists(),"unexpected quarantine data blocks upload without deletion");
    // Malformed deadlines must never enable an old automated task indefinitely.
    Duty deadlineDuty=new Duty(c,new Duty.Host(){public boolean runRoute(JSONObject r,Duty.Done cb){return false;}public void changed(){}});
    java.lang.reflect.Field dutyTask=Duty.class.getDeclaredField("task");dutyTask.setAccessible(true);

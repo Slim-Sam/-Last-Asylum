@@ -277,21 +277,24 @@ public class ScanActivity extends Activity {
         }
         private void export(Uri uri) throws Exception {
             File dir = app.getExternalFilesDir("scan");
-            File[] files = dir == null ? null : dir.listFiles(f -> f.isFile() && !f.getName().endsWith(".tmp"));
-            if (files == null) throw new java.io.IOException("Папка снимков недоступна");
-            if (files.length == 0) throw new java.io.IOException("Снимков пока нет");
-            OutputStream raw = app.getContentResolver().openOutputStream(uri, "wt");
-            if (raw == null) throw new java.io.IOException("Нет доступа");
-            try (ZipOutputStream zip = new ZipOutputStream(raw)) {
-                for (File f : files) {
-                    zip.putNextEntry(new ZipEntry(f.getName()));
-                    try (InputStream in = new FileInputStream(f)) {
-                        byte[] b = new byte[8192]; int n;
-                        while ((n = in.read(b)) != -1) zip.write(b, 0, n);
+            if (!ProfileUploader.beginManualExport(dir)) throw new java.io.IOException("Другая отправка или экспорт уже выполняется");
+            try {
+                File[] files = dir == null ? null : dir.listFiles(f -> f.isFile() && !f.getName().endsWith(".tmp"));
+                if (files == null) throw new java.io.IOException("Папка снимков недоступна");
+                if (files.length == 0) throw new java.io.IOException("Снимков пока нет");
+                OutputStream raw = app.getContentResolver().openOutputStream(uri, "wt");
+                if (raw == null) throw new java.io.IOException("Нет доступа");
+                try (ZipOutputStream zip = new ZipOutputStream(raw)) {
+                    for (File f : files) {
+                        zip.putNextEntry(new ZipEntry(f.getName()));
+                        try (InputStream in = new FileInputStream(f)) {
+                            byte[] b = new byte[8192]; int n;
+                            while ((n = in.read(b)) != -1) zip.write(b, 0, n);
+                        }
+                        zip.closeEntry();
                     }
-                    zip.closeEntry();
                 }
-            }
+            } finally { ProfileUploader.endManualExport(); }
         }
     }
 }
