@@ -128,8 +128,9 @@ public class CaptureService extends Service {
             if (delivered.compareAndSet(false, true) && listener != null) main.post(() -> listener.done(saved));
         }
     }
-    // Меняется только в потоке захвата; запрос сохраняет собственного получателя результата.
-    private ShotRequest activeShot;
+    // Обычно меняется в потоке захвата; при отказе очереди завершается на UI.
+    // Начало/завершение синхронизированы и у запроса свой получатель результата.
+    private volatile ShotRequest activeShot;
     public static boolean takeScreenshot(String key, ShotDone listener) {
         CaptureService s = instance;
         if (s == null || !s.ready) return false;
@@ -272,7 +273,7 @@ public class CaptureService extends Service {
     }
     static boolean deleteConfirmedCnnMini(String name, Runnable onDeleted) {
         CaptureService s = instance;
-        if (s == null || s.worker == null || name == null || !name.matches("cnn_step_[0-9]+_[0-9]+\\.jpg")) return false;
+        if (s == null || s.worker == null || name == null || !name.matches("cnn_step_[0-9]+_[0-9]+(-[0-9a-f]{32})?\\.jpg")) return false;
         return s.worker.post(() -> {
             try {
                 java.io.File dir = s.getExternalFilesDir("scan");
@@ -292,7 +293,7 @@ public class CaptureService extends Service {
         if (s == null || s.worker == null || names == null || done == null) return false;
         final java.util.List<String> copy = new java.util.ArrayList<>(names);
         for (String name : copy)
-            if (name == null || !name.matches("cnn_step_[0-9]+_[0-9]+\\.jpg")) return false;
+            if (name == null || !name.matches("cnn_step_[0-9]+_[0-9]+(-[0-9a-f]{32})?\\.jpg")) return false;
         return s.worker.post(() -> {
             try {
                 for (String name : copy) {
@@ -438,7 +439,7 @@ public class CaptureService extends Service {
         // Даже при ошибке запуска освобождаем reader/display только в их рабочем потоке.
         worker.post(() -> { cleanup(); stopSelf(); });
     }
-    private void requestFrame(String key, ShotRequest shot) {
+    private synchronized void requestFrame(String key, ShotRequest shot) {
         if (closing || !ready || reader == null) { OverlayService.restore(); shot.complete(main, false); return; }
         if (capturing) { toast("Снимок уже создаётся"); shot.complete(main, false); return; }
         if (recording) { toast("Идёт запись видео — сначала нажми «■ Стоп»"); OverlayService.restore(); shot.complete(main, false); return; }
@@ -449,27 +450,22 @@ public class CaptureService extends Service {
         // Окно скрывается на UI-потоке ДО отсчёта задержки нового кадра.
         if (!main.post(() -> {
             if (!ready) {
-                OverlayService.restore();
-                shot.complete(main, false);
-                worker.post(() -> finishShot(shot, false));
+                finishShot(shot, false);
                 return;
             }
             OverlayService.hideForCapture();
             // cleanup мог завершиться одновременно с проверкой ready и поставить restore раньше hide.
             if (!ready) {
+                // cleanup may already have finished the shot before this hide.
                 OverlayService.restore();
-                shot.complete(main, false);
-                worker.post(() -> finishShot(shot, false));
+                finishShot(shot, false);
                 return;
             }
-            if (!worker.post(() -> discardAndGrab(shot))) {
-                OverlayService.restore();
-                shot.complete(main, false);
-            }
+            if (!worker.post(() -> discardAndGrab(shot))) finishShot(shot, false);
         })) finishShot(shot, false);
     }
-    /** Вызывается в потоке захвата; устаревшая операция не завершает новую. */
-    private void finishShot(ShotRequest shot, boolean saved) {
+    /** Устаревшая операция не завершает новую; при отказе worker вызывается и из UI. */
+    private synchronized void finishShot(ShotRequest shot, boolean saved) {
         if (!capturing || activeShot != shot) return;
         capturing = false;
         activeShot = null;
@@ -572,7 +568,7 @@ public class CaptureService extends Service {
             videoStartedElapsed = SystemClock.elapsedRealtime();
             recording = true;
             scheduleVideoPump(current);
-            toast("Видео: непрерывная запись. В конце нажми «Стоп».");
+            if (recording) toast("Видео: непрерывная запись. В конце нажми «Стоп».");
         } catch (Exception e) {
             VideoDiagnostics.event(this, "start", "start_failed", e.toString());
             endVideo(false);
@@ -580,7 +576,7 @@ public class CaptureService extends Service {
         } finally { OverlayService.restore(); }
     }
     private void scheduleVideoPump(final SurfaceVideoRecorder owner) {
-        worker.postDelayed(() -> {
+        if (!worker.postDelayed(() -> {
             if (!VideoTimeline.belongs(video, owner, recording)) return;
             try {
                 owner.pump();
@@ -591,7 +587,12 @@ public class CaptureService extends Service {
                 endVideo(false);
                 toast("Запись остановлена: " + e.getMessage() + ". Готовые части сохранены, причина добавлена в отчёт.");
             }
-        }, 10);
+        }, 10) && VideoTimeline.belongs(video, owner, recording)) {
+            // Called on the capture worker: a rejected queue cannot keep draining the codec.
+            owner.event("error", "Не удалось запланировать обработку видеокадров");
+            endVideo(false);
+            toast("Запись остановлена: очередь захвата недоступна. Готовые части сохранены, причина добавлена в отчёт.");
+        }
     }
     /** Возвращает виртуальный экран на ImageReader только по завершении всей записи. */
     private void restoreReaderSurface() {

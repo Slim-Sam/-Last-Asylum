@@ -689,6 +689,11 @@ final class HeroInspectorRunner {
         }
     }
 
+    private String miniName(long timestamp, int step) {
+        // Counter and wall clock can repeat between runs; distinguish the owner.
+        return "cnn_step_" + timestamp + "_" + step + "-" + captureRunId.replace("-", "") + ".jpg";
+    }
+
     private void logStepToProfileDb(Bitmap beforeBm, int reportStepNum, String seen, String verdict, String tap, boolean withMini) {
         logStepToProfileDb(beforeBm, reportStepNum, seen, verdict, tap, withMini, true);
     }
@@ -716,7 +721,7 @@ final class HeroInspectorRunner {
             o.put("stat_read_error_count",engine.statReadErrorCount());
             o.put("stat_read_skipped_count",engine.statReadSkippedCount());
             if (withMini && beforeBm != null && !beforeBm.isRecycled()) {
-                String miniName = "cnn_step_" + System.currentTimeMillis() + "_" + totalLoggedSteps + ".jpg";
+                String miniName = miniName(System.currentTimeMillis(), totalLoggedSteps);
                 if (CaptureService.saveMini(beforeBm, miniName)) {
                     o.put("screen", miniName);
                     if (reportStepNum > 0) inFlightMiniName = miniName;

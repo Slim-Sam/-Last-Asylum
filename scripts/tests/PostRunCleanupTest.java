@@ -61,6 +61,10 @@ public class PostRunCleanupTest {
         while(!main.tasks.isEmpty())main.one();ok(finished==1,"completion callback delivered once");
     }
     public static void main(String[] args)throws Exception {
+        // Two runs can start with the same step and a repeated/adjusted wall clock.
+        init(true);String firstName=(String)call("miniName",new Class<?>[]{long.class,int.class},123L,1);
+        init(true);String secondName=(String)call("miniName",new Class<?>[]{long.class,int.class},123L,1);
+        ok(!firstName.equals(secondName),"different runs must not publish the same mini name at the same time and step");
         // Confirmed chart plus ordinary successful action, same hero verified and persisted.
         init(true);int chart=confirmed(true,"cnn_step_100_1.jpg");int ordinary=confirmed(false,"cnn_step_100_2.jpg");independentNext();
         ok(store.image(session,chart,false).length>0&&store.image(session,ordinary,false).length>0,"no early deletion");

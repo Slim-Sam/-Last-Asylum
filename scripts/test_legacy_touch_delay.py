@@ -13,6 +13,7 @@ def method(start):
    if not depth:return s[a:i+1]
  raise ValueError(start)
 tap=method('        private void tap(float fx, float fy, Runnable then)')
+mini_name=method('        private String miniName(long time, int step)')
 files={
 'android/content/Context.java':'package android.content;public class Context {public static final String WINDOW_SERVICE="window";public Object getSystemService(String s){return new android.view.WindowManager();}}',
 'android/view/WindowManager.java':'package android.view;public class WindowManager {}',
@@ -21,12 +22,12 @@ files={
 import android.content.Context;import android.view.WindowManager;
 class LegacyTouchTest {
  static void ok(boolean b,String s){if(!b)throw new AssertionError(s);}
- public static void main(String[] args){Legacy sweep=new Legacy();sweep.main.reject=true;sweep.run();ok(!OverlayService.pass&&sweep.stopped&&AutoTapService.count==0,"rejected post must stop and release overlay");System.out.println("PASS actual legacy tap: rejected main-queue handoff");}
+ public static void main(String[] args){Legacy sweep=new Legacy();sweep.main.reject=true;sweep.run();ok(!OverlayService.pass&&sweep.stopped&&AutoTapService.count==0,"rejected post must stop and release overlay");Legacy next=new Legacy();ok(!sweep.name(123,1).equals(next.name(123,1)),"two legacy runs with identical time and step need different mini names");System.out.println("PASS actual legacy tap and mini name: rejected main-queue handoff; independent run names");}
 }
 class Legacy {
- boolean stopped;android.content.Context c=new android.content.Context();Handler main=new Handler();Db db=new Db();static final String GAME="game";
- static android.util.DisplayMetrics real(android.view.WindowManager wm){return new android.util.DisplayMetrics();}String phase(){return "test";}void stop(String s){stopped=true;}void run(){tap(.2f,.3f,()->{});}
-''' + tap + '''}
+ boolean stopped;final String miniRunId=java.util.UUID.randomUUID().toString().replace("-","");android.content.Context c=new android.content.Context();Handler main=new Handler();Db db=new Db();static final String GAME="game";
+ static android.util.DisplayMetrics real(android.view.WindowManager wm){return new android.util.DisplayMetrics();}String phase(){return "test";}void stop(String s){stopped=true;}void run(){tap(.2f,.3f,()->{});}String name(long t,int n){return miniName(t,n);}
+''' + tap + mini_name + '''}
 class Handler{boolean reject;boolean postDelayed(Runnable r,long t){return !reject;}}
 class Db{void addTap(String s){}}
 class OverlayService{static boolean pass;static Object owner;static void passTouches(boolean b,Object o){if(b){owner=o;pass=true;}else if(owner==o){owner=null;pass=false;}}}

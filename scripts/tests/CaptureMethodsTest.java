@@ -34,6 +34,13 @@ public class CaptureMethodsTest {
         ok(CaptureService.deleteConfirmedCnnMinis(java.util.Arrays.asList(mini),item->deleted[0]=true,item->{throw new AssertionError("delete failed");},()->barrier[0]=true),"mini cleanup and barrier queued as one task");
         worker.one();ok(new File(dir,mini).isFile()&&!deleted[0]&&!barrier[0],"write precedes delete");
         worker.one();ok(!new File(dir,mini).exists()&&deleted[0]&&barrier[0],"deletion precedes completion in same task");
+        String runA="cnn_step_123_1-0123456789abcdef0123456789abcdef.jpg";
+        String runB="cnn_step_123_1-fedcba9876543210fedcba9876543210.jpg";
+        try(FileOutputStream out=new FileOutputStream(new File(dir,runA))){out.write(1);}
+        try(FileOutputStream out=new FileOutputStream(new File(dir,runB))){out.write(2);}
+        ok(CaptureService.deleteConfirmedCnnMinis(java.util.Arrays.asList(runA),item->{},item->{throw new AssertionError("delete failed");},()->{}),"new run-specific mini name accepted");
+        worker.one();ok(!new File(dir,runA).exists()&&new File(dir,runB).exists(),"old run cleanup leaves next run's mini");
+        ok(!CaptureService.deleteConfirmedCnnMinis(java.util.Arrays.asList("cnn_step_123_1-notauuid.jpg"),item->{},item->{},()->{}),"malformed run id rejected");
         worker.reject=true;ok(!CaptureService.deleteConfirmedCnnMinis(java.util.Arrays.asList(mini),item->{},item->{},()->{}),"rejected task queues no deletion");worker.reject=false;
         final boolean[] deletionError={false},doneAfterError={false};c.dir=null;
         ok(CaptureService.deleteConfirmedCnnMinis(java.util.Arrays.asList(mini),item->{throw new AssertionError("invalid dir deleted");},item->deletionError[0]=true,()->doneAfterError[0]=true),"failed deletion task queued");

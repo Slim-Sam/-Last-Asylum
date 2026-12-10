@@ -1308,6 +1308,8 @@ final class AutoRoute {
         /** Протокол решений (запрос 58): каждый шаг — мини-скрин текущего кадра + «что нашёл /
          *  вывод / действие / куда нажать». Шаги уходят в manifest посылки снимков (profile.steps). */
         private int stepNo;
+        private final String miniRunId = java.util.UUID.randomUUID().toString().replace("-", "");
+        private String miniName(long time, int step) { return "step_" + time + "_" + step + "-" + miniRunId + ".jpg"; }
         private void logStep(String found, String verdict, String tap, boolean screen) {
             JSONObject o = new JSONObject();
             try {
@@ -1317,7 +1319,7 @@ final class AutoRoute {
                 o.put("verdict", verdict);
                 o.put("tap", tap);
                 if (screen && frame != null && !frame.isRecycled()) {
-                    String name = "step_" + System.currentTimeMillis() + "_" + (++stepNo) + ".jpg";
+                    String name = miniName(System.currentTimeMillis(), ++stepNo);
                     if (CaptureService.saveMini(frame, name)) o.put("screen", name);
                 }
             } catch (Exception ignored) {}

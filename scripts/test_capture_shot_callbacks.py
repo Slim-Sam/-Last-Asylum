@@ -5,7 +5,7 @@ import shutil, subprocess, tempfile
 ROOT = Path(__file__).resolve().parents[1]
 s = (ROOT / 'asylum_helper_apk/src/ru/doublejoy/asylumhelper/CaptureService.java').read_text()
 api = s[s.index('    public static boolean takeScreenshot(String key)'):s.index('    /** Сохраняет именно проверенный кадр;')]
-methods = s[s.index('    private void requestFrame('):s.index('    private void beginVideo(')]
+methods = s[s.index('    private synchronized void requestFrame('):s.index('    private void beginVideo(')]
 methods += s[s.index('    private void cleanup()'):s.index('    private void toast(')]
 stubs = {
 'android/os/SystemClock.java':'package android.os;public class SystemClock {public static long elapsedRealtime(){return 1000;}}',
@@ -18,7 +18,7 @@ public class CaptureService {
  CaptureService(File f){instance=this;dir=f;recording=false;}File getExternalFilesDir(String x){return dir;}void toast(String s){}static byte[] thumbOf(Bitmap b){return new byte[1];}
 ''' + api + methods + '''}
 class Handler {java.util.ArrayDeque<Runnable> q=new java.util.ArrayDeque<>();boolean reject;boolean post(Runnable r){if(reject)return false;q.add(r);return true;}boolean postDelayed(Runnable r,long ms){return post(r);}void one(){Runnable r=q.poll();if(r==null)throw new AssertionError("empty queue");r.run();}void drain(){int n=0;while(!q.isEmpty()){if(++n>100)throw new AssertionError("queue loop");one();}}}
-class OverlayService {static int hides,restores;static void restore(){restores++;}static void hideForCapture(){hides++;}}
+class OverlayService {static int hides,restores;static boolean invalidateOnHide;static void restore(){restores++;}static void hideForCapture(){hides++;if(invalidateOnHide){invalidateOnHide=false;CaptureService.instance.ready=false;}}}
 class MainActivity {static MainActivity get(){return null;}void notifyScanDone(String key,String name){}}
 class Reader {Image next;Image acquireLatestImage(){Image x=next;next=null;return x;}void close(){}}
 class FakeDisplay{void release(){}}class FakeProjection{void unregisterCallback(Object c){}void stop(){}}
@@ -49,7 +49,11 @@ class ShotCallbacksTest {
   c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"queued");c.worker.one();deliver(c);c.worker.one();cleanup(c);c.worker.drain();deliver(c);
   ok(got.equals(Arrays.asList(false))&&!c.capturing,"stop while grab delayed: exactly one failure");
   c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"queued");c.worker.one();c.worker.reject=true;deliver(c);deliver(c);
-  ok(got.equals(Arrays.asList(false)),"worker rejection after hide returns failure");cleanup(c);deliver(c);ok(got.size()==1,"cleanup must not duplicate callback");
+  ok(got.equals(Arrays.asList(false))&&!c.capturing,"worker rejection after hide returns failure and clears its capture state");cleanup(c);deliver(c);ok(got.size()==1,"cleanup must not duplicate callback");
+  c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"queued before ready changes");c.worker.one();c.ready=false;c.worker.reject=true;deliver(c);
+  ok(got.equals(Arrays.asList(false))&&!c.capturing,"worker rejection when capture became unavailable clears its capture state");cleanup(c);deliver(c);ok(got.size()==1,"unavailable cleanup still delivers only once");
+  c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"queued before ready changes during hide");c.worker.one();c.worker.reject=true;OverlayService.invalidateOnHide=true;deliver(c);
+  ok(got.equals(Arrays.asList(false))&&!c.capturing,"unavailable immediately after hide releases capture state");cleanup(c);deliver(c);ok(got.size()==1,"after-hide cleanup delivers only once");
   c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"queued");c.worker.one();deliver(c);c.worker.reject=true;c.worker.one();deliver(c);
   ok(got.equals(Arrays.asList(false))&&!c.capturing,"delayed grab rejected: completion and state cleanup");
  }
