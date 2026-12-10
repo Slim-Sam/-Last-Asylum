@@ -25,7 +25,7 @@ public class PostRunCleanupTest {
         CaptureService.miniAccept=true;CaptureService.miniDefer=false;CaptureService.miniSuccess=true;CaptureService.miniCallback=null;
         ProfileDb.steps.clear();ProfileDb.changes.clear();ProfileDb.heroWrites=0;ProfileDb.rejectHeroWrite=false;
         runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){
-            public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String s){}
+            public boolean onOverlayHide(Object o){return true;}public void onOverlayRestore(Object o){}public void onStatusChanged(String s){}
             public void onFinished(boolean clean,String msg,int n){finished++;finishMessage=msg;finishClean=clean;}
         });
         engine=new HeroInspectorEngine(null,null,null,null,null);set("engine",engine);set("worker",new Handler(work));
@@ -162,7 +162,7 @@ public class PostRunCleanupTest {
         main.tasks.clear();main.reject=false;finished=0;finishMessage="";
         Context brokenContext=new Context(){@Override public File getFilesDir(){return new File("/path-that-does-not-exist-for-report-test");}};
         HeroInspectorRunner broken=new HeroInspectorRunner(brokenContext,new HeroInspectorRunner.Callback(){
-            public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String x){}
+            public boolean onOverlayHide(Object o){return true;}public void onOverlayRestore(Object o){}public void onStatusChanged(String x){}
             public void onFinished(boolean clean,String msg,int n){finished++;finishMessage=msg;finishClean=clean;}
         });
         ok(!broken.start()&&!broken.running(),"report storage startup error stops before any capture/action");

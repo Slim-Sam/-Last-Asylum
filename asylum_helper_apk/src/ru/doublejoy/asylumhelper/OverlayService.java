@@ -46,6 +46,9 @@ public class OverlayService extends Service {
     private Object touchOwner;
     // A restore queued before a later hide must not show that later capture.
     private final java.util.concurrent.atomic.AtomicLong visibilityEpoch = new java.util.concurrent.atomic.AtomicLong();
+    private final Object visibilityLock = new Object();
+    private static final Object LEGACY_VISIBILITY_OWNER = new Object();
+    private final java.util.Set<Object> visibilityOwners = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object,Boolean>());
     private LinearLayout root;
     private boolean collapsed;
     /** Открытый список: 0 нет, 1 разделы, 2 герои, 3 категории героя, 4 подраздел (ветка лаборатории / вкладка Ворона / реликвия). */
@@ -74,6 +77,7 @@ public class OverlayService extends Service {
     private HeroInspectorRunner cnnInspector;
     private int armDelete=-1;
     private boolean reportCaptureBusy;
+    private Object reportHideOwner;
     /** Дежурство: задания ассистента из GitHub → запуск записанных маршрутов → отчёты (Duty). */
     private Duty duty;
     /** Уроки: название вводит игрок; ключ файлов lesson_<латиница>_<хеш>. typing — открыта клавиатура, окно временно фокусируемое. */
@@ -296,17 +300,30 @@ public class OverlayService extends Service {
             Toast.makeText(this,"Нужен захват экрана; сначала останови видео",Toast.LENGTH_LONG).show(); return;
         }
         reportCaptureBusy = true;
-        hideForCapture();
-        root.postDelayed(() -> captureReportFrame(0), 600);
+        final Object owner = new Object();
+        reportHideOwner = owner;
+        if (!hideForCapture(owner)) { failReportCapture(owner); return; }
+        if (!root.postDelayed(() -> captureReportFrame(owner,0), 600)) failReportCapture(owner);
     }
-    private void captureReportFrame(int attempt) {
-        if (instance != this || root == null) { reportCaptureBusy=false; return; }
+    private void releaseReportHide(Object owner) {
+        if (reportHideOwner != owner) return;
+        reportHideOwner = null;
+        if (instance == this) restore(owner);
+    }
+    private void failReportCapture(Object owner) {
+        releaseReportHide(owner);
+        reportCaptureBusy=false;
+        if (instance == this) Toast.makeText(this,"Захват недоступен: отчёт не создан",Toast.LENGTH_LONG).show();
+    }
+    private void captureReportFrame(Object owner, int attempt) {
+        if (instance != this || root == null || reportHideOwner != owner) { releaseReportHide(owner); reportCaptureBusy=false; return; }
         boolean asked = CaptureService.grabFrame(bitmap -> {
-            if (instance != this) { if(bitmap!=null)bitmap.recycle(); reportCaptureBusy=false; return; }
+            if (instance != this || reportHideOwner != owner) { if(bitmap!=null)bitmap.recycle(); releaseReportHide(owner); return; }
             if (bitmap == null && attempt < 3 && CaptureService.isReady() && !CaptureService.isVideoMode()) {
-                root.postDelayed(() -> captureReportFrame(attempt+1), 200); return;
+                if (!root.postDelayed(() -> captureReportFrame(owner,attempt+1), 200)) failReportCapture(owner);
+                return;
             }
-            restore();
+            releaseReportHide(owner);
             if (bitmap == null) { reportCaptureBusy=false; Toast.makeText(this,"Кадр не получен: отчёт не создан",Toast.LENGTH_LONG).show(); return; }
             new Thread(() -> {
                 String message;
@@ -334,7 +351,7 @@ public class OverlayService extends Service {
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { reportCaptureBusy=false; Toast.makeText(OverlayService.this,result,Toast.LENGTH_LONG).show(); });
             },"helper-report-save").start();
         });
-        if (!asked) { reportCaptureBusy=false; restore(); Toast.makeText(this,"Захват недоступен: отчёт не создан",Toast.LENGTH_LONG).show(); }
+        if (!asked) failReportCapture(owner);
     }
 
     private String inspectChartCandidates(byte[] jpeg) {
@@ -508,14 +525,13 @@ public class OverlayService extends Service {
         menu=0;collapsed=true;
         final HeroInspectorRunner[] owner = new HeroInspectorRunner[1];
         owner[0]=new HeroInspectorRunner(this,new HeroInspectorRunner.Callback(){
-            public void onOverlayHide(){if(instance==OverlayService.this)hideForCapture();}
-            public void onOverlayRestore(){if(instance==OverlayService.this)restore();}
+            public boolean onOverlayHide(Object hideOwner){return instance==OverlayService.this&&cnnInspector==owner[0]&&hideForCapture(hideOwner);}
+            public void onOverlayRestore(Object hideOwner){if(instance==OverlayService.this)restore(hideOwner);}
             public void onStatusChanged(String status){if(instance==OverlayService.this&&root!=null&&root.getVisibility()==View.VISIBLE)render();}
             public void onFinished(boolean clean,String msg,int saved){
                 if (cnnInspector != owner[0]) return; // an old delayed cleanup cannot stop a newer run
                 cnnInspector=null;
                 if (instance != OverlayService.this) return; // never restore a replacement overlay
-                restore();
                 Toast.makeText(OverlayService.this,(clean?"✓ ":"⏹ ")+msg+" · героев обновлено: "+saved,Toast.LENGTH_LONG).show();
             }
         });
@@ -523,7 +539,7 @@ public class OverlayService extends Service {
         render();
         // start() also completes asynchronously on failure. Keep ownership until
         // onFinished so its error message is not discarded as an old callback.
-        if(!cnnInspector.start()){restore();}
+        cnnInspector.start();
     }
     private String captureKey(){
         if("heroes".equals(selected)&&hero!=null)return "heroes_"+translit(hero)+"_"+heroCat;
@@ -548,7 +564,7 @@ public class OverlayService extends Service {
     private String label(String key){for(int i=0;i<keys.length;i++)if(keys[i].equals(key))return labels[i];return "Другое";}
     private int countScans(){return ProfileUploader.pendingCount(this,captureKey());}
     private void openMain(){Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);}
-    private void launch(String action){if(instance!=this)return;try{hideForCapture();Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",captureKey());i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){root.setVisibility(View.VISIBLE);Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
+    private void launch(String action){if(instance!=this)return;try{hideForCapture();Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",captureKey());i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){restore();Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
     /** Автопроход: на время касания окно Помощника пропускает пальцы насквозь, чтобы касание по точке под плашкой ушло в игру. */
     public static void passTouches(final boolean pass, final Object owner){
         final OverlayService target=instance;
@@ -566,20 +582,42 @@ public class OverlayService extends Service {
         if(pass)lp.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;else lp.flags&=~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         try{wm.updateViewLayout(root,lp);}catch(Throwable ignored){}
     }
-    public static void hideForCapture(){
-        final OverlayService s=instance;if(s==null)return;
-        final long epoch=s.visibilityEpoch.incrementAndGet();
-        Runnable hide=()->{if(instance==s&&s.visibilityEpoch.get()==epoch&&s.root!=null)s.root.setVisibility(View.INVISIBLE);};
+    public static void hideForCapture(){hideForCapture(LEGACY_VISIBILITY_OWNER);}
+    /** Each migrated operation supplies a fresh owner; legacy calls remain isolated from it. */
+    public static boolean hideForCapture(final Object owner){
+        if(owner==null)return false;
+        final OverlayService s=instance;if(s==null||s.root==null)return true; // no overlay to hide
+        synchronized(s.visibilityLock){s.visibilityEpoch.incrementAndGet();s.visibilityOwners.add(owner);}
+        Runnable hide=()->{synchronized(s.visibilityLock){
+            if(instance==s&&s.visibilityOwners.contains(owner)&&s.root!=null)s.root.setVisibility(View.INVISIBLE);
+        }};
         if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper()){
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(hide);
-            return;
+            if(!new android.os.Handler(android.os.Looper.getMainLooper()).post(hide)){
+                synchronized(s.visibilityLock){s.visibilityOwners.remove(owner);}
+                return false;
+            }
+            return true;
         }
-        hide.run();
+        hide.run();return true;
     }
-    public static void restore(){
-        final OverlayService s=instance;if(s==null||s.root==null)return;
-        final long epoch=s.visibilityEpoch.get();
-        s.root.post(()->{if(instance==s&&s.root!=null&&s.visibilityEpoch.get()==epoch){s.root.setVisibility(View.VISIBLE);s.render();}});
+    public static void restore(){restoreVisibility(LEGACY_VISIBILITY_OWNER,true);}
+    public static void restore(Object owner){restoreVisibility(owner,false);}
+    private static void restoreVisibility(Object owner,boolean allowUnowned){
+        final OverlayService s=instance;if(s==null||s.root==null||owner==null)return;
+        final long epoch;
+        synchronized(s.visibilityLock){
+            boolean removed=s.visibilityOwners.remove(owner);
+            if(!removed&&!allowUnowned)return;
+            if(!s.visibilityOwners.isEmpty())return;
+            epoch=s.visibilityEpoch.get();
+        }
+        Runnable show=()->{synchronized(s.visibilityLock){
+            if(instance==s&&s.root!=null&&s.visibilityEpoch.get()==epoch&&s.visibilityOwners.isEmpty()){s.root.setVisibility(View.VISIBLE);s.render();}
+        }};
+        if (!s.root.post(show)) {
+            if (android.os.Looper.myLooper()==android.os.Looper.getMainLooper()) show.run();
+            else new android.os.Handler(android.os.Looper.getMainLooper()).post(show);
+        }
     }
     @Override public void onDestroy(){if(duty!=null)duty.destroy();if(cnnInspector!=null)cnnInspector.stopByUser();if(player!=null)player.stop("Плавающее окно закрыто");if(teacher!=null)teacher.finish(false);running=false;instance=null;if(root!=null)root.removeCallbacks(tick);stopService(new Intent(this,CaptureService.class));if(root!=null&&wm!=null)try{wm.removeView(root);}catch(Exception ignored){}super.onDestroy();}
     @Override public int onStartCommand(Intent i,int f,int id){return START_NOT_STICKY;}

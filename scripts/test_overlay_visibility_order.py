@@ -15,7 +15,7 @@ files={
 'ru/doublejoy/asylumhelper/OverlayService.java':'''package ru.doublejoy.asylumhelper;
 import android.view.View;import android.content.Intent;import android.widget.Toast;import java.util.*;
 class ScanActivity {}
-class OverlayService {static OverlayService instance;final java.util.concurrent.atomic.AtomicLong visibilityEpoch=new java.util.concurrent.atomic.AtomicLong();Root root=new Root();boolean failLaunch;int starts;void render(){}String captureKey(){return "heroes";}void startActivity(Intent i){starts++;if(failLaunch)throw new RuntimeException("failed");}void start(String action){launch(action);}
+class OverlayService {static OverlayService instance;final java.util.concurrent.atomic.AtomicLong visibilityEpoch=new java.util.concurrent.atomic.AtomicLong();final Object visibilityLock=new Object();static final Object LEGACY_VISIBILITY_OWNER=new Object();final java.util.Set<Object> visibilityOwners=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object,Boolean>());Root root=new Root();boolean failLaunch;int starts;void render(){}String captureKey(){return "heroes";}void startActivity(Intent i){starts++;if(failLaunch)throw new RuntimeException("failed");}void start(String action){launch(action);}
 ''' + launch + methods + '''
  static class Root {int visibility=View.VISIBLE;ArrayDeque<Runnable> q=new ArrayDeque<>();void setVisibility(int v){visibility=v;}boolean post(Runnable r){q.add(r);return true;}void flush(){while(!q.isEmpty())q.remove().run();}}
 }''',
@@ -29,7 +29,8 @@ class StaleRestoreProbe {static void ok(boolean b,String m){if(!b)throw new Asse
  OverlayService.restore();third.root.flush();ok(third.root.visibility==View.VISIBLE,"latest hide can be restored");
  s.start("upload");ok(s.starts==0&&third.root.visibility==View.VISIBLE,"stale overlay cannot start activity or hide the current window");
  OverlayService.restore();third.start("upload");third.root.flush();ok(third.starts==1&&third.root.visibility==View.INVISIBLE,"queued restore cannot reveal overlay after opening files");
- third.failLaunch=true;third.start("upload");ok(third.root.visibility==View.VISIBLE,"failed activity launch restores overlay");
+ OverlayService.restore();third.root.flush();third.failLaunch=true;third.start("upload");third.root.flush();ok(third.root.visibility==View.VISIBLE,"failed activity launch restores overlay");
+ Object captureOwner=new Object();OverlayService.hideForCapture(captureOwner);third.start("upload");third.root.flush();ok(third.root.visibility==View.INVISIBLE,"failed launch cannot reveal another operation's hidden capture");OverlayService.restore(captureOwner);third.root.flush();ok(third.root.visibility==View.VISIBLE,"capture owner can release after failed launch");
  System.out.println("PASS actual overlay visibility and launch: queued restore, newer hide, instance replacement and normal restore");}}
 '''
 

@@ -30,8 +30,8 @@ import java.util.Set;
  */
 final class HeroInspectorRunner {
     interface Callback {
-        void onOverlayHide();
-        void onOverlayRestore();
+        boolean onOverlayHide(Object owner);
+        void onOverlayRestore(Object owner);
         void onStatusChanged(String status);
         void onFinished(boolean cleanFinish, String message, int heroesSaved);
     }
@@ -87,6 +87,24 @@ final class HeroInspectorRunner {
     }
 
     private volatile boolean stopped = false;
+    private final Object hideLock = new Object();
+    private Object activeHide;
+    private Object beginFrameHide() {
+        synchronized (hideLock) {
+            if (stopped || activeHide != null) return null;
+            Object owner = new Object();
+            if (!cb.onOverlayHide(owner)) return null;
+            activeHide = owner;
+            return owner;
+        }
+    }
+    private void endFrameHide(Object owner) {
+        if (owner == null) return;
+        synchronized (hideLock) {
+            if (activeHide == owner) activeHide = null;
+            cb.onOverlayRestore(owner);
+        }
+    }
     private final Object touchLock = new Object();
     private Object activeTouchOwner;
 
@@ -183,15 +201,16 @@ final class HeroInspectorRunner {
             public void run() {
                 if (stopped) return;
                 if (!checkEnvironmentSafe()) return;
-                cb.onOverlayHide();
+                final Object hideOwner = beginFrameHide();
+                if (hideOwner == null) { stopInternal(false,"Не удалось скрыть окно для захвата — обход остановлен"); return; }
                 boolean hiddenCaptureScheduled=main.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        grabAndStep(0);
+                        grabAndStep(0, hideOwner);
                     }
                 }, HIDE_DELAY_MS);
                 if(!hiddenCaptureScheduled) {
-                    cb.onOverlayRestore();
+                    endFrameHide(hideOwner);
                     stopInternal(false,"Не удалось запланировать следующий захват — обход остановлен");
                 }
             }
@@ -199,9 +218,9 @@ final class HeroInspectorRunner {
         if(!scheduled)stopInternal(false,"Не удалось запланировать следующий захват — обход остановлен");
     }
 
-    private void grabAndStep(final int attempt) {
+    private void grabAndStep(final int attempt, final Object hideOwner) {
         if (stopped) {
-            cb.onOverlayRestore();
+            endFrameHide(hideOwner);
             return;
         }
         boolean asked = CaptureService.grabTimedFrame(new CaptureService.TimedFrameDone() {
@@ -209,24 +228,27 @@ final class HeroInspectorRunner {
             public void done(final Bitmap bitmap, final long acquiredAt) {
                 if (stopped) {
                     if (bitmap != null) bitmap.recycle();
-                    cb.onOverlayRestore();
+                    endFrameHide(hideOwner);
                     return;
                 }
                 if (bitmap == null) {
                     if (attempt < 3 && CaptureService.isReady() && !CaptureService.isVideoMode()) {
-                        main.postDelayed(new Runnable() {
+                        if (!main.postDelayed(new Runnable() {
                             @Override
                             public void run() {
-                                grabAndStep(attempt + 1);
+                                grabAndStep(attempt + 1, hideOwner);
                             }
-                        }, 220L);
+                        }, 220L)) {
+                            endFrameHide(hideOwner);
+                            stopInternal(false, "Не удалось повторить захват — нейрообход остановлен");
+                        }
                         return;
                     }
-                    cb.onOverlayRestore();
+                    endFrameHide(hideOwner);
                     stopInternal(false, "Кадр экрана не получен — нейрообход остановлен");
                     return;
                 }
-                cb.onOverlayRestore();
+                endFrameHide(hideOwner);
                 final long frameId = ++capturedFrameNumber;
                 boolean posted = postWorker(new Runnable() {
                     @Override
@@ -241,7 +263,7 @@ final class HeroInspectorRunner {
             }
         });
         if (!asked) {
-            cb.onOverlayRestore();
+            endFrameHide(hideOwner);
             stopInternal(false, "Служба захвата экрана недоступна — нейрообход остановлен");
         }
     }
@@ -510,26 +532,32 @@ final class HeroInspectorRunner {
             finishReportUnverified(stepNum, "Обход остановлен до захвата кадра «после»");
             return;
         }
-        main.postDelayed(new Runnable() {
+        if (!main.postDelayed(new Runnable() {
             @Override
             public void run() {
                 if (stopped) {
                     finishReportUnverified(stepNum, "Обход остановлен во время ожидания оседания экрана");
                     return;
                 }
-                cb.onOverlayHide();
-                main.postDelayed(new Runnable() {
+                final Object hideOwner = beginFrameHide();
+                if (hideOwner == null) {
+                    finishReportUnverified(stepNum, "Не удалось скрыть окно для снимка «после»");
+                    stopInternal(false, "Не удалось скрыть окно после действия");
+                    return;
+                }
+                if (!main.postDelayed(new Runnable() {
                     @Override
                     public void run() {
                         if (stopped) {
-                            cb.onOverlayRestore();
+                            endFrameHide(hideOwner);
                             finishReportUnverified(stepNum, "Обход остановлен перед снимком «после»");
                             return;
                         }
                         boolean asked = CaptureService.grabTimedFrame(new CaptureService.TimedFrameDone() {
                             @Override
                             public void done(final Bitmap afterBm, final long acquiredAt) {
-                                cb.onOverlayRestore();
+                                endFrameHide(hideOwner);
+                                if (stopped) { if (afterBm != null) afterBm.recycle(); return; }
                                 if (afterBm == null) {
                                     finishReportFailed(stepNum, null, "Не получен кадр «после» действия");
                                     stopInternal(false, "Не удалось подтвердить экран после действия");
@@ -596,14 +624,21 @@ final class HeroInspectorRunner {
                             }
                         });
                         if (!asked) {
-                            cb.onOverlayRestore();
+                            endFrameHide(hideOwner);
                             finishReportUnverified(stepNum, "Захват экрана выключился до проверки кадра «после»");
                             stopInternal(false, "Захват экрана выключен после действия");
                         }
                     }
-                }, HIDE_DELAY_MS);
+                }, HIDE_DELAY_MS)) {
+                    endFrameHide(hideOwner);
+                    finishReportUnverified(stepNum, "Не удалось запланировать кадр «после»");
+                    stopInternal(false, "Не удалось запланировать захват после действия");
+                }
             }
-        }, AfterFramePolicy.settleDelayMs(plan.kind,plan.targetLabel,ACTION_SETTLE_MS));
+        }, AfterFramePolicy.settleDelayMs(plan.kind,plan.targetLabel,ACTION_SETTLE_MS))) {
+            finishReportUnverified(stepNum, "Не удалось запланировать ожидание после действия");
+            stopInternal(false, "Не удалось запланировать ожидание после действия");
+        }
     }
 
     /** Ownership transfers only when post succeeds; no cached frame survives a WAIT or another action. */
@@ -947,8 +982,13 @@ final class HeroInspectorRunner {
     }
 
     private void stopInternal(boolean clean, String msg) {
-        if (stopped) return;
-        stopped = true;
+        synchronized (hideLock) {
+            if (stopped) return;
+            stopped = true;
+            Object owner = activeHide;
+            activeHide = null;
+            if (owner != null) cb.onOverlayRestore(owner);
+        }
         endActiveTouch();
         lastStatus = msg;
         final int pendingStep = inFlightStepNum;

@@ -542,7 +542,8 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn("cnnInspector != owner[0]", overlay)
         # A failed start posts onFinished asynchronously; clearing ownership
         # immediately would discard the only user-visible storage error.
-        self.assertIn("if(!cnnInspector.start()){restore();}", overlay)
+        self.assertIn("cnnInspector.start();", overlay)
+        self.assertIn("restore(hideOwner)", overlay)
         self.assertNotIn("if(!cnnInspector.start()){cnnInspector=null;", overlay)
         self.assertIn('"reports_verified"', uploader)
         self.assertIn("store.removeUploaded(snapshot,reportReceipts(p))", uploader)

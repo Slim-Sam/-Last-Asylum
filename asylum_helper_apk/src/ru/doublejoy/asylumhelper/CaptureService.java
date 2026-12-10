@@ -448,9 +448,9 @@ public class CaptureService extends Service {
         worker.post(() -> { cleanup(); stopSelf(); });
     }
     private synchronized void requestFrame(String key, ShotRequest shot) {
-        if (closing || !ready || reader == null) { OverlayService.restore(); shot.complete(main, false); return; }
+        if (closing || !ready || reader == null) { shot.complete(main, false); return; }
         if (capturing) { toast("Снимок уже создаётся"); shot.complete(main, false); return; }
-        if (recording) { toast("Идёт запись видео — сначала нажми «■ Стоп»"); OverlayService.restore(); shot.complete(main, false); return; }
+        if (recording) { toast("Идёт запись видео — сначала нажми «■ Стоп»"); shot.complete(main, false); return; }
         capturing = true;
         activeShot = shot;
         tries = 0;
@@ -461,11 +461,14 @@ public class CaptureService extends Service {
                 finishShot(shot, false);
                 return;
             }
-            OverlayService.hideForCapture();
+            if (!OverlayService.hideForCapture(shot)) {
+                finishShot(shot, false);
+                return;
+            }
             // cleanup мог завершиться одновременно с проверкой ready и поставить restore раньше hide.
             if (!ready) {
                 // cleanup may already have finished the shot before this hide.
-                OverlayService.restore();
+                OverlayService.restore(shot);
                 finishShot(shot, false);
                 return;
             }
@@ -477,7 +480,7 @@ public class CaptureService extends Service {
         if (!capturing || activeShot != shot) return;
         capturing = false;
         activeShot = null;
-        OverlayService.restore();
+        OverlayService.restore(shot);
         shot.complete(main, saved);
     }
     private void discardAndGrab(ShotRequest shot) {

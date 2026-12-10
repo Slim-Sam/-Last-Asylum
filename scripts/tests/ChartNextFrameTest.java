@@ -20,7 +20,7 @@ public class ChartNextFrameTest {
   Bitmap.all.clear();main.tasks.clear();main.reject=false;work=new Looper();SystemClock.now=1000;
   CaptureService.grabs=0;CaptureService.next=null;CaptureService.ready=true;CaptureService.video=false;
   AutoTapService.fg="game";AutoTapService.gestures=0;AutoTapService.backs=0;ProfileDb.steps.clear();ProfileDb.heroWrites=0;ProfileDb.rejectHeroWrite=false;
-  runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String s){}public void onFinished(boolean b,String s,int n){}});
+  runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){public boolean onOverlayHide(Object o){return true;}public void onOverlayRestore(Object o){}public void onStatusChanged(String s){}public void onFinished(boolean b,String s,int n){}});
   engine=new HeroInspectorEngine(null,null,null,null,null);set("engine",engine);set("worker",new Handler(work));
   store=new DecisionReportStore(Files.createTempDirectory("chart-next-frame").toFile());set("reportStore",store);
   session=store.createActiveSession();((List<String>)get("runReportSessions")).add(session);set("currentSessionId",session);

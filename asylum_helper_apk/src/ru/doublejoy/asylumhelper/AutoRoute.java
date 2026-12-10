@@ -411,6 +411,24 @@ final class AutoRoute {
         private final ProfileDb db;
         private int token;
         private boolean stopped;
+        private final Object hideLock = new Object();
+        private Object activeHide;
+        private Object beginFrameHide() {
+            synchronized (hideLock) {
+                if (stopped || activeHide != null) return null;
+                Object owner = new Object();
+                if (!OverlayService.hideForCapture(owner)) return null;
+                activeHide = owner;
+                return owner;
+            }
+        }
+        private void endFrameHide(Object owner) {
+            if (owner == null) return;
+            synchronized (hideLock) {
+                if (activeHide == owner) activeHide = null;
+                OverlayService.restore(owner);
+            }
+        }
         private int scanned, updated, gearAdded;
         private long startedAt;
         private android.graphics.Bitmap frame;
@@ -454,8 +472,13 @@ final class AutoRoute {
         }
 
         void stop(String why) {
-            if (stopped) return;
-            stopped = true;
+            synchronized (hideLock) {
+                if (stopped) return;
+                stopped = true;
+                Object owner = activeHide;
+                activeHide = null;
+                if (owner != null) OverlayService.restore(owner);
+            }
             token++;
             recycleFrame();
             db.addChange("Обход героев остановлен: " + why + " (" + status() + ")");
@@ -501,11 +524,12 @@ final class AutoRoute {
             recycleFrame();
             final int t = token;
             // Плашка закрывает имя. Прячем её на время кадра, затем возвращаем кнопку «Стоп».
-            OverlayService.hideForCapture();
-            main.postDelayed(() -> {
-                if (stopped || t != token) { OverlayService.restore(); return; }
+            final Object hideOwner = beginFrameHide();
+            if (hideOwner == null) { stop("Не удалось скрыть окно для захвата — остановлено"); return; }
+            if (!main.postDelayed(() -> {
+                if (stopped || t != token) { endFrameHide(hideOwner); return; }
                 boolean asked = CaptureService.grabFrame(bm -> {
-                    OverlayService.restore();
+                    endFrameHide(hideOwner);
                     if (stopped || t != token) { if (bm != null) bm.recycle(); return; }
                     if (bm == null || HeroScreen.helperOverlay(bm)) {
                         if (bm != null) bm.recycle();
@@ -529,8 +553,8 @@ final class AutoRoute {
                     if (needPanelTop) { needPanelTop = false; panelTop(); return; }
                     settle();
                 });
-                if (!asked) { OverlayService.restore(); stop("Захват экрана выключен — остановлено"); }
-            }, 300);
+                if (!asked) { endFrameHide(hideOwner); stop("Захват экрана выключен — остановлено"); }
+            }, 300)) { endFrameHide(hideOwner); stop("Не удалось запланировать захват — остановлено"); }
         }
 
         // ---------- посадка: сам заходим в героев ----------
@@ -1181,11 +1205,12 @@ final class AutoRoute {
             float x = (tabs[index][0] + tabs[index][1]) / (2f * frame.getWidth());
             tap(x, .975f, () -> main.postDelayed(() -> {
                 if (stopped) return;
-                OverlayService.hideForCapture();
-                main.postDelayed(() -> {
-                    if (stopped) { OverlayService.restore(); return; }
+                final Object hideOwner = beginFrameHide();
+                if (hideOwner == null) { stop("Не удалось скрыть окно для захвата — остановлено"); return; }
+                if (!main.postDelayed(() -> {
+                    if (stopped) { endFrameHide(hideOwner); return; }
                     boolean asked = CaptureService.grabFrame(bm -> {
-                        OverlayService.restore();
+                        endFrameHide(hideOwner);
                         if (stopped) { if (bm != null) bm.recycle(); return; }
                         int[][] current = HeroScreen.tabs(bm);
                         int active = HeroScreen.active(bm, current);
@@ -1200,8 +1225,8 @@ final class AutoRoute {
                         });
                         if (!saving) stop("Не удалось сохранить проверенный кадр — остановлено");
                     });
-                    if (!asked) { OverlayService.restore(); stop("Захват экрана выключен — остановлено"); }
-                }, 300);
+                    if (!asked) { endFrameHide(hideOwner); stop("Захват экрана выключен — остановлено"); }
+                }, 300)) { endFrameHide(hideOwner); stop("Не удалось запланировать захват — остановлено"); }
             }, 1200));
         }
 

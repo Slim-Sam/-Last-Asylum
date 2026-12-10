@@ -6,7 +6,7 @@ import java.lang.reflect.Method;
 class TouchRunnerOwnershipTest {
  static void ok(boolean b,String s){if(!b)throw new AssertionError(s);}
  static HeroInspectorRunner create(){return new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){
-  public void onOverlayHide(){}public void onOverlayRestore(){}public void onStatusChanged(String s){}public void onFinished(boolean b,String m,int n){}
+  public boolean onOverlayHide(Object o){return true;}public void onOverlayRestore(Object o){}public void onStatusChanged(String s){}public void onFinished(boolean b,String m,int n){}
  });}
  static Object invoke(HeroInspectorRunner r,String name,Object token)throws Exception{
   Method m=HeroInspectorRunner.class.getDeclaredMethod(name,Object.class);m.setAccessible(true);return m.invoke(r,token);
