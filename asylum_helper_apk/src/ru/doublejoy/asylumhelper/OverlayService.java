@@ -477,7 +477,13 @@ public class OverlayService extends Service {
                 }
             }
         });
-        render();player.start();return true;
+        render();
+        if (!player.start()) {
+            player=null;render();
+            if(loud)Toast.makeText(this,"Не удалось запустить маршрут: очередь недоступна",Toast.LENGTH_LONG).show();
+            return false;
+        }
+        return true;
     }
     private void options(LinearLayout card,String[] names,String current,Pick pick){
         ScrollView scroll=new ScrollView(this);GridLayout grid=new GridLayout(this);grid.setColumnCount(2);

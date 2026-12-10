@@ -288,6 +288,12 @@ final class AutoRoute {
         private final Listener listener;
         private int route, step, tries, shots, token, total, doneSteps;
         private boolean stopped;
+        private Object activeTouchOwner;
+        private void releaseTouch(Object owner) {
+            if (owner == null) return;
+            if (activeTouchOwner == owner) activeTouchOwner = null;
+            OverlayService.passTouches(false, owner);
+        }
 
         Player(Context c, JSONArray routes, Listener l) {
             this.c = c; this.wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE); this.queue = routes; this.listener = l;
@@ -295,10 +301,20 @@ final class AutoRoute {
         }
         String status() { return "шаг " + Math.min(total, doneSteps + 1) + "/" + total + " · снимков " + shots; }
         boolean running() { return !stopped; }
-        void start() { main.postDelayed(this::next, 1200); }
+        boolean start() {
+            if (main.postDelayed(this::next, 1200)) return true;
+            // The host reports startup failure itself; do not invoke its callback
+            // synchronously before Duty has recorded whether the run started.
+            stopped = true;
+            return false;
+        }
+        private void schedule(Runnable task, long delay) {
+            if (!main.postDelayed(task, delay)) stop("Не удалось запланировать шаг маршрута — остановлено");
+        }
         void stop(String why) {
             if (stopped) return;
             stopped = true; token++;
+            releaseTouch(activeTouchOwner);
             listener.ended(why, shots);
         }
         private void next() {
@@ -306,11 +322,11 @@ final class AutoRoute {
             JSONObject r = queue.optJSONObject(route);
             if (r == null) { stop("Автопроход завершён"); return; }
             JSONArray s = r.optJSONArray("steps");
-            if (s == null || step >= s.length()) { route++; step = 0; main.postDelayed(this::next, 1000); return; }
+            if (s == null || step >= s.length()) { route++; step = 0; schedule(this::next, 1000); return; }
             JSONObject st = s.optJSONObject(step);
             tries = 0;
             listener.changed();
-            main.postDelayed(() -> verify(st), step == 0 ? 300 : st.optLong("wait", 1000));
+            schedule(() -> verify(st), step == 0 ? 300 : st.optLong("wait", 1000));
         }
         private void verify(JSONObject st) {
             if (stopped) return;
@@ -326,7 +342,7 @@ final class AutoRoute {
             boolean asked = CaptureService.grabThumb(got -> {
                 if (stopped || t != token) return;
                 if (same(want, got)) { act(st); return; }
-                if (++tries < VERIFY_TRIES) { main.postDelayed(() -> verify(st), VERIFY_RETRY_MS); return; }
+                if (++tries < VERIFY_TRIES) { schedule(() -> verify(st), VERIFY_RETRY_MS); return; }
                 stop("Экран не совпал с маршрутом (маршрут «" + queue.optJSONObject(route).optString("name") + "», шаг " + (step + 1) + ") — остановлено, ничего не нажато");
             });
             if (!asked) stop("Захват экрана выключен — остановлено");
@@ -351,7 +367,8 @@ final class AutoRoute {
                     advance();
                 });
                 if (!started) { stop("Захват экрана выключен — остановлено"); return; }
-                main.postDelayed(() -> { if (!stopped && my == token) stop("Снимок не получен — остановлено"); }, SHOT_TIMEOUT_MS);
+                if (!main.postDelayed(() -> { if (!stopped && my == token) stop("Снимок не получен — остановлено"); }, SHOT_TIMEOUT_MS)
+                        && !stopped && my == token) stop("Не удалось запланировать контроль снимка — остановлено");
             } else if ("back".equals(type)) {
                 if (!AutoTapService.back()) { stop("Служба автопрохода выключена — остановлено"); return; }
                 advance();
@@ -360,21 +377,22 @@ final class AutoRoute {
                 float x0 = (float) st.optDouble("x0") * dm.widthPixels, y0 = (float) st.optDouble("y0") * dm.heightPixels;
                 float x1 = (float) st.optDouble("x1") * dm.widthPixels, y1 = (float) st.optDouble("y1") * dm.heightPixels;
                 final Object touchOwner = new Object();
+                activeTouchOwner = touchOwner;
                 OverlayService.passTouches(true, touchOwner);
                 boolean scheduled = main.postDelayed(() -> {
-                    if (stopped || t != token) { OverlayService.passTouches(false, touchOwner); return; }
+                    if (stopped || t != token) { releaseTouch(touchOwner); return; }
                     if (!AutoTapService.enabled() || !GAME.equals(AutoTapService.foreground())) {
-                        OverlayService.passTouches(false, touchOwner);
+                        releaseTouch(touchOwner);
                         stop("Игра или служба автопрохода недоступна — остановлено без касания"); return;
                     }
                     boolean sent = AutoTapService.gesture(x0, y0, x1, y1, st.optLong("ms", 60), ok -> {
-                        OverlayService.passTouches(false, touchOwner);
+                        releaseTouch(touchOwner);
                         if (stopped || t != token) return;
                         if (ok) advance(); else stop("Касание отклонено системой — остановлено");
                     });
-                    if (!sent) { OverlayService.passTouches(false, touchOwner); stop("Служба автопрохода выключена — остановлено"); }
+                    if (!sent) { releaseTouch(touchOwner); stop("Служба автопрохода выключена — остановлено"); }
                 }, 60);
-                if (!scheduled) { OverlayService.passTouches(false, touchOwner); stop("Не удалось запланировать касание — остановлено"); }
+                if (!scheduled) { releaseTouch(touchOwner); stop("Не удалось запланировать касание — остановлено"); }
             } else stop("Неизвестный шаг маршрута — остановлено");
         }
     }
@@ -467,7 +485,7 @@ final class AutoRoute {
             if (CaptureService.isRecording()) return false;
             startedAt = System.currentTimeMillis();
             landingState = 0;
-            main.postDelayed(this::grab, 1000);
+            if (!main.postDelayed(this::grab, 1000)) { stopped = true; return false; }
             return true;
         }
 
