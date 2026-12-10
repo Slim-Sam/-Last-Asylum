@@ -1688,6 +1688,20 @@ final class HeroInspectorEngine {
     }
 
     private PlannedAction finishAllEquipmentSlots(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        JSONObject slots = curHeroObs == null ? null : curHeroObs.optJSONObject("equipment_slots");
+        for (int i = 0; i < 4; i++) {
+            JSONObject slot = slots == null ? null : slots.optJSONObject(SLOT_KEYS[i]);
+            if (curHeroSlotDone == null || curHeroSlotDone.length <= i || !curHeroSlotDone[i]
+                    || curHeroSlotEquipped == null || curHeroSlotEquipped.length <= i || slot == null
+                    || !slot.has("equipped") || slot.optBoolean("equipped", !curHeroSlotEquipped[i]) != curHeroSlotEquipped[i]
+                    || (curHeroSlotEquipped[i] && (curHeroSlotBadgeLevels == null || curHeroSlotBadgeLevels.length <= i
+                        || !VerifiedEquipmentCache.validSlotDetails(SLOT_KEYS[i],
+                            VerifiedEquipmentCache.normalizeBadgeLevel(curHeroSlotBadgeLevels[i]), slot)))) {
+                curHeroAllEquipSlotsVerified = false;
+                return PlannedAction.stop(seen, "Шаг 8: слот «" + SLOT_KEYS[i]
+                    + "» не подтверждён таблицей или противоречит бейджу — стоп без отметки полного осмотра");
+            }
+        }
         if (curHeroObs != null) {
             try {
                 curHeroObs.put("equipment_resolved_from_icons", curHeroDialogsOpenedCount == 0);
@@ -2214,6 +2228,9 @@ final class HeroInspectorEngine {
             return rejectStatRead(sr, seen, "Осмотр героя не содержит подтверждённых сумм характеристик");
         if (!heroSkillsObserved || !hasCompleteSkills(curHeroObs)) {
             return PlannedAction.stop(seen, "Осмотр героя неполный: навыки или суммы характеристик не подтверждены — стоп без записи в кэш");
+        }
+        if (!curHeroAllEquipSlotsVerified) {
+            return PlannedAction.stop(seen, "Осмотр героя неполный: снаряжение не подтверждено — стоп без полной записи");
         }
         if (curHeroObs != null) {
             try {

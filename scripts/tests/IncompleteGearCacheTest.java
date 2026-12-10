@@ -84,12 +84,42 @@ public class IncompleteGearCacheTest {
             HeroInspectorEngine e=new HeroInspectorEngine(sceneCnn,hero,ocr,null,cache);set(e,"curHeroCode","TEST");set(e,"curHeroNameRu","fixture");
             set(e,"curEquipSlotBoxes",boxes);boolean[] done={true,true,true,true};done[selected]=false;set(e,"curHeroSlotDone",done);
             set(e,"curHeroIconReads",new EquipmentTable.IconRead[4]);set(e,"curHeroDialogResolved",new EquipmentTable.EquipEntry[4]);
-            set(e,"curHeroObs",new JSONObject().put("equipment_slots",new JSONObject()));
+            JSONObject initialSlots=new JSONObject();for(int i=0;i<4;i++)if(i!=selected)initialSlots.put(keys[i],EquipmentTable.EquipEntry.empty(i).toSlotJson("","empty"));
+            set(e,"curHeroObs",new JSONObject().put("equipment_slots",initialSlots));
             HeroInspectorEngine.PlannedAction action=run(e,b);
             check(((boolean[])get(e,"curHeroSlotDone"))[selected]==(kind==3),"invalid cache details marked done or valid rejected: kind="+kind+" action="+action.targetLabel);
             check(action.completedHeroRecord==null,"not a complete hero record");
             check(e.currentPartialHeroRecord().getJSONObject("equipment_slots").has(key)==(kind==3),"wrong cached slot recorded");
         }
-        System.out.println("PASS real engine/cache: absent, invalid, contradictory details cannot complete slot/hero; valid cache still works");
+        Method finish=HeroInspectorEngine.class.getDeclaredMethod("finishAllEquipmentSlots",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);finish.setAccessible(true);
+        for(String mode:new String[]{"raw","missing","wrong_badge","contradiction","not_done","valid","all_empty"}) {
+            HeroInspectorEngine e=new HeroInspectorEngine(sceneCnn,hero,ocr,null,null);
+            JSONObject slotData=new JSONObject();boolean[] eq=new boolean[4],done={true,true,true,true};String[] levels=new String[4];
+            for(int i=0;i<4;i++){
+                boolean isItem=i==selected && !mode.equals("all_empty");eq[i]=isItem;levels[i]=isItem?level:"";
+                JSONObject slot=isItem?item.toSlotJson(level,"dialog_table_verified"):EquipmentTable.EquipEntry.empty(i).toSlotJson("","empty");
+                if(i==selected && mode.equals("raw"))slot=new JSONObject().put("slot_key",key).put("upgrade_tab_lines",new JSONArray().put("unresolved"));
+                if(i==selected && mode.equals("contradiction"))slot.put("bm",item.bm+1);
+                if(i==selected && mode.equals("wrong_badge"))levels[i]="0".equals(level)?"1":"0";
+                if(i==selected && mode.equals("not_done"))done[i]=false;
+                if(i!=selected || !mode.equals("missing"))slotData.put(keys[i],slot);
+            }
+            set(e,"curHeroObs",new JSONObject().put("inspection_complete",false).put("equipment_slots",slotData));
+            set(e,"curHeroSlotEquipped",eq);set(e,"curHeroSlotDone",done);set(e,"curHeroSlotBadgeLevels",levels);
+            HeroInspectorEngine.PlannedAction out=(HeroInspectorEngine.PlannedAction)finish.invoke(e,b,scene(),"fixture");
+            boolean valid=mode.equals("valid")||mode.equals("all_empty");
+            check(((boolean)get(e,"curHeroAllEquipSlotsVerified"))==valid,"incorrect slot completion "+mode);
+            check(valid?!HeroInspectorEngine.ACT_STOP.equals(out.kind):HeroInspectorEngine.ACT_STOP.equals(out.kind),"wrong finish action "+mode+": "+out.kind);
+            check(out.completedHeroRecord==null&&!e.currentPartialHeroRecord().optBoolean("inspection_complete"),"no completed hero at slot stage");
+        }
+        // Independent final guard even if a caller jumps straight to NEXT_HERO.
+        HeroInspectorEngine incomplete=new HeroInspectorEngine(sceneCnn,hero,ocr,null,null);
+        JSONObject stats=new JSONObject();for(String stat:new String[]{"attack","health","defense","leadership"})stats.put(stat,new JSONObject().put("total",10).put("bonus_sum",10));
+        JSONObject skills=new JSONObject().put("levels",new JSONArray().put(1).put(1).put(1).put(1).put(1)).put("stars",new JSONArray().put(0).put(0).put(0).put(0).put(0)).put("max_level",1).put("slot5_unlocked",true);
+        set(incomplete,"curHeroObs",new JSONObject().put("rarity","UR").put("stat_popups",stats).put("skills",skills).put("inspection_complete",false));set(incomplete,"heroSkillsObserved",true);
+        Method next=HeroInspectorEngine.class.getDeclaredMethod("handleAdvanceNextHero",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);next.setAccessible(true);
+        HeroInspectorEngine.PlannedAction blocked=(HeroInspectorEngine.PlannedAction)next.invoke(incomplete,b,scene(),"fixture");
+        check(HeroInspectorEngine.ACT_STOP.equals(blocked.kind)&&blocked.completedHeroRecord==null&&!incomplete.currentPartialHeroRecord().optBoolean("inspection_complete"),"final hero guard rejects missing gear proof");
+        System.out.println("PASS real engine/cache: invalid cached or primary gear cannot complete slot/hero; valid cache and completed gear remain accepted");
     }
 }

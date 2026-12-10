@@ -48,6 +48,7 @@ public class Griffith54RecoveryTest {
             // Counterfactual continuation: this is the earlier STATS screenshot,
             // not an observed post-tap frame. Preceding hero details are simulated.
             Bitmap stats=load(id+"_stats_before");SceneUiCnn.SceneResult rs=scene.analyze(stats);
+            set(e,"curHeroAllEquipSlotsVerified",true); // Synthetic prerequisite, not observed gear.
             p=e.step(stats,id+":simulated_return_stats");
             ok(p.kind.equals("tap")&&p.targetLabel.contains("следующего героя"),"On a confirmed stats screen proceed to next hero: "+p.decisionReason);
             ok(p.completedHeroRecord!=null&&p.completedHeroRecord.optBoolean("inspection_complete"),"Simulated record completes only after stats return");

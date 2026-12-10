@@ -992,6 +992,24 @@ public class RouteE2ETestMain {
         }
         check(EquipmentTable.readHeroAwakenLevel(fAwaken) == 21, "Marlena awaken Lv.21 got " + EquipmentTable.readHeroAwakenLevel(fAwaken));
 
+        // The preceding reused dialog images are deliberately NOT evidence for the
+        // four items. Inject coherent synthetic table records solely to exercise
+        // subsequent route transitions, not as a claim about Marlena's real gear.
+        java.lang.reflect.Field lvField=HeroInspectorEngine.class.getDeclaredField("curHeroSlotBadgeLevels");lvField.setAccessible(true);
+        String[] syntheticLevels=(String[])lvField.get(eng);
+        JSONObject syntheticSlots=eng.currentPartialHeroRecord().getJSONObject("equipment_slots");
+        for(int i=0;i<4;i++) {
+            String key=new String[]{"tl","bl","tr","br"}[i], lv=syntheticLevels[i];
+            EquipmentTable.EquipEntry item=null;
+            for(String rar:new String[]{"SSR","UR","MR","SR","R"})for(int st=0;st<=5;st++)for(int stage=0;stage<=5;stage++){
+                EquipmentTable.EquipEntry candidate=EquipmentTable.lookup(key,rar,Integer.parseInt(lv),st,stage);
+                if(item==null && candidate!=null && candidate.equipped)item=candidate;
+            }
+            check(item!=null,"synthetic primary gear row "+key+" "+lv);
+            JSONObject canonical=item.toSlotJson(lv,"dialog_table_verified");
+            if(i<3)syntheticSlots.put(key,canonical);
+            else {java.lang.reflect.Field detail=HeroInspectorEngine.class.getDeclaredField("curSlotDetails");detail.setAccessible(true);detail.set(eng,canonical);}
+        }
         // Step 9: Hero bottom sub-tabs (Stars -> Skill -> Awaken -> back to Stats)
         HeroInspectorEngine.PlannedAction tStars = eng.step(fMarlena, "s9_to_stars");
         checkSafeTap(tStars, scene.analyze(fMarlena));

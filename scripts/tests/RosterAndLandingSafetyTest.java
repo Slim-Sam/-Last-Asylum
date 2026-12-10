@@ -92,12 +92,12 @@ public class RosterAndLandingSafetyTest {
         ok("stop".equals(invoke(arrowEngine,"safeNextHeroTap",tapTypes,syntheticArrow,cardScene(true),"test","go").kind),"detected location inside danger zone remains vetoed");
         Class<?>[] advanceTypes={Bitmap.class,SceneUiCnn.SceneResult.class,String.class};
         HeroInspectorEngine advance=new HeroInspectorEngine(scene,hero,ocr,null,null);
-        JSONObject complete=completeHero();set(advance,"curHeroObs",complete);set(advance,"curHeroCode","H01");set(advance,"curHeroNameRu","Марлена");set(advance,"heroSkillsObserved",true);
+        JSONObject complete=completeHero();set(advance,"curHeroObs",complete);set(advance,"curHeroCode","H01");set(advance,"curHeroNameRu","Марлена");set(advance,"heroSkillsObserved",true);set(advance,"curHeroAllEquipSlotsVerified",true); // Simulated prerequisite; this test isolates the arrow.
         HeroInspectorEngine.PlannedAction blocked=invoke(advance,"handleAdvanceNextHero",advanceTypes,blank,cardScene(false),"test");
         ok("stop".equals(blocked.kind) && blocked.completedHeroRecord==complete && complete.optBoolean("inspection_complete"),"validated hero survives missing arrow, but navigation stops");
         ok("H01".equals(get(advance,"curHeroCode")) && ((Set<?>)get(advance,"visitedHeroCodes")).isEmpty(),"missing arrow cannot mark attempted navigation or clear identity");
         HeroInspectorEngine proceed=new HeroInspectorEngine(scene,hero,ocr,null,null);
-        set(proceed,"curHeroObs",completeHero());set(proceed,"curHeroCode","H01");set(proceed,"curHeroNameRu","Марлена");set(proceed,"heroSkillsObserved",true);
+        set(proceed,"curHeroObs",completeHero());set(proceed,"curHeroCode","H01");set(proceed,"curHeroNameRu","Марлена");set(proceed,"heroSkillsObserved",true);set(proceed,"curHeroAllEquipSlotsVerified",true);
         HeroInspectorEngine.PlannedAction next=invoke(proceed,"handleAdvanceNextHero",advanceTypes,syntheticArrow,cardScene(false),"test");
         ok("tap".equals(next.kind) && next.completedHeroRecord!=null && get(proceed,"curHeroCode")==null && ((Set<?>)get(proceed,"visitedHeroCodes")).contains("H01"),"actual detected arrow permits completed hero transition");
         HeroInspectorEngine retry=new HeroInspectorEngine(scene,hero,ocr,null,null);

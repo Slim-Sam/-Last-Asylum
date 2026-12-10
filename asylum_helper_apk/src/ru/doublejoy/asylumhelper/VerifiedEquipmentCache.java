@@ -157,7 +157,7 @@ final class VerifiedEquipmentCache {
     }
 
     /** Missing, partial or contradictory details cannot authorize skipping a slot or hero. */
-    private static boolean validSlotDetails(String slotKey, String badgeLevel, JSONObject details) {
+    static boolean validSlotDetails(String slotKey, String badgeLevel, JSONObject details) {
         if (details == null || !details.optBoolean("table_verified", false)
                 || !details.optBoolean("equipped", false)) return false;
         int level = details.optInt("level", -1);
