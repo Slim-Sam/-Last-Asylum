@@ -42,6 +42,8 @@ public class OverlayService extends Service {
     private static volatile OverlayService instance;
     private WindowManager wm;
     private WindowManager.LayoutParams lp;
+    // Only the operation that acquired touch passthrough can release it.
+    private Object touchOwner;
     private LinearLayout root;
     private boolean collapsed;
     /** Открытый список: 0 нет, 1 разделы, 2 герои, 3 категории героя, 4 подраздел (ветка лаборатории / вкладка Ворона / реликвия). */
@@ -546,14 +548,21 @@ public class OverlayService extends Service {
     private void openMain(){Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);}
     private void launch(String action){try{root.setVisibility(View.INVISIBLE);Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",captureKey());i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){root.setVisibility(View.VISIBLE);Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
     /** Автопроход: на время касания окно Помощника пропускает пальцы насквозь, чтобы касание по точке под плашкой ушло в игру. */
-    public static void passTouches(final boolean pass){
+    public static void passTouches(final boolean pass, final Object owner){
+        final OverlayService target=instance;
+        if(target==null || owner==null)return;
         if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper()){
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){passTouches(pass);}});
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> target.applyTouchOwnership(pass, owner));
             return;
         }
-        OverlayService s=instance;if(s==null||s.root==null||s.lp==null||s.wm==null)return;
-        if(pass)s.lp.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;else s.lp.flags&=~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-        try{s.wm.updateViewLayout(s.root,s.lp);}catch(Throwable ignored){}
+        target.applyTouchOwnership(pass, owner);
+    }
+    private void applyTouchOwnership(boolean pass, Object owner){
+        if(instance!=this||root==null||lp==null||wm==null)return;
+        if(pass)touchOwner=owner;
+        else {if(touchOwner!=owner)return;touchOwner=null;}
+        if(pass)lp.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;else lp.flags&=~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        try{wm.updateViewLayout(root,lp);}catch(Throwable ignored){}
     }
     public static void hideForCapture(){
         if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper()){

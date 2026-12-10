@@ -172,7 +172,7 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertNotIn("AutoTapService.gesture(", overlay)
         self.assertIn("player.stop(", overlay)
         self.assertIn("ProfileUploader.start(OverlayService.this", overlay)
-        self.assertIn("OverlayService.passTouches(false)", route)
+        self.assertIn("OverlayService.passTouches(false, touchOwner)", route)
         # дежурство: задание из сети запускает только записанные игроком маршруты, координат не принимает
         duty = (SRC / "Duty.java").read_text()
         self.assertNotIn("AutoTapService.gesture", duty)
@@ -430,8 +430,8 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         """Нейрообход CNN обязан включать OverlayService.passTouches(true) на время жеста и показывать компактную плашку Стоп."""
         runner = (SRC / "HeroInspectorRunner.java").read_text()
         overlay = (SRC / "OverlayService.java").read_text()
-        self.assertIn("OverlayService.passTouches(true);", runner)
-        self.assertGreaterEqual(runner.count("OverlayService.passTouches(false);"), 4)
+        self.assertIn("if (!beginTouch(touchOwner))", runner)
+        self.assertGreaterEqual(runner.count("endTouch(touchOwner);"), 4)
         self.assertIn("if(cnnInspector!=null&&cnnInspector.running())", overlay)
         self.assertIn("cnnInspector.stopByUser()", overlay)
         start = overlay[overlay.index("private void startOrStopCnnSweep()"):overlay.index("private String captureKey()")]

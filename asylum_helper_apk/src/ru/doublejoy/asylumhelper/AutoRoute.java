@@ -359,20 +359,22 @@ final class AutoRoute {
                 DisplayMetrics dm = real(wm);
                 float x0 = (float) st.optDouble("x0") * dm.widthPixels, y0 = (float) st.optDouble("y0") * dm.heightPixels;
                 float x1 = (float) st.optDouble("x1") * dm.widthPixels, y1 = (float) st.optDouble("y1") * dm.heightPixels;
-                OverlayService.passTouches(true);
-                main.postDelayed(() -> {
-                    if (stopped || t != token) { OverlayService.passTouches(false); return; }
+                final Object touchOwner = new Object();
+                OverlayService.passTouches(true, touchOwner);
+                boolean scheduled = main.postDelayed(() -> {
+                    if (stopped || t != token) { OverlayService.passTouches(false, touchOwner); return; }
                     if (!AutoTapService.enabled() || !GAME.equals(AutoTapService.foreground())) {
-                        OverlayService.passTouches(false);
+                        OverlayService.passTouches(false, touchOwner);
                         stop("Игра или служба автопрохода недоступна — остановлено без касания"); return;
                     }
                     boolean sent = AutoTapService.gesture(x0, y0, x1, y1, st.optLong("ms", 60), ok -> {
-                        OverlayService.passTouches(false);
+                        OverlayService.passTouches(false, touchOwner);
                         if (stopped || t != token) return;
                         if (ok) advance(); else stop("Касание отклонено системой — остановлено");
                     });
-                    if (!sent) { OverlayService.passTouches(false); stop("Служба автопрохода выключена — остановлено"); }
+                    if (!sent) { OverlayService.passTouches(false, touchOwner); stop("Служба автопрохода выключена — остановлено"); }
                 }, 60);
+                if (!scheduled) { OverlayService.passTouches(false, touchOwner); stop("Не удалось запланировать касание — остановлено"); }
             } else stop("Неизвестный шаг маршрута — остановлено");
         }
     }
@@ -1263,33 +1265,36 @@ final class AutoRoute {
         private void panelTop() {
             if (stopped) return;
             android.util.DisplayMetrics dm = real((WindowManager) c.getSystemService(Context.WINDOW_SERVICE));
-            OverlayService.passTouches(true);
+            final Object touchOwner = new Object();
+            OverlayService.passTouches(true, touchOwner);
             db.addTap("свайп панели 0.30W 0.62H→0.92H" + phase());
             boolean sent = AutoTapService.gesture(0.30f * dm.widthPixels, 0.62f * dm.heightPixels,
                     0.30f * dm.widthPixels, 0.92f * dm.heightPixels, 400, ok -> {
-                        OverlayService.passTouches(false);
+                        OverlayService.passTouches(false, touchOwner);
                         if (stopped) return;
                         main.postDelayed(this::grab, 900);
                     });
-            if (!sent) { OverlayService.passTouches(false); stop("Служба автопрохода выключена — остановлено"); }
+            if (!sent) { OverlayService.passTouches(false, touchOwner); stop("Служба автопрохода выключена — остановлено"); }
         }
 
         private void tap(float fx, float fy, Runnable then) {
             if (stopped) return;
             if (!GAME.equals(AutoTapService.foreground())) { stop("Игра не на экране — остановлено без касания"); return; }
             android.util.DisplayMetrics dm = real((WindowManager) c.getSystemService(Context.WINDOW_SERVICE));
-            OverlayService.passTouches(true);
-            main.postDelayed(() -> {
-                if (stopped) { OverlayService.passTouches(false); return; }
-                if (!GAME.equals(AutoTapService.foreground())) { OverlayService.passTouches(false); stop("Игра не на экране — остановлено без касания"); return; }
+            final Object touchOwner = new Object();
+            OverlayService.passTouches(true, touchOwner);
+            boolean scheduled = main.postDelayed(() -> {
+                if (stopped) { OverlayService.passTouches(false, touchOwner); return; }
+                if (!GAME.equals(AutoTapService.foreground())) { OverlayService.passTouches(false, touchOwner); stop("Игра не на экране — остановлено без касания"); return; }
                 boolean sent = AutoTapService.gesture(fx * dm.widthPixels, fy * dm.heightPixels, fx * dm.widthPixels, fy * dm.heightPixels, 60, ok -> {
-                    OverlayService.passTouches(false);
+                    OverlayService.passTouches(false, touchOwner);
                     if (stopped) return;
                     if (ok) { db.addTap("тап " + String.format(java.util.Locale.ROOT, "%.3f/%.3f", fx, fy) + phase()); then.run(); }
                     else stop("Касание отклонено системой — остановлено");
                 });
-                if (!sent) { OverlayService.passTouches(false); stop("Служба автопрохода выключена — остановлено"); }
+                if (!sent) { OverlayService.passTouches(false, touchOwner); stop("Служба автопрохода выключена — остановлено"); }
             }, 60);
+            if (!scheduled) { OverlayService.passTouches(false, touchOwner); stop("Не удалось запланировать касание — остановлено"); }
         }
 
         /** Контекст для телеметрии: где мы и у какого героя. */

@@ -21,8 +21,8 @@ final class AutoRoute {
  static final String GAME="game";private static final int CELL_DIFF=40,VERIFY_TRIES=6,VERIFY_RETRY_MS=700,SHOT_TIMEOUT_MS=8000;private static final double SCREEN_DIFF=.30;
  static Handler main=new Handler();static DisplayMetrics real(WindowManager w){return new DisplayMetrics();}static int count(JSONObject r,String t){return r.getJSONArray("steps").length();}
 ''' + comparison + player + '''}
-class Handler {static class Entry {long at,order;Runnable r;Entry(long a,long o,Runnable b){at=a;order=o;r=b;}}long now,serial;boolean switchAtGesture;java.util.PriorityQueue<Entry> q=new java.util.PriorityQueue<>((a,b)->a.at==b.at?Long.compare(a.order,b.order):Long.compare(a.at,b.at));void postDelayed(Runnable r,long d){q.add(new Entry(now+d,serial++,r));}void run(){int n=0;while(!q.isEmpty()){if(++n>100)throw new AssertionError("queue loop");Entry e=q.remove();now=e.at;if(switchAtGesture && now==1560)AutoTapService.fg="other";e.r.run();}}}
-class OverlayService {static void passTouches(boolean v){}}
+class Handler {static class Entry {long at,order;Runnable r;Entry(long a,long o,Runnable b){at=a;order=o;r=b;}}long now,serial;boolean switchAtGesture,rejectGesture;java.util.PriorityQueue<Entry> q=new java.util.PriorityQueue<>((a,b)->a.at==b.at?Long.compare(a.order,b.order):Long.compare(a.at,b.at));boolean postDelayed(Runnable r,long d){if(rejectGesture && d==60)return false;q.add(new Entry(now+d,serial++,r));return true;}void one(){Entry e=q.remove();now=e.at;e.r.run();}void run(){int n=0;while(!q.isEmpty()){if(++n>100)throw new AssertionError("queue loop");Entry e=q.remove();now=e.at;if(switchAtGesture && now==1560)AutoTapService.fg="other";e.r.run();}}}
+class OverlayService {static Object owner;static boolean pass;static void passTouches(boolean v,Object o){if(v){owner=o;pass=true;}else if(owner==o){owner=null;pass=false;}}}
 class AutoTapService {static int gestures;static String fg="game";static boolean enabled(){return true;}static String foreground(){return fg;}interface Done {void done(boolean b);}static boolean back(){gestures++;return true;}static boolean gesture(float a,float b,float c,float d,long ms,Done cb){gestures++;cb.done(true);return true;}}
 class CaptureService {static final int THUMB_W=18,THUMB_H=36;static byte[] thumb;static int shots;static boolean shotResult,switchOnThumb;interface ThumbDone{void done(byte[] b);}interface ShotDone{void done(boolean b);}static boolean grabThumb(ThumbDone c){if(switchOnThumb)AutoTapService.fg="other";c.done(thumb);return true;}static boolean takeScreenshot(String k,ShotDone c){shots++;c.done(shotResult);return true;}}
 ''',
@@ -40,8 +40,22 @@ public class RouteSafetyTest {
   new AutoRoute.Player(new Context(),new JSONArray().put(new JSONObject().put("steps",new JSONArray().put(st))),new AutoRoute.Player.Listener(){public void changed(){}public void ended(String m,int shots){ended=m;}}).start();
   AutoRoute.main.run();ok(AutoTapService.gestures==0 && CaptureService.shots==0 && ended!=null && !ended.startsWith("Автопроход завершён"),"no "+type+" when foreground changes, afterThumb="+afterThumb+" delay="+beforeGesture+" ended="+ended);
  }
+ static void rejectedGestureDelay()throws Exception {
+  AutoRoute.main=new Handler();AutoRoute.main.rejectGesture=true;AutoTapService.fg="game";AutoTapService.gestures=0;CaptureService.switchOnThumb=false;CaptureService.thumb=new byte[648];ended=null;
+  JSONObject st=new JSONObject().put("type","tap").put("thumb",Base64.getEncoder().encodeToString(new byte[648])).put("x0",.2).put("x1",.2).put("y0",.2).put("y1",.2);
+  AutoRoute.Player p=new AutoRoute.Player(new Context(),new JSONArray().put(new JSONObject().put("steps",new JSONArray().put(st))),new AutoRoute.Player.Listener(){public void changed(){}public void ended(String m,int n){ended=m;}});
+  p.start();AutoRoute.main.run();ok(!OverlayService.pass&&!p.running()&&AutoTapService.gestures==0&&ended!=null,"rejected gesture queue must release passthrough and stop");
+ }
+ static void staleRelease()throws Exception {
+  AutoRoute.main=new Handler();AutoTapService.fg="game";CaptureService.switchOnThumb=false;CaptureService.thumb=new byte[648];
+  JSONObject st=new JSONObject().put("type","tap").put("thumb",Base64.getEncoder().encodeToString(new byte[648])).put("x0",.2).put("x1",.2).put("y0",.2).put("y1",.2);
+  AutoRoute.Player old=new AutoRoute.Player(new Context(),new JSONArray().put(new JSONObject().put("steps",new JSONArray().put(st))),new AutoRoute.Player.Listener(){public void changed(){}public void ended(String m,int n){}});
+  old.start();AutoRoute.main.one();AutoRoute.main.one();ok(OverlayService.pass,"old player armed passthrough");old.stop("stop");
+  Object next=new Object();OverlayService.passTouches(true,next);AutoRoute.main.one();ok(OverlayService.pass&&OverlayService.owner==next,"stale player must not release newer passthrough");
+  OverlayService.passTouches(false,next);ok(!OverlayService.pass,"new owner may release its own passthrough");
+ }
  public static void main(String[] a)throws Exception {String valid=Base64.getEncoder().encodeToString(new byte[648]);
- for(String type:new String[]{"tap","swipe","back","shot"})race(type,true,false);
+ rejectedGestureDelay();staleRelease();for(String type:new String[]{"tap","swipe","back","shot"})race(type,true,false);
  for(String type:new String[]{"tap","swipe"})race(type,false,true);
  run(valid,true,false);ok(gestures==0 && !ended.startsWith("Автопроход завершён"),"failed shot must stop before next tap");
  run("not-base64!",false,false);ok(gestures==0 && !ended.startsWith("Автопроход завершён"),"invalid thumb must stop");

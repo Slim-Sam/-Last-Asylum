@@ -87,6 +87,31 @@ final class HeroInspectorRunner {
     }
 
     private volatile boolean stopped = false;
+    private final Object touchLock = new Object();
+    private Object activeTouchOwner;
+
+    private boolean beginTouch(Object owner) {
+        synchronized (touchLock) {
+            if (stopped) return false;
+            activeTouchOwner = owner;
+            OverlayService.passTouches(true, owner);
+            return true;
+        }
+    }
+    private void endTouch(Object owner) {
+        synchronized (touchLock) {
+            if (activeTouchOwner == owner) activeTouchOwner = null;
+            OverlayService.passTouches(false, owner);
+        }
+    }
+    private void endActiveTouch() {
+        synchronized (touchLock) {
+            Object owner = activeTouchOwner;
+            activeTouchOwner = null;
+            if (owner != null) OverlayService.passTouches(false, owner);
+        }
+    }
+
     private String lastStatus = "Инициализация нейромоделей…";
     private int heroesSaved = 0;
     private final Set<String> countedHeroCodes = new HashSet<String>();
@@ -425,24 +450,28 @@ final class HeroInspectorRunner {
 
         // Критично: включаем FLAG_NOT_TOUCHABLE у плавающего окна Помощника на время жеста,
         // чтобы касание гарантированно прошло в игру, даже если плашка перекрывает точку (x, y).
-        OverlayService.passTouches(true);
-        main.postDelayed(new Runnable() {
+        final Object touchOwner = new Object();
+        if (!beginTouch(touchOwner)) {
+            finishReportNotDispatched(stepNum, "Обход остановлен до отправки жеста");
+            return;
+        }
+        boolean scheduled = main.postDelayed(new Runnable() {
             @Override
             public void run() {
                 if (stopped) {
-                    OverlayService.passTouches(false);
+                    endTouch(touchOwner);
                     finishReportNotDispatched(stepNum, "Обход остановлен перед отправкой жеста");
                     return;
                 }
                 if (!checkEnvironmentSafe()) {
-                    OverlayService.passTouches(false);
+                    endTouch(touchOwner);
                     finishReportNotDispatched(stepNum, "Среда изменилась перед отправкой жеста — действие отменено");
                     return;
                 }
                 boolean sent = AutoTapService.gesture(px0, py0, px1, py1, plan.durationMs, new AutoTapService.Done() {
                     @Override
                     public void done(boolean ok) {
-                        OverlayService.passTouches(false);
+                        endTouch(touchOwner);
                         if (!ok) {
                             finishReportNotDispatched(stepNum, "Жест отменён системой Android");
                             stopInternal(false, "Жест автопрохода был отменён системой");
@@ -452,12 +481,17 @@ final class HeroInspectorRunner {
                     }
                 });
                 if (!sent) {
-                    OverlayService.passTouches(false);
+                    endTouch(touchOwner);
                     finishReportNotDispatched(stepNum, "AutoTapService отклонил отправку жеста");
                     stopInternal(false, "Не удалось отправить жест в игру");
                 }
             }
         }, 60L);
+        if (!scheduled) {
+            endTouch(touchOwner);
+            finishReportNotDispatched(stepNum, "Не удалось запланировать жест");
+            stopInternal(false, "Не удалось запланировать жест — обход остановлен");
+        }
     }
 
     private void afterGestureCompleted(int stepNum,HeroInspectorEngine.PlannedAction plan) {
@@ -903,7 +937,7 @@ final class HeroInspectorRunner {
     private void stopInternal(boolean clean, String msg) {
         if (stopped) return;
         stopped = true;
-        OverlayService.passTouches(false);
+        endActiveTouch();
         lastStatus = msg;
         final int pendingStep = inFlightStepNum;
         if (pendingStep > 0) {

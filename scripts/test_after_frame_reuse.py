@@ -29,7 +29,7 @@ class HeroIdCnn {static HeroIdCnn get(Context c){return new HeroIdCnn();}}
 class RuTextOcrCnn {static RuTextOcrCnn get(Context c){return new RuTextOcrCnn();}}
 class EquipmentObservationStore {EquipmentObservationStore(File f){}}
 class VerifiedEquipmentCache {VerifiedEquipmentCache(File f){}}
-class OverlayService {static void passTouches(boolean b){}}
+class OverlayService {static Object owner;static boolean pass;static void passTouches(boolean b,Object token){if(b){owner=token;pass=true;}else if(owner==token){owner=null;pass=false;}}}
 class AutoRoute {static final String GAME="game";}
 class AutoTapService {static String fg="game";static int gestures,backs;static boolean enabled(){return true;}static String foreground(){return fg;}static boolean back(){backs++;return true;}interface Done{void done(boolean ok);}static boolean gesture(float a,float b,float c,float d,long ms,Done done){gestures++;done.done(true);return true;}}
 class CaptureService {static final int CAP_MAX_W=720;static int grabs;static Bitmap next;static boolean ready=true,video;static int minis;static boolean deferMiniBarrier;static String miniFail;static Runnable pendingMiniBarrier;static List<String> deletedMinis=new ArrayList<>();static boolean isReady(){return ready;}static boolean isVideoMode(){return video;}interface TimedFrameDone{void done(Bitmap b,long acquiredAt);}static boolean grabTimedFrame(TimedFrameDone cb){grabs++;cb.done(next,android.os.SystemClock.elapsedRealtime());next=null;return true;}static boolean saveMini(Bitmap b,String n){if(b.isRecycled())throw new AssertionError("saved recycled");minis++;return true;}static boolean deleteConfirmedCnnMini(String s,Runnable r){deletedMinis.add(s);r.run();return true;}static boolean deleteConfirmedCnnMinis(List<String> names,java.util.function.Consumer<String> yes,java.util.function.Consumer<String> no,Runnable done){Runnable r=()->{for(String s:names){if(s.equals(miniFail)){no.accept(s);continue;}deletedMinis.add(s);yes.accept(s);}done.run();};if(deferMiniBarrier)pendingMiniBarrier=r;else r.run();return true;}}
@@ -66,6 +66,7 @@ public class CaptureService {
  public interface FrameDone{void done(Bitmap b);}
 ''' + methods + '}\n'
 STUBS['capturetest/CaptureMethodsTest.java'] = (REPO / 'scripts/tests/CaptureMethodsTest.java').read_text()
+STUBS[PKG+'TouchRunnerOwnershipTest.java'] = (REPO / 'scripts/tests/TouchRunnerOwnershipTest.java').read_text()
 STUBS[PKG+'SceneSettingsBridgeTest.java'] = (REPO / 'scripts/tests/SceneSettingsBridgeTest.java').read_text()
 STUBS[PKG+'AfterFrameReuseTest.java'] = (REPO / 'scripts/tests/AfterFrameReuseTest.java').read_text()
 STUBS[PKG+'PostRunCleanupTest.java'] = (REPO / 'scripts/tests/PostRunCleanupTest.java').read_text()
@@ -79,6 +80,7 @@ with tempfile.TemporaryDirectory(prefix='after-frame-runner-') as tmp:
     originals = [SRC / (name + '.java') for name in ('HeroInspectorRunner', 'AfterFramePolicy', 'DecisionReportStore')]
     subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', str(JAR), '-d', str(root / 'classes'),
                     *map(str, root.rglob('*.java')), *map(str, originals)], check=True)
+    subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.TouchRunnerOwnershipTest'], check=True)
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.AfterFrameReuseTest', str(REPO / 'scripts/fixtures/return_to_world/world.png'), str(REPO / '.cache/roster56/cfe1_raw_000001_before.jpg')], check=True)
 
     subprocess.run(['java', '-cp', f'{root / "classes"}:{JAR}', 'ru.doublejoy.asylumhelper.ChartNextFrameTest'], check=True)
