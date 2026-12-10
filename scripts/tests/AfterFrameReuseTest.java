@@ -48,7 +48,7 @@ public class AfterFrameReuseTest {
     }
     public static void main(String[] args)throws Exception {
         ok(AfterFramePolicy.fresh(0,750)&&!AfterFramePolicy.fresh(0,751)&&!AfterFramePolicy.fresh(5,4),"monotonic age bounds inclusive");
-        for(String target:new String[]{"Кнопка «Герой»","Вкладка «Все»","Вкладка «Звёзды»","Вкладка «Навык»","Вкладка «Пробуждение»","Вкладка «Характеристики»","Кнопка диаграммы параметров","Кнопка «✕» таблицы параметров"})
+        for(String target:new String[]{"Кнопка «Герой»","Вкладка «Все»","Вкладка «Навык»","Вкладка «Пробуждение»","Кнопка «✕» таблицы параметров"})
             ok(AfterFramePolicy.reusable("tap",target,true,false,1000,1750),"navigation allowlist");
         for(String target:new String[]{"Стрелка следующего героя «>»","Карточка первого героя «Марлена»","Неизвестно","Кнопка «Мир»"})
             ok(!AfterFramePolicy.reusable("tap",target,true,false,0,1),"no sensitive/unknown targets");
@@ -56,13 +56,20 @@ public class AfterFrameReuseTest {
         ok(!AfterFramePolicy.reusable("swipe","Таблица параметров (прокрутка вниз 1)",false,true,0,1),"unconfirmed chart swipe not reused");
         ok(!AfterFramePolicy.reusable("swipe","Таблица параметров (прокрутка вниз 1)",true,true,0,1),"chart swipe bypasses confirmation capture entirely");
         ok(AfterFramePolicy.chartUsesNextFrame("swipe","Таблица параметров (прокрутка вниз 1)"),"normal next frame replaces separate confirmation");
+        for(String target:new String[]{"Кнопка диаграммы параметров","Вкладка «Звёзды»","Вкладка «Характеристики»"}) {
+            ok(AfterFramePolicy.usesNextFrame("tap",target),"audited tap uses ordinary next frame");
+            ok(!AfterFramePolicy.reusable("tap",target,true,false,0,1),"audited tap bypasses separate confirmation");
+        }
+        ok(AfterFramePolicy.usesNextFrame("swipe","Прокрутка списка героев"),"roster next frame");
+        ok(AfterFramePolicy.usesNextFrame("back","Системное «Назад»"),"back next frame");
+        ok(!AfterFramePolicy.usesNextFrame("tap","Стрелка следующего героя «>»") && !AfterFramePolicy.usesNextFrame("tap","Выбор навыка") && !AfterFramePolicy.usesNextFrame("swipe","Неизвестно") && !AfterFramePolicy.usesNextFrame("back","Системное «Назад» (таблица параметров)"),"unreviewed paths unchanged");
         ok(AfterFramePolicy.settleDelayMs("swipe","Таблица параметров (прокрутка вниз 1)",720)==1200 && AfterFramePolicy.settleDelayMs("swipe","Список героев",720)==720,"longer settle only for chart");
         for(String target:new String[]{"Кнопка «Герой»","Вкладка «Все»"}) {
             reset();capture(target,true,false);MAIN.one();work.one();
             ok(CaptureService.grabs==1&&engine.calls==1&&engine.source.endsWith(":frame:1")&&after.recycles==1,"confirmed list navigation reuses the same fresh frame: "+target);
         }
         reset();capture("Кнопка «Герой»",false,false);ok(after.recycles==1&&engine.calls==0,"unconfirmed list arrival needs fresh capture");
-        reset();capture("Вкладка «Звёзды»",true,false);
+        reset();capture("Вкладка «Пробуждение»",true,false);
         ok(after.recycles==0&&engine.checks==1&&engine.calls==0,"verification preserved, ownership transferred without analysis yet");
         MAIN.one();work.one(); // environment gate then consume same bitmap once; engine returns WAIT
         ok(engine.calls==1&&engine.input==after&&after.recycles==1&&CaptureService.grabs==1,"after serves as next before, no second capture or double recycle");
@@ -72,7 +79,7 @@ public class AfterFrameReuseTest {
         MAIN.one();MAIN.one(); // WAIT continuation/hide, new capture scheduled, never re-analyse old bitmap
         CaptureService.next=new Bitmap(720,1280);MAIN.one();work.one();
         ok(CaptureService.grabs==2&&engine.calls==2&&engine.source.endsWith(":frame:2"),"WAIT always obtains an independent capture");
-        reset();capture("Вкладка «Звёзды»",true,false);
+        reset();capture("Вкладка «Пробуждение»",true,false);
         engine.next.kind="tap";engine.next.targetLabel="Вкладка «Пробуждение»";
         MAIN.one();work.one();ok(after.recycles==1,"reused frame consumed by next action plan");
         MAIN.one();MAIN.one();MAIN.one(); // dispatch, gesture completion, settle
@@ -84,42 +91,42 @@ public class AfterFrameReuseTest {
         ok(engine.input==critical&&critical.quality==-1&&critical.recycles==1,"STOP uses original RGB for recognition; diagnostic output is a scaled copy");
         ok(!ProfileDb.steps.get(0).has("screen_quality"),"no removed high-quality diagnostic mode");
         Bitmap stopJpeg=Bitmap.all.get(Bitmap.all.size()-1);ok(stopJpeg.w==640&&stopJpeg.quality==60&&stopJpeg.recycles==1,"STOP report stays legacy640/JPEG60");
-        reset();capture("Вкладка «Звёзды»",false,false);
+        reset();capture("Вкладка «Пробуждение»",false,false);
         ok(after.recycles==1&&engine.calls==0&&after.quality==-1,"unconfirmed after never encoded at increased native quality, never reused");
-        reset();capture("Вкладка «Звёзды»",true,true);
+        reset();capture("Вкладка «Пробуждение»",true,true);
         ok(after.recycles==0&&engine.calls==0&&after.quality==-1,"retained evidence stays available while bitmap is transferred");
         java.util.List<?> heroEvidence=(java.util.List<?>)get("heroEvidence");
         ok(heroEvidence.size()==1,"sensitive outcome remains retained until hero is verified");
         MAIN.one();work.one();
         ok(engine.calls==1 && CaptureService.grabs==1 && after.recycles==1 && heroEvidence.size()==1,"retained outcome reused once without early cleanup");
-        for(String target:new String[]{"Вкладка «Навык»","Кнопка диаграммы параметров","Кнопка «✕» таблицы параметров", "Слот эксклюзивного оружия","Слот снаряжения «Шлем»", "Параметр «Атака»", "Кнопка «!» базовых характеристик", "Кнопка «✕» окна базовых характеристик", "Верхняя вкладка «Повысить»", "Кнопка «✕» окна снаряжения", "Кнопка «✕» эксклюзивного оружия", "Повторное нажатие «Атака»", "Повторное закрытие окна показателя"}) {
+        for(String target:new String[]{"Вкладка «Навык»","Кнопка «✕» таблицы параметров", "Слот эксклюзивного оружия","Слот снаряжения «Шлем»", "Параметр «Атака»", "Кнопка «!» базовых характеристик", "Кнопка «✕» окна базовых характеристик", "Верхняя вкладка «Повысить»", "Кнопка «✕» окна снаряжения", "Кнопка «✕» эксклюзивного оружия", "Повторное нажатие «Атака»", "Повторное закрытие окна показателя"}) {
             reset();capture(target,true,true);MAIN.one();work.one();
             ok(CaptureService.grabs==1&&engine.calls==1&&engine.source.endsWith(":frame:1")&&after.recycles==1,"confirmed retained tap is reused once: "+target);
         }
         reset();capture("Вкладка «Навык»",false,true);ok(after.recycles==1&&engine.calls==0,"unconfirmed skill arrival not reused");
-        reset();engine.verifyDelay=751;capture("Вкладка «Звёзды»",true,false);
+        reset();engine.verifyDelay=751;capture("Вкладка «Пробуждение»",true,false);
         ok(after.recycles==1&&engine.calls==0,"slow verification/encoding falls back to new capture");
-        reset();capture("Вкладка «Звёзды»",true,false);SystemClock.now+=751;MAIN.one();
+        reset();capture("Вкладка «Пробуждение»",true,false);SystemClock.now+=751;MAIN.one();
         ok(after.recycles==1&&engine.calls==0,"expiry while queued on main releases frame");
-        reset();capture("Вкладка «Звёзды»",true,false);MAIN.one();SystemClock.now+=751;work.one();
+        reset();capture("Вкладка «Пробуждение»",true,false);MAIN.one();SystemClock.now+=751;work.one();
         ok(after.recycles==1&&engine.calls==0,"expiry on worker also checked");
-        reset();capture("Вкладка «Звёзды»",true,false);runner.stopByUser();MAIN.one();
+        reset();capture("Вкладка «Пробуждение»",true,false);runner.stopByUser();MAIN.one();
         ok(after.recycles==1&&engine.calls==0,"stop before main handoff releases frame");
-        reset();capture("Вкладка «Звёзды»",true,false);MAIN.one();runner.stopByUser();work.one();
+        reset();capture("Вкладка «Пробуждение»",true,false);MAIN.one();runner.stopByUser();work.one();
         ok(after.recycles==1&&engine.calls==0,"stop after worker handoff releases frame");
-        reset();capture("Вкладка «Звёзды»",true,false);AutoTapService.fg="other.app";MAIN.one();
+        reset();capture("Вкладка «Пробуждение»",true,false);AutoTapService.fg="other.app";MAIN.one();
         ok(after.recycles==1&&engine.calls==0,"foreground change stops reuse");
-        reset();capture("Вкладка «Звёзды»",true,false);AutoTapService.fg="";MAIN.one();
+        reset();capture("Вкладка «Пробуждение»",true,false);AutoTapService.fg="";MAIN.one();
         ok(after.recycles==1&&engine.calls==0&&!runner.running(),"unknown foreground stops instead of authorizing reuse");
-        reset();capture("Вкладка «Звёзды»",true,false);CaptureService.video=true;MAIN.one();
+        reset();capture("Вкладка «Пробуждение»",true,false);CaptureService.video=true;MAIN.one();
         ok(after.recycles==1&&engine.calls==0,"video change stops reuse");
-        reset();capture("Вкладка «Звёзды»",true,false);work.reject=true;MAIN.one();
+        reset();capture("Вкладка «Пробуждение»",true,false);work.reject=true;MAIN.one();
         ok(after.recycles==1&&engine.calls==0,"rejected worker post releases frame");
         reset();work.reject=true;
-        HeroInspectorEngine.PlannedAction rejectedPlan=new HeroInspectorEngine.PlannedAction();rejectedPlan.kind="tap";rejectedPlan.targetLabel="Вкладка «Звёзды»";
+        HeroInspectorEngine.PlannedAction rejectedPlan=new HeroInspectorEngine.PlannedAction();rejectedPlan.kind="tap";rejectedPlan.targetLabel="Вкладка «Пробуждение»";
         call("confirmAfterFrame",new Class<?>[]{int.class,HeroInspectorEngine.PlannedAction.class},-1,rejectedPlan);MAIN.one();MAIN.one();
         ok(after.recycles==1&&!runner.running(),"rejected initial after worker stops without leaking bitmap");
-        reset();capture("Вкладка «Звёзды»",true,false); // main queue receives owned frame
+        reset();capture("Вкладка «Пробуждение»",true,false); // main queue receives owned frame
         Object expected=get("inFlightExpectation");
         Class<?> pc=Class.forName("ru.doublejoy.asylumhelper.HeroInspectorRunner$PendingCleanup");
         Constructor<?> ctor=pc.getDeclaredConstructors()[0];ctor.setAccessible(true);
@@ -207,7 +214,7 @@ public class AfterFrameReuseTest {
         MAIN.one();while(!work.tasks.isEmpty())work.one();while(!MAIN.tasks.isEmpty())MAIN.one();
         ok(!runner.running(),"blank before stops run");
         reset();AutoTapService.gestures=0;after.solid=true;after.color=0;
-        capture("Вкладка «Звёзды»",true,false);
+        capture("Вкладка «Пробуждение»",true,false);
         ok(engine.checks==0&&engine.calls==0&&after.recycles==1&&AutoTapService.gestures==0,"blank after cannot confirm/reuse or trigger new action");
         DecisionReportStore afterStore=(DecisionReportStore)get("reportStore");String afterSession=(String)get("currentSessionId");
         ok(afterStore.image(afterSession,1,true).length>0&&!afterStore.steps(afterSession).getJSONObject(0).optBoolean("images_pruned"),"blank after retained in report");

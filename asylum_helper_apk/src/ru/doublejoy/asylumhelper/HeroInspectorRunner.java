@@ -57,13 +57,13 @@ final class HeroInspectorRunner {
     private long capturedFrameNumber = 0; // Allocated at capture delivery, never at reuse/analysis.
     private long currentFrameId, currentFrameAcquiredAt;
     private boolean currentFrameReused;
-    // A fresh capture can also be the previous chart swipe's result. It must
+    // A fresh capture can also be the previous action's result. It must
     // never serve as an independent proof for deleting that same evidence.
     private boolean currentFrameSharesPreviousOutcome;
-    private volatile DeferredChartCapture deferredChartCapture;
-    private static final class DeferredChartCapture {
+    private volatile DeferredNextCapture deferredNextCapture;
+    private static final class DeferredNextCapture {
         final int step; final HeroInspectorEngine.PlannedAction plan;
-        DeferredChartCapture(int step,HeroInspectorEngine.PlannedAction plan) {this.step=step;this.plan=plan;}
+        DeferredNextCapture(int step,HeroInspectorEngine.PlannedAction plan) {this.step=step;this.plan=plan;}
     }
     private volatile int inFlightStepNum = -1;
     private int totalLoggedSteps = 0;
@@ -257,22 +257,22 @@ final class HeroInspectorRunner {
 
             boolean invalidFrame=unusableFrame(beforeBm);
             byte[] sharedJpeg=null;
-            DeferredChartCapture deferred=deferredChartCapture;
+            DeferredNextCapture deferred=deferredNextCapture;
             if(deferred!=null) {
-                if(reused || deferred.step!=inFlightStepNum)throw new IllegalStateException("Потеряна связь снимка с прокруткой");
+                if(reused || deferred.step!=inFlightStepNum)throw new IllegalStateException("Потеряна связь снимка с предыдущим действием");
                 // This is the next normal frame, not a second capture. Close the
                 // previous report atomically BEFORE planning or dispatching more.
                 boolean verified=!invalidFrame && engine.screenshotExpectationObserved(inFlightExpectation,beforeBm,deferred.plan);
                 sharedJpeg=compressJpeg(beforeBm);
                 if(!finishReportCaptured(deferred.step,sharedJpeg,verified,
-                        verified?"Экран таблицы подтверждён следующим обычным кадром":
-                            "Следующий обычный кадр сохранён; результат прокрутки не подтверждён")) {
-                    logStepToProfileDb(beforeBm,-1,"Кадр после прокрутки",reportFailureMessage(),
+                        verified?"Целевой экран подтверждён следующим обычным кадром: " + deferred.plan.targetLabel:
+                            "Следующий обычный кадр сохранён; результат действия не подтверждён: " + deferred.plan.targetLabel)) {
+                    logStepToProfileDb(beforeBm,-1,"Кадр после действия",reportFailureMessage(),
                         "СТОП: не удалось сохранить результат шага",true,false);
                     main.post(() -> stopInternal(false,reportFailureMessage()));
                     return;
                 }
-                deferredChartCapture=null;
+                deferredNextCapture=null;
                 currentFrameSharesPreviousOutcome=true;
                 if(stopped)return;
             }
@@ -412,7 +412,7 @@ final class HeroInspectorRunner {
                 stopInternal(false, "Не удалось выполнить «Назад»");
                 return;
             }
-            confirmAfterFrame(stepNum, plan);
+            afterGestureCompleted(stepNum, plan);
             return;
         }
 
@@ -462,11 +462,11 @@ final class HeroInspectorRunner {
 
     private void afterGestureCompleted(int stepNum,HeroInspectorEngine.PlannedAction plan) {
         if(stopped) {finishReportUnverified(stepNum,"Обход остановлен после жеста");return;}
-        if(AfterFramePolicy.chartUsesNextFrame(plan.kind,plan.targetLabel)) {
-            if(deferredChartCapture!=null || stepNum<=0 || stepNum!=inFlightStepNum) {
-                stopInternal(false,"Не удалось связать прокрутку с последующим кадром");return;
+        if(AfterFramePolicy.usesNextFrame(plan.kind,plan.targetLabel)) {
+            if(deferredNextCapture!=null || stepNum<=0 || stepNum!=inFlightStepNum) {
+                stopInternal(false,"Не удалось связать действие с последующим кадром");return;
             }
-            deferredChartCapture=new DeferredChartCapture(stepNum,plan);
+            deferredNextCapture=new DeferredNextCapture(stepNum,plan);
             requestNextCycle(AfterFramePolicy.settleDelayMs(plan.kind,plan.targetLabel,ACTION_SETTLE_MS));
         } else confirmAfterFrame(stepNum,plan);
     }

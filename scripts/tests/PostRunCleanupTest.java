@@ -178,7 +178,7 @@ public class PostRunCleanupTest {
         HeroInspectorEngine.ScreenshotExpectation exp=new HeroInspectorEngine.ScreenshotExpectation();set("inFlightExpectation",exp);
         File fullAfter=new File((File)getRoot(),"capacity-test.bin");
         try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(fullAfter,"rw")){r.setLength(256L*1024*1024);}
-        CaptureService.next=new Bitmap(720,1280);HeroInspectorEngine.PlannedAction plan=new HeroInspectorEngine.PlannedAction();plan.kind="tap";plan.targetLabel="Вкладка «Звёзды»";
+        CaptureService.next=new Bitmap(720,1280);HeroInspectorEngine.PlannedAction plan=new HeroInspectorEngine.PlannedAction();plan.kind="tap";plan.targetLabel="Вкладка «Пробуждение»";
         call("confirmAfterFrame",new Class<?>[]{int.class,HeroInspectorEngine.PlannedAction.class},unresolved,plan);
         main.one();main.one();work.one();
         ok(main.tasks.size()==1&&AutoTapService.gestures==0&&engine.calls==0,"after write failure stops, cannot reuse or dispatch next action");

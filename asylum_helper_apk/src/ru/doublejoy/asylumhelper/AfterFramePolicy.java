@@ -16,6 +16,18 @@ final class AfterFramePolicy {
         return "swipe".equals(kind) && target!=null && target.startsWith("Таблица параметров (прокрутка");
     }
 
+    // Only audited actions: verification still runs on the next ordinary
+    // frame. Do not generalize to hero changes or skill selections.
+    static boolean usesNextFrame(String kind,String target) {
+        if (target == null) return false;
+        return chartUsesNextFrame(kind,target)
+            || ("swipe".equals(kind) && "Прокрутка списка героев".equals(target))
+            || ("back".equals(kind) && "Системное «Назад»".equals(target))
+            || ("tap".equals(kind) && ("Кнопка диаграммы параметров".equals(target)
+                || "Вкладка «Звёзды»".equals(target)
+                || "Вкладка «Характеристики»".equals(target)));
+    }
+
     static long settleDelayMs(String kind,String target,long defaultDelayMs) {
         return chartUsesNextFrame(kind,target) ? 1200L : defaultDelayMs;
     }
@@ -25,7 +37,7 @@ final class AfterFramePolicy {
         // Retention controls later evidence cleanup, not whether the live bitmap
         // may be analyzed once. Runner preserves capture ID, saves after.jpg and
         // does not use this same capture to authorize cleanup.
-        if (!verified || !fresh(acquiredAt, now) || target == null) return false;
+        if (!verified || !fresh(acquiredAt, now) || target == null || usesNextFrame(kind,target)) return false;
         // Chart swipes bypass the confirmation-capture path entirely.
         if (!"tap".equals(kind)) return false;
         // Each entry also has an explicit screenshotExpectation in the engine.
@@ -33,11 +45,8 @@ final class AfterFramePolicy {
         // before any next action. Selection proofs still need distinct frame IDs.
         return "Кнопка «Герой»".equals(target)
             || "Вкладка «Все»".equals(target)
-            || "Вкладка «Звёзды»".equals(target)
             || "Вкладка «Навык»".equals(target)
             || "Вкладка «Пробуждение»".equals(target)
-            || "Вкладка «Характеристики»".equals(target)
-            || "Кнопка диаграммы параметров".equals(target)
             || "Кнопка «✕» таблицы параметров".equals(target)
             || "Слот эксклюзивного оружия".equals(target)
             || target.startsWith("Слот снаряжения «")
