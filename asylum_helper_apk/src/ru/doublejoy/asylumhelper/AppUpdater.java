@@ -429,6 +429,10 @@ public final class AppUpdater {
             }
             Intent cbIntent = new Intent(app, UpdateInstallReceiver.class);
             cbIntent.setPackage(app.getPackageName());
+            String visibilityId = java.util.UUID.randomUUID().toString();
+            // PendingIntent identity ignores extras: keep callbacks distinct even if session IDs are reused.
+            cbIntent.setAction(app.getPackageName() + ".INSTALL_RESULT." + visibilityId);
+            cbIntent.putExtra(UpdateInstallReceiver.VISIBILITY_ID_EXTRA, visibilityId);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= 31) {
                 flags |= PendingIntent.FLAG_MUTABLE;

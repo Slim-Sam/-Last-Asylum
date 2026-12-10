@@ -47,8 +47,10 @@ public class OverlayService extends Service {
     // A restore queued before a later hide must not show that later capture.
     private final java.util.concurrent.atomic.AtomicLong visibilityEpoch = new java.util.concurrent.atomic.AtomicLong();
     private final Object visibilityLock = new Object();
-    private static final Object LEGACY_VISIBILITY_OWNER = new Object();
     private final java.util.Set<Object> visibilityOwners = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object,Boolean>());
+    static final String SCAN_VISIBILITY_EXTRA = "overlay_visibility_id";
+    private final java.util.Map<String,Object> scanVisibilityOwners = new java.util.HashMap<>();
+    private final java.util.Map<String,Object> installVisibilityOwners = new java.util.HashMap<>();
     private LinearLayout root;
     private boolean collapsed;
     /** Открытый список: 0 нет, 1 разделы, 2 герои, 3 категории героя, 4 подраздел (ветка лаборатории / вкладка Ворона / реликвия). */
@@ -78,6 +80,7 @@ public class OverlayService extends Service {
     private int armDelete=-1;
     private boolean reportCaptureBusy;
     private Object reportHideOwner;
+    private Runnable reportHideTimeout;
     /** Дежурство: задания ассистента из GitHub → запуск записанных маршрутов → отчёты (Duty). */
     private Duty duty;
     /** Уроки: название вводит игрок; ключ файлов lesson_<латиница>_<хеш>. typing — открыта клавиатура, окно временно фокусируемое. */
@@ -303,21 +306,27 @@ public class OverlayService extends Service {
         final Object owner = new Object();
         reportHideOwner = owner;
         if (!hideForCapture(owner)) { failReportCapture(owner); return; }
+        reportHideTimeout = () -> failReportCapture(owner);
+        if (!root.postDelayed(reportHideTimeout, 15000)) { failReportCapture(owner); return; }
         if (!root.postDelayed(() -> captureReportFrame(owner,0), 600)) failReportCapture(owner);
     }
     private void releaseReportHide(Object owner) {
         if (reportHideOwner != owner) return;
         reportHideOwner = null;
+        if (root != null && reportHideTimeout != null) root.removeCallbacks(reportHideTimeout);
+        reportHideTimeout = null;
         if (instance == this) restore(owner);
     }
     private void failReportCapture(Object owner) {
+        if (reportHideOwner != owner) return;
         releaseReportHide(owner);
         reportCaptureBusy=false;
         if (instance == this) Toast.makeText(this,"Захват недоступен: отчёт не создан",Toast.LENGTH_LONG).show();
     }
     private void captureReportFrame(Object owner, int attempt) {
-        if (instance != this || root == null || reportHideOwner != owner) { releaseReportHide(owner); reportCaptureBusy=false; return; }
-        boolean asked = CaptureService.grabFrame(bitmap -> {
+        if (reportHideOwner != owner) return;
+        if (instance != this || root == null) { releaseReportHide(owner); reportCaptureBusy=false; return; }
+        boolean asked = CaptureService.grabReportFrame(bitmap -> {
             if (instance != this || reportHideOwner != owner) { if(bitmap!=null)bitmap.recycle(); releaseReportHide(owner); return; }
             if (bitmap == null && attempt < 3 && CaptureService.isReady() && !CaptureService.isVideoMode()) {
                 if (!root.postDelayed(() -> captureReportFrame(owner,attempt+1), 200)) failReportCapture(owner);
@@ -370,6 +379,24 @@ public class OverlayService extends Service {
         } finally { if(decoded!=null)decoded.recycle(); }
     }
 
+    /** Teacher completion may not reveal another operation's hidden capture. */
+    private void finishTeaching(AutoRoute.Teacher owner) {
+        if (instance != this || teacher != owner) return;
+        teacher = null;
+        synchronized (visibilityLock) {
+            if (root != null && visibilityOwners.isEmpty()) root.setVisibility(View.VISIBLE);
+        }
+        render();
+    }
+    private void startTeaching(String name) {
+        if (instance != this || teacher != null) return;
+        final AutoRoute.Teacher[] owner = new AutoRoute.Teacher[1];
+        owner[0] = new AutoRoute.Teacher(this,name,captureKey(),()->finishTeaching(owner[0]));
+        teacher = owner[0];
+        render();
+        if (!owner[0].start()) finishTeaching(owner[0]);
+    }
+
     /** Меню «Авто»: служба, «Научить» для текущего пути, список маршрутов с ▶ / удалением, «▶ Все», автоотправка. */
     private void autoMenu(LinearLayout card,String path){
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(4);card.addView(box,bp);
@@ -384,8 +411,7 @@ public class OverlayService extends Service {
             if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
             if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
             menu=0;String name=path.length()>60?path.substring(0,60):path;
-            teacher=new AutoRoute.Teacher(this,name,captureKey(),()->{teacher=null;root.setVisibility(View.VISIBLE);render();});
-            render();if(!teacher.start()){teacher=null;root.setVisibility(View.VISIBLE);render();}
+            startTeaching(name);
         });
         if(heroSweep==null){
             LinearLayout brow=new LinearLayout(this);LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(-1,dp(34));bp2.topMargin=dp(4);box.addView(brow,bp2);
@@ -564,7 +590,26 @@ public class OverlayService extends Service {
     private String label(String key){for(int i=0;i<keys.length;i++)if(keys[i].equals(key))return labels[i];return "Другое";}
     private int countScans(){return ProfileUploader.pendingCount(this,captureKey());}
     private void openMain(){Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);}
-    private void launch(String action){if(instance!=this)return;try{hideForCapture();Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",captureKey());i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){restore();Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}}
+    private void launch(String action){
+        if(instance!=this)return;
+        final String id=java.util.UUID.randomUUID().toString();
+        final Object owner=new Object();
+        synchronized(visibilityLock){scanVisibilityOwners.put(id,owner);}
+        if(!hideForCapture(owner)){
+            synchronized(visibilityLock){scanVisibilityOwners.remove(id);}
+            Toast.makeText(this,"Не удалось скрыть окно Помощника",Toast.LENGTH_LONG).show();return;
+        }
+        try{
+            Intent i=new Intent(this,ScanActivity.class);i.setAction(action);i.putExtra("category",captureKey());
+            i.putExtra(SCAN_VISIBILITY_EXTRA,id);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);
+        }catch(Exception e){releaseScanVisibility(id);Toast.makeText(this,"Не удалось открыть: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+    }
+    static void releaseScanVisibility(String id){
+        final OverlayService s=instance;if(s==null||id==null)return;
+        final Object owner;
+        synchronized(s.visibilityLock){owner=s.scanVisibilityOwners.remove(id);}
+        if(owner!=null)restore(owner);
+    }
     /** Автопроход: на время касания окно Помощника пропускает пальцы насквозь, чтобы касание по точке под плашкой ушло в игру. */
     public static void passTouches(final boolean pass, final Object owner){
         final OverlayService target=instance;
@@ -582,6 +627,25 @@ public class OverlayService extends Service {
         if(pass)lp.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;else lp.flags&=~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         try{wm.updateViewLayout(root,lp);}catch(Throwable ignored){}
     }
+    /** Installer broadcasts share an opaque per-session key, not another operation's owner. */
+    // 0: refused, 1: acquired (or no overlay), 2: already acquired by this session.
+    static int hideInstallVisibility(String id){
+        if(id==null||id.isEmpty())return 0;
+        final OverlayService s=instance;if(s==null||s.root==null)return 1;
+        synchronized(s.visibilityLock){
+            if(instance!=s)return 0;
+            if(s.installVisibilityOwners.containsKey(id))return 2;
+            Object owner=new Object();s.installVisibilityOwners.put(id,owner);
+            if(!hideForCapture(owner)){s.installVisibilityOwners.remove(id);return 0;}
+            return 1;
+        }
+    }
+    static void releaseInstallVisibility(String id){
+        final OverlayService s=instance;if(s==null||id==null)return;
+        final Object owner;
+        synchronized(s.visibilityLock){owner=s.installVisibilityOwners.remove(id);}
+        if(owner!=null)restore(owner);
+    }
     /** Update controls without releasing any operation's visibility ownership. */
     public static void refresh(){
         final OverlayService s=instance;if(s==null||s.root==null)return;
@@ -591,8 +655,7 @@ public class OverlayService extends Service {
             else new android.os.Handler(android.os.Looper.getMainLooper()).post(update);
         }
     }
-    public static void hideForCapture(){hideForCapture(LEGACY_VISIBILITY_OWNER);}
-    /** Each migrated operation supplies a fresh owner; legacy calls remain isolated from it. */
+    /** Every operation supplies its own identity; there is no unowned restore API. */
     public static boolean hideForCapture(final Object owner){
         if(owner==null)return false;
         final OverlayService s=instance;if(s==null||s.root==null)return true; // no overlay to hide
@@ -609,14 +672,11 @@ public class OverlayService extends Service {
         }
         hide.run();return true;
     }
-    public static void restore(){restoreVisibility(LEGACY_VISIBILITY_OWNER,true);}
-    public static void restore(Object owner){restoreVisibility(owner,false);}
-    private static void restoreVisibility(Object owner,boolean allowUnowned){
+    public static void restore(Object owner){
         final OverlayService s=instance;if(s==null||s.root==null||owner==null)return;
         final long epoch;
         synchronized(s.visibilityLock){
-            boolean removed=s.visibilityOwners.remove(owner);
-            if(!removed&&!allowUnowned)return;
+            if(!s.visibilityOwners.remove(owner))return;
             if(!s.visibilityOwners.isEmpty())return;
             epoch=s.visibilityEpoch.get();
         }

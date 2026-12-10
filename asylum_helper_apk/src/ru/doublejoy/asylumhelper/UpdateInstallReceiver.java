@@ -12,15 +12,25 @@ import android.widget.Toast;
  * при STATUS_PENDING_USER_ACTION открывает стандартное системное окно подтверждения «Обновить?».
  */
 public final class UpdateInstallReceiver extends BroadcastReceiver {
+    static final String VISIBILITY_ID_EXTRA = "install_visibility_id";
+    private static String visibilityId(Intent intent) {
+        String id = intent.getStringExtra(VISIBILITY_ID_EXTRA);
+        if (id != null && !id.isEmpty()) return "request:" + id;
+        int session = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1);
+        return session >= 0 ? "session:" + session : null;
+    }
     @Override
     public void onReceive(Context context, Intent intent) {
         if (context == null || intent == null) return;
         int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        String visibilityId = visibilityId(intent);
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
             if (confirm != null) {
                 try {
-                    OverlayService.hideForCapture();
+                    int hidden = OverlayService.hideInstallVisibility(visibilityId);
+                    if (hidden == 0) throw new IllegalStateException("Не удалось безопасно скрыть окно для установки");
+                    if (hidden == 2) return; // duplicate pending callback; do not release its existing owner
                     Activity fg = MainActivity.get();
                     if (fg != null && !fg.isFinishing() && !fg.isDestroyed() && fg.hasWindowFocus()) {
                         fg.startActivity(confirm);
@@ -30,7 +40,7 @@ public final class UpdateInstallReceiver extends BroadcastReceiver {
                     }
                     AppUpdater.notifyUi("Подтверди установку обновления в системном окне Android", false, false);
                 } catch (Throwable e) {
-                    OverlayService.restore();
+                    OverlayService.releaseInstallVisibility(visibilityId);
                     String msg = "Не удалось открыть окно установки: " + e.getClass().getSimpleName();
                     AppUpdater.notifyUi(msg, false, true);
                     Toast.makeText(context.getApplicationContext(), msg, Toast.LENGTH_LONG).show();
@@ -38,7 +48,7 @@ public final class UpdateInstallReceiver extends BroadcastReceiver {
             }
             return;
         }
-        OverlayService.restore();
+        OverlayService.releaseInstallVisibility(visibilityId);
         if (status == PackageInstaller.STATUS_SUCCESS) {
             String okMsg = "✓ Помощник успешно обновлён!";
             AppUpdater.notifyUi(okMsg, false, false);

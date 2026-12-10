@@ -21,7 +21,7 @@ STUBS = {
     "android/app/Activity.java": "package android.app; import android.content.*; public class Activity extends Context { public boolean isFinishing(){return false;} public boolean isDestroyed(){return false;} public boolean hasWindowFocus(){return true;} }\n",
     "android/content/BroadcastReceiver.java": "package android.content; public abstract class BroadcastReceiver { public abstract void onReceive(Context c, Intent i); }\n",
     "android/content/IntentSender.java": "package android.content; public class IntentSender {}\n",
-    "android/app/PendingIntent.java": "package android.app; import android.content.*; public class PendingIntent { public static final int FLAG_UPDATE_CURRENT=1<<27, FLAG_MUTABLE=1<<25; public Intent intent; public int flags; public static PendingIntent LAST; public static PendingIntent getBroadcast(Context c, int code, Intent i, int f){ PendingIntent p = new PendingIntent(); p.intent = i; p.flags = f; LAST = p; return p; } public IntentSender getIntentSender(){ return new IntentSender(); } }\n",
+    "android/app/PendingIntent.java": "package android.app; import android.content.*; public class PendingIntent { public static final int FLAG_UPDATE_CURRENT=1<<27, FLAG_MUTABLE=1<<25; public Intent intent; public int flags; public static PendingIntent LAST; public static final java.util.Map<String,PendingIntent> CACHE=new java.util.HashMap<>(); public static PendingIntent getBroadcast(Context c, int code, Intent i, int f){ String key=code+':'+i.clsName+':'+i.action;PendingIntent p=CACHE.get(key);if(p==null){p=new PendingIntent();CACHE.put(key,p);} p.intent = i; p.flags = f; LAST = p; return p; } public IntentSender getIntentSender(){ return new IntentSender(); } }\n",
     "android/content/Intent.java": """package android.content;
 import android.net.Uri;
 import java.util.*;
@@ -35,7 +35,9 @@ public class Intent {
     public Intent(String a) { action = a; }
     public Intent(Context c, Class<?> cls) { clsName = cls.getName(); }
     public Intent setPackage(String p) { pkg = p; return this; }
+    public Intent setAction(String a) { action = a; return this; }
     public Intent addFlags(int f) { flags |= f; return this; }
+    public Intent putExtra(String k, String v) { extras.put(k,v); return this; }
     public int getIntExtra(String k, int d) { return extras.containsKey(k) ? ((Integer)extras.get(k)).intValue() : d; }
     public String getStringExtra(String k) { return (String) extras.get(k); }
     @SuppressWarnings("unchecked")
@@ -48,7 +50,7 @@ import android.content.IntentSender;
 import java.io.*;
 import java.util.*;
 public class PackageInstaller {
-    public static final String EXTRA_STATUS = "status", EXTRA_STATUS_MESSAGE = "msg";
+    public static final String EXTRA_STATUS = "status", EXTRA_STATUS_MESSAGE = "msg", EXTRA_SESSION_ID = "session";
     public static final int STATUS_PENDING_USER_ACTION = -1, STATUS_SUCCESS = 0, STATUS_FAILURE = 1, STATUS_FAILURE_ABORTED = 3;
     public byte[] committedBytes;
     public String committedName;
@@ -106,12 +108,13 @@ import java.util.*;
 public class Context {
     public final PackageManager pm = new PackageManager();
     public final List<Intent> started = new ArrayList<Intent>();
+    public boolean failStart;
     public File cacheDir;
     public Context getApplicationContext() { return this; }
     public String getPackageName() { return "ru.doublejoy.asylumhelper"; }
     public PackageManager getPackageManager() { return pm; }
     public File getCacheDir() { return cacheDir; }
-    public void startActivity(Intent i) { started.add(i); }
+    public void startActivity(Intent i) { if(failStart)throw new RuntimeException("fake start failure");started.add(i); }
 }
 """,
     "ru/doublejoy/asylumhelper/ProfileUploader.java": """package ru.doublejoy.asylumhelper;
@@ -140,8 +143,9 @@ public class MainActivity extends Activity {
 """,
     "ru/doublejoy/asylumhelper/OverlayService.java": """package ru.doublejoy.asylumhelper;
 public class OverlayService {
-    public static void hideForCapture() {}
-    public static void restore() {}
+    public static boolean hidden,reject;static final java.util.Set<String> owners=new java.util.HashSet<>();
+    public static int hideInstallVisibility(String id) { if(id==null||reject)return 0;if(!owners.add(id))return 2;hidden=true;return 1; }
+    public static void releaseInstallVisibility(String id) { owners.remove(id);hidden=!owners.isEmpty(); }
 }
 """,
     "ru/doublejoy/asylumhelper/AppUpdaterTest.java": """package ru.doublejoy.asylumhelper;
@@ -293,13 +297,42 @@ public class AppUpdaterTest {
                 || !"ru.doublejoy.asylumhelper.UpdateInstallReceiver".equals(PendingIntent.LAST.intent.clsName))
                 throw new AssertionError("PendingIntent must be explicit + FLAG_MUTABLE on Android 14");
 
+            if(PendingIntent.LAST.intent.getStringExtra(UpdateInstallReceiver.VISIBILITY_ID_EXTRA)==null)
+                throw new AssertionError("installer callback missing unique visibility id");
+            PendingIntent firstPi=PendingIntent.LAST;String firstId=firstPi.intent.getStringExtra(UpdateInstallReceiver.VISIBILITY_ID_EXTRA);
+            st.clear();runSync(ctx,st);PendingIntent secondPi=PendingIntent.LAST;
+            if(firstPi==secondPi||!firstId.equals(firstPi.intent.getStringExtra(UpdateInstallReceiver.VISIBILITY_ID_EXTRA)))
+                throw new AssertionError("reused installer session id overwrites earlier callback identity");
+
             Intent cb = new Intent();
+            cb.extras.put(UpdateInstallReceiver.VISIBILITY_ID_EXTRA,"happy");
             cb.extras.put(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_PENDING_USER_ACTION);
             cb.extras.put(Intent.EXTRA_INTENT, new Intent("android.content.pm.action.CONFIRM_INSTALL"));
             int before = ctx.started.size();
             new UpdateInstallReceiver().onReceive(ctx, cb);
             if (ctx.started.size() != before + 1 || !"android.content.pm.action.CONFIRM_INSTALL".equals(ctx.started.get(before).action))
                 throw new AssertionError("UpdateInstallReceiver did not launch system confirm dialog");
+
+            cb.extras.put(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_SUCCESS);new UpdateInstallReceiver().onReceive(ctx,cb);
+            Intent pending1=new Intent(),pending2=new Intent(),finished1=new Intent();
+            pending1.extras.put(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_PENDING_USER_ACTION);
+            pending2.extras.put(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_PENDING_USER_ACTION);
+            pending1.extras.put(UpdateInstallReceiver.VISIBILITY_ID_EXTRA, "first");pending2.extras.put(UpdateInstallReceiver.VISIBILITY_ID_EXTRA, "second");finished1.extras.put(UpdateInstallReceiver.VISIBILITY_ID_EXTRA, "first");
+            pending1.extras.put(Intent.EXTRA_INTENT,new Intent("confirm"));pending2.extras.put(Intent.EXTRA_INTENT,new Intent("confirm"));
+            finished1.extras.put(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE_ABORTED);
+            UpdateInstallReceiver receiver=new UpdateInstallReceiver();receiver.onReceive(ctx,pending1);int afterFirst=ctx.started.size();receiver.onReceive(ctx,pending1);if(ctx.started.size()!=afterFirst)throw new AssertionError("duplicate pending reopened installer");receiver.onReceive(ctx,pending2);receiver.onReceive(ctx,finished1);
+            if(!OverlayService.hidden)throw new AssertionError("old installer result restored newer installer visibility");
+            Intent finished2=new Intent();finished2.extras.put(UpdateInstallReceiver.VISIBILITY_ID_EXTRA,"second");finished2.extras.put(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE_ABORTED);receiver.onReceive(ctx,finished2);
+            if(OverlayService.hidden)throw new AssertionError("last installer result did not release its visibility");
+            Intent legacy=new Intent();legacy.extras.put(PackageInstaller.EXTRA_SESSION_ID,42);legacy.extras.put(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_PENDING_USER_ACTION);legacy.extras.put(Intent.EXTRA_INTENT,new Intent("confirm"));receiver.onReceive(ctx,legacy);
+            if(!OverlayService.hidden)throw new AssertionError("older session-id-only callback cannot hide");legacy.extras.put(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_SUCCESS);receiver.onReceive(ctx,legacy);
+            if(OverlayService.hidden)throw new AssertionError("older session-id-only callback cannot release");
+            Intent unknown=new Intent();unknown.extras.put(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_PENDING_USER_ACTION);unknown.extras.put(Intent.EXTRA_INTENT,new Intent("confirm"));int beforeUnknown=ctx.started.size();receiver.onReceive(ctx,unknown);
+            if(ctx.started.size()!=beforeUnknown||OverlayService.hidden)throw new AssertionError("unknown installer identity must fail closed");
+            receiver.onReceive(ctx,pending2);ctx.failStart=true;receiver.onReceive(ctx,pending1);ctx.failStart=false;
+            if(!OverlayService.hidden||!OverlayService.owners.contains("request:second")||OverlayService.owners.contains("request:first"))throw new AssertionError("failed launch must release only its own visibility");receiver.onReceive(ctx,finished2);
+            OverlayService.reject=true;beforeUnknown=ctx.started.size();receiver.onReceive(ctx,pending1);OverlayService.reject=false;
+            if(ctx.started.size()!=beforeUnknown||OverlayService.hidden)throw new AssertionError("hide refusal must not open installer");
 
             System.out.println("OK AppUpdater: up-to-date, permission gate, bounded allowlisted redirects, CDN auth-strip, mandatory SHA-256 & privacy guards, Android 14 PackageInstaller commit & receiver (JVM)");
         } finally {

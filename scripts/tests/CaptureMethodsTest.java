@@ -64,6 +64,11 @@ public class CaptureMethodsTest {
         ok(result[0]==123,"timestamp is acquisition, not delayed main callback time");
         Bitmap legacy=new Bitmap(720,1280);c.reader.image=new Image(legacy);
         ok(CaptureService.grabFrame(b->{ok(b==legacy,"old FrameDone API preserved");b.recycle();}),"legacy capture queued");worker.one();main.one();
+        // A report callback can arrive after its visibility timeout: it must not publish
+        // a thumbnail that a different operation could reuse as evidence.
+        long thumbBeforeReport=c.lastThumbAt;SystemClock.now=10000;Bitmap report=new Bitmap(720,1280);c.reader.image=new Image(report);
+        ok(CaptureService.grabReportFrame(b->{b.recycle();}),"report frame queued");worker.one();main.one();
+        ok(c.lastThumbAt==thumbBeforeReport,"report frame must not update shared thumbnail cache");
         Bitmap discarded=new Bitmap(720,1280);c.reader.image=new Image(discarded);main.reject=true;
         ok(CaptureService.grabTimedFrame((b,t)->{throw new AssertionError("rejected main callback ran");}),"capture queued before callback rejection");worker.one();
         ok(discarded.recycles==1,"main callback rejection releases captured bitmap");main.reject=false;

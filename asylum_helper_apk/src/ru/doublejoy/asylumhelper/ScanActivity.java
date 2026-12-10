@@ -24,6 +24,7 @@ import java.util.zip.ZipOutputStream;
 public class ScanActivity extends Activity {
     private static final int GALLERY = 2, EXPORT = 3;
     private String category = "scan", phase = "new";
+    private String visibilityOwnerId;
     private TransferJob job;
     private TextView status;
     private boolean resumed, showingResult;
@@ -38,6 +39,9 @@ public class ScanActivity extends Activity {
         status.setBackgroundColor(0xe618222e);
         status.setText("Подготовка…");
         setContentView(status);
+        visibilityOwnerId = state != null ? state.getString(OverlayService.SCAN_VISIBILITY_EXTRA) : null;
+        if (visibilityOwnerId == null && getIntent() != null)
+            visibilityOwnerId = getIntent().getStringExtra(OverlayService.SCAN_VISIBILITY_EXTRA);
         if (state != null) {
             category = state.getString("category", "scan");
             phase = state.getString("phase", "new");
@@ -99,6 +103,7 @@ public class ScanActivity extends Activity {
         super.onSaveInstanceState(out);
         out.putString("category", category);
         out.putString("phase", phase);
+        out.putString(OverlayService.SCAN_VISIBILITY_EXTRA, visibilityOwnerId);
     }
     @Override public Object onRetainNonConfigurationInstance() { return job; }
     @Override protected void onResume() {
@@ -113,6 +118,7 @@ public class ScanActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if (job != null) job.detach(this);
+        if (isFinishing() && !isChangingConfigurations()) releaseVisibility();
         super.onDestroy();
     }
     private void updateJob() {
@@ -195,7 +201,12 @@ public class ScanActivity extends Activity {
         job.startFiles(req, uris);
     }
     private void toast(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
-    private void finishAndRestore() { OverlayService.restore(); finish(); }
+    private void releaseVisibility() {
+        String id = visibilityOwnerId;
+        visibilityOwnerId = null;
+        OverlayService.releaseScanVisibility(id);
+    }
+    private void finishAndRestore() { releaseVisibility(); finish(); }
     @Override public void onBackPressed() {
         if (job != null && !job.done) { toast("Операция ещё выполняется — дождись завершения."); return; }
         finishAndRestore();

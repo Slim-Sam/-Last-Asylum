@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Known-negative probe: an old caller can invoke restore AFTER a newer hide.
+"""Regression for the former unowned late restore, on actual JVM-extracted methods.
 
-This uses actual overlay methods with artificial sequencing on JVM doubles.
-No specific interleaving or consequences have been confirmed on Android.
-Exit nonzero reproduces the unresolved ownership problem; do not treat it as
-an ordinary passing test until visibility is owned by each operation.
+Before ownership was introduced this artificial ordering showed the overlay.
+Now the old and new operations use independent identity tokens; the old
+release must leave the newer hide active. This is not an Android test.
 """
 from pathlib import Path
 import subprocess,sys,tempfile
 root=Path(__file__).resolve().parents[2]
 s=(root/'scripts/test_overlay_visibility_order.py').read_text()
 s=s.replace('root=Path(__file__).resolve().parents[1]',f'root=Path({str(root)!r})')
-needle=' OverlayService.hideForCapture();OverlayService.restore();s.root.flush();ok(s.root.visibility==View.VISIBLE,"current restore must show current overlay");'
-replacement=''' OverlayService.hideForCapture(); // old operation hides
- OverlayService.hideForCapture(); // newer operation hides
- OverlayService.restore(); // old operation later calls the unowned restore
- s.root.flush();ok(s.root.visibility==View.INVISIBLE,"old operation must not restore a newer hide");'''
+needle=' OverlayService.hideForCapture(a);OverlayService.restore(a);s.root.flush();ok(s.root.visibility==View.VISIBLE,"current restore must show current overlay");'
+replacement=''' OverlayService.hideForCapture(a); // old operation hides
+ OverlayService.hideForCapture(b); // newer operation hides
+ OverlayService.restore(a); // old operation completes after the newer hide
+ s.root.flush();ok(s.root.visibility==View.INVISIBLE,"old owner must not restore a newer hide");
+ OverlayService.restore(b);s.root.flush();ok(s.root.visibility==View.VISIBLE,"new owner can release its hide");'''
 assert s.count(needle)==1
 s=s.replace(needle,replacement)
 with tempfile.TemporaryDirectory(prefix='overlay-late-probe-') as t:

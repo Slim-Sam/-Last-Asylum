@@ -221,6 +221,11 @@ public class CaptureService extends Service {
     public static boolean grabFrame(FrameDone cb) {
         return grabTimedFrame((bitmap, acquiredAt) -> cb.done(bitmap));
     }
+    /** Manual reports may time out while this task is still queued; never cache their frame. */
+    static boolean grabReportFrame(FrameDone cb) {
+        CaptureService s = instance;
+        return s != null && s.ready && s.worker.post(() -> s.frame((bitmap, acquiredAt) -> cb.done(bitmap), false));
+    }
     /** Monotonic acquisition time travels WITH the bitmap, including main-queue delays. */
     public interface TimedFrameDone { void done(android.graphics.Bitmap frame, long acquiredAt); }
     public static boolean grabTimedFrame(TimedFrameDone cb) {
@@ -318,7 +323,8 @@ public class CaptureService extends Service {
     }
 
     /** Как thumb(), но отдаёт весь кадр; новых кадров нет, пока экран не меняется, — отдаётся последний. */
-    private void frame(TimedFrameDone cb) {
+    private void frame(TimedFrameDone cb) { frame(cb, true); }
+    private void frame(TimedFrameDone cb, boolean cacheThumb) {
         final long acquiredAt = android.os.SystemClock.elapsedRealtime();
         Bitmap result = null;
         if (!closing && reader != null && !recording && !capturing) {
@@ -330,7 +336,7 @@ public class CaptureService extends Service {
                     img.close();
                     img = null;
                     result = bitmap;
-                    try { lastThumb = thumbOf(bitmap); lastThumbAt = acquiredAt; } catch (Throwable ignored) {}
+                    if (cacheThumb) try { lastThumb = thumbOf(bitmap); lastThumbAt = acquiredAt; } catch (Throwable ignored) {}
                 }
             } catch (Throwable ignored) {
             } finally {
