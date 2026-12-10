@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -517,10 +518,24 @@ final class RuTextOcrCnn {
                 for (int k = 0; k < cs.size(); k++) widths[k] = cs.get(k)[1] - cs.get(k)[0];
                 Arrays.sort(widths);
                 int medW = Math.max(4, widths[widths.length / 2]);
+                // The shield icon ends in a thin gold rim touching the search start.
+                // Native 1080x2340 cards: rim ink 47-52 vs a digit "1" 548+ (template
+                // read 4220370 as 24220370, CNN 1948524 as 71948524); 720: rim 18-29
+                // vs digits 219+. Leading clusters far below the median ink are not digits.
+                int[] inks = new int[cs.size()];
+                List<Integer> digitLike = new ArrayList<Integer>();
+                for (int k = 0; k < cs.size(); k++) {
+                    int[] c = cs.get(k);
+                    inks[k] = clusterInk(bm, c[0], c[1], bandY0, bandY1, 0);
+                    if ((c[1] - c[0]) <= medW * 3 && c[1] > minDigitX) digitLike.add(inks[k]);
+                }
+                Collections.sort(digitLike);
+                int medInk = digitLike.isEmpty() ? 0 : digitLike.get(digitLike.size() / 2);
                 int firstX = -1, lastX = -1;
                 for (int k = 0; k < cs.size(); k++) {
                     int[] c = cs.get(k);
                     if ((c[1] - c[0]) <= medW * 3 && c[1] > minDigitX) {
+                        if (firstX < 0 && inks[k] * 4 < medInk) continue; // leading icon rim, not a digit
                         if (firstX < 0) firstX = c[0];
                         lastX = c[1];
                     }
@@ -758,16 +773,31 @@ final class RuTextOcrCnn {
         return rightCol;
     }
 
+    /** Upper template distance at which the gold BM template may stand alone.
+     * Real 360 report frames and their 720 enlargements show the CNN adding a
+     * leading "1" from the BM shield (2114729 -> 12114729) with confidence .92-.98,
+     * while the template read the correct value at reject <= 23.6 in every case. */
+    static final float GOLD_TEMPLATE_SOLO_REJECT = 25f;
+
+    /** Cross-check of one summary number. Returns "" unless verified:
+     * - both independent readers (CNN, template) return the same digits; or
+     * - gold BM only: the template alone is confident (reject <= 25).
+     * A CNN-only answer is never accepted, whatever its confidence: real frames
+     * contained confident CNN reads with missing or extra digits. Empty makes
+     * crossCheckedOk false, so the engine records a report-only stat-read error. */
+    static String verifiedDigits(String cnnDigits, String templateDigits, float templateReject, int digitOcrMode) {
+        String cnn = cnnDigits == null ? "" : cnnDigits;
+        String template = templateDigits == null ? "" : templateDigits;
+        if (!cnn.isEmpty() && cnn.equals(template)) return cnn;
+        if (digitOcrMode == 0 && !template.isEmpty() && templateReject <= GOLD_TEMPLATE_SOLO_REJECT) return template;
+        return "";
+    }
+
     private static String verifiedDigits(Bitmap bm, float[] bx, OcrLine cnnLine, int digitOcrMode) {
-        String cnnDigits = cnnLine != null ? cnnLine.digitsOnly() : "";
-        if (bx == null) return cnnDigits;
-        float[] rej = new float[1];
+        if (bx == null) return "";
+        float[] rej = {Float.MAX_VALUE};
         String tmplDigits = DigitOcr.read(bm, bx[0], bx[1], bx[2], bx[3], digitOcrMode, rej);
-        float maxRej = digitOcrMode == 0 ? DigitOcr.GOLD_REJECT : DigitOcr.WHITE_REJECT;
-        if (!cnnDigits.isEmpty() && cnnDigits.equals(tmplDigits)) return cnnDigits;
-        if (cnnLine != null && cnnLine.confidence >= 0.92f && !cnnDigits.isEmpty()) return cnnDigits;
-        if (!tmplDigits.isEmpty() && rej[0] <= maxRej) return tmplDigits;
-        return cnnDigits;
+        return verifiedDigits(cnnLine != null ? cnnLine.digitsOnly() : "", tmplDigits, rej[0], digitOcrMode);
     }
 
     private static boolean isRarityNameInk(int c, int mode) {
@@ -808,6 +838,18 @@ final class RuTextOcrCnn {
             }
         }
         return out;
+    }
+
+    private static int clusterInk(Bitmap bm, int x0, int x1, int y0, int y1, int mode) {
+        int ax0 = Math.max(0, x0), ax1 = Math.min(bm.getWidth(), x1);
+        int ay0 = Math.max(0, y0), ay1 = Math.min(bm.getHeight(), y1);
+        int w = ax1 - ax0, h = ay1 - ay0;
+        if (w <= 0 || h <= 0) return 0;
+        int[] buf = new int[w * h];
+        bm.getPixels(buf, 0, w, ax0, ay0, w, h);
+        int n = 0;
+        for (int c : buf) if (isStatInk(c, mode)) n++;
+        return n;
     }
 
     private static List<int[]> colClusters(Bitmap bm, int x0, int x1, int y0, int y1, int mode, int minCol, int minW) {

@@ -24,3 +24,12 @@
 Реальный код чтения/маршрута исполняется JVM-набором
 `python scripts/test_cnn_vision_and_route.py` с java/javac и org.json jar
 (`/tmp/helper-env/json.jar`), Pillow, numpy и imageio-ffmpeg.
+
+`summary_stats.json` — ожидаемые БМ/атака/здоровье/защита/лидерство card_03…card_29 и Кафы.
+Получены совпадением двух распознавателей на 360/720/1080; спорные поля (БМ card_05/14,
+защита card_07, лидерство card_20, здоровье card_04/05) сверены визуально по исходным JPEG.
+Используется `scripts/test_card_stats_cross_check.py`.
+
+`native_summary_stats.json` — пять нативных карточек 1080×2340 из `helper_data/scans`
+(путь в архиве и SHA-256 указаны), все пять полей прочитаны глазами по полноразмерному PNG.
+Тот же тест читает все 96 кадров индекса и требует, чтобы ни один БМ не содержал цифру от значка щита.

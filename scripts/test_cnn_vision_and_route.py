@@ -1795,15 +1795,21 @@ public class RouteE2ETestMain {
                 check(!HeroInspectorEngine.ACT_FINISH.equals(ka.kind),"Owned Kafa must never finish: "+ka.decisionReason);
                 if(!suffix.equals("orange")) {
                     RuTextOcrCnn.CardStatsRead kr=ocr.readCardStats(kafa);
-                    check(kr.crossCheckedOk && "1666757".equals(kr.bm)
+                    check("1666757".equals(kr.bm)
                         && "38450".equals(kr.attack) && "38383".equals(kr.defense) && "348".equals(kr.leadership),
                         "Kafa leading digits must not be cut at "+index+"/"+suffix);
                     // Exact complete read is asserted at the device's 720 geometry.
-                    // Known mini-JPEG HP confusion at 360 and enlarged level artifact at
-                    // 1080 are not claimed fixed by this boundary/layout change.
-                    if(suffix.equals("720")) check("102".equals(kr.level) && "5165983".equals(kr.health),
-                        "Kafa exact complete stats at 720 must match screenshot");
-                    checkSafeTap(ka,ks);
+                    // At 360 the CNN reads HP 5145983 and the template 5165983: the
+                    // disagreement is now rejected instead of passing as cross-checked.
+                    if(suffix.equals("360")) {
+                        check(!kr.crossCheckedOk && kr.health.isEmpty(),"Disagreeing mini-JPEG HP must not pass as cross-checked");
+                        check(HeroInspectorEngine.ACT_WAIT.equals(ka.kind) && ka.completedHeroRecord==null,
+                            "Rejected Kafa summary is report-only: "+ka.kind+" "+ka.decisionReason);
+                    } else {
+                        check(kr.crossCheckedOk && "5165983".equals(kr.health),"Kafa HP must be cross-checked at "+suffix);
+                        if(suffix.equals("720")) check("102".equals(kr.level),"Kafa exact level at 720 must match screenshot");
+                        checkSafeTap(ka,ks);
+                    }
                 }
                 else check(HeroInspectorEngine.ACT_STOP.equals(ka.kind),
                     "Contradictory LOCKED/equipped frame must stop without success or spending: "+ka.kind);

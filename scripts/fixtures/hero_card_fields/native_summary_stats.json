@@ -1,0 +1,65 @@
+{
+ "_comment": "Native 1080x2340 hero cards from helper_data/scans (Индекс_96_снимков.json). Values read visually from the full-resolution PNG; 92/95 are unowned UR previews (Луи, Ульфрид) with base stats.",
+ "frames": {
+  "idx96_15": {
+   "archive": "helper_data/scans/screens_20261201_125951_32981bcd.zip",
+   "file": "screens/heroes_1796104479839.png",
+   "sha256": "99160da9341f4330f05c625f2c0301fba04be9c6939d8e70ad7208ac4b63f670",
+   "stats": [
+    "4220370",
+    "62477",
+    "12423123",
+    "78650",
+    "454"
+   ]
+  },
+  "idx96_64": {
+   "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+   "file": "screens/heroes_1796104648253.png",
+   "sha256": "5c61d811b50e13fc0e168c3d4bb50fffaa64b152f51e3ce44bd3107c4e3caea2",
+   "stats": [
+    "1948524",
+    "45373",
+    "6055709",
+    "45312",
+    "444"
+   ]
+  },
+  "idx96_67": {
+   "archive": "helper_data/scans/screens_20261201_130322_c7993b74.zip",
+   "file": "screens/heroes_1796104657256.png",
+   "sha256": "c98c692c6471dfe90312139aed672165e491c2e2cccbf0a23fee627f7c694d0c",
+   "stats": [
+    "1860398",
+    "46947",
+    "5715132",
+    "43867",
+    "454"
+   ]
+  },
+  "idx96_92": {
+   "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+   "file": "screens/heroes_1796104735618.png",
+   "sha256": "2713aa859ad59c11a9c7b622ff894746a1b322f184b7ca2efc50e7fd669a6040",
+   "stats": [
+    "1044341",
+    "15971",
+    "2236301",
+    "15971",
+    "350"
+   ]
+  },
+  "idx96_95": {
+   "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+   "file": "screens/heroes_1796104743333.png",
+   "sha256": "78c0a7015cf40479b68861dec7328d8050130e13737989d77e534db9eaf27f0a",
+   "stats": [
+    "1033739",
+    "15971",
+    "2236301",
+    "15971",
+    "350"
+   ]
+  }
+ }
+}
