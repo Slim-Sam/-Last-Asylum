@@ -116,17 +116,25 @@ public class CaptureService extends Service {
         if (Build.VERSION.SDK_INT >= 26) a.startForegroundService(i); else a.startService(i);
     }
     public static boolean takeScreenshot(String key) {
-        CaptureService s = instance;
-        return s != null && s.ready && s.worker.post(() -> s.requestFrame(key));
+        return takeScreenshot(key, null);
     }
     /** Автопроход: сообщение о результате снимка (сохранён / нет) после возврата окна. */
     public interface ShotDone { void done(boolean saved); }
-    private static volatile ShotDone shotListener;
+    private static final class ShotRequest {
+        final ShotDone listener;
+        final java.util.concurrent.atomic.AtomicBoolean delivered = new java.util.concurrent.atomic.AtomicBoolean();
+        ShotRequest(ShotDone listener) { this.listener = listener; }
+        void complete(Handler main, boolean saved) {
+            if (delivered.compareAndSet(false, true) && listener != null) main.post(() -> listener.done(saved));
+        }
+    }
+    // Меняется только в потоке захвата; запрос сохраняет собственного получателя результата.
+    private ShotRequest activeShot;
     public static boolean takeScreenshot(String key, ShotDone listener) {
-        shotListener = listener;
-        boolean ok = takeScreenshot(key);
-        if (!ok) shotListener = null;
-        return ok;
+        CaptureService s = instance;
+        if (s == null || !s.ready) return false;
+        ShotRequest shot = new ShotRequest(listener);
+        return s.worker.post(() -> s.requestFrame(key, shot));
     }
     /** Сохраняет именно проверенный кадр; независимая копия безопасна при остановке обхода. */
     public static boolean saveVerifiedFrame(Bitmap frame, String key, ShotDone listener) {
@@ -416,34 +424,60 @@ public class CaptureService extends Service {
         // Даже при ошибке запуска освобождаем reader/display только в их рабочем потоке.
         worker.post(() -> { cleanup(); stopSelf(); });
     }
-    private void requestFrame(String key) {
-        if (closing || reader == null) { OverlayService.restore(); return; }
-        if (capturing) { toast("Снимок уже создаётся"); return; }
-        if (recording) { toast("Идёт запись видео — сначала нажми «■ Стоп»"); OverlayService.restore(); return; }
+    private void requestFrame(String key, ShotRequest shot) {
+        if (closing || !ready || reader == null) { OverlayService.restore(); shot.complete(main, false); return; }
+        if (capturing) { toast("Снимок уже создаётся"); shot.complete(main, false); return; }
+        if (recording) { toast("Идёт запись видео — сначала нажми «■ Стоп»"); OverlayService.restore(); shot.complete(main, false); return; }
         capturing = true;
+        activeShot = shot;
         tries = 0;
         category = key != null && key.matches("[a-z0-9_]{1,60}") ? key : "scan";
         // Окно скрывается на UI-потоке ДО отсчёта задержки нового кадра.
-        main.post(() -> {
-            if (!ready) return;
+        if (!main.post(() -> {
+            if (!ready) {
+                OverlayService.restore();
+                shot.complete(main, false);
+                worker.post(() -> finishShot(shot, false));
+                return;
+            }
             OverlayService.hideForCapture();
-            worker.post(this::discardAndGrab);
-        });
+            // cleanup мог завершиться одновременно с проверкой ready и поставить restore раньше hide.
+            if (!ready) {
+                OverlayService.restore();
+                shot.complete(main, false);
+                worker.post(() -> finishShot(shot, false));
+                return;
+            }
+            if (!worker.post(() -> discardAndGrab(shot))) {
+                OverlayService.restore();
+                shot.complete(main, false);
+            }
+        })) finishShot(shot, false);
     }
-    private void discardAndGrab() {
-        if (closing || reader == null) { capturing = false; OverlayService.restore(); return; }
+    /** Вызывается в потоке захвата; устаревшая операция не завершает новую. */
+    private void finishShot(ShotRequest shot, boolean saved) {
+        if (!capturing || activeShot != shot) return;
+        capturing = false;
+        activeShot = null;
+        OverlayService.restore();
+        shot.complete(main, saved);
+    }
+    private void discardAndGrab(ShotRequest shot) {
+        if (!capturing || activeShot != shot) return;
+        if (closing || !ready || reader == null) { finishShot(shot, false); return; }
         try { Image old = reader.acquireLatestImage(); if (old != null) old.close(); } catch (Exception ignored) {}
-        worker.postDelayed(this::grab, FIRST_GRAB_MS);
+        if (!worker.postDelayed(() -> grab(shot), FIRST_GRAB_MS)) finishShot(shot, false);
     }
-    private void grab() {
-        if (closing || reader == null) { capturing = false; OverlayService.restore(); return; }
+    private void grab(ShotRequest shot) {
+        if (!capturing || activeShot != shot) return;
+        if (closing || !ready || reader == null) { finishShot(shot, false); return; }
         Image img = null;
         Bitmap bitmap = null;
         boolean retry = false, saved = false;
         try {
             img = reader.acquireLatestImage();
             if (img == null) {
-                if (++tries < MAX_TRIES) { retry = true; worker.postDelayed(this::grab, RETRY_MS); return; }
+                if (++tries < MAX_TRIES && worker.postDelayed(() -> grab(shot), RETRY_MS)) { retry = true; return; }
                 throw new IllegalStateException("Кадр не получен");
             }
             int w = img.getWidth(), h = img.getHeight();
@@ -490,14 +524,7 @@ public class CaptureService extends Service {
         } finally {
             if (bitmap != null) bitmap.recycle();
             if (img != null) img.close();
-            if (!retry) {
-                capturing = false;
-                OverlayService.restore();
-                ShotDone l = shotListener;
-                shotListener = null;
-                final boolean ok = saved;
-                if (l != null) main.post(() -> l.done(ok));
-            }
+            if (!retry) finishShot(shot, saved);
         }
     }
     private void beginVideo(String key) {
@@ -635,8 +662,9 @@ public class CaptureService extends Service {
     private void cleanup() {
         if (closing) return;
         closing = true;
-        if (videoMode || video != null) endVideo(false);
         ready = false;
+        if (activeShot != null) finishShot(activeShot, false);
+        if (videoMode || video != null) endVideo(false);
         if (instance == this) instance = null;
         if (display != null) { try { display.release(); } catch (Exception ignored) {} display = null; }
         if (reader != null) { try { reader.close(); } catch (Exception ignored) {} reader = null; }

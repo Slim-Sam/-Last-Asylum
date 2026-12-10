@@ -25,6 +25,21 @@ public class UploadTest {
    check(ProfileUploader.saveToken(c,"fresh-token")&&"fresh-token".equals(ProfileUploader.token(c)),"override selected");
    Result withOverride=run(c);check(withOverride.ok&&"Bearer fresh-token".equals(lastAuth),"upload uses override");
    check(ProfileUploader.clearToken(c)&&"test-token".equals(ProfileUploader.token(c)),"fallback restored");
+   // Privacy may change after a confirmed first archive: the second must remain local.
+   File flipDir=Files.createTempDirectory("upload-privacy-batches").toFile();C flipCtx=new C(flipDir);
+   file(flipDir,"a_first.jpg",9*1024*1024);file(flipDir,"b_second.jpg",9*1024*1024);
+   int beforeBatchFlip=putCount;privateUntil=privateChecks+2;
+   Result batchFlip=run(flipCtx);
+   check(!batchFlip.ok && putCount==beforeBatchFlip+1,"privacy flip must block second batch PUT: "+batchFlip.text);
+   check(!new File(flipDir,"a_first.jpg").exists() && new File(flipDir,"b_second.jpg").exists(),"only confirmed private first batch removed");
+   privateUntil=Integer.MAX_VALUE;Result batchRetry=run(flipCtx);
+   check(batchRetry.ok && putCount==beforeBatchFlip+2 && !new File(flipDir,"b_second.jpg").exists(),"private retry sends retained batch once");
+   File flipVideoDir=Files.createTempDirectory("upload-privacy-video").toFile();C flipVideoCtx=new C(flipVideoDir);
+   file(flipVideoDir,"a_screen.jpg",10);file(flipVideoDir,"b_video.mp4",10);
+   int beforeVideoFlip=putCount;privateUntil=privateChecks+2;Result videoFlip=run(flipVideoCtx);
+   check(!videoFlip.ok && putCount==beforeVideoFlip+1 && !new File(flipVideoDir,"a_screen.jpg").exists() && new File(flipVideoDir,"b_video.mp4").exists(),"privacy flip blocks video, preserves local video");
+   privateUntil=Integer.MAX_VALUE;Result videoFlipRetry=run(flipVideoCtx);
+   check(videoFlipRetry.ok && putCount==beforeVideoFlip+2 && !new File(flipVideoDir,"b_video.mp4").exists(),"video retry after private access restored");
    archives.clear();putCount=0;logs=0;privateChecks=0;
    file(d,"heroes_1.png",9*1024*1024);file(d,"heroes_2.png",9*1024*1024);file(d,"research_3.jpg",10);
    file(d,"heroes_partial.png.tmp",10);
@@ -41,7 +56,7 @@ public class UploadTest {
    Result partial=run(c);check(!partial.ok && partial.text.contains("HTTP 403") && partial.text.contains("Отправлено файлов: 1 из 1"),"partial success visible: "+partial.text);
    check(!new File(d,"heroes_partial_success.png").exists(),"confirmed snapshot cleanup");
    int before=logs;failLog=false;Result logRetry=run(c);check(logRetry.ok && logs==before+1 && logRetry.text.contains("Журнал отправлен"),"log retry without screenshot");
-   file(d,"heroes_privacy_flip.png",10);privateUntil=privateChecks+1;before=logs;
+   file(d,"heroes_privacy_flip.png",10);privateUntil=privateChecks+2;before=logs;
    Result flip=run(c);check(!flip.ok && flip.text.contains("не является приватным") && logs==before,"privacy rechecked before journal PUT");
    check(!new File(d,"heroes_privacy_flip.png").exists(),"confirmed file after privacy flip");
    privateUntil=Integer.MAX_VALUE;Result flipRetry=run(c);check(flipRetry.ok && logs==before+1,"retry after privacy restored");

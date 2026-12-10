@@ -72,9 +72,10 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertIn('new HandlerThread("helper-capture")', capture)
         self.assertIn("worker.post(() -> initialize(intent, dm))", capture)
         self.assertIn("projection.registerCallback(callback, worker)", capture)
-        self.assertIn("s.worker.post(() -> s.requestFrame(key))", capture)
-        self.assertIn("worker.postDelayed(this::grab", capture)
-        self.assertNotIn("main.postDelayed(this::grab", capture)
+        self.assertIn("s.worker.post(() -> s.requestFrame(key, shot))", capture)
+        self.assertIn("worker.postDelayed(() -> grab(shot)", capture)
+        self.assertNotIn("main.postDelayed(() -> grab(shot)", capture)
+        self.assertNotIn("private static volatile ShotDone shotListener", capture)
         self.assertIn("captureThread.quitSafely()", capture)
         self.assertNotIn("removeCallbacksAndMessages", capture)  # не терять очередь закрытия потока
         self.assertIn("catch (OutOfMemoryError", capture)

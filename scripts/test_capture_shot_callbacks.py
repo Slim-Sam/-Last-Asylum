@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Actual CaptureService screenshot methods on deterministic fake queues, not Android."""
+from pathlib import Path
+import shutil, subprocess, tempfile
+ROOT = Path(__file__).resolve().parents[1]
+s = (ROOT / 'asylum_helper_apk/src/ru/doublejoy/asylumhelper/CaptureService.java').read_text()
+api = s[s.index('    public static boolean takeScreenshot(String key)'):s.index('    /** Сохраняет именно проверенный кадр;')]
+methods = s[s.index('    private void requestFrame('):s.index('    private void beginVideo(')]
+methods += s[s.index('    private void cleanup()'):s.index('    private void toast(')]
+stubs = {
+'ru/doublejoy/asylumhelper/CaptureService.java': '''package ru.doublejoy.asylumhelper;
+import java.io.*;import java.nio.ByteBuffer;
+public class CaptureService {
+ static final int JPEG_QUALITY=85,FIRST_GRAB_MS=150,RETRY_MS=80,MAX_TRIES=12;static CaptureService instance;
+ Handler worker=new Handler(),main=new Handler();boolean ready=true,closing,capturing;static boolean recording;
+ Reader reader=new Reader();int tries;String category;byte[] lastThumb;File dir;boolean videoMode;Object video,callback;FakeDisplay display;FakeProjection projection;void endVideo(boolean b){}void stopForeground(boolean b){}
+ CaptureService(File f){instance=this;dir=f;recording=false;}File getExternalFilesDir(String x){return dir;}void toast(String s){}static byte[] thumbOf(Bitmap b){return new byte[1];}
+''' + api + methods + '''}
+class Handler {java.util.ArrayDeque<Runnable> q=new java.util.ArrayDeque<>();boolean reject;boolean post(Runnable r){if(reject)return false;q.add(r);return true;}boolean postDelayed(Runnable r,long ms){return post(r);}void one(){Runnable r=q.poll();if(r==null)throw new AssertionError("empty queue");r.run();}void drain(){int n=0;while(!q.isEmpty()){if(++n>100)throw new AssertionError("queue loop");one();}}}
+class OverlayService {static int hides,restores;static void restore(){restores++;}static void hideForCapture(){hides++;}}
+class MainActivity {static MainActivity get(){return null;}void notifyScanDone(String key,String name){}}
+class Reader {Image next;Image acquireLatestImage(){Image x=next;next=null;return x;}void close(){}}
+class FakeDisplay{void release(){}}class FakeProjection{void unregisterCallback(Object c){}void stop(){}}
+class Image {int getWidth(){return 2;}int getHeight(){return 2;}Plane[] getPlanes(){return new Plane[]{new Plane()};}void close(){}static class Plane{int getPixelStride(){return 4;}int getRowStride(){return 8;}ByteBuffer getBuffer(){return ByteBuffer.allocate(16);}}}
+class Bitmap {static class Config {static final Config ARGB_8888=new Config();}static class CompressFormat {static final CompressFormat JPEG=new CompressFormat();}static Bitmap createBitmap(int w,int h,Config c){return new Bitmap();}static Bitmap createBitmap(Bitmap b,int a,int c,int d,int e){return new Bitmap();}int getWidth(){return 2;}void copyPixelsFromBuffer(ByteBuffer b){}void recycle(){}boolean compress(CompressFormat f,int q,OutputStream o)throws Exception{o.write(1);return true;}}
+''',
+'ru/doublejoy/asylumhelper/ShotCallbacksTest.java': '''package ru.doublejoy.asylumhelper;
+import java.io.*;import java.util.*;
+class ShotCallbacksTest {
+ static void ok(boolean b,String why){if(!b)throw new AssertionError(why);}static void deliver(CaptureService c){c.main.drain();}
+ static void overlap(File dir){CaptureService c=new CaptureService(dir);List<String> got=new ArrayList<>();
+  ok(CaptureService.takeScreenshot("first",v->got.add("A:"+v)),"first queued");
+  ok(CaptureService.takeScreenshot("second",v->got.add("B:"+v)),"second queued");
+  c.worker.one();c.worker.one();deliver(c);
+  ok(got.equals(Arrays.asList("B:false")),"busy second must fail its own callback, not steal first: "+got);
+  c.worker.one();c.reader.next=new Image();c.worker.one();deliver(c);
+  ok(got.equals(Arrays.asList("B:false","A:true")),"first owns successful callback: "+got);
+ }
+ static void rejectStates(File dir){CaptureService c=new CaptureService(dir);List<Boolean> got=new ArrayList<>();
+  ok(CaptureService.takeScreenshot("x",got::add),"queued before video starts");CaptureService.recording=true;c.worker.one();deliver(c);ok(got.equals(Arrays.asList(false)),"video rejection returns false");
+  CaptureService.recording=false;got.clear();ok(CaptureService.takeScreenshot("x",got::add),"queued before closing");c.closing=true;c.worker.one();deliver(c);ok(got.equals(Arrays.asList(false)),"closing returns false");
+  c.closing=false;got.clear();c.worker.reject=true;ok(!CaptureService.takeScreenshot("x",got::add),"rejected posting returns false");deliver(c);ok(got.isEmpty(),"no callback when API returns false");c.worker.reject=false;
+ }
+ static void cleanup(CaptureService c){try{java.lang.reflect.Method m=CaptureService.class.getDeclaredMethod("cleanup");m.setAccessible(true);m.invoke(c);}catch(Exception e){throw new RuntimeException(e);}}
+ static void lifecycle(File dir){CaptureService c=new CaptureService(dir);List<Boolean> got=new ArrayList<>();
+  ok(CaptureService.takeScreenshot("x",got::add),"queued");c.worker.one();cleanup(c);deliver(c);c.worker.drain();deliver(c);
+  ok(got.equals(Arrays.asList(false))&&!c.capturing,"stop before UI: exactly one failure, no capture");
+  c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"queued");c.worker.one();deliver(c);c.worker.one();cleanup(c);c.worker.drain();deliver(c);
+  ok(got.equals(Arrays.asList(false))&&!c.capturing,"stop while grab delayed: exactly one failure");
+  c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"queued");c.worker.one();c.worker.reject=true;deliver(c);deliver(c);
+  ok(got.equals(Arrays.asList(false)),"worker rejection after hide returns failure");cleanup(c);deliver(c);ok(got.size()==1,"cleanup must not duplicate callback");
+  c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"queued");c.worker.one();deliver(c);c.worker.reject=true;c.worker.one();deliver(c);
+  ok(got.equals(Arrays.asList(false))&&!c.capturing,"delayed grab rejected: completion and state cleanup");
+ }
+ static void noFrame(File dir){CaptureService c=new CaptureService(dir);List<Boolean> got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"queued");c.worker.one();deliver(c);c.worker.drain();deliver(c);ok(got.equals(Arrays.asList(false))&&!c.capturing,"no frames returns false once");}
+ public static void main(String[] a){File d=new File(a[0]);ok(d.mkdir(),"dir");overlap(d);rejectStates(d);noFrame(d);lifecycle(d);System.out.println("PASS actual screenshot methods: overlap, per-request callbacks, rejection, no frame, stop and cleanup");}
+}'''
+}
+with tempfile.TemporaryDirectory(prefix='capture-shot-') as tmp:
+ p=Path(tmp)
+ for name,text in stubs.items():
+  f=p/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(text)
+ javac=shutil.which('javac');java=shutil.which('java')
+ if not javac or not java:raise SystemExit('JDK required')
+ subprocess.run([javac,'-encoding','UTF-8','-d',str(p/'classes'),*map(str,p.rglob('*.java'))],check=True)
+ subprocess.run([java,'-cp',str(p/'classes'),'ru.doublejoy.asylumhelper.ShotCallbacksTest',str(p/'scan')],check=True)

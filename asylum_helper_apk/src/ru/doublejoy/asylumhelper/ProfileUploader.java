@@ -225,7 +225,9 @@ public final class ProfileUploader {
             MessageDigest git=MessageDigest.getInstance("SHA-1");git.update(("blob "+archive.length+"\0").getBytes(StandardCharsets.UTF_8));git.update(archive);
             JSONObject j=new JSONObject();j.put("name",name);j.put("repo",repo);j.put("dir",zipDir);j.put("sha",hex(git.digest()));j.put("files",filesArr);
             if(!p.edit().putString("inflight",j.toString()).commit())throw new Exception("не удалось сохранить журнал отправки");
-            // Приватность уже проверена в начале сеанса; повторный GET перед каждой порцией только замедлял отправку.
+            // Настройки репозитория могли измениться с начала сеанса или после предыдущей порции.
+            // Это сужает окно риска, но GET и PUT не являются атомарными на стороне GitHub.
+            checkPrivate(token);
             report(h,cb,sent[0],total,"Отправка одним архивом: "+batch.size()+" ф., "+Math.max(1,archive.length/1024)+" КБ ("+sent[0]+" из "+total+" подтверждено)");
             JSONObject body=new JSONObject();body.put("message",messagePrefix+batch.size());body.put("branch",BRANCH);body.put("content",Base64.encodeToString(archive,Base64.NO_WRAP));
             Response r=call("PUT",contentsUrl(repo,zipDir,name),token,body.toString().getBytes(StandardCharsets.UTF_8));

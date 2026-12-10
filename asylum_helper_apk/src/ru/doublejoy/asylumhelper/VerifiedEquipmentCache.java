@@ -176,10 +176,11 @@ final class VerifiedEquipmentCache {
             throw new IOException("Неполные ключи для записи кэша экипировки");
         }
         try {
-            JSONObject slots = rootJson.optJSONObject("slots");
+            JSONObject nextRoot = new JSONObject(rootJson.toString());
+            JSONObject slots = nextRoot.optJSONObject("slots");
             if (slots == null) {
                 slots = new JSONObject();
-                rootJson.put("slots", slots);
+                nextRoot.put("slots", slots);
             }
             JSONObject rec = new JSONObject();
             rec.put("hero_code", heroCode);
@@ -195,7 +196,8 @@ final class VerifiedEquipmentCache {
                 rec.put("details", new JSONObject(verifiedDetails.toString()));
             }
             slots.put(heroCode + ":" + slotKey, rec);
-            saveAtomically();
+            saveAtomically(nextRoot);
+            rootJson = nextRoot;
         } catch (JSONException e) {
             throw new IOException("Ошибка сериализации кэша экипировки", e);
         }
@@ -284,10 +286,11 @@ final class VerifiedEquipmentCache {
             throw new IOException("Неполные данные для сохранения верифицированного героя");
         }
         try {
-            JSONObject heroes = rootJson.optJSONObject("heroes");
+            JSONObject nextRoot = new JSONObject(rootJson.toString());
+            JSONObject heroes = nextRoot.optJSONObject("heroes");
             if (heroes == null) {
                 heroes = new JSONObject();
-                rootJson.put("heroes", heroes);
+                nextRoot.put("heroes", heroes);
             }
             JSONObject slotStates = new JSONObject();
             for (int i = 0; i < 4; i++) {
@@ -314,7 +317,8 @@ final class VerifiedEquipmentCache {
                 rec.put("hero_snapshot", new JSONObject(completedHeroObs.toString()));
             }
             heroes.put(heroCode, rec);
-            saveAtomically();
+            saveAtomically(nextRoot);
+            rootJson = nextRoot;
         } catch (JSONException e) {
             throw new IOException("Ошибка сериализации верифицированного героя", e);
         }
@@ -335,20 +339,18 @@ final class VerifiedEquipmentCache {
         }
     }
 
-    private void saveAtomically() throws IOException {
+    private void saveAtomically(JSONObject nextRoot) throws IOException {
         File tmp = new File(file.getParentFile(), ".eqcache-" + UUID.randomUUID() + ".tmp");
-        byte[] raw = rootJson.toString().getBytes(StandardCharsets.UTF_8);
-        FileOutputStream fos = new FileOutputStream(tmp);
+        byte[] raw = nextRoot.toString().getBytes(StandardCharsets.UTF_8);
         try {
-            fos.write(raw);
-            fos.flush();
-            fos.getFD().sync();
+            try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                fos.write(raw);
+                fos.flush();
+                fos.getFD().sync();
+            }
+            if (!tmp.renameTo(file)) throw new IOException("Не удалось атомарно обновить кэш экипировки");
         } finally {
-            fos.close();
-        }
-        if (!tmp.renameTo(file)) {
-            tmp.delete();
-            throw new IOException("Не удалось атомарно обновить кэш экипировки");
+            if (tmp.exists()) tmp.delete();
         }
     }
 
