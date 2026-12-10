@@ -185,6 +185,9 @@ public final class AppUpdater {
             return;
         }
         awaitingInstallPermission = false;
+        if (best.sha256Hex == null || !best.sha256Hex.matches("[0-9a-fA-F]{64}")) {
+            throw new Exception("релиз не содержит корректной контрольной суммы SHA-256 — установка отменена");
+        }
 
         emit(main, listener, "⬇ Скачиваю v" + best.version + "…", true, false);
         byte[] apkBytes = downloadAssetBytes(best.assetApiUrl, token, best.sizeBytes, best.version, main, listener);
@@ -198,11 +201,9 @@ public final class AppUpdater {
         if ((apkBytes[0] & 255) != 'P' || (apkBytes[1] & 255) != 'K' || (apkBytes[2] & 255) != 3 || (apkBytes[3] & 255) != 4) {
             throw new Exception("скачанный файл не является архивом APK");
         }
-        if (best.sha256Hex != null && !best.sha256Hex.isEmpty()) {
-            String actualSha = sha256Hex(apkBytes);
-            if (!best.sha256Hex.equalsIgnoreCase(actualSha)) {
-                throw new Exception("контрольная сумма SHA-256 не совпала — установка отменена");
-            }
+        String actualSha = sha256Hex(apkBytes);
+        if (!best.sha256Hex.equalsIgnoreCase(actualSha)) {
+            throw new Exception("контрольная сумма SHA-256 не совпала — установка отменена");
         }
 
         File cacheDir = app.getCacheDir();
@@ -337,25 +338,35 @@ public final class AppUpdater {
             conn.disconnect();
         }
 
-        if (redirectUrl == null || !isAllowedRedirect(redirectUrl)) {
-            throw new Exception("недопустимый адрес перенаправления при скачивании APK");
-        }
-        // Важно: при редиректе на pre-signed CDN (objects.githubusercontent.com) заголовок Authorization НЕ передаётся!
-        HttpURLConnection cdn = (HttpURLConnection) new URL(redirectUrl).openConnection();
-        try {
-            cdn.setInstanceFollowRedirects(true);
-            cdn.setConnectTimeout(25000);
-            cdn.setReadTimeout(120000);
-            cdn.setRequestMethod("GET");
-            cdn.setRequestProperty("User-Agent", "last-asylum-helper");
-            int code = cdn.getResponseCode();
-            if (code != 200) {
-                throw new Exception("ошибка загрузки файла с сервера (HTTP " + code + ")");
+        // Resolve and validate EVERY hop. Never carry the API Authorization header
+        // to a CDN, even if a later redirect returns to a GitHub host.
+        URL base = new URL(assetApiUrl);
+        for (int hop = 0; hop < 5; hop++) {
+            if (redirectUrl == null || redirectUrl.trim().isEmpty())
+                throw new Exception("недопустимый адрес перенаправления при скачивании APK");
+            URL next = new URL(base, redirectUrl);
+            if (!isAllowedRedirect(next.toExternalForm()))
+                throw new Exception("недопустимый адрес перенаправления при скачивании APK");
+            HttpURLConnection cdn = (HttpURLConnection) next.openConnection();
+            try {
+                cdn.setInstanceFollowRedirects(false);
+                cdn.setConnectTimeout(25000);
+                cdn.setReadTimeout(120000);
+                cdn.setRequestMethod("GET");
+                cdn.setRequestProperty("User-Agent", "last-asylum-helper");
+                int code = cdn.getResponseCode();
+                if (code == 200) return readBinaryWithProgress(cdn.getInputStream(), expectedSize, ver, main, listener);
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    base = next;
+                    redirectUrl = cdn.getHeaderField("Location");
+                } else {
+                    throw new Exception("ошибка загрузки файла с сервера (HTTP " + code + ")");
+                }
+            } finally {
+                cdn.disconnect();
             }
-            return readBinaryWithProgress(cdn.getInputStream(), expectedSize, ver, main, listener);
-        } finally {
-            cdn.disconnect();
         }
+        throw new Exception("слишком много перенаправлений при скачивании APK");
     }
 
     private static boolean isAllowedRedirect(String url) {

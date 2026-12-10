@@ -162,6 +162,8 @@ public class AppUpdaterTest {
     static volatile boolean repoPrivate = true;
     static volatile String digestOverride = null;
     static volatile boolean leakedAuthToCdn = false;
+    static volatile String redirectMode = "none";
+    static volatile boolean reachedUnapproved = false;
 
     static String sha256(byte[] b) throws Exception {
         byte[] d = MessageDigest.getInstance("SHA-256").digest(b);
@@ -214,6 +216,11 @@ public class AppUpdaterTest {
             ex.sendResponseHeaders(404, -1); ex.close();
         });
         srv.createContext("/cdn/Asylum_Helper_1.0.28.apk", ex -> {
+            if (!redirectMode.equals("none")) {
+                String target = redirectMode.equals("unapproved") ? "http://localhost:19149/unapproved"
+                    : redirectMode.equals("loop") ? "/cdn/Asylum_Helper_1.0.28.apk" : "/cdn/next";
+                ex.getResponseHeaders().add("Location",target); ex.sendResponseHeaders(302,-1);ex.close();return;
+            }
             if (ex.getRequestHeaders().getFirst("Authorization") != null) {
                 leakedAuthToCdn = true;
                 ex.sendResponseHeaders(400, -1); ex.close(); return;
@@ -221,6 +228,11 @@ public class AppUpdaterTest {
             ex.sendResponseHeaders(200, fakeApk.length);
             ex.getResponseBody().write(fakeApk);
             ex.close();
+        });
+        srv.createContext("/unapproved", ex -> {reachedUnapproved=true;ex.sendResponseHeaders(200,fakeApk.length);ex.getResponseBody().write(fakeApk);ex.close();});
+        srv.createContext("/cdn/next", ex -> {
+            if(ex.getRequestHeaders().getFirst("Authorization")!=null) leakedAuthToCdn=true;
+            ex.sendResponseHeaders(200,fakeApk.length);ex.getResponseBody().write(fakeApk);ex.close();
         });
         srv.start();
         try {
@@ -257,7 +269,20 @@ public class AppUpdaterTest {
             if (ctx.pm.installer.commitCount != 0 || !st.get(st.size() - 1).contains("приватным"))
                 throw new AssertionError("Expected private repo guard, got: " + st);
 
+            // Every redirect must be checked, not only the first CDN hop.
+            repoPrivate=true;redirectMode="unapproved";st.clear();runSync(ctx,st);
+            if(reachedUnapproved || ctx.pm.installer.commitCount!=0)throw new AssertionError("Unapproved subsequent redirect followed: "+st);
+            redirectMode="loop";st.clear();runSync(ctx,st);
+            if(ctx.pm.installer.commitCount!=0 || !st.get(st.size()-1).contains("перенаправ"))throw new AssertionError("redirect loop not safely bounded: "+st);
+            redirectMode="none";
+            for(String bad:new String[]{"", "sha256:bad", "sha1:123"}) {
+                digestOverride=bad;st.clear();runSync(ctx,st);
+                if(ctx.pm.installer.commitCount!=0 || !st.get(st.size()-1).contains("SHA-256"))throw new AssertionError("missing/malformed digest accepted: "+bad+" "+st);
+            }
+            digestOverride=null;
             // 5) Full happy path: 302 redirect WITHOUT leaking Authorization -> SHA-256 verified -> PackageInstaller committed -> Receiver launches system confirm dialog!
+            // A relative second hop on an allowed CDN is supported.
+            redirectMode="allowed";
             repoPrivate = true;
             st.clear();
             runSync(ctx, st);
@@ -276,7 +301,7 @@ public class AppUpdaterTest {
             if (ctx.started.size() != before + 1 || !"android.content.pm.action.CONFIRM_INSTALL".equals(ctx.started.get(before).action))
                 throw new AssertionError("UpdateInstallReceiver did not launch system confirm dialog");
 
-            System.out.println("OK AppUpdater: up-to-date, permission gate, 302 CDN auth-strip, SHA-256 & privacy guards, Android 14 PackageInstaller commit & receiver (JVM)");
+            System.out.println("OK AppUpdater: up-to-date, permission gate, bounded allowlisted redirects, CDN auth-strip, mandatory SHA-256 & privacy guards, Android 14 PackageInstaller commit & receiver (JVM)");
         } finally {
             srv.stop(0);
         }
