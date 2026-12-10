@@ -1158,33 +1158,7 @@ final class HeroInspectorEngine {
 
         String code = HeroIdCnn.HERO_CODES[resolvedIdx];
         if (code.equals(lastFinishedHeroCode)) {
-            float[] nb = HeroScreen.nextButton(bm);
-            SceneUiCnn.UiBox nextBox = sr.box("nav_next_hero", 0.35f);
-            boolean hasNextArrow = (nb != null || nextBox != null);
-            if (!hasNextArrow && visitedHeroCodes.size() >= 2) {
-                return PlannedAction.stop(seen,
-                    "Правая стрелка «>» отсутствует на карточке «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx]
-                        + "» — граница закрытых героев не подтверждена, диагностический стоп");
-            }
-            if (++nextHeroRetries <= MAX_NEXT_HERO_RETRIES) {
-                if (nextHeroRetries == 2 || nextHeroRetries == 4) {
-                    return PlannedAction.waitSettle(seen,
-                        "Жду завершения переключения с карточки «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx]
-                            + "» (" + nextHeroRetries + "/" + MAX_NEXT_HERO_RETRIES + ")");
-                }
-                float tx = nb != null ? nb[0] : (nextBox != null ? nextBox.cx : 0.930f);
-                float ty = nb != null ? nb[1] : (nextBox != null ? nextBox.cy : 0.478f);
-                return safeTap(sr, tx, ty, seen,
-                    "После стрелки «>» осталась карточка «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx]
-                        + "» — повторяю переход (" + nextHeroRetries + "/" + MAX_NEXT_HERO_RETRIES + ")",
-                    "Стрелка следующего героя «>»");
-            }
-            if (nb != null || visitedHeroCodes.size() <= 1) {
-                return PlannedAction.stop(seen,
-                    "Стрелка «>» остаётся на карточке «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx]
-                        + "», но игра не переключила героя после повторов — стоп (ложное завершение заблокировано)");
-            }
-            return PlannedAction.stop(seen, "Карточка героя не сменилась — граница закрытых героев не подтверждена");
+            return retryNextHeroTransition(bm,sr,seen,HeroIdCnn.HERO_NAMES_RU[resolvedIdx]);
         }
         if (visitedHeroCodes.contains(code)) {
             return PlannedAction.stop(seen, "Повтор уже осмотренного героя «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» — граница закрытых героев не подтверждена");
@@ -1317,16 +1291,16 @@ final class HeroInspectorEngine {
             } catch (JSONException ignored) {
             }
             String finishedName = curHeroNameRu;
-            visitedHeroCodes.add(curHeroCode);
-            lastFinishedHeroCode = curHeroCode;
-            float[] nb = HeroScreen.nextButton(bm);
-            float tx = nb != null ? nb[0] : 0.930f;
-            float ty = nb != null ? nb[1] : 0.478f;
-            resetHeroState();
-            return safeTap(sr, tx, ty, seen,
-                "Шаг 4: у героя «" + finishedName + "» БМ (" + stats.bm + ") и доспехи совпадают с базой — перехожу к следующему герою по стрелке «>»",
-                "Стрелка следующего героя «>»"
-            ).withCompletedHero(fastHero);
+            PlannedAction next = safeNextHeroTap(bm,sr,seen,
+                "Шаг 4: у героя «" + finishedName + "» БМ (" + stats.bm + ") и доспехи совпадают с базой — перехожу к следующему герою по стрелке «>»");
+            if (ACT_TAP.equals(next.kind)) {
+                visitedHeroCodes.add(curHeroCode);
+                lastFinishedHeroCode = curHeroCode;
+                resetHeroState();
+            }
+            // The completed record predates the navigation and may be saved
+            // even if a missing/unsafe arrow stops the route.
+            return next.withCompletedHero(fastHero);
         }
 
         curHeroObs = new JSONObject();
@@ -2251,19 +2225,16 @@ final class HeroInspectorEngine {
         JSONObject finishedHero = curHeroObs;
         String finishedCode = curHeroCode;
         String finishedName = curHeroNameRu;
-        if (finishedCode != null) {
-            visitedHeroCodes.add(finishedCode);
-            lastFinishedHeroCode = finishedCode;
+        PlannedAction next = safeNextHeroTap(bm,sr,seen,
+            "Шаг 10: осмотр героя «" + finishedName + "» завершён; перехожу к следующему герою по правой стрелке «>»");
+        if (ACT_TAP.equals(next.kind)) {
+            if (finishedCode != null) {
+                visitedHeroCodes.add(finishedCode);
+                lastFinishedHeroCode = finishedCode;
+            }
+            resetHeroState();
         }
-        float[] nb = HeroScreen.nextButton(bm);
-        float tx = nb != null ? nb[0] : 0.930f;
-        float ty = nb != null ? nb[1] : 0.478f;
-
-        resetHeroState();
-        return safeTap(sr, tx, ty, seen,
-            "Шаг 10: осмотр героя «" + finishedName + "» завершён; перехожу к следующему герою по правой стрелке «>»",
-            "Стрелка следующего героя «>»"
-        ).withCompletedHero(finishedHero);
+        return next.withCompletedHero(finishedHero);
     }
 
     private void persistCompletedHeroInCache() {
@@ -2299,6 +2270,34 @@ final class HeroInspectorEngine {
         return safeTap(sr, tx, ty, seen,
             contextMsg + " — закрываю касанием нейтральной области (" + unexpectedPopupDismissRetries + "/2)",
             "Закрытие подсказки стата (нейтральная область)");
+    }
+
+    private PlannedAction retryNextHeroTransition(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String name) {
+        float[] arrow = HeroScreen.nextButton(bm);
+        if (arrow == null) {
+            // A CNN box or remembered coordinate alone is not optical confirmation.
+            if (++nextHeroRetries <= 2) return PlannedAction.waitSettle(seen,
+                "Жду появления подтверждённой стрелки следующего героя (" + nextHeroRetries + "/2)");
+            return PlannedAction.stop(seen,
+                "Стрелка следующего героя не подтверждена — слепой переход и вывод о границе запрещены");
+        }
+        if (++nextHeroRetries <= MAX_NEXT_HERO_RETRIES) {
+            if (nextHeroRetries == 2 || nextHeroRetries == 4) return PlannedAction.waitSettle(seen,
+                "Жду завершения переключения с карточки «" + name + "» (" + nextHeroRetries + "/" + MAX_NEXT_HERO_RETRIES + ")");
+            return safeTap(sr,arrow[0],arrow[1],seen,
+                "После стрелки «>» осталась карточка «" + name + "» — повторяю переход (" + nextHeroRetries + "/" + MAX_NEXT_HERO_RETRIES + ")",
+                "Стрелка следующего героя «>»");
+        }
+        return PlannedAction.stop(seen,
+            "Стрелка «>» остаётся на карточке «" + name + "», но игра не переключила героя после повторов — стоп (ложное завершение заблокировано)");
+    }
+
+    /** Next-hero navigation is never authorized by a fixed coordinate. */
+    private PlannedAction safeNextHeroTap(Bitmap bm, SceneUiCnn.SceneResult sr, String seen, String reason) {
+        float[] arrow = HeroScreen.nextButton(bm);
+        if (arrow == null) return PlannedAction.stop(seen,
+            "Правая стрелка следующего героя не подтверждена — слепое нажатие запрещено; граница не установлена");
+        return safeTap(sr, arrow[0], arrow[1], seen, reason, "Стрелка следующего героя «>»");
     }
 
     private PlannedAction safeTap(SceneUiCnn.SceneResult sr, float tx, float ty,

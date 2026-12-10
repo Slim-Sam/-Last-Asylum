@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory(prefix='helper-profile-test-') as temp:
     files={
       'android/content/Context.java': '''package android.content; public abstract class Context { public Context getApplicationContext(){return this;} public abstract java.io.File getFilesDir(); public abstract android.content.res.AssetManager getAssets(); }''',
       'android/content/res/AssetManager.java': '''package android.content.res; public class AssetManager { public java.io.InputStream open(String n) throws java.io.IOException { return new java.io.ByteArrayInputStream("{\\"heroes\\":[],\\"gear\\":[]}".getBytes(java.nio.charset.StandardCharsets.UTF_8)); } }''',
-      'android/util/AtomicFile.java': '''package android.util; public class AtomicFile { public static boolean failNext; final java.io.File f; public AtomicFile(java.io.File f){this.f=f;} public java.io.FileInputStream openRead()throws java.io.IOException{return new java.io.FileInputStream(f);} public java.io.FileOutputStream startWrite()throws java.io.IOException{if(failNext){failNext=false;throw new java.io.IOException("injected failure");}return new java.io.FileOutputStream(f);} public void finishWrite(java.io.FileOutputStream out){try{out.close();}catch(java.io.IOException e){}} public void failWrite(java.io.FileOutputStream out){try{out.close();}catch(java.io.IOException e){}} }''',
+      'android/util/AtomicFile.java': '''package android.util; public class AtomicFile { public static boolean failNext; public static int writeAttempts; final java.io.File f; public AtomicFile(java.io.File f){this.f=f;} public java.io.FileInputStream openRead()throws java.io.IOException{return new java.io.FileInputStream(f);} public java.io.FileOutputStream startWrite()throws java.io.IOException{writeAttempts++;if(failNext){failNext=false;throw new java.io.IOException("injected failure");}return new java.io.FileOutputStream(f);} public void finishWrite(java.io.FileOutputStream out){try{out.close();}catch(java.io.IOException e){}} public void failWrite(java.io.FileOutputStream out){try{out.close();}catch(java.io.IOException e){}} }''',
       'ru/doublejoy/asylumhelper/ProfileTest.java': '''package ru.doublejoy.asylumhelper;
 import android.content.*; import java.nio.file.*; import java.io.*;
 public class ProfileTest {
@@ -45,6 +45,31 @@ public class ProfileTest {
   gs.put(new org.json.JSONObject().put("fp",new org.json.JSONArray("[11,20,30]")));
   if(p.gearByFp(new int[]{10,20,30},"Марлена")!=null)throw new AssertionError("ambiguous gear matched");
   if(p.gearByFp(null,"Марлена")!=null)throw new AssertionError("null gear matched");
+  // Reject a forged completion flag before touching the existing hero, squad,
+  // journal or file. Exercise the real ProfileDb for every supported rarity.
+  for(String rarity:new String[]{"UR","SSR","SR"}) {
+   String testName="TEST_"+rarity;
+   org.json.JSONObject sums=new org.json.JSONObject();
+   for(String key:new String[]{"attack","health","defense","leadership"})sums.put(key,new org.json.JSONObject().put("total",100).put("bonus_sum",96));
+   org.json.JSONObject skills=new org.json.JSONObject().put("levels",new org.json.JSONArray(rarity.equals("SR")?"[2,2,2,0,1]":"[2,2,2,2,1]"))
+     .put("stars",new org.json.JSONArray("[0,0,0,0,0]")).put("max_level",30).put("slot5_unlocked",true);
+   org.json.JSONObject good=new org.json.JSONObject().put("rarity",rarity).put("inspection_complete",true).put("stat_popups",sums).put("skills",skills);
+   if(p.upsertVerifiedHeroByName("T"+rarity,99,testName,rarity,"1","100","10","20","30","40",good)==null)throw new AssertionError("valid completion rejected "+rarity);
+   for(String mode:new String[]{"missing_skills","bad_sum","missing_sum","wrong_layout","rarity_mismatch","revalidation"}) {
+    org.json.JSONObject bad=new org.json.JSONObject(good.toString());
+    if(mode.equals("missing_skills"))bad.remove("skills");
+    if(mode.equals("bad_sum"))bad.getJSONObject("stat_popups").getJSONObject("attack").put("bonus_sum",95);
+    if(mode.equals("missing_sum"))bad.getJSONObject("stat_popups").getJSONObject("attack").remove("bonus_sum");
+    if(mode.equals("wrong_layout"))bad.getJSONObject("skills").getJSONArray("levels").put(0,31);
+    if(mode.equals("rarity_mismatch"))bad.put("rarity",rarity.equals("SR")?"UR":"SR");
+    if(mode.equals("revalidation"))bad.put("skill_revalidation_required",true);
+    String beforeDb=db.toString();byte[] beforeDisk=Files.readAllBytes(f.toPath());
+    if(p.upsertVerifiedHeroByName("T"+rarity,99,testName,rarity,"999","999","999","999","999","999",bad)!=null)throw new AssertionError("bad completed write accepted "+rarity+" "+mode);
+    if(!beforeDb.equals(db.toString()) || !java.util.Arrays.equals(beforeDisk,Files.readAllBytes(f.toPath())))throw new AssertionError("bad completed write modified profile "+rarity+" "+mode);
+    if(p.upsertVerifiedHeroByName("TX",99,"NONEXISTENT",rarity,"1","1","1","1","1","1",bad)!=null)throw new AssertionError("bad completed write created hero");
+    if(!beforeDb.equals(db.toString()) || !java.util.Arrays.equals(beforeDisk,Files.readAllBytes(f.toPath())))throw new AssertionError("bad write created hero or changed disk");
+   }
+  }
   org.json.JSONObject attack=new org.json.JSONObject().put("name","Марлена").put("squad","9").put("squad_observed",true).put("squad_source","hero_inspector");
   org.json.JSONObject verified=p.upsertVerifiedHeroByName("H01",1,"Марлена","UR","150","100","10","20","30","40",attack);
   if(verified.has("squad") || verified.getJSONObject("cnn_verified").has("squad"))throw new AssertionError("generic upsert injected squad");
@@ -110,11 +135,39 @@ public class ProfileTest {
   org.json.JSONObject newUnknown=p.newHero(new int[]{70,80,90},3,"123456","1","2","3","4");
   if(newUnknown==legacy||!"?".equals(newUnknown.optString("name"))||!legacy.optBoolean("seed"))throw new AssertionError("identity inferred from historical power");
   if(!"4".equals(assignedOnly.optString("squad")))throw new AssertionError("assignment overwritten");
-  // A failed write MUST NOT be returned as a successfully saved hero.
-  byte[] onDisk=Files.readAllBytes(f.toPath());android.util.AtomicFile.failNext=true;
-  try{p.upsertVerifiedHeroByName("H01",1,"Марлена","UR","150","100","10","20","30","40",attack);throw new AssertionError("failed hero save reported success");}
+  // A failed existing-hero write must roll back in-memory too, so a later
+  // unrelated journal save cannot accidentally persist rejected values.
+  byte[] onDisk=Files.readAllBytes(f.toPath());String inMemory=((org.json.JSONObject)field.get(p)).toString();android.util.AtomicFile.failNext=true;
+  try{p.upsertVerifiedHeroByName("H01",1,"Марлена","UR","777","777777","77","77","77","77",attack);throw new AssertionError("failed hero save reported success");}
   catch(IllegalStateException expected){}
-  if(!java.util.Arrays.equals(onDisk,Files.readAllBytes(f.toPath())))throw new AssertionError("failed hero save changed on-disk profile");
+  if(!java.util.Arrays.equals(onDisk,Files.readAllBytes(f.toPath())) || !inMemory.equals(((org.json.JSONObject)field.get(p)).toString()))throw new AssertionError("failed hero save changed memory or disk");
+  p.addChange("unrelated later save");
+  if(new String(Files.readAllBytes(f.toPath()),"UTF-8").contains("777777"))throw new AssertionError("later save persisted rejected hero values");
+  // For a new hero, no nested journal save may commit a half-written row.
+  onDisk=Files.readAllBytes(f.toPath());inMemory=((org.json.JSONObject)field.get(p)).toString();
+  int writes=android.util.AtomicFile.writeAttempts;android.util.AtomicFile.failNext=true;
+  try{p.upsertVerifiedHeroByName("HTEST",99,"TEST_NEW_HERO","UR","1","100","10","20","30","40",new org.json.JSONObject());throw new AssertionError("failed new hero reported success");}
+  catch(IllegalStateException expected){}
+  if(android.util.AtomicFile.writeAttempts-writes!=1 || !java.util.Arrays.equals(onDisk,Files.readAllBytes(f.toPath())) || !inMemory.equals(((org.json.JSONObject)field.get(p)).toString()))throw new AssertionError("failed new hero leaked partial row or journal");
+  p.addChange("unrelated later save after new hero failure");
+  if(new String(Files.readAllBytes(f.toPath()),"UTF-8").contains("TEST_NEW_HERO"))throw new AssertionError("later save persisted failed new hero");
+  writes=android.util.AtomicFile.writeAttempts;
+  if(p.upsertVerifiedHeroByName("HTEST",99,"TEST_NEW_HERO","UR","1","100","10","20","30","40",new org.json.JSONObject())==null || android.util.AtomicFile.writeAttempts-writes!=1)throw new AssertionError("new hero must commit row and journal in one save");
+  if(!new String(Files.readAllBytes(f.toPath()),"UTF-8").contains("TEST_NEW_HERO"))throw new AssertionError("successful new hero not committed");
+  // A failed squad write (including unknown/absent observations) must never
+  // leak a new assignment or diagnostic through a later unrelated save.
+  for(String attempted:new String[]{"1","",null}) {
+   onDisk=Files.readAllBytes(f.toPath());inMemory=((org.json.JSONObject)field.get(p)).toString();
+   android.util.AtomicFile.failNext=true;
+   try{p.updateSquadFromHeroInspection("H01","Марлена",attempted,new org.json.JSONObject().put("reason","TEST_FAILED_OBSERVATION"));throw new AssertionError("failed squad save reported success");}
+   catch(IllegalStateException expected){}
+   if(!java.util.Arrays.equals(onDisk,Files.readAllBytes(f.toPath())) || !inMemory.equals(((org.json.JSONObject)field.get(p)).toString()))throw new AssertionError("failed squad save changed memory or disk");
+   p.addChange("unrelated after squad failure");
+   if(new String(Files.readAllBytes(f.toPath()),"UTF-8").contains("TEST_FAILED_OBSERVATION"))throw new AssertionError("later save leaked rejected squad observation");
+   boolean oldSquad=false;org.json.JSONArray safe=((org.json.JSONObject)field.get(p)).getJSONArray("heroes");
+   for(int i=0;i<safe.length();i++){org.json.JSONObject row=safe.getJSONObject(i);if(row.optString("name").equals("Марлена"))oldSquad="3".equals(row.optString("squad"));}
+   if(!oldSquad)throw new AssertionError("failed squad write altered previous assignment");
+  }
   // New installation must work without opening any seed asset.
   singleton.set(null,null);File fresh=new File(d,"fresh");fresh.mkdir();
   ProfileDb empty=ProfileDb.get(new C(fresh));

@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
 import java.io.*;
 import java.lang.reflect.*;
 import java.util.*;
+import org.json.*;
 
 /** Real engine and model, synthetic grid/scene injections; no Android or game gestures. */
 public class RosterAndLandingSafetyTest {
@@ -26,6 +27,28 @@ public class RosterAndLandingSafetyTest {
         Map<String,List<SceneUiCnn.UiBox>> boxes=new HashMap<>();
         boxes.put("nav_hero_button",Collections.singletonList(new SceneUiCnn.UiBox("nav_hero_button",.99f,.05f,.9f,.15f,.97f)));
         return new SceneUiCnn.SceneResult(2,"WORLD_MAP",.99f,.01f,new float[13],new float[6],false,overlay,boxes);
+    }
+    static void set(HeroInspectorEngine e,String n,Object value)throws Exception {
+        Field f=HeroInspectorEngine.class.getDeclaredField(n);f.setAccessible(true);f.set(e,value);
+    }
+    static Object get(HeroInspectorEngine e,String n)throws Exception {
+        Field f=HeroInspectorEngine.class.getDeclaredField(n);f.setAccessible(true);return f.get(e);
+    }
+    static HeroInspectorEngine.PlannedAction invoke(HeroInspectorEngine e,String name,Class<?>[] types,Object... args)throws Exception {
+        Method m=HeroInspectorEngine.class.getDeclaredMethod(name,types);m.setAccessible(true);
+        return (HeroInspectorEngine.PlannedAction)m.invoke(e,args);
+    }
+    static SceneUiCnn.SceneResult cardScene(boolean danger) {
+        Map<String,List<SceneUiCnn.UiBox>> boxes=new HashMap<>();
+        boxes.put("nav_next_hero",Collections.singletonList(new SceneUiCnn.UiBox("nav_next_hero",.99f,.90f,.45f,.96f,.51f)));
+        if(danger)boxes.put("danger_bm_zone",Collections.singletonList(new SceneUiCnn.UiBox("danger_bm_zone",.99f,.90f,.45f,.96f,.51f)));
+        return new SceneUiCnn.SceneResult(2,"HERO_CARD_STATS",.99f,.01f,new float[13],new float[6],false,false,boxes);
+    }
+    static JSONObject completeHero()throws Exception {
+        JSONObject stats=new JSONObject();for(String key:new String[]{"attack","health","defense","leadership"})stats.put(key,new JSONObject().put("total",100).put("bonus_sum",100));
+        return new JSONObject().put("hero_code","H01").put("name","Марлена").put("rarity","UR").put("stat_popups",stats)
+            .put("skills",new JSONObject().put("levels",new JSONArray("[2,2,2,2,1]")).put("stars",new JSONArray("[0,0,0,0,0]"))
+                .put("max_level",30).put("slot5_unlocked",true));
     }
     public static void main(String[] args)throws Exception {
         Context c=new Context(new File(args[0]));SceneUiCnn scene=SceneUiCnn.get(c);HeroIdCnn hero=HeroIdCnn.get(c);RuTextOcrCnn ocr=RuTextOcrCnn.get(c);
@@ -56,6 +79,36 @@ public class RosterAndLandingSafetyTest {
         Bitmap blank=new Bitmap(720,1280,new int[720*1280]);
         ok("stop".equals(land(e,blank,world(false)).kind),"fabricated confident map and box cannot tap blank frame");
         ok("stop".equals(land(e,fixtureTop,world(false)).kind),"confident map misclassification cannot tap roster as HUD");
+        // A confident CNN box and a remembered fixed position must not authorize
+        // a blind arrow tap. Synthetic glyph validates only the control flow.
+        Class<?>[] tapTypes={Bitmap.class,SceneUiCnn.SceneResult.class,String.class,String.class};
+        HeroInspectorEngine arrowEngine=new HeroInspectorEngine(scene,hero,ocr,null,null);
+        ok("stop".equals(invoke(arrowEngine,"safeNextHeroTap",tapTypes,blank,cardScene(false),"test","go").kind),"CNN box without optical arrow cannot authorize tap");
+        int[] arrowPixels=new int[720*1280];Arrays.fill(arrowPixels,0xff000000);
+        for(int y=605;y<638;y++)for(int x=658;x<683;x++)arrowPixels[y*720+x]=0xffffffff;
+        Bitmap syntheticArrow=new Bitmap(720,1280,arrowPixels);
+        ok(HeroScreen.nextButton(syntheticArrow)!=null,"synthetic optical witness detected");
+        ok("tap".equals(invoke(arrowEngine,"safeNextHeroTap",tapTypes,syntheticArrow,cardScene(false),"test","go").kind),"detected location can pass existing safety checks");
+        ok("stop".equals(invoke(arrowEngine,"safeNextHeroTap",tapTypes,syntheticArrow,cardScene(true),"test","go").kind),"detected location inside danger zone remains vetoed");
+        Class<?>[] advanceTypes={Bitmap.class,SceneUiCnn.SceneResult.class,String.class};
+        HeroInspectorEngine advance=new HeroInspectorEngine(scene,hero,ocr,null,null);
+        JSONObject complete=completeHero();set(advance,"curHeroObs",complete);set(advance,"curHeroCode","H01");set(advance,"curHeroNameRu","Марлена");set(advance,"heroSkillsObserved",true);
+        HeroInspectorEngine.PlannedAction blocked=invoke(advance,"handleAdvanceNextHero",advanceTypes,blank,cardScene(false),"test");
+        ok("stop".equals(blocked.kind) && blocked.completedHeroRecord==complete && complete.optBoolean("inspection_complete"),"validated hero survives missing arrow, but navigation stops");
+        ok("H01".equals(get(advance,"curHeroCode")) && ((Set<?>)get(advance,"visitedHeroCodes")).isEmpty(),"missing arrow cannot mark attempted navigation or clear identity");
+        HeroInspectorEngine proceed=new HeroInspectorEngine(scene,hero,ocr,null,null);
+        set(proceed,"curHeroObs",completeHero());set(proceed,"curHeroCode","H01");set(proceed,"curHeroNameRu","Марлена");set(proceed,"heroSkillsObserved",true);
+        HeroInspectorEngine.PlannedAction next=invoke(proceed,"handleAdvanceNextHero",advanceTypes,syntheticArrow,cardScene(false),"test");
+        ok("tap".equals(next.kind) && next.completedHeroRecord!=null && get(proceed,"curHeroCode")==null && ((Set<?>)get(proceed,"visitedHeroCodes")).contains("H01"),"actual detected arrow permits completed hero transition");
+        HeroInspectorEngine retry=new HeroInspectorEngine(scene,hero,ocr,null,null);
+        for(int i=0;i<3;i++) {
+            HeroInspectorEngine.PlannedAction r=invoke(retry,"retryNextHeroTransition",tapTypes,blank,cardScene(false),"test","Марлена");
+            ok((i<2?"wait":"stop").equals(r.kind),"missing arrow waits for fresh frames then stops; never taps");
+        }
+        HeroInspectorEngine validRetry=new HeroInspectorEngine(scene,hero,ocr,null,null);
+        ok("tap".equals(invoke(validRetry,"retryNextHeroTransition",tapTypes,syntheticArrow,cardScene(false),"test","Марлена").kind),"retry requires visible arrow");
+        HeroInspectorEngine dangerRetry=new HeroInspectorEngine(scene,hero,ocr,null,null);
+        ok("stop".equals(invoke(dangerRetry,"retryNextHeroTransition",tapTypes,syntheticArrow,cardScene(true),"test","Марлена").kind),"retry keeps danger veto");
         Bitmap realWorld=load(new File(args[1],"world.raw"));
         HeroInspectorEngine.PlannedAction real=land(e,realWorld,world(false));
         ok("tap".equals(real.kind)&&"Кнопка «Герой»".equals(real.targetLabel),"actual world fixture confirms HUD: "+real.decisionReason);
@@ -76,6 +129,6 @@ public class RosterAndLandingSafetyTest {
             ok("swipe".equals(choice.kind)&&choice.y0>=.27f&&choice.y0<=.52f&&Math.abs(choice.y0-.35f)>.01f,"actual failed frame uses card center, not old .35 gutter: "+choice.y0);
             System.out.println("OK failed 407ad48e JPEG with real HeroIdCnn: reverse swipe starts at "+choice.x0+", "+choice.y0);
         } else System.out.println("NOTE actual 407ad48e JPEG absent; synthetic roster coverage remains");
-        System.out.println("OK actual engine: card-centred roster swipes, failed boundary stops, HUD corroboration and overlay veto");
+        System.out.println("OK actual engine: roster boundary, HUD, next-hero optical guard, bounded retry and danger veto");
     }
 }

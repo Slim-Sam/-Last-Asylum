@@ -2343,7 +2343,12 @@ public class RouteE2ETestMain {
         JSONObject ulfCv = new JSONObject()
             .put("hero_code", "H12").put("name", "Ульфрид").put("rarity", "UR").put("bm", "2148315").put("level", "150")
             .put("inspection_complete", true)
-            .put("stat_popups", new JSONObject().put("health", new JSONObject().put("total", 7511956L).put("rows", ulfHpRows)))
+            .put("skills", new JSONObject(hRec.getJSONObject("skills").toString()))
+            .put("stat_popups", new JSONObject()
+                .put("health", new JSONObject().put("total", 7511956L).put("bonus_sum",7511956L).put("rows", ulfHpRows))
+                .put("attack", new JSONObject().put("total",40376L).put("bonus_sum",40376L))
+                .put("defense", new JSONObject().put("total",55033L).put("bonus_sum",55033L))
+                .put("leadership", new JSONObject().put("total",454L).put("bonus_sum",454L)))
             .put("chart_sections", ulfChart);
         ProfileDb pdbHeal = ProfileDb.get(ctx);
         pdbHeal.upsertVerifiedHeroByName("H12", 12, "Ульфрид", "UR", "150", "2148315", "40376", "7511956", "55033", "454", ulfCv);

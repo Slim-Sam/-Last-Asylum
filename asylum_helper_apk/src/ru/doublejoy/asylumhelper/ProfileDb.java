@@ -90,12 +90,16 @@ final class ProfileDb {
     private static String now() { return new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.ROOT).format(new java.util.Date()); }
 
     // ---------- журнал ----------
-    public synchronized void addChange(String what) {
+    private void appendChange(String what) {
         JSONArray ch = arr(db, "changes");
         JSONObject o = new JSONObject();
         try { o.put("t", now()); o.put("what", what); } catch (Exception ignored) {}
         ch.put(o);
         while (ch.length() > 200) { JSONArray b = new JSONArray(); for (int i = 1; i < ch.length(); i++) b.put(ch.opt(i)); ch = b; try { db.put("changes", ch); } catch (Exception ignored) {} }
+    }
+
+    public synchronized void addChange(String what) {
+        appendChange(what);
         save();
     }
 
@@ -433,6 +437,9 @@ final class ProfileDb {
             }
         }
         if (target == null) return false;
+        final JSONObject previousDb;
+        try { previousDb = new JSONObject(db.toString()); }
+        catch (org.json.JSONException e) { throw new IllegalStateException("Не удалось подготовить сохранение отряда", e); }
         try {
             JSONObject cv = target.optJSONObject("cnn_verified");
             if(observation!=null) {
@@ -453,7 +460,13 @@ final class ProfileDb {
             }
             save();
             return true;
-        } catch (org.json.JSONException e) { return false; }
+        } catch (org.json.JSONException e) {
+            db = previousDb;
+            return false;
+        } catch (RuntimeException e) {
+            db = previousDb;
+            throw e;
+        }
     }
 
     public synchronized int gearCount() { return arr(db, "gear").length(); }
@@ -509,17 +522,34 @@ final class ProfileDb {
         if (nameRu == null || nameRu.trim().isEmpty() || "?".equals(nameRu.trim()) || "UNKNOWN".equals(nameRu.trim())) {
             return null;
         }
-        String cleanName = nameRu.trim();
-        JSONArray hs = arr(db, "heroes");
-        JSONObject target = null;
-        for (int i = 0; i < hs.length(); i++) {
-            JSONObject h = hs.optJSONObject(i);
-            if (h != null && cleanName.equalsIgnoreCase(h.optString("name", "").trim())) {
-                target = h;
-                break;
-            }
+        // A caller's completion flag is not proof. Reject the entire write
+        // before touching memory or disk if required evidence is incomplete or
+        // the layout's rarity disagrees with the named record. Partial updates
+        // retain their existing, separate behavior.
+        if (verifiedExtra != null && verifiedExtra.optBoolean("inspection_complete", false)) {
+            String recordRarity = verifiedExtra.optString("rarity", "");
+            if (!("UR".equals(recordRarity) || "SSR".equals(recordRarity) || "SR".equals(recordRarity))
+                    || !recordRarity.equals(rarity)
+                    || verifiedExtra.optBoolean("skill_revalidation_required", false)
+                    || !hasCompleteSkills(verifiedExtra) || !hasVerifiedStatSums(verifiedExtra)) return null;
         }
+        String cleanName = nameRu.trim();
+        // Mutations below must not leak into later journal writes when the
+        // atomic file write fails. Take the snapshot before even arr() can add
+        // a missing array. The lock is held until commit or rollback.
+        final JSONObject previousDb;
+        try { previousDb = new JSONObject(db.toString()); }
+        catch (org.json.JSONException e) { throw new IllegalStateException("Не удалось подготовить сохранение героя", e); }
         try {
+            JSONArray hs = arr(db, "heroes");
+            JSONObject target = null;
+            for (int i = 0; i < hs.length(); i++) {
+                JSONObject h = hs.optJSONObject(i);
+                if (h != null && cleanName.equalsIgnoreCase(h.optString("name", "").trim())) {
+                    target = h;
+                    break;
+                }
+            }
             if (target == null) {
                 int order = 0;
                 for (int i = 0; i < hs.length(); i++) {
@@ -532,7 +562,9 @@ final class ProfileDb {
                 target.put("slots", new JSONObject());
                 target.put("added", now());
                 hs.put(target);
-                addChange("Добавлен герой (CNN): «" + cleanName + "»");
+                // Part of this same save; addChange() would commit an empty
+                // hero before all verified fields have been prepared.
+                appendChange("Добавлен герой (CNN): «" + cleanName + "»");
             }
             if (heroCode != null && !heroCode.isEmpty()) target.put("hero_code", heroCode);
             if (heroId > 0) target.put("hero_id", heroId);
@@ -608,7 +640,10 @@ final class ProfileDb {
             save();
             return target;
         } catch (Exception e) {
-            // An in-memory target is NOT proof that the verified hero was saved.
+            // Existing external JSONObject references become stale after a failed
+            // write; never return them as a saved record. Future DB operations
+            // see the pre-write snapshot, not unsaved hero data.
+            db = previousDb;
             throw new IllegalStateException("Не удалось сохранить подтверждённого героя", e);
         }
     }
