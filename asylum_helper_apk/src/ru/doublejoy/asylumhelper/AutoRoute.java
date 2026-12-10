@@ -93,7 +93,7 @@ final class AutoRoute {
         private WindowManager.LayoutParams lp;
         private DisplayMetrics dm;
         private GradientDrawable frame;
-        private boolean busy, panelTop = true, finished;
+        private boolean busy, panelTop = true, finished, touchDown;
         private long lastEnd, downAt;
         private float downX, downY;
         private byte[] downThumb;
@@ -162,13 +162,19 @@ final class AutoRoute {
             if (finished) return true;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    touchDown = false;
                     if (busy) return true;
+                    if (!gameForeground()) { gameUnavailable(); return true; }
+                    touchDown = true;
                     downX = e.getRawX(); downY = e.getRawY(); downAt = System.currentTimeMillis(); downThumb = null;
                     final int token = ++downToken;
                     CaptureService.grabThumb(t -> { if (token == downToken) downThumb = t; });
                     return true;
                 case MotionEvent.ACTION_UP:
+                    if (!touchDown) return true;
+                    touchDown = false;
                     if (busy || steps.length() >= MAX_STEPS) { if (steps.length() >= MAX_STEPS) toast(c, "Предел " + MAX_STEPS + " шагов — сохрани маршрут"); return true; }
+                    if (!gameForeground()) { ++downToken; downThumb = null; gameUnavailable(); return true; }
                     float ux = e.getRawX(), uy = e.getRawY();
                     long held = System.currentTimeMillis() - downAt;
                     boolean swipe = Math.hypot(ux - downX, uy - downY) > dp(12);
@@ -183,10 +189,15 @@ final class AutoRoute {
                         withThumb(st, downToken, 0, () -> forward(st));
                     } catch (Exception ex) { busy = false; update(); }
                     return true;
+                case MotionEvent.ACTION_CANCEL:
+                    if (touchDown) { touchDown = false; ++downToken; downThumb = null; }
+                    return true;
                 default:
                     return true;
             }
         }
+        private boolean gameForeground() { return GAME.equals(AutoTapService.foreground()); }
+        private void gameUnavailable() { toast(c, "Игра не на экране — действие обучения отменено"); }
         /** Эскиз приходит из потока захвата через ~10–50 мс; ждём до 0,5 с. */
         private boolean active(int token) { return !finished && busy && token == downToken; }
         private void withThumb(JSONObject st, int token, int tries, Runnable then) {
@@ -201,17 +212,25 @@ final class AutoRoute {
                 release();
             }
         }
-        private void touchable(boolean on) {
+        private boolean touchable(boolean on) {
+            int previous = lp.flags;
             if (on) lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; else lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-            try { wm.updateViewLayout(layer, lp); } catch (Exception ignored) {}
+            try { wm.updateViewLayout(layer, lp); return true; }
+            catch (Exception e) { lp.flags = previous; return false; }
+        }
+        private void abortTouchLayer() {
+            toast(c, "Не удалось изменить слой касаний — обучение отменено");
+            finish(false);
         }
         /** Слой на время касания становится «прозрачным для пальца», касание уходит в игру, потом слой снова ловит. */
         private void forward(JSONObject st) {
             final int token = downToken;
             if (!active(token)) return;
-            touchable(false);
+            if (!gameForeground()) { gameUnavailable(); release(); return; }
+            if (!touchable(false)) { abortTouchLayer(); return; }
             if (!main.postDelayed(() -> {
                 if (!active(token)) return;
+                if (!gameForeground()) { gameUnavailable(); release(); return; }
                 float x0 = (float) st.optDouble("x0") * dm.widthPixels, y0 = (float) st.optDouble("y0") * dm.heightPixels;
                 float x1 = (float) st.optDouble("x1") * dm.widthPixels, y1 = (float) st.optDouble("y1") * dm.heightPixels;
                 final boolean[] completed = {false}; // callbacks are delivered on the UI thread
@@ -224,9 +243,16 @@ final class AutoRoute {
                 if (!sent && active(token)) { toast(c, "Служба автопрохода выключена — включи её в Спецвозможностях"); release(); }
             }, 60)) { toast(c, "Не удалось запланировать касание — действие отменено"); release(); }
         }
-        private void release() { if (finished) return; ++downToken; touchable(true); lastEnd = System.currentTimeMillis(); busy = false; update(); }
+        private void release() {
+            if (finished) return;
+            ++downToken;
+            if (!touchable(true)) { abortTouchLayer(); return; }
+            lastEnd = System.currentTimeMillis(); busy = false; update();
+        }
         private void shot() {
             if (busy || finished) return;
+            if (!gameForeground()) { gameUnavailable(); return; }
+            touchDown = false;
             busy = true; update();
             downThumb = null;
             final int token = ++downToken;
@@ -240,6 +266,7 @@ final class AutoRoute {
                     panel.setVisibility(View.INVISIBLE); layer.setBackground(null);
                     if (!main.postDelayed(() -> {
                         if (!active(token)) return;
+                        if (!gameForeground()) { panel.setVisibility(View.VISIBLE); layer.setBackground(frame); gameUnavailable(); release(); return; }
                         boolean started = CaptureService.takeScreenshot(st.optString("key"), saved -> {
                             if (!active(token)) return;
                             panel.setVisibility(View.VISIBLE); layer.setBackground(frame);
@@ -253,6 +280,8 @@ final class AutoRoute {
         }
         private void back() {
             if (busy || finished) return;
+            if (!gameForeground()) { gameUnavailable(); return; }
+            touchDown = false;
             busy = true; update();
             downThumb = null;
             final int token = ++downToken;
@@ -262,6 +291,7 @@ final class AutoRoute {
                 st.put("type", "back");
                 st.put("wait", Math.max(MIN_WAIT, Math.min(MAX_WAIT, System.currentTimeMillis() - lastEnd)));
                 withThumb(st, token, 0, () -> {
+                    if (!gameForeground()) { gameUnavailable(); release(); return; }
                     if (AutoTapService.back()) steps.put(st); else toast(c, "Служба автопрохода выключена");
                     if (!main.postDelayed(() -> { if (active(token)) release(); }, 300)) release();
                 });
