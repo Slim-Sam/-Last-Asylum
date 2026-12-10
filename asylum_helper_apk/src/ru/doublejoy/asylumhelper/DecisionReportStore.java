@@ -75,15 +75,19 @@ final class DecisionReportStore {
     UploadSnapshot uploadSnapshot(String id) throws IOException {
         synchronized(LOCK) {
             File dir=sessionDir(id);if(ACTIVE.contains(dir.getCanonicalPath()))throw new IOException("Отчёт ещё записывается");
-            JSONArray files=new JSONArray();collectUploadFiles(dir,dir,files);
-            long bytes=0;int part=1;
-            try {for(int i=0;i<files.length();i++) {JSONObject f=files.getJSONObject(i);long n=f.getLong("size");
-                if(n>UPLOAD_PART_BYTES)throw new IOException("Файл отчёта превышает размер порции");
-                if(bytes>0 && bytes+n>UPLOAD_PART_BYTES) {part++;bytes=0;}
-                f.put("part",part);bytes+=n;
-            }}catch(JSONException e){throw new IOException("Не удалось составить архив отчёта",e);}
-            return new UploadSnapshot(id,sha(files.toString().getBytes(StandardCharsets.UTF_8)),files,part);
+            return snapshotDirectory(id,dir);
         }
+    }
+    private UploadSnapshot snapshotDirectory(String id,File dir) throws IOException {
+        if(!dir.isDirectory() || !dir.getCanonicalFile().equals(dir.getAbsoluteFile()))throw new IOException("Каталог отчёта недоступен");
+        JSONArray files=new JSONArray();collectUploadFiles(dir,dir,files);
+        long bytes=0;int part=1;
+        try {for(int i=0;i<files.length();i++) {JSONObject f=files.getJSONObject(i);long n=f.getLong("size");
+            if(n>UPLOAD_PART_BYTES)throw new IOException("Файл отчёта превышает размер порции");
+            if(bytes>0 && bytes+n>UPLOAD_PART_BYTES) {part++;bytes=0;}
+            f.put("part",part);bytes+=n;
+        }}catch(JSONException e){throw new IOException("Не удалось составить архив отчёта",e);}
+        return new UploadSnapshot(id,sha(files.toString().getBytes(StandardCharsets.UTF_8)),files,part);
     }
     private static void collectUploadFiles(File base,File dir,JSONArray files) throws IOException {
         File[] children=dir.listFiles();if(children==null)throw new IOException("Файлы отчёта недоступны");
@@ -133,24 +137,63 @@ final class DecisionReportStore {
             if(!uploadSnapshot(snapshot.session).fingerprint.equals(snapshot.fingerprint))return false;
             File tombstone=new File(root,".uploaded-"+snapshot.session+"_"+snapshot.fingerprint);
             if(tombstone.exists() || !dir.renameTo(tombstone))throw new IOException("Не удалось начать очистку отправленного отчёта");
-            deleteUploadedTree(tombstone);return true;
+            // The source may have been replaced after the first snapshot. Preserve
+            // the quarantined tree if it no longer matches the confirmed archive.
+            UploadSnapshot checked=snapshotDirectory(snapshot.session,tombstone);
+            if(!checked.fingerprint.equals(snapshot.fingerprint))return false;
+            java.util.Map<String,JSONObject> expected=new java.util.HashMap<>();
+            try {for(int i=0;i<checked.files.length();i++) {JSONObject f=checked.files.getJSONObject(i);expected.put(f.getString("path"),f);}}
+            catch(JSONException e){throw new IOException("Не удалось проверить состав отчёта",e);}
+            deleteUploadedTree(tombstone,tombstone,expected);return true;
         }
     }
-    // A crash during cleanup can only leave a directory ALREADY renamed after confirmed upload.
-    void finishUploadedCleanup() throws IOException {
-        synchronized(LOCK) {File[] dirs=root.listFiles();if(dirs==null)throw new IOException("Отчёты недоступны");
+    /** Interrupted cleanup is not proof that every remaining byte was uploaded.
+     * Restore readable sessions for re-check/re-upload; keep all other data in place. */
+    int finishUploadedCleanup() throws IOException {
+        synchronized(LOCK) {
+            File[] dirs=root.listFiles();if(dirs==null)throw new IOException("Отчёты недоступны");
+            int unresolved=0;
             for(File f:dirs)if(f.getName().startsWith(".uploaded-")) {
                 String name=f.getName().substring(10);int split=name.indexOf('_');
-                if(split>0 && validId(name.substring(0,split)) && name.substring(split+1).matches("[0-9a-f]{64}"))deleteUploadedTree(f);
+                if(split<=0 || !validId(name.substring(0,split)) || !name.substring(split+1).matches("[0-9a-f]{64}")) {unresolved++;continue;}
+                String id=name.substring(0,split);File dest=new File(root,id);
+                try {
+                    if(!f.isDirectory() || !f.getCanonicalFile().equals(f.getAbsoluteFile())
+                            || !dest.getCanonicalFile().equals(dest.getAbsoluteFile()) || dest.exists()) {unresolved++;continue;}
+                    File metadata=new File(f,"session.json");
+                    if(!metadata.getCanonicalFile().equals(metadata.getAbsoluteFile())) {unresolved++;continue;}
+                    JSONObject meta=readJson(metadata);
+                    if(meta.optInt("schema")!=1 || !id.equals(meta.optString("id")) || !f.renameTo(dest))unresolved++;
+                } catch(IOException e) {unresolved++;}
             }
+            return unresolved;
         }
     }
-    private void deleteUploadedTree(File file) throws IOException {
+    int pendingCleanupCount() throws IOException {
+        synchronized(LOCK) {
+            String[] names=root.list();if(names==null)throw new IOException("Отчёты недоступны");
+            int count=0;for(String name:names)if(name.startsWith(".uploaded-"))count++;
+            return count;
+        }
+    }
+    private void deleteUploadedTree(File base,File file,java.util.Map<String,JSONObject> expected) throws IOException {
         if(!file.getCanonicalFile().equals(file.getAbsoluteFile()) || !file.getCanonicalPath().startsWith(root.getCanonicalPath()+File.separator))
             throw new IOException("Очистка за пределами отчётов запрещена");
-        if(file.isDirectory()) {File[] children=file.listFiles();if(children==null)throw new IOException("Очистка недоступна");
-            for(File child:children)deleteUploadedTree(child);}
-        if(file.exists() && !file.delete())throw new IOException("Не удалось удалить отправленный отчёт");
+        if(!file.exists())return;
+        if(file.isDirectory()) {
+            File[] children=file.listFiles();if(children==null)throw new IOException("Очистка недоступна");
+            for(File child:children)deleteUploadedTree(base,child,expected);
+        } else {
+            if(!file.isFile())throw new IOException("Неизвестный файл отчёта сохранён");
+            String path=base.toURI().relativize(file.toURI()).getPath();JSONObject original=expected.get(path);
+            if(original==null)throw new IOException("Неподтверждённый файл отчёта сохранён");
+            try {
+                byte[] bytes=read(file,UPLOAD_PART_BYTES);
+                if(bytes.length!=original.getLong("size") || !sha(bytes).equals(original.getString("sha256")))
+                    throw new IOException("Изменённый файл отчёта сохранён");
+            } catch(JSONException e) {throw new IOException("Не удалось проверить файл отчёта",e);}
+        }
+        if(!file.delete())throw new IOException("Не удалось удалить отправленный отчёт");
     }
 
     /** Commit the before-frame and plan BEFORE any game action is dispatched. */

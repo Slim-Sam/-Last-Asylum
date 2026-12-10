@@ -59,7 +59,8 @@ public final class ProfileUploader {
         File d=c.getExternalFilesDir("scan");File[] files=d==null?null:d.listFiles();if(files==null)throw new IllegalStateException("Папка снимков недоступна");JSONArray names=new JSONArray();
         if(files!=null)for(File f:files)if(isScan(f)&&!v.has(f.getName()))names.put(f.getName());
         addStagedPending(d,null,names);
-        try {for(String id:reportStore(c).uploadableSessions())names.put("Отчёт "+id);}
+        try {DecisionReportStore reports=reportStore(c);for(String id:reports.uploadableSessions())names.put("Отчёт "+id);
+            for(int i=0;i<reports.pendingCleanupCount();i++)names.put("Отчёт: требуется восстановление после очистки");}
         catch(Exception e){throw new IllegalStateException("Отчёты недоступны",e);}
         return names;
     }
@@ -68,7 +69,7 @@ public final class ProfileUploader {
         File d=c.getExternalFilesDir("scan");File[] files=d==null?null:d.listFiles();int count=0;
         if(files!=null)for(File f:files)if(isScan(f)&&(category==null||f.getName().startsWith(category+"_"))&&!v.has(f.getName()))count++;
         JSONArray staged=new JSONArray();addStagedPending(d,category,staged);count+=staged.length();
-        if(category==null)try {count+=reportStore(c).uploadableSessions().size();}
+        if(category==null)try {DecisionReportStore reports=reportStore(c);count+=reports.uploadableSessions().size()+reports.pendingCleanupCount();}
         catch(Exception e){return count+1;} // Unknown archive state must not look like an empty queue.
         return count;
     }
@@ -166,7 +167,9 @@ public final class ProfileUploader {
     private static JSONObject reportReceipts(SharedPreferences p)throws Exception {return new JSONObject(p.getString("reports_verified","{}"));}
     /** Full closed reports are archived in bounded parts. Summary/log upload NEVER authorizes deletion. */
     private static int sendDecisionReports(Context c,Handler h,Callback cb,SharedPreferences p,String token)throws Exception {
-        DecisionReportStore store=reportStore(c);store.finishUploadedCleanup();int removed=0;
+        DecisionReportStore store=reportStore(c);
+        if(store.finishUploadedCleanup()>0)throw new Exception("Остались непроверенные файлы отчёта после очистки; они сохранены, требуется восстановление");
+        int removed=0;
         for(String id:store.uploadableSessions()) {
             DecisionReportStore.UploadSnapshot snapshot=store.uploadSnapshot(id);
             for(int part=1;part<=snapshot.parts;part++) {

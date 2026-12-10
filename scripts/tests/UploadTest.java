@@ -12,6 +12,7 @@ public class UploadTest {
  static void check(boolean x,String m){if(!x)throw new AssertionError(m);}
  static boolean archived(byte[] expected)throws Exception{for(byte[] zip:archiveData.values())try(java.util.zip.ZipInputStream z=new java.util.zip.ZipInputStream(new ByteArrayInputStream(zip))){java.util.zip.ZipEntry e;while((e=z.getNextEntry())!=null)if(e.getName().startsWith("screens/")&&Arrays.equals(z.readAllBytes(),expected))return true;}return false;}
 
+ static boolean archivedReport(byte[] expected)throws Exception{for(byte[] zip:archiveData.values())try(java.util.zip.ZipInputStream z=new java.util.zip.ZipInputStream(new ByteArrayInputStream(zip))){java.util.zip.ZipEntry e;while((e=z.getNextEntry())!=null)if(e.getName().equals("raw/recovered.bin")&&Arrays.equals(z.readAllBytes(),expected))return true;}return false;}
  static void file(File d,String n,int bytes)throws Exception{try(OutputStream o=new FileOutputStream(new File(d,n))){byte[] b=new byte[8192];for(int i=0;i<bytes;){int k=Math.min(b.length,bytes-i);o.write(b,0,k);i+=k;}}}
  static class Result implements ProfileUploader.Callback{boolean ok;String text;List<String> progress=new ArrayList<>();CountDownLatch latch=new CountDownLatch(1);public void progress(int n,int total,String s){progress.add(n+"/"+total+" "+s);}public void done(boolean success,String msg){ok=success;text=msg;latch.countDown();}}
  static Result run(C c)throws Exception{Result r=new Result();check(ProfileUploader.start(c,r),"already running");check(r.latch.await(60,TimeUnit.SECONDS),"timeout");return r;}
@@ -53,6 +54,18 @@ public class UploadTest {
    check(recoveryFailed&&unknown.exists(),"unexpected quarantine data is preserved and blocks export");
    check(!ProfileUploader.isRunning(),"failed recovery releases export lock");
    Result badResult=run(errorCtx);check(!badResult.ok&&unknown.exists(),"unexpected quarantine data blocks upload without deletion");
+   // Staged report cleanup is never assumed safe just from its directory name.
+   File reportRestartDir=Files.createTempDirectory("report-cleanup-restart").toFile();C reportRestartCtx=new C(reportRestartDir);DecisionReportStore reportRestartStore=new DecisionReportStore(reportRestartDir);
+   String reportId=reportRestartStore.createSession();DecisionReportStore.UploadSnapshot priorReport=reportRestartStore.uploadSnapshot(reportId);File reportDir=new File(reportRestartDir,"decision_reports/"+reportId),reportStage=new File(reportRestartDir,"decision_reports/.uploaded-"+reportId+"_"+priorReport.fingerprint);
+   check(reportDir.renameTo(reportStage),"stage report before restart");byte[] recoveredBytes={8,6,4,2};Files.write(new File(reportStage,"recovered.bin").toPath(),recoveredBytes);
+   check(ProfileUploader.pendingCount(reportRestartCtx,null)==1&&ProfileUploader.pendingNames(reportRestartCtx).length()==1,"staged report listed as pending");
+   Result recoveredReport=run(reportRestartCtx);check(recoveredReport.ok&&archivedReport(recoveredBytes)&&ProfileUploader.pendingCount(reportRestartCtx,null)==0,"modified staged report re-archived before cleanup: "+recoveredReport.text);
+   File partialReportDir=Files.createTempDirectory("report-cleanup-partial").toFile();C partialCtx=new C(partialReportDir);DecisionReportStore partialStore=new DecisionReportStore(partialReportDir);String partialId=partialStore.createSession();DecisionReportStore.UploadSnapshot partialSnapshot=partialStore.uploadSnapshot(partialId);File partialOriginal=new File(partialReportDir,"decision_reports/"+partialId),partialStage=new File(partialReportDir,"decision_reports/.uploaded-"+partialId+"_"+partialSnapshot.fingerprint);
+   check(partialOriginal.renameTo(partialStage),"stage partial report");Files.delete(new File(partialStage,"session.json").toPath());File remaining=new File(partialStage,"remaining.bin");Files.write(remaining.toPath(),new byte[]{1,9,1});
+   check(ProfileUploader.pendingCount(partialCtx,null)==1&&ProfileUploader.pendingNames(partialCtx).length()==1,"unrecoverable partial stage shown as pending");Result partialResult=run(partialCtx);
+   check(!partialResult.ok&&partialResult.text.contains("требуется восстановление")&&remaining.isFile()&&ProfileUploader.pendingCount(partialCtx,null)==1,"partial stage preserved and reported, never silently cleared");
+   archives.clear();archiveData.clear();putCount=0;privateChecks=0;logs=0;
+
    // Malformed deadlines must never enable an old automated task indefinitely.
    Duty deadlineDuty=new Duty(c,new Duty.Host(){public boolean runRoute(JSONObject r,Duty.Done cb){return false;}public void changed(){}});
    java.lang.reflect.Field dutyTask=Duty.class.getDeclaredField("task");dutyTask.setAccessible(true);

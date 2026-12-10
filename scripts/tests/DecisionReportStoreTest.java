@@ -169,7 +169,11 @@ public class DecisionReportStoreTest {
         DecisionReportStore.UploadSnapshot leftovers=r.uploadSnapshot(symlink);
         File tombstone=new File(files,"decision_reports/.uploaded-"+symlink+"_"+leftovers.fingerprint);
         ok(new File(files,"decision_reports/"+symlink).renameTo(tombstone),"simulate committed deletion phase");
-        r.finishUploadedCleanup();ok(!tombstone.exists()&&outside.exists(),"Cleanup restart only removes committed report tree");
+        ok(r.pendingCleanupCount()==1,"interrupted cleanup is visible");
+        ok(r.finishUploadedCleanup()==0&&!tombstone.exists()&&outside.exists(),"intact staged report restored without deleting bytes");
+        ok(r.uploadableSessions().contains(symlink),"restored report available for verification and upload");
+        JSONObject oldReceipts=new JSONObject();for(int part=1;part<=leftovers.parts;part++)oldReceipts.put(leftovers.receipt(part),new String(new char[64]).replace('\0','a'));
+        ok(r.removeUploaded(leftovers,oldReceipts),"intact restored report can be deleted only after receipts rechecked");
         System.out.println("OK full raw archive multipart, all-acks delete, partial/no ack preserve, active guard, same-size race, symlink boundary, cleanup restart");
         System.out.println("OK opt-in cleanup, durable audit, retry, compact ZIP, terminal/failed/pending preservation");
         System.out.println("OK persistent reports; pending before dispatch; no action; verified/unverified outcome; corruption; fail closed (JVM)");
