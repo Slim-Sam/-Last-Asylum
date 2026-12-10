@@ -301,12 +301,23 @@ final class DecisionReportStore {
                 if (!stage.renameTo(marker)) throw new IOException("Не удалось сохранить отметку очистки");
             }
             if (!imagesPruned(dir)) throw new IOException("Не подтверждена отметка очистки");
-            deleteImage(new File(dir, "before.jpg"));
-            deleteImage(new File(dir, "outcome/after.jpg"));
+            // A marker may predate an interruption. Verify ALL remaining images
+            // before deleting either one; missing files can be from an earlier pass.
+            JSONObject info = readStepInfo(dir);
+            File before = new File(dir, "before.jpg"), afterDir = new File(dir, "outcome");
+            File after = new File(afterDir, "after.jpg");
+            if (before.exists()) verifyImage(dir, "before.jpg", info.optString("before_sha256"));
+            if (after.exists()) verifyImage(afterDir, "after.jpg", out.optString("after_sha256"));
+            deleteImage(before);
+            deleteImage(after);
         }
     }
     private static void deleteImage(File f) throws IOException {
         if (f.exists() && !f.delete()) throw new IOException("Не удалось удалить подтверждённый снимок");
+    }
+    private static void requirePrunedImagesAbsent(File dir) throws IOException {
+        if (new File(dir,"before.jpg").exists() || new File(dir,"outcome/after.jpg").exists())
+            throw new IOException("Очистка снимков не завершена; оставшиеся файлы сохранены");
     }
     private boolean imagesPruned(File dir) throws IOException {
         File marker = new File(dir, "images_pruned.json");
@@ -333,7 +344,8 @@ final class DecisionReportStore {
             for (int n : stepNumbers(dir)) {
                 File stepDir = stepDir(session,n); JSONObject step = readStepInfo(stepDir);
                 boolean pruned = imagesPruned(stepDir);
-                if (!pruned) verifyImage(stepDir, "before.jpg", step.optString("before_sha256"));
+                if (pruned) requirePrunedImagesAbsent(stepDir);
+                else verifyImage(stepDir, "before.jpg", step.optString("before_sha256"));
                 File outcome = new File(stepDir,"outcome");
                 try {
                     if (outcome.isDirectory()) {
@@ -383,7 +395,10 @@ final class DecisionReportStore {
         synchronized (LOCK) {
             File stepDir = stepDir(session,number);
             JSONObject info = readStepInfo(stepDir);
-            if (imagesPruned(stepDir)) throw new IOException("Снимки успешного шага удалены по настройке скрипта");
+            if (imagesPruned(stepDir)) {
+                requirePrunedImagesAbsent(stepDir);
+                throw new IOException("Снимки успешного шага удалены по настройке скрипта");
+            }
             if (!after) return verifyImage(stepDir, "before.jpg", info.optString("before_sha256"));
             File out = new File(stepDir,"outcome"); JSONObject o = readJson(new File(out,"outcome.json"));
             return verifyImage(out,"after.jpg",o.optString("after_sha256"));
