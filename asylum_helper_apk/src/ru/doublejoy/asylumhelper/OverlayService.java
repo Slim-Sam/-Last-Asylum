@@ -296,9 +296,9 @@ public class OverlayService extends Service {
         root.postDelayed(() -> captureReportFrame(0), 600);
     }
     private void captureReportFrame(int attempt) {
-        if (instance != this || root == null) { reportCaptureBusy=false; restore(); return; }
+        if (instance != this || root == null) { reportCaptureBusy=false; return; }
         boolean asked = CaptureService.grabFrame(bitmap -> {
-            if (instance != this) { if(bitmap!=null)bitmap.recycle(); reportCaptureBusy=false; restore(); return; }
+            if (instance != this) { if(bitmap!=null)bitmap.recycle(); reportCaptureBusy=false; return; }
             if (bitmap == null && attempt < 3 && CaptureService.isReady() && !CaptureService.isVideoMode()) {
                 root.postDelayed(() -> captureReportFrame(attempt+1), 200); return;
             }
@@ -504,12 +504,14 @@ public class OverlayService extends Service {
         menu=0;collapsed=true;
         final HeroInspectorRunner[] owner = new HeroInspectorRunner[1];
         owner[0]=new HeroInspectorRunner(this,new HeroInspectorRunner.Callback(){
-            public void onOverlayHide(){hideForCapture();}
-            public void onOverlayRestore(){restore();}
+            public void onOverlayHide(){if(instance==OverlayService.this)hideForCapture();}
+            public void onOverlayRestore(){if(instance==OverlayService.this)restore();}
             public void onStatusChanged(String status){if(instance==OverlayService.this&&root!=null&&root.getVisibility()==View.VISIBLE)render();}
             public void onFinished(boolean clean,String msg,int saved){
                 if (cnnInspector != owner[0]) return; // an old delayed cleanup cannot stop a newer run
-                cnnInspector=null;restore();
+                cnnInspector=null;
+                if (instance != OverlayService.this) return; // never restore a replacement overlay
+                restore();
                 Toast.makeText(OverlayService.this,(clean?"✓ ":"⏹ ")+msg+" · героев обновлено: "+saved,Toast.LENGTH_LONG).show();
             }
         });
