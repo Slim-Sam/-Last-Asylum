@@ -9,7 +9,6 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Полная эталонная таблица характеристик доспехов (436 строк EquipmentStrengthen + 88 строк EquipmentPromotion,
