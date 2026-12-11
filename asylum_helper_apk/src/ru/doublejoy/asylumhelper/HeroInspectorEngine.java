@@ -2338,6 +2338,12 @@ final class HeroInspectorEngine {
     }
 
     private PlannedAction ensureHeroStatsTab(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        // Callers reach here for ANY scene other than HERO_CARD_STATS. Without a hero card there
+        // is no tab bar: on CITY/WORLD_MAP the fixed y=0.968 lands on the HUD navigation buttons.
+        if ("CITY".equals(sr.scene) || "WORLD_MAP".equals(sr.scene) || "HERO_LIST".equals(sr.scene)) {
+            return PlannedAction.stop(seen, "Карточка героя закрылась посреди осмотра (" + sr.scene
+                + ") — нажатие вкладки «Характеристики» по координатам запрещено, стоп без записи");
+        }
         int[][] tabs = HeroScreen.tabs(bm);
         float tx = tabCenterNormX(bm, tabs, 0);
         return safeTap(sr, tx, 0.968f, seen, "Переключаю карточку героя на первую вкладку «Характеристики»", "Вкладка «Характеристики»");

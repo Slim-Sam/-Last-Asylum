@@ -2200,6 +2200,20 @@ public class RouteE2ETestMain {
             stuck.step(closed,"locked");HeroInspectorEngine.PlannedAction last=null;
             for(int i=0;i<12;i++) {last=stuck.step(roster,"ignored_back");check(!HeroInspectorEngine.ACT_FINISH.equals(last.kind),"Back retry limit is not success");}
             check(HeroInspectorEngine.ACT_STOP.equals(last.kind),"Stuck return must STOP");
+            // Mid-inspection the card may close (game kicked to Territory/World, roster): no
+            // sub-phase may keep tapping card coordinates (tabs, chart, slots) on that screen.
+            java.lang.reflect.Field midPhase=HeroInspectorEngine.class.getDeclaredField("subPhase");midPhase.setAccessible(true);
+            for(HeroInspectorEngine.HeroSubPhase ph:HeroInspectorEngine.HeroSubPhase.values())
+                for(Bitmap off:new Bitmap[]{world,city,roster}) {
+                    HeroInspectorEngine mid=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);rosterGate.setBoolean(mid,true);midPhase.set(mid,ph);
+                    obsField.set(mid,new JSONObject());
+                    String sc=scene.analyze(off).scene;
+                    HeroInspectorEngine.PlannedAction a=mid.step(off,"card_closed_mid_run");
+                    boolean landingWait=ph==HeroInspectorEngine.HeroSubPhase.SUMMARY_AND_ID&&"HERO_LIST".equals(sc)&&HeroInspectorEngine.ACT_WAIT.equals(a.kind);
+                    check(HeroInspectorEngine.ACT_STOP.equals(a.kind)||landingWait,
+                        "Card closed mid-run ("+ph+" on "+sc+" at "+width+") must STOP, got "+a.kind+" «"+a.targetLabel+"»: "+a.decisionReason);
+                }
+            System.out.println("RETURN verified "+width+": card closed mid-run on WORLD/CITY/roster stops in every sub-phase");
             System.out.println("RETURN verified "+width+": direct / CITY / ignored taps / count independence / conflicts / retry limit");
             for(String tag:new String[]{"43","74"}) {
                 Bitmap frame=loadRaw(new File(framesDir,"robin_"+tag+"_"+width+".raw"));
