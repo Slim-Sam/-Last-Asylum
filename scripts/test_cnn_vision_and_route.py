@@ -2217,6 +2217,36 @@ public class RouteE2ETestMain {
                     check(HeroInspectorEngine.ACT_STOP.equals(a.kind)||landingWait,
                         "Card closed mid-run ("+ph+" on "+sc+" at "+width+") must STOP, got "+a.kind+" «"+a.targetLabel+"»: "+a.decisionReason);
                 }
+            // A scrolling news ticker on the start screen waits (bounded, no tap) instead of an instant stop;
+            // over the hero name with an unsure portrait the wait was unbounded — now 30 x 1 s, then stop.
+            java.lang.reflect.Method bannerStep=HeroInspectorEngine.class.getDeclaredMethod("stepAnalyzed",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);bannerStep.setAccessible(true);
+            {
+                SceneUiCnn.SceneResult wsr=scene.analyze(world);check(SceneUiCnn.locateMainHudHeroButton(world)!=null,"World HUD hero button");
+                float[] bf=wsr.flagProbs.clone();bf[2]=1f;
+                SceneUiCnn.SceneResult tick=new SceneUiCnn.SceneResult(wsr.sceneIdx,wsr.scene,wsr.sceneConfidence,wsr.runnerUpConfidence,wsr.sceneProbs,bf,false,false,wsr.boxesByClass);
+                HeroInspectorEngine land=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);HeroInspectorEngine.PlannedAction a=null;
+                for(int i=0;i<5;i++){a=(HeroInspectorEngine.PlannedAction)bannerStep.invoke(land,world,tick,"landing_banner_"+i);
+                    check(HeroInspectorEngine.ACT_WAIT.equals(a.kind)&&a.durationMs==HeroInspectorEngine.BANNER_WAIT_MS,"Banner on start screen waits: "+a.decisionReason);}
+                a=(HeroInspectorEngine.PlannedAction)bannerStep.invoke(land,world,wsr,"landing_clear");
+                check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&"Кнопка «Герой»".equals(a.targetLabel),"Banner gone -> Hero button: "+a.decisionReason);
+                HeroInspectorEngine landStuck=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+                for(int i=0;i<=HeroInspectorEngine.MAX_BANNER_WAITS;i++)a=(HeroInspectorEngine.PlannedAction)bannerStep.invoke(landStuck,world,tick,"landing_stuck_"+i);
+                check(HeroInspectorEngine.ACT_STOP.equals(a.kind),"Banner that never leaves stops at start: "+a.decisionReason);
+                SceneUiCnn.SceneResult helperTick=new SceneUiCnn.SceneResult(wsr.sceneIdx,wsr.scene,wsr.sceneConfidence,wsr.runnerUpConfidence,wsr.sceneProbs,bf,false,true,wsr.boxesByClass);
+                a=(HeroInspectorEngine.PlannedAction)bannerStep.invoke(new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache),world,helperTick,"landing_helper");
+                check(HeroInspectorEngine.ACT_STOP.equals(a.kind),"Helper pixels keep the immediate start veto");
+                // Identity: card scene whose portrait cannot be confirmed (world pixels) under a banner flag.
+                SceneUiCnn.SceneResult cardTick=new SceneUiCnn.SceneResult(4,"HERO_CARD_STATS",.97f,.01f,wsr.sceneProbs,bf,false,false,wsr.boxesByClass);
+                HeroInspectorEngine idE=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);rosterGate.setBoolean(idE,true);
+                int waits=0;
+                for(int i=0;i<=HeroInspectorEngine.MAX_BANNER_WAITS+5;i++){
+                    a=(HeroInspectorEngine.PlannedAction)bannerStep.invoke(idE,world,cardTick,"identity_banner_"+i);
+                    if(!HeroInspectorEngine.ACT_WAIT.equals(a.kind))break;
+                    if(a.decisionReason.contains("баннер перекрыл имя"))waits++;
+                }
+                check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&waits<=HeroInspectorEngine.MAX_BANNER_WAITS,"Identity banner wait is bounded: waits="+waits+" "+a.kind+" "+a.decisionReason);
+                System.out.println("RETURN BANNER "+width+": identity waits="+waits+" end="+a.decisionReason);
+            }
             System.out.println("RETURN verified "+width+": card closed mid-run on WORLD/CITY/roster stops in every sub-phase");
             System.out.println("RETURN verified "+width+": direct / CITY / ignored taps / count independence / conflicts / retry limit");
             for(String tag:new String[]{"43","74"}) {

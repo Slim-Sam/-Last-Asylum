@@ -311,6 +311,8 @@ final class HeroInspectorEngine {
     static final int MAX_SUBTAB_OVERLAY_WAITS=6, MAX_BANNER_WAITS=30;
     static final long BANNER_WAIT_MS=1000L;
     private int subTabBannerWaitRetries;
+    // Same ticker on the main screen (start) and over the hero name (identity): bounded waits too.
+    private int landingBannerWaits, identityBannerWaits;
     // Skill walk: every combat skill is selected and its level is read only from
     // its own description (two fresh matching frames per skill).
     private boolean skillWalkActive;
@@ -516,10 +518,19 @@ final class HeroInspectorEngine {
             // A confident CNN label or its predicted box is not independent proof
             // of the HUD. Never fall back to fixed coordinates on an unknown frame.
             SceneUiCnn.UiBox nav = SceneUiCnn.locateMainHudHeroButton(bm);
-            if (nav == null || sr.helperOverlayDetected || sr.flag("overlay_system_or_helper") >= .55f
-                    || sr.flag("overlay_top_banner") >= .55f || RuTextOcrCnn.hasScrollingTopBanner(bm)) {
+            boolean banner = sr.flag("overlay_top_banner") >= .55f || RuTextOcrCnn.hasScrollingTopBanner(bm);
+            // A scrolling news ticker over a confirmed HUD is transient: wait (bounded, no tap) instead of
+            // stopping at once. The system/helper CNN also fires on the ticker, so only helper pixels veto.
+            if (nav != null && banner && !sr.helperOverlayDetected) {
+                if (++landingBannerWaits <= MAX_BANNER_WAITS)
+                    return PlannedAction.waitFor(seen, "Шаг 1: по верху экрана идёт баннер игры — жду его ухода ("
+                        + landingBannerWaits + "/" + MAX_BANNER_WAITS + ")", BANNER_WAIT_MS);
+                return PlannedAction.stop(seen, "Шаг 1: баннер не ушёл — нажатие «Герой» запрещено");
+            }
+            if (nav == null || sr.helperOverlayDetected || sr.flag("overlay_system_or_helper") >= .55f || banner) {
                 return PlannedAction.stop(seen, "Главный экран или кнопка «Герой» не подтверждены — нажатие запрещено");
             }
+            landingBannerWaits = 0;
             return safeTap(sr, nav.cx, nav.cy, seen, "Шаг 1: открываю раздел «Герои» с главного экрана (" + sr.scene + ")", "Кнопка «Герой»");
         }
 
@@ -1151,7 +1162,11 @@ final class HeroInspectorEngine {
             if (pm.classIdx > 0 && pm.confidence >= 0.90f) {
                 resolvedIdx = pm.classIdx;
             } else {
-                return PlannedAction.waitSettle(seen, "Верхний игровой баннер перекрыл имя героя; жду ухода баннера для надёжной верификации");
+                // Was unbounded: a banner that never leaves (or a stuck banner flag) looped forever.
+                if (++identityBannerWaits <= MAX_BANNER_WAITS)
+                    return PlannedAction.waitFor(seen, "Верхний игровой баннер перекрыл имя героя; жду ухода баннера для надёжной верификации ("
+                        + identityBannerWaits + "/" + MAX_BANNER_WAITS + ")", BANNER_WAIT_MS);
+                return PlannedAction.stop(seen, "Баннер так и не открыл имя героя, портрет неуверен — стоп без записи");
             }
         } else if (pm.classIdx > 0 && nr.heroClassIdx > 0) {
             if (pm.classIdx != nr.heroClassIdx) {
@@ -2464,7 +2479,7 @@ final class HeroInspectorEngine {
 
     private void resetHeroState() {
         statReadRejected=false;statSkipNeedsOwnershipProof=false;statSkipRecoveryAttempts=0;statSkipLastSource=null;
-        subTabOverlayWaitRetries=0;subTabBannerWaitRetries=0;
+        subTabOverlayWaitRetries=0;subTabBannerWaitRetries=0;identityBannerWaits=0;
         skillWalkActive=false;skillWalkSlot=skillWalkCount=0;skillWalkLevels=skillWalkCaps=skillWalkOrder=null;skillWalkReads=null;resetSkillWalkSlot();
         portraitLoadRetries=0;
         skillEvidenceFrames=0;
