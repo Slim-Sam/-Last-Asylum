@@ -1425,8 +1425,14 @@ final class EquipmentTable {
     }
 
     static String strictSkillEvidenceKey(Bitmap bm, RuTextOcrCnn ocr, String hero) {
+        return strictSkillEvidenceKey(bm,ocr,hero,null);
+    }
+
+    /** {@code why} (diagnostic only) receives the exact rejection reason and the ordinary reading. */
+    static String strictSkillEvidenceKey(Bitmap bm, RuTextOcrCnn ocr, String hero, JSONObject why) {
         String nativeKey=strictSkillEvidenceAtScale(bm,ocr,hero);
-        if(nativeKey==null || bm.getWidth()<=360)return nativeKey;
+        if(nativeKey==null) {reason(why,"native_scale_unconfirmed",null,null);return null;}
+        if(bm.getWidth()<=360)return nativeKey;
         JSONObject originalReading=readHeroSkillsTab(bm,ocr,false,hero);
         String matched=null;
         for(int width:new int[]{360,400}) {
@@ -1437,14 +1443,22 @@ final class EquipmentTable {
                     // Every positive scale must agree; never select a convenient
                     // 4 while another positive reader says14. Native rejection
                     // is not rescued by downscaling.
-                    if(nativeKey!=null && agreeSkillEvidence(nativeKey,other)==null)return null;
-                    if(matched!=null && agreeSkillEvidence(matched,other)==null)return null;
-                    if(!skillsMatchStrictEvidence(originalReading,other))return null;
+                    if(nativeKey!=null && agreeSkillEvidence(nativeKey,other)==null) {reason(why,"scale_"+width+"_disagrees",originalReading,other);return null;}
+                    if(matched!=null && agreeSkillEvidence(matched,other)==null) {reason(why,"scales_disagree",originalReading,other);return null;}
+                    if(!skillsMatchStrictEvidence(originalReading,other)) {
+                        reason(why,originalReading==null?"ordinary_reader_missing":"ordinary_reader_mismatch",originalReading,other);return null;}
                     matched=other;
                 }
             } finally { small.recycle(); }
         }
+        reason(why,matched==null?"no_downscaled_confirmation":"positive",originalReading,matched);
         return matched;
+    }
+
+    private static void reason(JSONObject why,String code,JSONObject ordinary,String strict) {
+        if(why==null)return;
+        try {why.put("reason",code).put("ordinary_reading",ordinary==null?JSONObject.NULL:new JSONObject(ordinary.toString()))
+            .put("strict_key",strict==null?"":strict);}catch(JSONException ignored) {}
     }
 
     static String agreeSkillEvidence(String primary, String secondary) {
@@ -2296,6 +2310,16 @@ final class EquipmentTable {
                 .put("left",uLeft).put("right",uRight).put("full_raw",fullRaw==null?"":fullRaw)
                 .put("full_value",vFull).put("template_value",vTmpl).put("template_reject",rej[0]);
         } catch(JSONException ignored) {}
+        // The label's right edge is a geometry fact: every real two-digit badge in
+        // device audits ends at >=.764 (11/12/13/14/20..36), one-digit labels with
+        // left artwork end at <=.722. A two-digit template on a label ending at the
+        // one-digit edge read the artwork on the left as a leading digit (Гренвальд
+        // Lv.3 -> 13, 11.12). Such a template is not evidence; the result must
+        // still pass the strict/audit cross-checks before anything is recorded.
+        if(twoDigitTemplateContradictsGeometry(singleDigit,uRight,vTmpl)) {
+            if(audit!=null)try {audit.put("two_digit_geometry_veto",vTmpl);}catch(JSONException ignored) {}
+            vTmpl=-1;
+        }
         // Agreement of TWO readers may confirm a less sharp one-digit glyph.
         // This is not a blanket increase of the artwork threshold18.
         boolean agreedSingle=evidenceMode && vFull==vTmpl && vTmpl>=1 && vTmpl<=9 && rej[0]<=31f;
@@ -2303,6 +2327,18 @@ final class EquipmentTable {
             // Ambiguous layout with no strong clean digit proof is NOT strict
             // evidence. Do not fall back to a permissive multi-digit guess here.
             if(strict)return -1;
+            // The label ends at the one-digit edge (leftArtwork requires uRight<=.748;
+            // every real two-digit badge ends >=.764). If the strict reader positively
+            // reads one digit (tight crop, two agreeing readers), the permissive wide
+            // re-read must not replace it with a guess: the ordinary and strict readers
+            // must agree for the skill tab to be confirmed at all (Гренвальд, 11.12).
+            if(!evidenceMode) {
+                int strictSingle=readSkillIconBadgeLvLayout(bm,ocr,box,maxCap,descHint,true,true,true,null);
+                if(strictSingle>=1 && strictSingle<=9) {
+                    if(audit!=null)try {audit.put("ordinary_used_strict_single",strictSingle);}catch(JSONException ignored) {}
+                    return strictSingle;
+                }
+            }
             return readSkillIconBadgeLvLayout(bm,ocr,box,maxCap,descHint,strict,false,evidenceMode,audit);
         }
         // Lv letters/artwork alone must not become an accepted two-digit level.
@@ -2326,6 +2362,11 @@ final class EquipmentTable {
         if (strict) return -1;
         return -1;
     }
+
+    static boolean twoDigitTemplateContradictsGeometry(boolean singleDigit, float uRight, int templateValue) {
+        return !singleDigit && templateValue>=10 && uRight<=SINGLE_DIGIT_RIGHT_EDGE;
+    }
+    static final float SINGLE_DIGIT_RIGHT_EDGE=.748f;
 
     private static int parseSkillFullLvTail(String raw, int cap, boolean singleDigitLayout) {
         if (raw == null || raw.isEmpty()) return -1;

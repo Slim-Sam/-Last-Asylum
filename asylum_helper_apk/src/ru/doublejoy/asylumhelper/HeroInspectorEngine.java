@@ -2158,9 +2158,12 @@ final class HeroInspectorEngine {
                 || curHeroNameRu==null || curHeroNameRu.isEmpty())return null;
         ensureSkillDiagnostic(bm,sr);
         if(!skillDiagnostic.optBoolean("identity_confirmed",false))return null;
-        String evidence=EquipmentTable.strictSkillEvidenceKey(bm,ocrCnn,curHeroNameRu);
+        JSONObject why=new JSONObject();
+        String evidence=EquipmentTable.strictSkillEvidenceKey(bm,ocrCnn,curHeroNameRu,why);
         try {skillDiagnostic.put("strict_evidence",evidence==null?"":evidence)
-            .put("evidence_reason",evidence==null?"badge_description_tab_or_scale_unconfirmed":"positive_strict_evidence");}catch(JSONException ignored){}
+            .put("evidence_reason",evidence==null?"badge_description_tab_or_scale_unconfirmed":"positive_strict_evidence")
+            // Per-frame detail (the audit above is computed once per hero).
+            .put("strict_evidence_detail",why);}catch(JSONException ignored){}
         return evidence==null ? null : curHeroNameRu+":"+evidence;
     }
 
@@ -3602,7 +3605,19 @@ final class HeroInspectorEngine {
                 }
                 try {
                     sec.put("verified", verified);
-                    if (!verified) sec.put("rows", new JSONArray());
+                    if (!verified) {
+                        // Diagnostic only (UI and sums read "rows"): keep what was read and why it was
+                        // refused, so a device-only refusal (11.12: last section of EVERY hero) can be
+                        // diagnosed from the upload instead of guessed.
+                        String why = tpl == null ? "no_template"
+                            : rows == null ? "no_rows"
+                            : rows.length() != tpl.length ? ("row_count_" + rows.length() + "_of_" + tpl.length)
+                            : "no_unique_exact_sum";
+                        sec.put("rejected_reason", why);
+                        sec.put("rejected_raw_total", sec.optString("raw_ocr_total", ""));
+                        if (rows != null) sec.put("rejected_rows", new JSONArray(rows.toString()));
+                        sec.put("rows", new JSONArray());
+                    }
                 } catch (JSONException ignored) {
                 }
             } else if (tpl != null && rows != null && rows.length() == tpl.length) {
