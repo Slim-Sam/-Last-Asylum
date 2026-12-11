@@ -3426,12 +3426,13 @@ final class HeroInspectorEngine {
                             }
                             if (acceptTail) {
                                 for (int pos = M; pos < L; pos++) {
-                                    String cleanVal = normalizeChartPctValue(
-                                        leadRows.get(startLead + (pos - (L - K))).optString("value", "").trim(), prevPct);
+                                    String rawVal = leadRows.get(startLead + (pos - (L - K))).optString("value", "").trim();
+                                    String cleanVal = normalizeChartPctValue(rawVal, prevPct);
                                     try {
                                         JSONObject rj = new JSONObject();
                                         rj.put("label", prevTpl[pos]);
                                         rj.put("value", cleanVal);
+                                        rj.put("raw_value", rawVal);
                                         pRows.put(rj);
                                     } catch (JSONException ignored) {
                                     }
@@ -3457,6 +3458,7 @@ final class HeroInspectorEngine {
                                     JSONObject rj = new JSONObject();
                                     rj.put("label", prevTpl[j]);
                                     rj.put("value", normalizeChartPctValue(leadRows.get(j).optString("value", "").trim(), prevPct));
+                                    rj.put("raw_value", leadRows.get(j).optString("value", "").trim());
                                     pRows.put(rj);
                                 }
                                 prevSec.put("rows", pRows);
@@ -3498,12 +3500,14 @@ final class HeroInspectorEngine {
                             try {
                                 existing.put("raw_total", cleanTotal);
                                 existing.put("total", cleanTotal);
+                                existing.put("raw_ocr_total", val);
                             } catch (JSONException ignored) {
                             }
                         } else if (isPctHdr && val.endsWith("%") && !existing.optString("total", "").endsWith("%")) {
                             try {
                                 existing.put("raw_total", cleanTotal);
                                 existing.put("total", cleanTotal);
+                                existing.put("raw_ocr_total", val);
                             } catch (JSONException ignored) {
                             }
                         }
@@ -3513,6 +3517,7 @@ final class HeroInspectorEngine {
                             curSec.put("title", canonTitle);
                             curSec.put("total", cleanTotal);
                             curSec.put("raw_total", cleanTotal);
+                            curSec.put("raw_ocr_total", val);
                             curSec.put("is_percent", isPctHdr);
                             curSec.put("rows", new JSONArray());
                             byCanonIdx[bestIdx] = curSec;
@@ -3542,12 +3547,14 @@ final class HeroInspectorEngine {
                                 JSONObject rj = new JSONObject();
                                 rj.put("label", cleanLabel);
                                 rj.put("value", cleanVal);
+                                rj.put("raw_value", val);
                                 rows.put(rj);
                             } catch (JSONException ignored) {
                             }
                         } else if (secPct && val.endsWith("%")) {
                             try {
                                 dupObj.put("value", cleanVal);
+                                dupObj.put("raw_value", val);
                             } catch (JSONException ignored) {
                             }
                         }
@@ -3570,18 +3577,28 @@ final class HeroInspectorEngine {
                 // A percent section is kept with rows only if every template row is present, each value has
                 // exactly one decimal, and the rows add up exactly to the header as read. Otherwise the rows
                 // are dropped and the section is marked unverified; the header is never computed.
+                // The text CNN also reads '%' as '6' («5.0%» → «506» → 50.6%). Such a value gets a second
+                // candidate; the section is accepted only if exactly ONE combination of candidates adds up.
+                // (A one-row section whose header and row are both «506» is therefore ambiguous, not 50.6%.)
                 boolean verified = false;
-                long hdr10 = strictTenthsPct(sec.optString("total", ""));
-                if (tpl != null && rows != null && rows.length() == tpl.length && hdr10 >= 0L) {
-                    long sum10 = 0L;
-                    boolean allOk = true;
+                if (tpl != null && rows != null && rows.length() == tpl.length) {
+                    long[][] cand = new long[rows.length() + 1][];
+                    cand[0] = pctCandidates10(sec.optString("total", ""), sec.optString("raw_ocr_total", null));
                     for (int k = 0; k < rows.length(); k++) {
                         JSONObject rk = rows.optJSONObject(k);
-                        long v10 = strictTenthsPct(rk != null ? rk.optString("value", "") : "");
-                        if (v10 < 0L) { allOk = false; break; }
-                        sum10 += v10;
+                        cand[k + 1] = rk == null ? new long[0]
+                            : pctCandidates10(rk.optString("value", ""), rk.optString("raw_value", null));
                     }
-                    verified = allOk && sum10 == hdr10;
+                    long[] pick = uniqueExactPctCombination(cand);
+                    if (pick != null) {
+                        verified = true;
+                        try {
+                            sec.put("total", formatTenthsPct(pick[0]));
+                            for (int k = 0; k < rows.length(); k++) rows.getJSONObject(k).put("value", formatTenthsPct(pick[k + 1]));
+                        } catch (JSONException e) {
+                            verified = false;
+                        }
+                    }
                 }
                 try {
                     sec.put("verified", verified);
@@ -3614,9 +3631,62 @@ final class HeroInspectorEngine {
                     }
                 }
             }
+            sec.remove("raw_ocr_total");
+            JSONArray outRows = sec.optJSONArray("rows");
+            if (outRows != null) for (int k = 0; k < outRows.length(); k++) {
+                JSONObject rk = outRows.optJSONObject(k);
+                if (rk != null) rk.remove("raw_value");
+            }
             out.put(sec);
         }
         return out;
+    }
+
+    /**
+     * Percent candidates in tenths. A value read with an explicit '%' in the strict form is trusted as is.
+     * Otherwise a final '6' may be the '%' sign: «506» / «5.06» → 50.6% or 5.0%.
+     */
+    static long[] pctCandidates10(String normalized, String raw) {
+        long main = strictTenthsPct(normalized);
+        String r = raw == null ? "" : raw.trim();
+        if (r.indexOf('%') >= 0 && strictTenthsPct(r) >= 0L) return new long[]{strictTenthsPct(r)};
+        StringBuilder dg = new StringBuilder();
+        for (int i = 0; i < r.length(); i++) if (r.charAt(i) >= '0' && r.charAt(i) <= '9') dg.append(r.charAt(i));
+        long alt = -1L;
+        if (dg.length() >= 3 && dg.charAt(dg.length() - 1) == '6') {
+            alt = strictTenthsPct(normalizeChartPctValue(dg.substring(0, dg.length() - 1) + "%", true));
+        }
+        if (main >= 0L && alt >= 0L && alt != main) return new long[]{main, alt};
+        if (main >= 0L) return new long[]{main};
+        if (alt >= 0L) return new long[]{alt};
+        return new long[0];
+    }
+
+    /** cand[0] = header, cand[1..] = rows. Returns the only combination with rows summing exactly to the header. */
+    static long[] uniqueExactPctCombination(long[][] cand) {
+        int combos = 1;
+        for (long[] c : cand) {
+            if (c == null || c.length == 0) return null;
+            combos *= c.length;
+            if (combos > 64) return null;
+        }
+        long[] found = null;
+        int[] idx = new int[cand.length];
+        for (int n = 0; n < combos; n++) {
+            int rem = n;
+            for (int i = 0; i < cand.length; i++) { idx[i] = rem % cand[i].length; rem /= cand[i].length; }
+            long sum = 0L;
+            for (int i = 1; i < cand.length; i++) sum += cand[i][idx[i]];
+            if (sum != cand[0][idx[0]]) continue;
+            if (found != null) return null;
+            found = new long[cand.length];
+            for (int i = 0; i < cand.length; i++) found[i] = cand[i][idx[i]];
+        }
+        return found;
+    }
+
+    static String formatTenthsPct(long v10) {
+        return (v10 / 10L) + "." + (v10 % 10L) + "%";
     }
 
     private boolean allStatPopupsDone() {
@@ -3814,9 +3884,10 @@ final class HeroInspectorEngine {
         } catch (JSONException ignored) { }
     }
 
-    /** "41.0%" -> 410; anything but 1-4 digits, one decimal digit and '%' -> -1 (e.g. "5.06%", "410"). */
+    /** "41.0%" -> 410; anything but 1-4 digits without a leading zero, one decimal digit and '%' -> -1
+     *  (e.g. "5.06%", "410", "00.6%"). */
     static long strictTenthsPct(String s) {
-        if (s == null || !s.matches("[0-9]{1,4}\\.[0-9]%")) return -1L;
+        if (s == null || !s.matches("(0|[1-9][0-9]{0,3})\\.[0-9]%")) return -1L;
         int dot = s.indexOf('.');
         return Long.parseLong(s.substring(0, dot)) * 10L + (s.charAt(dot + 1) - '0');
     }

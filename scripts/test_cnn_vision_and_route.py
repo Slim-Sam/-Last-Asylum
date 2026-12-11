@@ -963,13 +963,25 @@ public class RouteE2ETestMain {
         check(pctSection(mainObs, "Атака героя-воина ↑", "75.5%", true,
             new String[]{"Снаряжение=30.0%", "Бонус технологий=12.5%", "VIP=2.5%", "Оформление=0.0%", "Навык=20.0%", "Официальный=0.0%", "Бонус Ворона=10.5%", "Бонус эксклюзивного оружия=0.0%"}),
             "Attack % section with the VIP row: " + mainObs.opt("chart_sections"));
-        check(pctSection(mainObs, "Общая Защита героя ↑", "5.0%", false, null), "Header 5.0% must not be replaced by a misread row 50.6%: " + mainObs.opt("chart_sections"));
+        // The row «Звездная система 5.0%» is read «506» ('%' as '6'): only the 5.0% reading adds up to the header.
+        check(pctSection(mainObs, "Общая Защита героя ↑", "5.0%", true, new String[]{"Звездная система=5.0%"}),
+            "Header 5.0% must not be replaced by a misread row 50.6%: " + mainObs.opt("chart_sections"));
         check(pctSection(mainObs, "Здоровье героя-воина ↑", "58.0%", true,
             new String[]{"Снаряжение=17.0%", "Бонус технологий=10.5%", "VIP=2.5%", "Оформление=0.0%", "Навык=20.0%", "Официальный=0.0%", "Бонус Ворона=8.0%", "Бонус эксклюзивного оружия=0.0%"}),
             "Complete exact section must be verified with real rows: " + mainObs.opt("chart_sections"));
         check(pctSection(mainObs, "Шанс крита ↑", "41.0%", true, new String[]{"Снаряжение=40.0%", "Бонус Ворона=1.0%"}), "Crit chance 41.0%: " + mainObs.opt("chart_sections"));
         check(HeroInspectorEngine.strictTenthsPct("41.0%") == 410L && HeroInspectorEngine.strictTenthsPct("5.06%") == -1L
-            && HeroInspectorEngine.strictTenthsPct("410") == -1L && HeroInspectorEngine.strictTenthsPct("0.0%") == 0L, "strictTenthsPct");
+            && HeroInspectorEngine.strictTenthsPct("410") == -1L && HeroInspectorEngine.strictTenthsPct("0.0%") == 0L
+            && HeroInspectorEngine.strictTenthsPct("00.6%") == -1L, "strictTenthsPct");
+        // '%' read as '6': «506» → {50.6, 5.0}; «5.06%» → {5.0}; an explicit strict «50.6%» is trusted alone.
+        check(java.util.Arrays.equals(HeroInspectorEngine.pctCandidates10("50.6%", "506"), new long[]{506L, 50L})
+            && java.util.Arrays.equals(HeroInspectorEngine.pctCandidates10("5.06%", "5.06%"), new long[]{50L})
+            && java.util.Arrays.equals(HeroInspectorEngine.pctCandidates10("50.6%", "50.6%"), new long[]{506L})
+            && java.util.Arrays.equals(HeroInspectorEngine.pctCandidates10("30.0%", "300"), new long[]{300L}), "pctCandidates10");
+        // One-row section with header and row both «506»: 50.6 and 5.0 both add up → ambiguous, never verified as 50.6%.
+        check(HeroInspectorEngine.uniqueExactPctCombination(new long[][]{{506L, 50L}, {506L, 50L}}) == null
+            && java.util.Arrays.equals(HeroInspectorEngine.uniqueExactPctCombination(new long[][]{{50L}, {506L, 50L}}), new long[]{50L, 50L})
+            && HeroInspectorEngine.uniqueExactPctCombination(new long[][]{{50L}, {}}) == null, "uniqueExactPctCombination");
         // Attack: the text CNN reads the «Бонус зданий» row 4585 on v1/023 as 45285 (row sum 139391 vs header 98693),
         // so the ±4 sum check correctly refuses the chart attack and the engine asks for the attack window.
         JSONObject atkCheck = mainObs.getJSONObject("stat_sum_checks").getJSONObject("attack");
@@ -1819,6 +1831,9 @@ public class RouteE2ETestMain {
             new String[]{"Снаряжение=17.0%", "Бонус технологий=12.5%", "VIP=2.5%", "Оформление=0.0%", "Навык=20.0%", "Официальный=0.0%", "Бонус Ворона=10.5%", "Бонус эксклюзивного оружия=10.0%"}),
             "Daskal attack % section: " + dkObs.opt("chart_sections"));
         check(pctSection(dkObs, "Получаемый шанс крита ↓", "0.0%", false, null), "Misread header must leave the section unverified: " + dkObs.opt("chart_sections"));
+        // Daskal 02.12: header «5.0%», row «Звездная система» read «5.06%» / «506» on every frame (truth 5.0%, frame bc210784).
+        for (String t : new String[]{"Общая Атака героя ↑", "Общее Здоровье героя ↑", "Общая Защита героя ↑"})
+            check(pctSection(dkObs, t, "5.0%", true, new String[]{"Звездная система=5.0%"}), "Daskal " + t + ": " + dkObs.opt("chart_sections"));
         // Now Step 7 on Daskal MUST tap center-waist exclusive weapon (~0.50, 0.50), then close EXCLUSIVE_WEAPON_DIALOG via X!
         HeroInspectorEngine.PlannedAction dkExclOpen = eng.step(dk0212[0], "dk_s7_open");
         checkSafeTap(dkExclOpen, scene.analyze(dk0212[0]));
