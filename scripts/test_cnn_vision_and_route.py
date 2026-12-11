@@ -418,6 +418,9 @@ class CnnVisionAndRouteTests(unittest.TestCase):
                     check=True,
                 )
             write_raw_rgb(Image.open(vid03 / "2597/002.jpg"), frames_dir / "stat_popup.raw")
+            # Same 03.12 lesson, 1 s earlier: the card itself (attack 98,691 / health 8,484,951 /
+            # defense 74,717 / leadership 454, read by eye), i.e. the same moment as the popups.
+            write_raw_rgb(Image.open(vid03 / "2597/001.jpg"), frames_dir / "card_marlena_0312.raw")
             write_raw_rgb(Image.open(vid03 / "2597/018.jpg"), frames_dir / "tab_stars.raw")
             write_raw_rgb(Image.open(vid03 / "9671/006.jpg"), frames_dir / "tab_skill.raw")
             write_raw_rgb(Image.open(vid03 / "9671/021.jpg"), frames_dir / "tab_awaken.raw")
@@ -531,6 +534,17 @@ class CnnVisionAndRouteTests(unittest.TestCase):
 
             # Multi-page real video frames of HERO_STATS_DIALOG (v1/023 top -> 021 -> 019 -> 016 bottom)
             write_raw_rgb(Image.open(vid_extract / "v1/021.jpg"), frames_dir / "stats_dialog_p1.raw")
+            # The full 05.12 chart, same moment as card_marlena (v1/015): it opened low (the game keeps the
+            # last scroll position) and was scrolled up to the top in v1/016..023 - fed in that real order.
+            for ci, fr in enumerate(range(16, 24)):
+                write_raw_rgb(Image.open(vid_extract / f"v1/{fr:03d}.jpg"), frames_dir / f"marlena0512_chart_{ci}.raw")
+            # Daskal 02.12 (720x1560): card + the whole chart scrolled top->bottom, one session.
+            # Card 62,633 / 12,457,432 / 78,863 / 454 equals the chart headers (read by eye).
+            with zipfile.ZipFile(REPO / "helper_data/scans/screens_20261202_202431_f6475ca7.zip") as zf:
+                dk_names = sorted(n for n in zf.namelist() if n.startswith("screens/heroes_daskal_stats_"))
+                assert len(dk_names) == 15, dk_names
+                for di, n in enumerate(dk_names):
+                    write_raw_rgb(Image.open(io.BytesIO(zf.read(n))).convert("RGB"), frames_dir / f"daskal0212_{di:02d}.raw")
             write_raw_rgb(Image.open(vid_extract / "v1/019.jpg"), frames_dir / "stats_dialog_p2.raw")
             v1_bot_209 = Image.open(vid_extract / "v1/016.jpg").convert("RGB")
             write_raw_rgb(v1_bot_209, frames_dir / "stats_dialog_p3.raw")
@@ -685,6 +699,33 @@ public class RouteE2ETestMain {
         check(!sr.isTapInsideDangerZone(a.x0, a.y0), "Tap landed inside danger zone: " + a.x0 + "," + a.y0);
     }
 
+    /** Feeds consecutive real chart pages in scroll order; repeats the last page until the engine closes. */
+    /** The p209 stat windows are composites (03.12 popup crops on another day's card). Engines fed with them
+     * test geometry, occlusion and icon resolution, so their card reference is set to the windows' totals
+     * (98,691 / 8,484,951 / 74,717 / 454, read by eye in the 03.12 lesson). The window == card rule itself is
+     * tested on unmodified frames of one moment. */
+    static void alignCardToCompositeWindows(HeroInspectorEngine e) throws Exception {
+        java.lang.reflect.Field f = HeroInspectorEngine.class.getDeclaredField("cardStatTotals");
+        f.setAccessible(true);
+        long[] ref = (long[]) f.get(e);
+        ref[0] = 98691L; ref[1] = 8484951L; ref[2] = 74717L; ref[3] = 454L;
+    }
+
+    static String lastChartTrace = "";
+    static void chartFeed(HeroInspectorEngine e, Bitmap[] pages, String tag) {
+        StringBuilder tr = new StringBuilder();
+        lastChartTrace = "";
+        for (int i = 0; i < pages.length + 3; i++) {
+            Bitmap page = pages[Math.min(i, pages.length - 1)];
+            HeroInspectorEngine.PlannedAction a = e.step(page, tag + "_" + i);
+            tr.append(" || [").append(i).append("] ").append(a.kind).append(' ').append(a.decisionReason);
+            lastChartTrace = tr.toString();
+            if (HeroInspectorEngine.ACT_TAP.equals(a.kind)) return;
+            check(HeroInspectorEngine.ACT_SWIPE.equals(a.kind), tag + " page " + i + " expected SWIPE/close, got " + a.kind + ": " + a.decisionReason);
+        }
+        check(false, tag + ": chart never closed");
+    }
+
     static HeroInspectorEngine.PlannedAction landToTop(HeroInspectorEngine e, Bitmap top, Bitmap lower) {
         HeroInspectorEngine.PlannedAction a = e.step(top,"rewind_start");
         check(HeroInspectorEngine.ACT_SWIPE.equals(a.kind),"Never tap first visible before rewind");
@@ -716,6 +757,11 @@ public class RouteE2ETestMain {
         Bitmap fMarlena = loadRaw(new File(framesDir, "card_marlena.raw"));
         Bitmap fDaskal = loadRaw(new File(framesDir, "card_daskal_2340.raw"));
         Bitmap fPopup = loadRaw(new File(framesDir, "stat_popup.raw"));
+        Bitmap fMarlena03 = loadRaw(new File(framesDir, "card_marlena_0312.raw"));
+        Bitmap[] marlenaChart = new Bitmap[8];
+        for (int i = 0; i < marlenaChart.length; i++) marlenaChart[i] = loadRaw(new File(framesDir, "marlena0512_chart_" + i + ".raw"));
+        Bitmap[] dk0212 = new Bitmap[15];
+        for (int i = 0; i < dk0212.length; i++) dk0212[i] = loadRaw(new File(framesDir, String.format("daskal0212_%02d.raw", i)));
         Bitmap fStatsDlg = loadRaw(new File(framesDir, "stats_dialog.raw"));
         Bitmap fExclDlg = loadRaw(new File(framesDir, "excl_dialog.raw"));
         Bitmap fEqUpg = loadRaw(new File(framesDir, "equip_upgrade.raw"));
@@ -880,27 +926,90 @@ public class RouteE2ETestMain {
         checkSafeTap(s6Open, scene.analyze(fMarlena));
         check(s6Open.x0 > 0.88f && s6Open.y0 < 0.12f, "First action on card must tap top-right stats chart button");
 
-        HeroInspectorEngine.PlannedAction s6Scroll = eng.step(fStatsDlg, "s5_chart_scroll");
-        check(HeroInspectorEngine.ACT_SWIPE.equals(s6Scroll.kind), "Must scroll stats dialog");
+        // The whole real 05.12 chart from the same moment as the card (v1/016..023, in the real scroll order).
+        // Health, defense and leadership are read from the chart and equal the card, so no stat window is needed.
+        // (Formerly one 03.12 attack window was fed for all four stats and accepted as health/defense/leadership.)
+        chartFeed(eng, marlenaChart, "s5_chart");
+        JSONObject mainObs = eng.currentPartialHeroRecord();
+        JSONObject mainStats = mainObs.getJSONObject("stat_popups");
+        String[] marlenaCard = {"98693", "8488243", "74732", "454"};
+        for (int p = 1; p < 4; p++) {
+            check(mainStats.has(skOrder[p]) && marlenaCard[p].equals(Long.toString(mainStats.getJSONObject(skOrder[p]).getLong("total")))
+                && marlenaCard[p].equals(mainObs.getString(skOrder[p])),
+                "05.12 chart " + skOrder[p] + " must equal the card " + marlenaCard[p] + ": " + mainStats.opt(skOrder[p]) + lastChartTrace);
+        }
+        // Attack: the text CNN reads the «Бонус зданий» row 4585 on v1/023 as 45285 (row sum 139391 vs header 98693),
+        // so the ±4 sum check correctly refuses the chart attack and the engine asks for the attack window.
+        JSONObject atkCheck = mainObs.getJSONObject("stat_sum_checks").getJSONObject("attack");
+        check(!mainStats.has("attack") && !atkCheck.getBoolean("accepted") && atkCheck.getLong("total") == 98693L,
+            "Chart attack with a misread row must stay open: " + atkCheck + lastChartTrace);
+        // No real 05.12 attack window exists. To exercise the later steps, the attack record is injected from the
+        // same chart frame as read by eye (v1/023): header 98693 = card, rows 33504/9567/22148/4585/24104/30/4753/0/0
+        // (sum 98691). Not an engine read; the engine's own window/card rule is checked on real frames below.
+        {
+            long[] atkRows = {33504L, 9567L, 22148L, 4585L, 24104L, 30L, 4753L, 0L, 0L};
+            String[] atkLabels = {"Бонус уровня", "Бонус звездного уровня", "Бонус снаряжения", "Бонус зданий", "Бонус Ворона",
+                "Звездная система", "Пробуждение героя", "Эксклюзивное оружие", "Выживший"};
+            JSONArray rows = new JSONArray().put(new JSONObject().put("label", "Общая Атака героя").put("value", 98693L).put("conf", 1.0));
+            long sum = 0L;
+            for (int r = 0; r < atkRows.length; r++) { rows.put(new JSONObject().put("label", atkLabels[r]).put("value", atkRows[r]).put("conf", 1.0)); sum += atkRows[r]; }
+            check(sum == 98691L, "eye-read attack rows sum");
+            mainStats.put("attack", new JSONObject().put("total", 98693L).put("bonus_sum", sum).put("min_conf", 1.0)
+                .put("source", "test_eye_read_chart_v1_023").put("rows", rows));
+            mainObs.put("attack", "98693");
+            java.lang.reflect.Field doneF = HeroInspectorEngine.class.getDeclaredField("statPopupDone");
+            doneF.setAccessible(true);
+            ((boolean[]) doneF.get(eng))[0] = true;
+        }
 
-        HeroInspectorEngine.PlannedAction s6Close = eng.step(fStatsDlg, "s5_chart_close");
-        checkSafeTap(s6Close, scene.analyze(fStatsDlg));
+        // A stat window counts only if its total equals the cross-checked card number. Real frames, fresh engines:
+        // (1) same 03.12 moment, health requested but the attack window is on screen (sum-consistent, wrong stat);
+        // (2) 05.12 card 98,693 + 03.12 attack window 98,691 (bonus sum 98,689): inside the ±4 sum check, 2 off the card.
+        check(HeroInspectorEngine.statTotalMatchesCard(98691L, 98691L) && !HeroInspectorEngine.statTotalMatchesCard(98693L, 98691L)
+            && !HeroInspectorEngine.statTotalMatchesCard(-1L, 98691L), "statTotalMatchesCard: exact equality with a known card value");
+        {
+            HeroInspectorEngine wrongStat = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+            landToTop(wrongStat, fListAll, liveLower);
+            HeroInspectorEngine.PlannedAction wo = wrongStat.step(fMarlena03, "ws_chart_open");
+            check(HeroInspectorEngine.ACT_TAP.equals(wo.kind) && wo.targetLabel.contains("диаграммы"), "03.12 card must open the chart: " + wo.decisionReason);
+            check("98691".equals(wrongStat.currentPartialHeroRecord().getString("attack"))
+                && "8484951".equals(wrongStat.currentPartialHeroRecord().getString("health")), "03.12 card stats: " + wrongStat.currentPartialHeroRecord());
+            wrongStat.step(fStatsDlg, "ws_chart_scroll");
+            checkSafeTap(wrongStat.step(fStatsDlg, "ws_chart_close"), scene.analyze(fStatsDlg));
+            check(!wrongStat.currentPartialHeroRecord().getJSONObject("stat_popups").has("attack"), "05.12 chart must not settle the 03.12 attack");
+            checkSafeTap(wrongStat.step(fMarlena03, "ws_open_attack"), scene.analyze(fMarlena03));
+            HeroInspectorEngine.PlannedAction atkOk = wrongStat.step(fPopup, "ws_attack_window");
+            check(HeroInspectorEngine.ACT_TAP.equals(atkOk.kind) && wrongStat.currentPartialHeroRecord().getJSONObject("stat_popups")
+                .getJSONObject("attack").getLong("total") == 98691L, "Matching 03.12 attack window must be accepted: " + atkOk.decisionReason);
+            checkSafeTap(wrongStat.step(fMarlena03, "ws_open_health"), scene.analyze(fMarlena03));
+            HeroInspectorEngine.PlannedAction hpWrong = wrongStat.step(fPopup, "ws_attack_as_health");
+            check(HeroInspectorEngine.ACT_WAIT.equals(hpWrong.kind) && hpWrong.decisionReason.contains("не совпал с карточкой")
+                && !wrongStat.currentPartialHeroRecord().getJSONObject("stat_popups").has("health"),
+                "Attack window must not be accepted as health (98691 vs card 8484951): " + hpWrong.kind + " " + hpWrong.decisionReason);
+            HeroInspectorEngine.PlannedAction last = hpWrong;
+            for (int r = 0; r < 4 && HeroInspectorEngine.ACT_WAIT.equals(last.kind) && wrongStat.currentPartialHeroRecord() != null; r++)
+                last = wrongStat.step(fPopup, "ws_attack_as_health_" + r);
+            check(wrongStat.currentPartialHeroRecord() == null && last.completedHeroRecord == null,
+                "Persistent window/card mismatch must drop the hero without a record: " + last.decisionReason);
 
-        // Synthetic single-page fStatsDlg (mid/bottom video frame) lacks complete base sections 1-4 ->
-        // engine automatically falls back to STAT_POPUPS ONLY for the unverified base stats!
-        for (int p = 0; p < 4; p++) {
-            if (eng.currentPartialHeroRecord().getJSONObject("stat_popups").has(skOrder[p])) continue;
-            HeroInspectorEngine.PlannedAction openP = eng.step(fMarlena, "s5_fb_open_" + p);
-            checkSafeTap(openP, scene.analyze(fMarlena));
-            HeroInspectorEngine.PlannedAction closeP = eng.step(fPopup, "s5_fb_close_" + p);
-            checkSafeTap(closeP, scene.analyze(fPopup));
+            HeroInspectorEngine nearMiss = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+            landToTop(nearMiss, fListAll, liveLower);
+            nearMiss.step(fMarlena, "nm_chart_open");
+            nearMiss.step(fStatsDlg, "nm_chart_scroll");
+            checkSafeTap(nearMiss.step(fStatsDlg, "nm_chart_close"), scene.analyze(fStatsDlg));
+            check(!nearMiss.currentPartialHeroRecord().getJSONObject("stat_popups").has("attack"), "Single chart page must leave attack open");
+            checkSafeTap(nearMiss.step(fMarlena, "nm_open_attack"), scene.analyze(fMarlena));
+            HeroInspectorEngine.PlannedAction near = nearMiss.step(fPopup, "nm_attack_window");
+            check(HeroInspectorEngine.ACT_WAIT.equals(near.kind) && near.decisionReason.contains("не совпал с карточкой")
+                && "98693".equals(nearMiss.currentPartialHeroRecord().getString("attack")),
+                "Window 98691 (sum 98689, within ±4) must not overwrite card 98693: " + near.kind + " " + near.decisionReason);
         }
 
         // Step 7 on Marlena: Marlena has NO exclusive weapon equipped -> locateExclusiveWeaponSlot == null -> jumps straight to Step 8 (tl slot)!
         check(HeroInspectorEngine.locateExclusiveWeaponSlot(fMarlena) == null, "Marlena must NOT falsely trigger exclusive weapon slot");
         check(HeroInspectorEngine.locateExclusiveWeaponSlot(fDaskal) != null, "Daskal MUST trigger center-waist exclusive weapon slot");
 
-        // Step 8: On synthetic fMarlena (identical fPopup x4 -> popup bonus mismatch), engine opens slots:
+        // Step 8: the real chart's equipment bonus does not resolve the 05.12 card icons (MR stars unclean), so slots are opened:
         //   - sl=0 (720p fEqUpg): recognized on Screen 1 ("зашёл, убедился, вышел") -> immediate X close!
         //   - sl=1..2 (360p fEqUpgLow): unrecognized on Screen 1 -> full fallback (! -> X -> Повысить -> X)!
         //   - sl=3 (fEqSsr): SSR item verified & closed!
@@ -1574,6 +1683,10 @@ public class RouteE2ETestMain {
             for(int i=1;i<originalRows.length();i++) rows.put(new JSONObject(originalRows.getJSONObject(i).toString()));
             JSONObject sec = new JSONObject().put("title","Общее Здоровье героя")
                 .put("raw_total",Long.toString(sumHp+delta)).put("total",Long.toString(sumHp+delta)).put("rows",rows);
+            // The card shows the same total as the chart header, as on a consistent screen.
+            java.lang.reflect.Field cardRefF = HeroInspectorEngine.class.getDeclaredField("cardStatTotals");
+            cardRefF.setAccessible(true);
+            ((long[]) cardRefF.get(toleranceEngine))[1] = sumHp + delta;
             populateChart.invoke(toleranceEngine,new JSONArray().put(sec),"tolerance_test");
             check(obs.getJSONObject("stat_popups").has("health") == (Math.abs(delta)<=4),
                 "Chart must reject >4 even when card total happens to match sum: delta="+delta);
@@ -1582,6 +1695,25 @@ public class RouteE2ETestMain {
                 && checkSum.getLong("total")==sumHp+delta && checkSum.getLong("bonus_sum")==sumHp
                 && checkSum.getLong("tolerance")==4 && checkSum.getBoolean("accepted")== (Math.abs(delta)<=4),
                 "Raw totals/sums/differences must remain unchanged for accepted and rejected rounding cases");
+        }
+        // Chart header within ±4 of the rows but not equal to the card (or no card value) must not settle the stat.
+        for (long cardOffset : new long[]{1L, -1L, Long.MIN_VALUE}) {
+            HeroInspectorEngine cardEngine = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
+            JSONObject obs = new JSONObject().put("stat_popups",new JSONObject()).put("health",Long.toString(sumHp + 2));
+            obsField.set(cardEngine,obs);
+            java.lang.reflect.Field cardRefF = HeroInspectorEngine.class.getDeclaredField("cardStatTotals");
+            cardRefF.setAccessible(true);
+            if (cardOffset != Long.MIN_VALUE) ((long[]) cardRefF.get(cardEngine))[1] = sumHp + 2 + cardOffset;
+            JSONArray rows = new JSONArray();
+            JSONArray originalRows = hpSource.getJSONArray("rows");
+            for(int i=1;i<originalRows.length();i++) rows.put(new JSONObject(originalRows.getJSONObject(i).toString()));
+            JSONObject sec = new JSONObject().put("title","Общее Здоровье героя")
+                .put("raw_total",Long.toString(sumHp+2)).put("total",Long.toString(sumHp+2)).put("rows",rows);
+            populateChart.invoke(cardEngine,new JSONArray().put(sec),"card_mismatch_test");
+            check(!obs.getJSONObject("stat_popups").has("health")
+                && obs.getJSONObject("stat_sum_checks").getJSONObject("health").getBoolean("accepted")
+                && Long.toString(sumHp + 2).equals(obs.getString("health")),
+                "Chart header passing ±4 but differing from the card (offset " + cardOffset + ") must stay open: " + obs);
         }
 
         // Failure diagnostics must report arithmetic, not invent overlap or alter values.
@@ -1637,17 +1769,20 @@ public class RouteE2ETestMain {
         }
 
         // --- Hero #2 (Daskal) right after Step 10 '>' arrow: chart first -> targeted fallback -> Step 7 Exclusive Weapon! ---
-        checkSafeTap(eng.step(fDaskal, "dk_s5_chart_open"), scene.analyze(fDaskal));
-        eng.step(fStatsDlg, "dk_s5_chart_scroll");
-        checkSafeTap(eng.step(fStatsDlg, "dk_s5_chart_close"), scene.analyze(fStatsDlg));
+        // Daskal's own 02.12 card and chart (one session). Formerly Marlena's attack window was fed here
+        // and accepted as all four of Daskal's stats.
+        checkSafeTap(eng.step(dk0212[0], "dk_s5_chart_open"), scene.analyze(dk0212[0]));
+        chartFeed(eng, java.util.Arrays.copyOfRange(dk0212, 3, 15), "dk_s5_chart");
+        JSONObject dkChartStats = eng.currentPartialHeroRecord().getJSONObject("stat_popups");
+        String[] daskalCard = {"62633", "12457432", "78863", "454"};
         for (int p = 0; p < 4; p++) {
-            if (eng.currentPartialHeroRecord().getJSONObject("stat_popups").has(skOrder[p])) continue;
-            checkSafeTap(eng.step(fDaskal, "dk_fb_p" + p), scene.analyze(fDaskal));
-            checkSafeTap(eng.step(fPopup, "dk_fb_pc" + p), scene.analyze(fPopup));
+            check(dkChartStats.has(skOrder[p]) && daskalCard[p].equals(Long.toString(dkChartStats.getJSONObject(skOrder[p]).getLong("total")))
+                && daskalCard[p].equals(eng.currentPartialHeroRecord().getString(skOrder[p])),
+                "Daskal 02.12 chart " + skOrder[p] + " must equal the card " + daskalCard[p] + ": " + dkChartStats.opt(skOrder[p]) + lastChartTrace);
         }
         // Now Step 7 on Daskal MUST tap center-waist exclusive weapon (~0.50, 0.50), then close EXCLUSIVE_WEAPON_DIALOG via X!
-        HeroInspectorEngine.PlannedAction dkExclOpen = eng.step(fDaskal, "dk_s7_open");
-        checkSafeTap(dkExclOpen, scene.analyze(fDaskal));
+        HeroInspectorEngine.PlannedAction dkExclOpen = eng.step(dk0212[0], "dk_s7_open");
+        checkSafeTap(dkExclOpen, scene.analyze(dk0212[0]));
         check(dkExclOpen.decisionReason.contains("Шаг 7") && Math.abs(dkExclOpen.x0 - 0.505f) < 0.05f,
             "Daskal Step 7 must tap center-waist exclusive weapon, got: " + dkExclOpen.x0 + "," + dkExclOpen.y0 + " / " + dkExclOpen.decisionReason);
         HeroInspectorEngine.PlannedAction dkExclClose = eng.step(fExclDlg, "dk_s7_close");
@@ -1678,19 +1813,17 @@ public class RouteE2ETestMain {
             JSONObject canonical=valid.toSlotJson(lv,"dialog_table_verified");
             cachedSlot.put("details",new JSONObject(canonical.toString()));warmSnapSlots.put(key,new JSONObject(canonical.toString()));
         }
-        // The first pass mixes the 03.12 lesson popups (Marlena BM 4,454,012, attack 98,691) with the 05.12 card
-        // (BM 4,454,638, attack 98,693; both read by eye). Make the synthetic warm snapshot's stat totals equal the
-        // card, as a real same-moment pass would; the skip requires card stats == snapshot totals.
+        // Pass 1 read the 05.12 card and the 05.12 chart of the same moment: the snapshot totals already
+        // equal the card (no alignment needed; the skip requires card stats == snapshot totals).
         {
             RuTextOcrCnn.CardStatsRead cardNow=ocr.readCardStats(fMarlena);
             check(cardNow.crossCheckedOk && "98693".equals(cardNow.attack),"Marlena 05.12 card stats: "+cardNow.attack);
             JSONObject warmSnap=warmRoot.getJSONObject("heroes").getJSONObject("H01").getJSONObject("hero_snapshot");
             JSONObject warmPopups=warmSnap.getJSONObject("stat_popups");
             String[][] cardVals={{"attack",cardNow.attack},{"health",cardNow.health},{"defense",cardNow.defense},{"leadership",cardNow.leadership}};
-            for(String[] kv:cardVals) {
-                JSONObject pop=warmPopups.getJSONObject(kv[0]);long card=Long.parseLong(kv[1]),delta=card-pop.getLong("total");
-                pop.put("total",card).put("bonus_sum",pop.getLong("bonus_sum")+delta);warmSnap.put(kv[0],kv[1]);
-            }
+            for(String[] kv:cardVals)
+                check(Long.parseLong(kv[1])==warmPopups.getJSONObject(kv[0]).getLong("total"),
+                    "Pass-1 snapshot "+kv[0]+" must equal the card "+kv[1]+": "+warmPopups.getJSONObject(kv[0]).opt("total"));
         }
         // --- Pass 2: Fast Hero Skip when BOTH BM and all 4 validated armor slots match ---
         HeroInspectorEngine engWarm = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
@@ -2014,6 +2147,17 @@ public class RouteE2ETestMain {
             && eng209.currentPartialHeroRecord().getJSONArray("chart_pages").length() == 4,
             "Chart must record all 4 distinct pages top->bottom and close via X at bottom");
 
+        // The 20:9 stat windows are synthetic composites: 03.12 popup crops pasted onto the 05.12 card (attack 98,693).
+        // Their totals (98,691 / 8,484,951 / 74,717 / 454, read by eye in the 03.12 lesson) cannot equal that card, so the
+        // card reference is set to them here; this block tests 20:9 window geometry, occlusion and closing. The
+        // window == card rule itself is checked above on unmodified frames.
+        {
+            java.lang.reflect.Field cardRef = HeroInspectorEngine.class.getDeclaredField("cardStatTotals");
+            cardRef.setAccessible(true);
+            long[] ref = (long[]) cardRef.get(eng209);
+            check(ref[0] == 98693L, "20:9 card reference before alignment: " + java.util.Arrays.toString(ref));
+            alignCardToCompositeWindows(eng209);
+        }
         // Targeted fallback on sparse 4-frame video extract: Attack & Leadership came from chart; Health (1) & Defense (2) fallback!
         for (int i = 0; i < 4; i++) {
             String sk = new String[]{"attack", "health", "defense", "leadership"}[i];
@@ -2187,6 +2331,7 @@ public class RouteE2ETestMain {
         HeroInspectorEngine engZeroClick = new HeroInspectorEngine(scene, hero, ocr, eqStore, freshIconCache);
         landToTop(engZeroClick, fListAll, liveLower);
         engZeroClick.step(fMarlena2340, "zc_chart_open");
+        alignCardToCompositeWindows(engZeroClick);
         for (int cp = 0; cp < chartPages.length; cp++) {
             engZeroClick.step(chartPages[cp], "zc_chart_sw_" + cp);
         }
@@ -2216,6 +2361,7 @@ public class RouteE2ETestMain {
         HeroInspectorEngine engBlurTl = new HeroInspectorEngine(scene, hero, ocr, eqStore, blurCache);
         landToTop(engBlurTl, fListAll, liveLower);
         engBlurTl.step(fCard209BlurTl, "bt_chart_open");
+        alignCardToCompositeWindows(engBlurTl);
         for (int cp = 0; cp < chartPages.length; cp++) {
             engBlurTl.step(chartPages[cp], "bt_chart_sw_" + cp);
         }

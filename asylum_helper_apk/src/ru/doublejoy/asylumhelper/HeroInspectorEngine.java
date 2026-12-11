@@ -251,6 +251,8 @@ final class HeroInspectorEngine {
 
     private int statPopupIndex = 0;
     private boolean[] statPopupDone = new boolean[4];
+    /** Cross-checked card numbers (attack/health/defense/leadership) of the hero being inspected; -1 = none. */
+    private final long[] cardStatTotals = {-1L, -1L, -1L, -1L};
     private boolean statPopupOpen = false;
     private int statPopupCloseRetries = 0;
     private int statPopupOpenWaitRetries = 0;
@@ -1323,6 +1325,10 @@ final class HeroInspectorEngine {
             curHeroObs.put("health", stats.health);
             curHeroObs.put("defense", stats.defense);
             curHeroObs.put("leadership", stats.leadership);
+            cardStatTotals[0] = parseCardStat(stats.attack);
+            cardStatTotals[1] = parseCardStat(stats.health);
+            cardStatTotals[2] = parseCardStat(stats.defense);
+            cardStatTotals[3] = parseCardStat(stats.leadership);
             curHeroObs.put("inspection_complete", false);
             curHeroObs.put("stat_popups", new JSONObject());
             curHeroObs.put("equipment_slots", new JSONObject());
@@ -1398,6 +1404,18 @@ final class HeroInspectorEngine {
                 return rejectStatRead(sr, seen, sumFailure != null ? sumFailure
                     : "Не удалось полностью прочитать и сверить числа в окне «"
                         + STAT_NAMES_RU[statPopupIndex] + "» — стоп без записи");
+            }
+
+            long popupTotal = popupData.optLong("total", -1L);
+            if (!statTotalMatchesCard(cardStatTotals[statPopupIndex], popupTotal)) {
+                if (++statPopupOcclusionRetries <= MAX_POPUP_OCCLUSION_RETRIES) {
+                    return PlannedAction.waitSettle(seen,
+                        "Шаг 5: итог окна «" + STAT_NAMES_RU[statPopupIndex] + "» (" + popupTotal
+                        + ") не совпал с карточкой (" + cardStatTotals[statPopupIndex] + ") — повторная съёмка ("
+                        + statPopupOcclusionRetries + "/" + MAX_POPUP_OCCLUSION_RETRIES + ")");
+                }
+                return rejectStatRead(sr, seen, describeCardMismatch(STAT_NAMES_RU[statPopupIndex],
+                    "окна", popupTotal, cardStatTotals[statPopupIndex]));
             }
 
             if (isClientGlobalBonusDesynced(popupData, STAT_KEYS[statPopupIndex], curHeroBm)) {
@@ -1674,6 +1692,27 @@ final class HeroInspectorEngine {
         }
 
         return finishAllEquipmentSlots(bm, sr, seen);
+    }
+
+    /**
+     * The card number (CNN and template agree) and the window/chart total are two reads of the
+     * same number on the same screen. The sum check only bounds the total to ±ABS_STAT_TOLERANCE
+     * (rows are rounded), so a last-digit misread of the total by 1–4 (5↔6, 6↔8) passes it; and
+     * alternative row crops are searched until the sum fits. The card is the exact anchor: a
+     * total is written only if it equals the card. No card value (-1) is never a match.
+     */
+    static boolean statTotalMatchesCard(long cardTotal, long windowTotal) {
+        return cardTotal > 0L && windowTotal == cardTotal;
+    }
+
+    static String describeCardMismatch(String label, String where, long windowTotal, long cardTotal) {
+        return "Итог " + where + " «" + label + "» " + windowTotal + " не совпал с числом на карточке "
+            + (cardTotal > 0L ? Long.toString(cardTotal) : "(нет)") + " — герой без записи";
+    }
+
+    static long parseCardStat(String s) {
+        if (s == null || !s.trim().matches("[0-9]{1,12}")) return -1L;
+        return Long.parseLong(s.trim());
     }
 
     /**
@@ -2410,6 +2449,7 @@ final class HeroInspectorEngine {
         curHeroAllEquipSlotsVerified = false;
         statPopupIndex = 0;
         java.util.Arrays.fill(statPopupDone, false);
+        java.util.Arrays.fill(cardStatTotals, -1L);
         statPopupOpen = false;
         statPopupCloseRetries = 0;
         statPopupOpenWaitRetries = 0;
@@ -3675,6 +3715,11 @@ final class HeroInspectorEngine {
             }
 
             recordStatSumCheck(statKey, verifiedTotal, bonusSum, "chart_dialog");
+            if (!statTotalMatchesCard(cardStatTotals[k], verifiedTotal)) {
+                // The chart header passed the ±4 sum check but disagrees with the card:
+                // leave the section open so the stat window must confirm the card value.
+                continue;
+            }
             try {
                 JSONArray popupItems = new JSONArray();
                 JSONArray popupLines = new JSONArray();
