@@ -1,0 +1,605 @@
+{
+ "_comment": "Real device equipment dialogs from helper_data/scans (720 px captures). slot = the slot the sweep opened (file name). expected = what verifyOpenDialog must return for that slot (null = not verified, the engine reads the tabs instead). Values match the eye-read item sets (name, Уровень, stars, orange BM). The dialog BM reader misreads 163798/72639/36571 as 103798/72039/30571 and 266082 as 206082; for every other slot key the result must be null.",
+ "frames": {
+  "heroes_sweep_bl_unknown_1796373098012_2fc9e306": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_bl_unknown_1796373098012_2fc9e306.jpg",
+   "sha256": "7f43bdb4bbc961e166f74c9aaa34ffc1567f11c9ddc11c2a01cbfdec207ce5d0",
+   "slot": "bl",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 172090
+   }
+  },
+  "heroes_sweep_bl_unknown_1796373132626_73783ec6": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_bl_unknown_1796373132626_73783ec6.jpg",
+   "sha256": "e1f57931b05d8cb7b1a23691bd0bc72645a15a9ce050bfcad57e55e1859b45dc",
+   "slot": "bl",
+   "expected": null
+  },
+  "heroes_sweep_bl_unknown_1796373177854_23d010fd": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_bl_unknown_1796373177854_23d010fd.jpg",
+   "sha256": "dc011aadc06aff69e5d8913855049bc5040e638cf72b82c26817f71f9249a6e3",
+   "slot": "bl",
+   "expected": {
+    "rarity": "UR",
+    "level": 0,
+    "stars": 0,
+    "stage": 0,
+    "bm": 34585
+   }
+  },
+  "heroes_sweep_br_unknown_1796373103617_fcdf34ef": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796373103617_fcdf34ef.jpg",
+   "sha256": "d1799a5652e2d36adc426e1ada108c8d8909133b6f6bfce542871e6cc8fef7c2",
+   "slot": "br",
+   "expected": null
+  },
+  "heroes_sweep_br_unknown_1796373117238_5cb193b3": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796373117238_5cb193b3.jpg",
+   "sha256": "e7692a12ef41b8ff45837527232d96bfcd3b9029eb98fc84444d0c0e23ab517f",
+   "slot": "br",
+   "expected": null
+  },
+  "heroes_sweep_br_unknown_1796373138237_f16c6aa9": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796373138237_f16c6aa9.jpg",
+   "sha256": "0a30636e3f0ff8a0c7d4fd5b74f1587e4ac1b9f11ff8ae2f32cecccd9c9ae9f7",
+   "slot": "br",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 163798
+   }
+  },
+  "heroes_sweep_br_unknown_1796373162601_84618e4f": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796373162601_84618e4f.jpg",
+   "sha256": "fe43aabba068fac7f5224839f3c52292b82b0a43153c05af0c31de60c7ab15f9",
+   "slot": "br",
+   "expected": {
+    "rarity": "UR",
+    "level": 10,
+    "stars": 0,
+    "stage": 0,
+    "bm": 23544
+   }
+  },
+  "heroes_sweep_br_unknown_1796373183458_7d4f6299": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796373183458_7d4f6299.jpg",
+   "sha256": "8b15c71417aba929d0c277d4c1894f74c0aff8bb6d055eb43c2e877ed7d1d66e",
+   "slot": "br",
+   "expected": {
+    "rarity": "UR",
+    "level": 0,
+    "stars": 0,
+    "stage": 0,
+    "bm": 13458
+   }
+  },
+  "heroes_sweep_br_unknown_1796373222665_c9abb012": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796373222665_c9abb012.jpg",
+   "sha256": "e9c31d2f3aeab6493c4eb6261b4033c1c22c59befb5e186c9ef81f8a3c00e33b",
+   "slot": "br",
+   "expected": null
+  },
+  "heroes_sweep_br_unknown_1796373243509_860302ae": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796373243509_860302ae.jpg",
+   "sha256": "0ccb8eec0378a9b0f619d6e375eed122eac4f984fcca55bf22b44d4ad508dfea",
+   "slot": "br",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 163798
+   }
+  },
+  "heroes_sweep_br_unknown_1796373259939_d8f422aa": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796373259939_d8f422aa.jpg",
+   "sha256": "6debaef4f451fa7618a7bdb78e4ff4443c9b09cc7164b3e1c0ccc0a9eb9a574d",
+   "slot": "br",
+   "expected": {
+    "rarity": "UR",
+    "level": 10,
+    "stars": 0,
+    "stage": 0,
+    "bm": 23544
+   }
+  },
+  "heroes_sweep_tl_unknown_1796373095172_dc288afe": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tl_unknown_1796373095172_dc288afe.jpg",
+   "sha256": "6fdca3ada4e70e6d11e3fc685f498c4b20899dc559e4b37874a895ad137897e4",
+   "slot": "tl",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 133993
+   }
+  },
+  "heroes_sweep_tl_unknown_1796373129829_a8e15f40": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tl_unknown_1796373129829_a8e15f40.jpg",
+   "sha256": "3369e1a1ee72564b08d946e9c7e722a6a5ddc6820bd7ecac4536f65829308407",
+   "slot": "tl",
+   "expected": {
+    "rarity": "UR",
+    "level": 60,
+    "stars": 4,
+    "stage": 0,
+    "bm": 324827
+   }
+  },
+  "heroes_sweep_tl_unknown_1796373156984_2aa3dfae": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tl_unknown_1796373156984_2aa3dfae.jpg",
+   "sha256": "5b962c38a38498689b27ffd2e9626ec3cf255054f5b0cf8ea9342ecba5c1dea6",
+   "slot": "tl",
+   "expected": {
+    "rarity": "UR",
+    "level": 20,
+    "stars": 0,
+    "stage": 0,
+    "bm": 72639
+   }
+  },
+  "heroes_sweep_tl_unknown_1796373175044_0ab79fe1": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tl_unknown_1796373175044_0ab79fe1.jpg",
+   "sha256": "eca77a656f9df3a1b651d3450d80d2eeb0f30cf69305e4d82e801b95d63d4289",
+   "slot": "tl",
+   "expected": {
+    "rarity": "UR",
+    "level": 0,
+    "stars": 0,
+    "stage": 0,
+    "bm": 30890
+   }
+  },
+  "heroes_sweep_tl_unknown_1796373217057_04f28273": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tl_unknown_1796373217057_04f28273.jpg",
+   "sha256": "0a5ceaa15928208b538161857319fa70cff2b2a6b8960f0d49f8717a1f37ed3f",
+   "slot": "tl",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 133993
+   }
+  },
+  "heroes_sweep_tl_unknown_1796373254351_99a7bbb0": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tl_unknown_1796373254351_99a7bbb0.jpg",
+   "sha256": "e0fb9ac892f57bbefddd999bb74b8fcb011763ff112571b2212ff401bcb53b3d",
+   "slot": "tl",
+   "expected": {
+    "rarity": "UR",
+    "level": 20,
+    "stars": 0,
+    "stage": 0,
+    "bm": 72639
+   }
+  },
+  "heroes_sweep_tr_unknown_1796373100816_593e35bb": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796373100816_593e35bb.jpg",
+   "sha256": "077d1f41a3217ee8da4b15b0a531e5e89afa244f42930862cffdc07b327d6606",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 52,
+    "stars": 2,
+    "stage": 2,
+    "bm": 325307
+   }
+  },
+  "heroes_sweep_tr_unknown_1796373114433_130562a1": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796373114433_130562a1.jpg",
+   "sha256": "9051a12376de37c0fc622d6f18c130e3287bcad087a63c59d4dbed38a4f9d044",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 52,
+    "stars": 2,
+    "stage": 0,
+    "bm": 322047
+   }
+  },
+  "heroes_sweep_tr_unknown_1796373135436_f292c060": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796373135436_f292c060.jpg",
+   "sha256": "68adccc9630b4138e97f5e16c3059e82f48e9b479f0fb08848bf3ba152a59441",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 193507
+   }
+  },
+  "heroes_sweep_tr_unknown_1796373159787_1548b5eb": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796373159787_1548b5eb.jpg",
+   "sha256": "237b573a1f19b5e09546460ac64e2157df0928521e64cc52f29ade90b03a830a",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 10,
+    "stars": 0,
+    "stage": 0,
+    "bm": 36571
+   }
+  },
+  "heroes_sweep_tr_unknown_1796373180663_f8fa4b7d": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796373180663_f8fa4b7d.jpg",
+   "sha256": "5cd5ea6e40d3d88ed5150abc231675986ecf08d535cfbb158a628614182df74e",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 0,
+    "stars": 0,
+    "stage": 0,
+    "bm": 17590
+   }
+  },
+  "heroes_sweep_tr_unknown_1796373219860_627ede88": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796373219860_627ede88.jpg",
+   "sha256": "d2cc2dbc1cb34d68c0be7d66cd0b8afbc299d6e7a027d28f880cc8802a7b76b7",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 52,
+    "stars": 2,
+    "stage": 2,
+    "bm": 325307
+   }
+  },
+  "heroes_sweep_tr_unknown_1796373240701_6e426899": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796373240701_6e426899.jpg",
+   "sha256": "ada4fe18c53c42d76f4380b3aa19790987000fbee77677fc05d1b35f6aa7ee38",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 193507
+   }
+  },
+  "heroes_sweep_tr_unknown_1796373257142_3dc82935": {
+   "archive": "helper_data/scans/screens_20261204_153440_8320b370.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796373257142_3dc82935.jpg",
+   "sha256": "0302ca990cbbe7d08138b63a777e0d763133a68ebd298c8e60df0110ccf8d573",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 10,
+    "stars": 0,
+    "stage": 0,
+    "bm": 36571
+   }
+  },
+  "heroes_sweep_bl_unknown_1796378699712_013a368e": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_bl_unknown_1796378699712_013a368e.jpg",
+   "sha256": "2915b75831b415751e9acd96d7504b06fc04d34a31f9d97098e15158a9b82761",
+   "slot": "bl",
+   "expected": {
+    "rarity": "MR",
+    "level": 60,
+    "stars": 5,
+    "stage": 0,
+    "bm": 418328
+   }
+  },
+  "heroes_sweep_bl_unknown_1796378720765_6d596e97": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_bl_unknown_1796378720765_6d596e97.jpg",
+   "sha256": "78ee598cbce6db17d57b75843ce76ca6e7bbdfa3d1075bad310e1def09d8aefe",
+   "slot": "bl",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 172090
+   }
+  },
+  "heroes_sweep_bl_unknown_1796378760894_0d8dbfc1": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_bl_unknown_1796378760894_0d8dbfc1.jpg",
+   "sha256": "bad2e89aa4095548aff53e3c99e5ad2da314ee31f45d70d3e7adc547122423c6",
+   "slot": "bl",
+   "expected": {
+    "rarity": "UR",
+    "level": 20,
+    "stars": 0,
+    "stage": 0,
+    "bm": 93185
+   }
+  },
+  "heroes_sweep_bl_unknown_1796378776284_42abdf8b": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_bl_unknown_1796378776284_42abdf8b.jpg",
+   "sha256": "2ecc0db7b395a24c2be4252bf5837c4bca81d290ae5aa3646a26e26ede6b2abe",
+   "slot": "bl",
+   "expected": {
+    "rarity": "SSR",
+    "level": 10,
+    "stars": 0,
+    "stage": 0,
+    "bm": 8879
+   }
+  },
+  "heroes_sweep_bl_unknown_1796378848133_1c142739": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_bl_unknown_1796378848133_1c142739.jpg",
+   "sha256": "c1e94185a297ce2c491640fd09a3882cbf6f6411bca4d55e6bfad8a6f900d4e9",
+   "slot": "bl",
+   "expected": {
+    "rarity": "UR",
+    "level": 0,
+    "stars": 0,
+    "stage": 0,
+    "bm": 34585
+   }
+  },
+  "heroes_sweep_br_unknown_1796378705207_2949a0a6": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796378705207_2949a0a6.jpg",
+   "sha256": "168202407b892b1d4cfb678c1597f5618852ecfcdd9611057a2bd7902d14bd85",
+   "slot": "br",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 163798
+   }
+  },
+  "heroes_sweep_br_unknown_1796378726317_5dc9e487": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796378726317_5dc9e487.jpg",
+   "sha256": "1dac5c6166e0393c92c0f43350a07925efc5c17186f78ba0082c1c20125fcb3b",
+   "slot": "br",
+   "expected": {
+    "rarity": "UR",
+    "level": 52,
+    "stars": 2,
+    "stage": 0,
+    "bm": 266082
+   }
+  },
+  "heroes_sweep_br_unknown_1796378781752_325a8314": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796378781752_325a8314.jpg",
+   "sha256": "7beceb4dacd3c428a5debf022ae25dcbd8648b5fa1d08f186d0b5c10122c91e7",
+   "slot": "br",
+   "expected": {
+    "rarity": "SSR",
+    "level": 10,
+    "stars": 0,
+    "stage": 0,
+    "bm": 11883
+   }
+  },
+  "heroes_sweep_br_unknown_1796378810158_691b5dce": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796378810158_691b5dce.jpg",
+   "sha256": "655836ee53fbe37e6869b49c0834fb14fe5d117bf70c74e57038b85daa693064",
+   "slot": "br",
+   "expected": {
+    "rarity": "SSR",
+    "level": 0,
+    "stars": 0,
+    "stage": 0,
+    "bm": 6158
+   }
+  },
+  "heroes_sweep_br_unknown_1796378820481_bc92e9de": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796378820481_bc92e9de.jpg",
+   "sha256": "c4876de85891ab426ccc03e93a4d17cf2a52174c9cae761c3b027cb112382724",
+   "slot": "br",
+   "expected": {
+    "rarity": "SSR",
+    "level": 10,
+    "stars": 0,
+    "stage": 0,
+    "bm": 11883
+   }
+  },
+  "heroes_sweep_br_unknown_1796378853598_1eca0677": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796378853598_1eca0677.jpg",
+   "sha256": "4d70a09fb647a2d99601af3c126deed7fa50317a4732e57887b3cfe7ce6784ed",
+   "slot": "br",
+   "expected": {
+    "rarity": "UR",
+    "level": 0,
+    "stars": 0,
+    "stage": 0,
+    "bm": 13458
+   }
+  },
+  "heroes_sweep_br_unknown_1796378892995_1a0dd79e": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_br_unknown_1796378892995_1a0dd79e.jpg",
+   "sha256": "1cb720836f3f9389b31fd40a8bfe433a49f5248778aede4f0a6eed8e567e3c95",
+   "slot": "br",
+   "expected": {
+    "rarity": "SSR",
+    "level": 0,
+    "stars": 0,
+    "stage": 0,
+    "bm": 6158
+   }
+  },
+  "heroes_sweep_tl_unknown_1796378696580_558f258a": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_tl_unknown_1796378696580_558f258a.jpg",
+   "sha256": "95d6be0b8606697c08f0a8dcee9941b3a541aac663969a53bc792b66e5661a67",
+   "slot": "tl",
+   "expected": {
+    "rarity": "MR",
+    "level": 60,
+    "stars": 5,
+    "stage": 0,
+    "bm": 355823
+   }
+  },
+  "heroes_sweep_tl_unknown_1796378717265_13745855": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_tl_unknown_1796378717265_13745855.jpg",
+   "sha256": "8074a8484c31ecbb76357108049314d56ff606ec9798162f936c340015788d5b",
+   "slot": "tl",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 133993
+   }
+  },
+  "heroes_sweep_tl_unknown_1796378757906_9ea1bcb0": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_tl_unknown_1796378757906_9ea1bcb0.jpg",
+   "sha256": "1e208d6d30df220aaa60d031703f7b797b99467b860bee982047e61f61f3cbc7",
+   "slot": "tl",
+   "expected": {
+    "rarity": "UR",
+    "level": 20,
+    "stars": 0,
+    "stage": 0,
+    "bm": 72639
+   }
+  },
+  "heroes_sweep_tl_unknown_1796378845403_999db04c": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_tl_unknown_1796378845403_999db04c.jpg",
+   "sha256": "87942824c665138c6907c765c5b5938dd6895a8a42e285c9c648d5e24e43d356",
+   "slot": "tl",
+   "expected": {
+    "rarity": "UR",
+    "level": 0,
+    "stars": 0,
+    "stage": 0,
+    "bm": 30890
+   }
+  },
+  "heroes_sweep_tr_unknown_1796378702465_8fc956c6": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796378702465_8fc956c6.jpg",
+   "sha256": "c6d998444fd78ee1aa5b2054d0cb2da0f25f78f37bf754d03ea77b4229dbdff4",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 193507
+   }
+  },
+  "heroes_sweep_tr_unknown_1796378723552_b976d595": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796378723552_b976d595.jpg",
+   "sha256": "df70090b720be567ad3e040f4a9999518bfbfbb77ea10c67ddeb2ae0657b08ac",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 52,
+    "stars": 2,
+    "stage": 2,
+    "bm": 325307
+   }
+  },
+  "heroes_sweep_tr_unknown_1796378737662_72c6a9f7": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796378737662_72c6a9f7.jpg",
+   "sha256": "f397720415e092a30d0a7736e1795c4f4c3f26c4ec1bc62e30e80a90dd9fbd3c",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 52,
+    "stars": 2,
+    "stage": 0,
+    "bm": 322047
+   }
+  },
+  "heroes_sweep_tr_unknown_1796378779021_46642b31": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796378779021_46642b31.jpg",
+   "sha256": "5559ab2f9250b560bc4cec9873c4dd1d4dbd7798030803c29ce20ce1600bddd3",
+   "slot": "tr",
+   "expected": {
+    "rarity": "SSR",
+    "level": 10,
+    "stars": 0,
+    "stage": 0,
+    "bm": 13232
+   }
+  },
+  "heroes_sweep_tr_unknown_1796378850864_dfce7d9c": {
+   "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+   "file": "screens/heroes_sweep_tr_unknown_1796378850864_dfce7d9c.jpg",
+   "sha256": "a89a68ffb5795777f0913b9b643c15d513dd69273faf1b3cb143e7a82fd95428",
+   "slot": "tr",
+   "expected": {
+    "rarity": "UR",
+    "level": 0,
+    "stars": 0,
+    "stage": 0,
+    "bm": 17590
+   }
+  },
+  "heroes_harper_gear_1796221680869_2350ff16": {
+   "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+   "file": "screens/heroes_harper_gear_1796221680869_2350ff16.jpg",
+   "sha256": "2e84428a817e13cbd1d11786b3146a9ad6f2a6b0f00ed10f2284cc2cef9b47b3",
+   "slot": "br",
+   "expected": {
+    "rarity": "UR",
+    "level": 44,
+    "stars": 0,
+    "stage": 0,
+    "bm": 163798
+   }
+  },
+  "heroes_sintiya_gear_1796221756791_d1ff9803": {
+   "archive": "helper_data/scans/screens_20261202_212950_1188e692.zip",
+   "file": "screens/heroes_sintiya_gear_1796221756791_d1ff9803.jpg",
+   "sha256": "c6556522de78cf8a4964ee3e0deefbfe9cced67f681ce7e49fbe129bbef623f3",
+   "slot": "tl",
+   "expected": {
+    "rarity": "UR",
+    "level": 20,
+    "stars": 0,
+    "stage": 0,
+    "bm": 72639
+   }
+  }
+ }
+}

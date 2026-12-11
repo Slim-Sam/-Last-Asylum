@@ -1047,44 +1047,91 @@ final class EquipmentTable {
         float[] bmRej = new float[1];
         long dialogBm = readDialogOrangeBm(bm, bmRej);
 
-        // 1) Приоритет: точное совпадение прочитанного БМ предмета с таблицей (согласованное с редкостью и уровнем!)
-        if (dialogBm > 0L && bmRej[0] <= DIALOG_BM_REJECT_MAX) {
-            List<EquipEntry> bmMatches = findEntriesByBm(slotKey, rarity, iconLv, dialogBm);
-            if (bmMatches.size() == 1) {
-                return bmMatches.get(0);
-            }
-        }
-
-        // 2) Однозначные состояния крупной иконки без частичной звезды (R, SR, SSR, MR 5★, UR <10 ур., UR с 0 частичных лучей)
+        // Icon-only candidate: unambiguous large-icon states without a partial star
+        // (R, SR, SSR, MR 5★, UR <10, UR with 0 partial rays).
+        EquipEntry iconEntry = null;
         if (iconLv >= 0 && lvRej[0] <= BADGE_REJECT_STRICT) {
             if ("R".equals(rarity) || "SR".equals(rarity) || "SSR".equals(rarity)) {
-                return lookup(slotKey, rarity, iconLv, 0, 0);
-            }
-            if ("MR".equals(rarity)) {
-                return lookup(slotKey, "MR", iconLv, 5, 0);
-            }
-            if ("UR".equals(rarity)) {
+                iconEntry = lookup(slotKey, rarity, iconLv, 0, 0);
+            } else if ("MR".equals(rarity)) {
+                iconEntry = lookup(slotKey, "MR", iconLv, 5, 0);
+            } else if ("UR".equals(rarity)) {
                 if (iconLv < 10) {
-                    return lookup(slotKey, "UR", iconLv, 0, 0);
-                }
-                float[] sr = measureUrStarRatios(bm, iconBox);
-                if (sr[5] >= 0.16f) {
-                    int full = 0;
-                    while (full < 5 && sr[full] >= 0.78f) full++;
-                    boolean allRestEmpty = full < 5;
-                    for (int k = full; k < 5; k++) {
-                        if (sr[k] < 0f || sr[k] > 0.04f) {
-                            allRestEmpty = false;
-                            break;
+                    iconEntry = lookup(slotKey, "UR", iconLv, 0, 0);
+                } else {
+                    float[] sr = measureUrStarRatios(bm, iconBox);
+                    if (sr[5] >= 0.16f) {
+                        int full = 0;
+                        while (full < 5 && sr[full] >= 0.78f) full++;
+                        boolean allRestEmpty = full < 5;
+                        for (int k = full; k < 5; k++) {
+                            if (sr[k] < 0f || sr[k] > 0.04f) {
+                                allRestEmpty = false;
+                                break;
+                            }
                         }
-                    }
-                    if (allRestEmpty) {
-                        return lookup(slotKey, "UR", iconLv, full, 0);
+                        if (allRestEmpty) iconEntry = lookup(slotKey, "UR", iconLv, full, 0);
                     }
                 }
             }
         }
-        return null;
+        return decideDialogEntry(slotKey, rarity, iconLv, dialogBm, bmRej[0], iconEntry);
+    }
+
+    /** Digit pairs the gold dialog BM reader is known or likely to confuse (nearest
+     * template, no margin). Real device dialogs: 163798->103798, 72639->72039, 36571->30571. */
+    private static final char[][] BM_CONFUSABLE = {
+        {'6', '0'}, {'0', '6'}, {'8', '0'}, {'0', '8'}, {'8', '6'}, {'6', '8'}, {'3', '8'}, {'8', '3'},
+        {'5', '6'}, {'6', '5'}, {'1', '7'}, {'7', '1'}, {'9', '0'}, {'0', '9'}
+    };
+
+    private static List<Long> confusableVariants(long value) {
+        List<Long> out = new ArrayList<Long>();
+        String s = Long.toString(value);
+        for (char[] sw : BM_CONFUSABLE) {
+            for (int i = 0; i < s.length(); i++) {
+                if (s.charAt(i) != sw[0] || (i == 0 && sw[1] == '0')) continue;
+                out.add(Long.parseLong(s.substring(0, i) + sw[1] + s.substring(i + 1)));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Combines the dialog BM read with the icon-only candidate. A verified dialog closes the
+     * item without reading its tabs and is cached as complete, so any ambiguity returns null
+     * (the engine then reads the tabs). Previously a unique BM match won unconditionally: a
+     * single 6->0 misread of UR bracers Lv20 1★/4 (116535 -> 110535) uniquely "verified" 1★/1.
+     */
+    static EquipEntry decideDialogEntry(String slotKey, String rarity, int iconLv,
+                                        long dialogBm, float bmReject, EquipEntry iconEntry) {
+        boolean bmRead = dialogBm > 0L && bmReject <= DIALOG_BM_REJECT_MAX;
+        EquipEntry bmEntry = null;
+        if (bmRead) {
+            List<EquipEntry> bmMatches = findEntriesByBm(slotKey, rarity, iconLv, dialogBm);
+            if (bmMatches.size() == 1) {
+                bmEntry = bmMatches.get(0);
+                // One confusable digit away from another valid row: the read cannot tell them apart.
+                for (long v : confusableVariants(dialogBm)) {
+                    for (EquipEntry other : findEntriesByBm(slotKey, rarity, iconLv, v)) {
+                        if (other.bm != bmEntry.bm) return null;
+                    }
+                }
+            }
+        }
+        if (bmEntry != null && iconEntry != null) {
+            return sameEntry(bmEntry, iconEntry) ? bmEntry : null;
+        }
+        if (bmEntry != null) return bmEntry;
+        if (iconEntry == null) return null;
+        // The icon candidate stands alone only if a readable BM does not contradict it beyond
+        // one known confusion (e.g. 163798 read as 103798).
+        if (bmRead && dialogBm != iconEntry.bm && !confusableVariants(dialogBm).contains(iconEntry.bm)) return null;
+        return iconEntry;
+    }
+
+    private static boolean sameEntry(EquipEntry a, EquipEntry b) {
+        return a.baseId == b.baseId && a.level == b.level && a.stars == b.stars && a.stage == b.stage && a.bm == b.bm;
     }
 
     private static List<EquipEntry> findEntriesByBm(String slotKey, String rarity, int iconLv, long targetBm) {
