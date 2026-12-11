@@ -126,6 +126,43 @@ public class Live53OverlayRecoveryTest {
             }
             ok(p.kind.equals("stop")&&!e.currentPartialHeroRecord().has("skills"),"A banner that never leaves still stops: "+p.decisionReason);
         }
+        // Finding 26: the same ticker on the main screen hides the shop button, which failed HUD verification
+        // (CNN: CITY 0.52 on a real WORLD frame) and stopped at once. Real 11.12 WORLD frame + the real ticker
+        // strip from the card frame above (composite). The destination icon proves the undimmed HUD instead.
+        {
+            Bitmap clean=load(new File(dir,"world_clean_1211.raw")),bannerWorld=load(new File(dir,"world_banner_composite_1211.raw"));
+            ok(!RuTextOcrCnn.hasScrollingTopBanner(clean)&&SceneUiCnn.locateMainHudHeroButton(clean)!=null,"Clean WORLD frame: HUD confirmed, no ticker");
+            ok(RuTextOcrCnn.hasScrollingTopBanner(bannerWorld),"Composite shows the ticker");
+            SceneUiCnn.SceneResult br=scene.analyze(bannerWorld);
+            // CITY/WORLD under the ticker is the CNN's lean (this WORLD frame reads CITY); the Hero button is the same.
+            ok(SceneUiCnn.locateMainHudHeroButton(bannerWorld)!=null&&("WORLD_MAP".equals(br.scene)||"CITY".equals(br.scene))&&br.sceneConfidence>=.9f,"Ticker over the HUD: main screen still confirmed: "+br.scene+" "+br.sceneConfidence);
+            HeroInspectorEngine land=new HeroInspectorEngine(scene,hero,ocr,null,null);HeroInspectorEngine.PlannedAction p=null;
+            for(int i=0;i<3;i++){p=land.step(bannerWorld,"world_ticker:"+i);
+                ok(p.kind.equals("wait")&&p.durationMs==HeroInspectorEngine.BANNER_WAIT_MS,"Ticker on start screen waits without tapping ("+i+"): "+p.kind+" "+p.decisionReason);}
+            p=land.step(clean,"world_clean");
+            ok(p.kind.equals("tap")&&"Кнопка «Герой»".equals(p.targetLabel),"Ticker gone -> Hero button: "+p.kind+" "+p.decisionReason);
+            HeroInspectorEngine stuck=new HeroInspectorEngine(scene,hero,ocr,null,null);
+            for(int i=0;i<=HeroInspectorEngine.MAX_BANNER_WAITS;i++)p=stuck.step(bannerWorld,"world_stuck:"+i);
+            ok(p.kind.equals("stop"),"Ticker that never leaves the start screen stops: "+p.decisionReason);
+            // Dimmed HUD under the ticker (a modal) must still fail: darken everything except the ticker strip.
+            int bw=bannerWorld.getWidth(),bh=bannerWorld.getHeight();int[] px=new int[bw*bh];bannerWorld.getPixels(px,0,bw,0,0,bw,bh);
+            for(int y=Math.round(.12f*bh);y<bh;y++)for(int x=0;x<bw;x++){int q=px[y*bw+x];px[y*bw+x]=0xff000000|((((q>>16)&255)*2/5)<<16)|((((q>>8)&255)*2/5)<<8)|((q&255)*2/5);}
+            Bitmap dimmed=new Bitmap(bw,bh,px);
+            ok(SceneUiCnn.locateMainHudHeroButton(dimmed)==null,"Dimmed HUD under the ticker is not accepted");
+        }
+        // Finding 27: the destination-icon templates (20:9) never matched 16:9 frames, so the final return
+        // to the world could not be confirmed on the current 720x1280 phone. Real 16:9 WORLD (11.12) and CITY (08.12).
+        {
+            Bitmap world16=load(new File(dir,"world_clean_1211.raw")),city16=load(new File(dir,"city_clean_1208.raw"));
+            ok("WORLD_MAP".equals(SceneUiCnn.confirmedMainHudScene(world16)),"16:9 WORLD destination icon confirmed: "+SceneUiCnn.confirmedMainHudScene(world16));
+            ok("CITY".equals(SceneUiCnn.confirmedMainHudScene(city16)),"16:9 CITY destination icon confirmed: "+SceneUiCnn.confirmedMainHudScene(city16));
+            ok("WORLD_MAP".equals(SceneUiCnn.confirmedMainHudScene(load(new File(dir,"world_banner_composite_1211.raw")))),"Destination icon unaffected by the ticker");
+            HeroInspectorEngine ret=new HeroInspectorEngine(scene,hero,ocr,null,null);set(ret,"enteredThroughRoster",true);set(ret,"returningToWorld",true);
+            HeroInspectorEngine.PlannedAction p=ret.step(city16,"return_city16");
+            ok(p.kind.equals("tap")&&"Кнопка «Мир»".equals(p.targetLabel),"16:9 territory after the roster -> «Мир»: "+p.kind+" "+p.decisionReason);
+            p=ret.step(world16,"return_world16");
+            ok(p.kind.equals("finish"),"16:9 world confirmed -> run finishes: "+p.kind+" "+p.decisionReason);
+        }
         // Explicit diagnostics; helper pixels and system overlay keep the six-wait budget, the banner its own.
         Bitmap b=load(new File(dir,"lucius_stats_a_640.raw"));SceneUiCnn.SceneResult clear=scene.analyze(b);
         Method analyzed=HeroInspectorEngine.class.getDeclaredMethod("stepAnalyzed",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);analyzed.setAccessible(true);

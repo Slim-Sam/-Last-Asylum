@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix='card-stats-') as temp:
         assert hashlib.sha256(data).hexdigest() == e['sha'], e
         write_raw_rgb(Image.open(io.BytesIO(data)).convert('RGB'), native / f"idx96_{e['n']:02d}.raw")
     classes = work / 'classes'; classes.mkdir()
-    files = [str(p) for p in work.rglob('*.java')] + [str(SRC / (n + '.java')) for n in ('DigitOcr', 'CnnOps', 'RuTextOcrCnn', 'HeroIdCnn')]
+    files = [str(p) for p in work.rglob('*.java')] + [str(SRC / (n + '.java')) for n in ('DigitOcr', 'CnnOps', 'RuTextOcrCnn', 'HeroIdCnn', 'HeroScreen')]
     files.append(str(ROOT / 'scripts/tests/CardStatsCrossCheckTest.java'))
     subprocess.run(['javac', '-nowarn', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-cp', str(JAR), '-d', str(classes), *files], check=True)
     subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.CardStatsCrossCheckTest',

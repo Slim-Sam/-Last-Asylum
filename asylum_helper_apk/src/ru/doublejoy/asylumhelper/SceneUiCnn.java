@@ -587,11 +587,16 @@ final class SceneUiCnn {
         int x0=Math.round(.80f*w),y0=Math.max(0,Math.round(h-.24f*w)),bw=w-x0,bh=h-y0;
         int[] pixels=new int[bw*bh];bm.getPixels(pixels,0,bw,x0,y0,bw,bh);
         float[] errors={Float.MAX_VALUE,Float.MAX_VALUE};
+        // Finding 27: templates come from 720x1552 (20:9) frames; on 16:9 (720x1280, the current phone)
+        // the same button sits 0.034*w lower, so the match always failed there (MAE ~55-60) and the route
+        // could never confirm the return to the world. Real 16:9 frames with the shift: WORLD 13.7 vs 58.7,
+        // CITY 8.9 vs 50.1. Thresholds (MAE<=25, margin>=6) are unchanged.
+        for(float layoutDy:new float[]{0f,.034f})
         for(int t=0;t<2;t++) for(int dy=-1;dy<=1;dy++) for(int dx=-1;dx<=1;dx++) {
             float error=0;
             for(int y=0;y<12;y++) for(int x=0;x<12;x++) {
                 int xx=Math.round((.82f+(x+.5f)/12*.15f+dx*.004f)*w);
-                int yy=Math.round(h+(-.215f+(y+.5f)/12*.13f+dy*.004f)*w);
+                int yy=Math.round(h+(-.215f+(y+.5f)/12*.13f+dy*.004f+layoutDy)*w);
                 int r=0,g=0,b=0;
                 for(int iy=-1;iy<=1;iy++) for(int ix=-1;ix<=1;ix++) {
                     int c=pixels[(Math.max(y0,Math.min(h-1,yy+iy))-y0)*bw+Math.max(0,Math.min(bw-1,xx+ix-x0))];
@@ -674,7 +679,19 @@ final class SceneUiCnn {
             }
         }
         if (orangeCnt < Math.round(0.14f * oPx.length)) {
-            return null;
+            // Finding 26: the scrolling news ticker runs across y≈0.035..0.083 and hides most of the shop
+            // button, so a real banner on the main screen failed HUD verification (immediate stop instead of
+            // waiting). Only under a ticker, accept the button's upper band above it with the same ratio:
+            // real 11.12 WORLD frame 0.209 clean / 0.205 under the ticker; a modal dims it to zero.
+            // CITY/WORLD stays the CNN's lean (this WORLD frame reads CITY); the Hero button is the same.
+            if (!HeroScreen.hasScrollingTopBanner(bm)) return null;
+            int bandH = Math.max(2, Math.round(0.40f * oh)), bandCnt = 0;
+            for (int i = 0; i < bandH * ow; i++) {
+                int rgb = oPx[i];
+                int R = (rgb >> 16) & 255, G = (rgb >> 8) & 255, B = rgb & 255;
+                if (R >= 215 && G >= 115 && G <= 205 && B <= 95 && (R - B) >= 115) bandCnt++;
+            }
+            if (bandCnt < Math.round(0.14f * bandH * ow)) return null;
         }
 
         // 3) Нижняя стальная панель чата между «Герой» и «Территория/Мир»
