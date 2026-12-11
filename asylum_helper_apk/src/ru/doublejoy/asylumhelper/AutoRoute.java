@@ -76,6 +76,14 @@ final class AutoRoute {
         for (int i = 0; i < want.length; i++) if (Math.abs((want[i] & 255) - (got[i] & 255)) > CELL_DIFF) bad++;
         return bad <= want.length * SCREEN_DIFF;
     }
+    /** Saved route coordinates are screen fractions; missing/NaN/outside [0,1] is corruption. */
+    static boolean normalizedPoint(JSONObject st) {
+        for (String k : new String[]{"x0", "y0", "x1", "y1"}) {
+            double v = st.optDouble(k, Double.NaN);
+            if (Double.isNaN(v) || Double.isInfinite(v) || v < 0 || v > 1) return false;
+        }
+        return true;
+    }
     private static int overlayType() { return Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE; }
     private static void toast(Context c, String m) { main.post(() -> Toast.makeText(c, m, Toast.LENGTH_LONG).show()); }
 
@@ -202,9 +210,17 @@ final class AutoRoute {
         private boolean active(int token) { return !finished && busy && token == downToken; }
         private void withThumb(JSONObject st, int token, int tries, Runnable then) {
             if (!active(token)) return;
-            if (downThumb != null || tries >= 10) {
-                try { if (downThumb != null) st.put("thumb", enc(downThumb)); } catch (Exception ignored) {}
+            if (downThumb != null) {
+                try { st.put("thumb", enc(downThumb)); }
+                catch (Exception e) { toast(c, "Эскиз экрана не записан — действие отменено, повтори"); release(); return; }
                 then.run();
+                return;
+            }
+            if (tries >= 10) {
+                // A step without a thumbnail can never be replayed (Player stops on it),
+                // so do not forward the action or record a route that fails later.
+                toast(c, "Эскиз экрана не получен — действие не записано и не передано в игру, повтори");
+                release();
                 return;
             }
             if (!main.postDelayed(() -> withThumb(st, token, tries + 1, then), 50)) {
@@ -416,6 +432,7 @@ final class AutoRoute {
                 if (!AutoTapService.back()) { stop("Служба автопрохода выключена — остановлено"); return; }
                 advance();
             } else if ("tap".equals(type) || "swipe".equals(type)) {
+                if (!normalizedPoint(st)) { stop("Повреждённые координаты шага маршрута — переобучи маршрут; ничего не нажато"); return; }
                 DisplayMetrics dm = real(wm);
                 float x0 = (float) st.optDouble("x0") * dm.widthPixels, y0 = (float) st.optDouble("y0") * dm.heightPixels;
                 float x1 = (float) st.optDouble("x1") * dm.widthPixels, y1 = (float) st.optDouble("y1") * dm.heightPixels;

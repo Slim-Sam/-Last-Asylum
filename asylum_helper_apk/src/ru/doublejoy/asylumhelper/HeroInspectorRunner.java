@@ -463,6 +463,11 @@ final class HeroInspectorRunner {
             return;
         }
 
+        if (!normalizedGesture(plan)) {
+            finishReportNotDispatched(stepNum, "Координаты жеста вне экрана или не числа — жест не отправлен");
+            stopInternal(false, "Недопустимые координаты жеста — остановлено без касания");
+            return;
+        }
         final float px0 = plan.x0 * dm.widthPixels;
         final float py0 = plan.y0 * dm.heightPixels;
         final float px1 = plan.x1 * dm.widthPixels;
@@ -797,6 +802,14 @@ final class HeroInspectorRunner {
             currentSessionSteps = 0;
             inFlightStepNum = -1;
         }
+        return true;
+    }
+
+    /** Last gate before a planned tap/swipe: every point is a finite screen fraction. */
+    static boolean normalizedGesture(HeroInspectorEngine.PlannedAction plan) {
+        if (plan == null) return false;
+        for (float v : new float[]{plan.x0, plan.y0, plan.x1, plan.y1})
+            if (Float.isNaN(v) || Float.isInfinite(v) || v < 0f || v > 1f) return false;
         return true;
     }
 

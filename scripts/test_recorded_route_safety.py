@@ -80,8 +80,20 @@ public class RouteSafetyTest {
   Object next=new Object();OverlayService.passTouches(true,next);AutoRoute.main.one();ok(OverlayService.pass&&OverlayService.owner==next,"stale player must not release newer passthrough");
   OverlayService.passTouches(false,next);ok(!OverlayService.pass,"new owner may release its own passthrough");
  }
+ static void corruptCoordinates()throws Exception {
+  // A corrupted/old saved step must not become a tap at the screen edge (NaN, missing, negative, >1).
+  Object[][] bad={{"x0",Double.NaN},{"y1",-0.01},{"x1",1.2},{"y0",null}};
+  for(String type:new String[]{"tap","swipe"})for(Object[] b:bad){
+   AutoRoute.main=new Handler();AutoTapService.fg="game";AutoTapService.gestures=0;CaptureService.switchOnThumb=false;CaptureService.thumb=new byte[648];ended=null;
+   JSONObject st=new JSONObject().put("type",type).put("thumb",Base64.getEncoder().encodeToString(new byte[648])).put("x0",.2).put("x1",.3).put("y0",.2).put("y1",.3);
+   if(b[1]==null)st.remove((String)b[0]);else if(((Double)b[1]).isNaN())st.put((String)b[0],"NaN");else st.put((String)b[0],(double)(Double)b[1]);
+   AutoRoute.Player p=new AutoRoute.Player(new Context(),new JSONArray().put(new JSONObject().put("steps",new JSONArray().put(st))),new AutoRoute.Player.Listener(){public void changed(){}public void ended(String m,int n){ended=m;}});
+   p.start();AutoRoute.main.run();
+   ok(AutoTapService.gestures==0 && !OverlayService.pass && ended!=null && !ended.startsWith("Автопроход завершён"),"corrupt "+type+" "+b[0]+"="+b[1]+" must stop without gesture: "+ended);
+  }
+ }
  public static void main(String[] a)throws Exception {String valid=Base64.getEncoder().encodeToString(new byte[648]);
- rejectedDelays();rejectedStaleShotWatchdog();rejectedGestureDelay();stopDuringGesture();staleRelease();for(String type:new String[]{"tap","swipe","back","shot"})race(type,true,false);
+ corruptCoordinates();rejectedDelays();rejectedStaleShotWatchdog();rejectedGestureDelay();stopDuringGesture();staleRelease();for(String type:new String[]{"tap","swipe","back","shot"})race(type,true,false);
  for(String type:new String[]{"tap","swipe"})race(type,false,true);
  run(valid,true,false);ok(gestures==0 && !ended.startsWith("Автопроход завершён"),"failed shot must stop before next tap");
  run("not-base64!",false,false);ok(gestures==0 && !ended.startsWith("Автопроход завершён"),"invalid thumb must stop");

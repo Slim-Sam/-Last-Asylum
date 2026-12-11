@@ -33,6 +33,10 @@ public class ForegroundTest {
   next.onAccessibilityEvent(new AccessibilityEvent("game"));next.onAccessibilityEvent(new AccessibilityEvent(null));eq(AutoTapService.foreground(),"","unknown window event invalidates game");
   next.onAccessibilityEvent(new AccessibilityEvent("game"));AccessibilityService.root=new AccessibilityNodeInfo(null);eq(AutoTapService.foreground(),"","unknown active root invalidates cached game");
   AccessibilityService.root=new AccessibilityNodeInfo("other");eq(AutoTapService.foreground(),"other","active root wins");
+  AutoTapService.Done none=ok->{};
+  for(float[] c:new float[][]{{Float.NaN,10,10,10},{10,Float.POSITIVE_INFINITY,10,10},{-1,10,-1,10},{10,10,10,-0.5f}})
+   if(AutoTapService.gesture(c[0],c[1],c[2],c[3],60,none))throw new AssertionError("non-finite/negative gesture must be rejected, not clamped to the screen edge: "+java.util.Arrays.toString(c));
+  if(!AutoTapService.gesture(0,0,10,20,60,none))throw new AssertionError("valid gesture accepted");
   System.out.println("PASS actual foreground: own/system windows and reconnect invalidate stale game; active root and fresh game event preserved");
  }
 }'''

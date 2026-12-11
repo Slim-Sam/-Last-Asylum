@@ -54,11 +54,14 @@ public class AutoTapService extends AccessibilityService {
     /** Касание (x0,y0 = x1,y1) или проведение, координаты экрана в пикселях. */
     public static boolean gesture(float x0, float y0, float x1, float y1, long ms, Done done) {
         AutoTapService s = instance;
-        if (s == null) return false;
+        if (s == null || done == null) return false;
+        // A bad coordinate is a bug or corrupted route, never permission to tap
+        // the screen edge: Math.max(0, x) used to move -x to the left edge (back arrow).
+        if (!validCoordinate(x0) || !validCoordinate(y0) || !validCoordinate(x1) || !validCoordinate(y1)) return false;
         try {
             Path path = new Path();
-            path.moveTo(Math.max(0, x0), Math.max(0, y0));
-            if (Math.abs(x1 - x0) > 1 || Math.abs(y1 - y0) > 1) path.lineTo(Math.max(0, x1), Math.max(0, y1));
+            path.moveTo(x0, y0);
+            if (Math.abs(x1 - x0) > 1 || Math.abs(y1 - y0) > 1) path.lineTo(x1, y1);
             GestureDescription g = new GestureDescription.Builder()
                     .addStroke(new GestureDescription.StrokeDescription(path, 0, Math.max(40, Math.min(3000, ms)))).build();
             return s.dispatchGesture(g, new GestureResultCallback() {
@@ -67,6 +70,7 @@ public class AutoTapService extends AccessibilityService {
             }, null);
         } catch (Exception e) { return false; }
     }
+    static boolean validCoordinate(float v) { return !Float.isNaN(v) && !Float.isInfinite(v) && v >= 0f; }
     public static boolean back() {
         AutoTapService s = instance;
         return s != null && s.performGlobalAction(GLOBAL_ACTION_BACK);
