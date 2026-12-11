@@ -504,5 +504,70 @@
     "Duran SR skill fallback: game response to the tap verified only on a synthetic selected frame; full traversal on the phone not verified.",
     "Built on explicit user command (11.12); this command authorizes one build."
   ],
-  "publication_status": "pending"
+  "publication_status": "published_verified",
+  "publication": {
+    "source_sha": "11271fe75f58f68e99ae5ec4e1c0b5c08fa321b5",
+    "run_id": 48739674279,
+    "publish_job_id": 149828551554,
+    "courier_run_id": 48739792706,
+    "run_conclusion": "success",
+    "job_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.57",
+        "conclusion": "success"
+      },
+      {
+        "name": "Сверить подпись с версией 1.0.56",
+        "conclusion": "success"
+      },
+      {
+        "name": "Опубликовать закрытый релиз 1.0.57",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "safe_notices": [
+      "SHA-256 3ddc7efdf6f0fcc6ade6f99c0c2d0a08dc1a83ff3716642575b2190d213c7fe4",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.56 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.57 собран: 1164334 байт",
+      "Одноразовый открытый ключ подготовлен для запуска 48739674279"
+    ],
+    "release_id": 477841034,
+    "tag_name": "helper-v1.0.57",
+    "asset_id": 864330910,
+    "asset_name": "Asylum_Helper_1.0.57.apk",
+    "asset_size": 1164334,
+    "asset_sha256": "3ddc7efdf6f0fcc6ade6f99c0c2d0a08dc1a83ff3716642575b2190d213c7fe4",
+    "asset_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.57/Asylum_Helper_1.0.57.apk",
+    "signing_certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "tag_matches_source": true,
+    "latest_verified": true,
+    "package_and_zipalign_verified_by_workflow": true,
+    "independent_local_apk_download": false,
+    "device_acceptance": false,
+    "actions_runs_retained": true
+  }
 }
