@@ -25,6 +25,10 @@ public class EquipmentBonusResolveTest {
         }
         return out;
     }
+    static EquipmentTable.EquipEntry stateOf(String k, int lv, int st, int sg) {
+        for (EquipmentTable.EquipEntry e : seq(k, lv)) if (e.stars == st && e.stage == sg) return e;
+        throw new AssertionError("no UR " + k + " Lv" + lv + " " + st + "*" + sg);
+    }
     static EquipmentTable.IconRead icon(int slot, List<EquipmentTable.EquipEntry> cands) {
         EquipmentTable.EquipEntry p = cands.get(0);
         return new EquipmentTable.IconRead(slot, true, false, p.rarity, Integer.toString(p.level), p.level, 10f,
@@ -32,7 +36,7 @@ public class EquipmentBonusResolveTest {
     }
     static long[] bonus(EquipmentTable.EquipEntry[] c) {
         long a = 0, h = 0, d = 0;
-        for (int i = 0; i < 4; i++) { if (i < 2) a += c[i].totalAtk100; h += c[i].totalHp100; d += c[i].totalDef100; }
+        for (int i = 0; i < 4; i++) { a += c[i].totalAtk100; h += c[i].totalHp100; d += c[i].totalDef100; } // R/SR boots carry ATK
         return new long[]{a / 100, h / 100, d / 100};
     }
     static String fmt(EquipmentTable.EquipEntry[] c) {
@@ -96,6 +100,26 @@ public class EquipmentBonusResolveTest {
         }
         ok(scen > 500000, "too few misread scenarios " + scen);
         ok(wrong.isEmpty(), "misread icon sets verified wrongly (" + resolved + " of " + scen + "): " + wrong);
+
+        // 2b. Finding 28: R/SR boots give ATK only (table and ЗНАНИЯ/40). Summing ATK over sword and
+        // bracers alone (a) rejected the exact set and (b) verified a compensating wrong one:
+        // UR Lv24 true sword 0★/1 + bracers 1★/1 + R boots ≡ sword 0★/0 + bracers 1★/2 without boots ATK.
+        EquipmentTable.EquipEntry rBoots = EquipmentTable.lookup("br", "R", 0, 0, 0);
+        EquipmentTable.EquipEntry srBoots = EquipmentTable.lookup("br", "SR", 15, 0, 0);
+        ok(rBoots != null && rBoots.totalAtk100 > 0 && srBoots != null && srBoots.totalAtk100 > 0, "R/SR boots ATK premise");
+        EquipmentTable.EquipEntry[] lowBoots = {stateOf("tl", 24, 0, 1), stateOf("bl", 24, 1, 1), stateOf("tr", 24, 0, 0), rBoots};
+        EquipmentTable.EquipEntry[] lowAlias = {stateOf("tl", 24, 0, 0), stateOf("bl", 24, 1, 2), lowBoots[2], rBoots};
+        long[] lowBonus = bonus(lowBoots);
+        EquipmentTable.EquipEntry[] exact = {lowBoots[0], lowBoots[1], lowBoots[2], srBoots};
+        got = EquipmentTable.resolveFourSlotsWithPopupBonus(new EquipmentTable.IconRead[]{
+            icon(0, Collections.singletonList(exact[0])), icon(1, Collections.singletonList(exact[1])),
+            icon(2, Collections.singletonList(exact[2])), icon(3, Collections.singletonList(srBoots))}, exact, bonus(exact));
+        ok(got != null && got[3] == srBoots, "exact set with SR boots rejected: " + fmt(got));
+        got = EquipmentTable.resolveFourSlotsWithPopupBonus(new EquipmentTable.IconRead[]{
+            icon(0, Arrays.asList(lowAlias[0], lowBoots[0])), icon(1, Arrays.asList(lowAlias[1], lowBoots[1])),
+            icon(2, Collections.singletonList(lowBoots[2])), icon(3, Collections.singletonList(rBoots))}, null, lowBonus);
+        ok(got == null || (got[0] == lowBoots[0] && got[1] == lowBoots[1]),
+            "R boots: compensating sword/bracers verified: " + fmt(got) + " (truth " + fmt(lowBoots) + ")");
 
         // 3. Real device 720 cards (helper_data/scans) with real «Бонус снаряжения»: still 0 dialogs.
         Object[][] real = {

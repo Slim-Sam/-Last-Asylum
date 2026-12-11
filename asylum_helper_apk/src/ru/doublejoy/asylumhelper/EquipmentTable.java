@@ -1012,15 +1012,16 @@ final class EquipmentTable {
         long targetDef = popupEquipBonus[2];
 
         List<EquipEntry[]> exactMatches = new ArrayList<EquipEntry[]>();
+        // ATK is not only sword + bracers: R/SR boots (100204/100304) give ATK only. Summing two
+        // slots rejected the true set and could verify a compensating wrong one (UR Lv24 + R boots).
         for (EquipEntry e0 : pools.get(0)) {
             for (EquipEntry e1 : pools.get(1)) {
-                long atk01 = (e0.totalAtk100 + e1.totalAtk100) / 100L;
-                if (atk01 != targetAtk) continue;
                 for (EquipEntry e2 : pools.get(2)) {
                     for (EquipEntry e3 : pools.get(3)) {
+                        long atk = (e0.totalAtk100 + e1.totalAtk100 + e2.totalAtk100 + e3.totalAtk100) / 100L;
                         long hp = (e0.totalHp100 + e1.totalHp100 + e2.totalHp100 + e3.totalHp100) / 100L;
                         long df = (e0.totalDef100 + e1.totalDef100 + e2.totalDef100 + e3.totalDef100) / 100L;
-                        if (hp == targetHp && df == targetDef) {
+                        if (atk == targetAtk && hp == targetHp && df == targetDef) {
                             exactMatches.add(new EquipEntry[]{e0, e1, e2, e3});
                             if (exactMatches.size() >= limit) return exactMatches;
                         }
