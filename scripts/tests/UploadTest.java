@@ -20,6 +20,12 @@ public class UploadTest {
   HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",19148),0);server.createContext("/",UploadTest::handler);server.start();
   try{
    File d=Files.createTempDirectory("uploadtest").toFile();C c=new C(d);
+   // Finding 25: an OutOfMemoryError while building a large archive must end the upload with done(false)
+   // and release the running flag, not escape the worker thread (which killed the app without a result).
+   File oomDir=Files.createTempDirectory("upload-oom").toFile();
+   C oomCtx=new C(oomDir){int calls;public File getExternalFilesDir(String s){if(++calls==1)throw new OutOfMemoryError("test");return super.getExternalFilesDir(s);}};
+   Result oom=run(oomCtx);
+   check(!oom.ok && oom.text.contains("памяти") && !ProfileUploader.isRunning(),"OOM ends upload with done(false) and frees the flag: "+oom.text);
    // Simulate process death after an uploaded path was moved to a cleanup quarantine.
    File restartDir=Files.createTempDirectory("upload-cleanup-restart").toFile();C restartCtx=new C(restartDir);
    File stage=new File(restartDir,".upload-cleanup-0123456789abcdef0123456789abcdef");check(stage.mkdir(),"quarantine directory");

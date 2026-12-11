@@ -88,6 +88,9 @@ public final class ProfileUploader {
             boolean ok=false;String text;
             try{UploadResult result=upload(c,h,callback);text=result.message;ok=result.complete;}
             catch(Exception e){text="Отправка остановлена: "+(e.getMessage()==null?"ошибка сети":e.getMessage())+". Ожидает: "+pendingCount(c,null)+"; не подтверждённые снимки сохранены на устройстве.";}
+            // A 16 MB video batch is held several times over (archive, Base64, JSON body). An
+            // OutOfMemoryError here used to kill the whole app from this thread and never call done().
+            catch(OutOfMemoryError e){text="Отправка остановлена: не хватило памяти телефона для архива. Файлы сохранены на устройстве; закрой другие приложения и повтори.";}
             finally{RUNNING.set(false);}
             final boolean result=ok;final String message=text;h.post(()->callback.done(result,message));
         },"helper-upload").start();return true;
