@@ -1,0 +1,117 @@
+package ru.doublejoy.asylumhelper;
+
+import android.graphics.Bitmap;
+import java.io.*;
+import java.util.*;
+
+/** EquipmentTable.resolveFourSlotsWithPopupBonus finishes all 4 slots without opening a dialog
+ * and caches them as icon_table_verified. Neighbouring slots' stages compensate in the
+ * (ATK, HP, DEF) bonus, so a unique match must survive a one-step icon misread. */
+public class EquipmentBonusResolveTest {
+    static final String[] K = {"tl", "bl", "tr", "br"};
+    static void ok(boolean b, String why) { if (!b) throw new AssertionError(why); }
+    static Bitmap load(File f) throws Exception {
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f)))) {
+            int w = in.readInt(), h = in.readInt(); int[] p = new int[w * h];
+            for (int i = 0; i < p.length; i++) p[i] = 0xff000000 | in.readUnsignedByte() << 16 | in.readUnsignedByte() << 8 | in.readUnsignedByte();
+            return new Bitmap(w, h, p);
+        }
+    }
+    static List<EquipmentTable.EquipEntry> seq(String k, int lv) {
+        List<EquipmentTable.EquipEntry> out = new ArrayList<>();
+        for (int st = 0; st <= 5; st++) for (int sg = 0; sg <= 4; sg++) {
+            EquipmentTable.EquipEntry e = EquipmentTable.lookup(k, "UR", lv, st, sg);
+            if (e != null && e.level == lv && e.stars == st && e.stage == sg) out.add(e);
+        }
+        return out;
+    }
+    static EquipmentTable.IconRead icon(int slot, List<EquipmentTable.EquipEntry> cands) {
+        EquipmentTable.EquipEntry p = cands.get(0);
+        return new EquipmentTable.IconRead(slot, true, false, p.rarity, Integer.toString(p.level), p.level, 10f,
+            p.stars, p.stage, cands.size() == 1, true, p, cands);
+    }
+    static long[] bonus(EquipmentTable.EquipEntry[] c) {
+        long a = 0, h = 0, d = 0;
+        for (int i = 0; i < 4; i++) { if (i < 2) a += c[i].totalAtk100; h += c[i].totalHp100; d += c[i].totalDef100; }
+        return new long[]{a / 100, h / 100, d / 100};
+    }
+    static String fmt(EquipmentTable.EquipEntry[] c) {
+        if (c == null) return "null";
+        StringBuilder sb = new StringBuilder();
+        for (EquipmentTable.EquipEntry e : c) sb.append(e.rarity).append(e.level).append(' ').append(e.stars).append('*').append(e.stage).append("; ");
+        return sb.toString();
+    }
+
+    public static void main(String[] a) throws Exception {
+        // 1. Concrete case, Lv10 UR set: true sword 0★/1, bracers 0★/1, armor 0★/0, boots 0★/3.
+        // Sword icon read clean as 0★/0 (one ray missed); bracers partial (0★/1..0★/3).
+        // Sword 0★/0 + bracers 0★/2 gives the very same bonus: the old code verified both wrong.
+        List<List<EquipmentTable.EquipEntry>> s = new ArrayList<>();
+        for (String k : K) s.add(seq(k, 10));
+        EquipmentTable.EquipEntry[] truth = {s.get(0).get(1), s.get(1).get(1), s.get(2).get(0), s.get(3).get(3)};
+        EquipmentTable.EquipEntry[] alias = {s.get(0).get(0), s.get(1).get(2), s.get(2).get(0), s.get(3).get(3)};
+        ok(Arrays.equals(bonus(truth), bonus(alias)), "Lv10 alias premise: " + Arrays.toString(bonus(truth)) + " vs " + Arrays.toString(bonus(alias)));
+        EquipmentTable.IconRead[] reads = {
+            icon(0, Collections.singletonList(s.get(0).get(0))),
+            icon(1, Arrays.asList(s.get(1).get(2), s.get(1).get(1), s.get(1).get(3))),
+            icon(2, Collections.singletonList(s.get(2).get(0))),
+            icon(3, Arrays.asList(s.get(3).get(3), s.get(3).get(2), s.get(3).get(4)))};
+        EquipmentTable.EquipEntry[] got = EquipmentTable.resolveFourSlotsWithPopupBonus(reads, null, bonus(truth));
+        ok(got == null, "one-ray sword misread verified a compensating set: " + fmt(got) + " (truth " + fmt(truth) + ")");
+        // A dialog-verified sword removes the ambiguity: the bonus then pins bracers exactly.
+        got = EquipmentTable.resolveFourSlotsWithPopupBonus(reads, new EquipmentTable.EquipEntry[]{truth[0], null, null, null}, bonus(truth));
+        ok(got != null && got[1].stage == 1 && got[3].stage == 3, "fixed sword: " + fmt(got));
+
+        // 2. Model over every same-level UR set Lv10..60 (step 2): every clean (stage 0) slot misread as
+        // its clean neighbour, partial slots read as truth±1. Never a wrong unique answer.
+        long scen = 0, resolved = 0;
+        List<String> wrong = new ArrayList<>();
+        for (int lv = 10; lv <= 60; lv += 2) {
+            s.clear();
+            for (String k : K) s.add(seq(k, lv));
+            int[] n = {s.get(0).size(), s.get(1).size(), s.get(2).size(), s.get(3).size()};
+            for (int i0 = 0; i0 < n[0]; i0++) for (int i1 = 0; i1 < n[1]; i1++) for (int i2 = 0; i2 < n[2]; i2++) for (int i3 = 0; i3 < n[3]; i3++) {
+                int[] ti = {i0, i1, i2, i3};
+                EquipmentTable.EquipEntry[] t = new EquipmentTable.EquipEntry[4];
+                for (int q = 0; q < 4; q++) t[q] = s.get(q).get(ti[q]);
+                long[] b = bonus(t);
+                List<List<EquipmentTable.EquipEntry>> nar = new ArrayList<>();
+                for (int q = 0; q < 4; q++) {
+                    List<EquipmentTable.EquipEntry> sq = s.get(q); int x = ti[q];
+                    nar.add(t[q].stage > 0 ? new ArrayList<>(sq.subList(Math.max(0, x - 1), Math.min(sq.size(), x + 2))) : Collections.singletonList(sq.get(x)));
+                }
+                for (int q = 0; q < 4; q++) {
+                    if (t[q].stage > 0 || t[q].stars == 5) continue;
+                    for (int d = -1; d <= 1; d += 2) {
+                        int y = ti[q] + d;
+                        if (y < 0 || y >= n[q]) continue;
+                        EquipmentTable.IconRead[] r = new EquipmentTable.IconRead[4];
+                        for (int z = 0; z < 4; z++) r[z] = icon(z, z == q ? Collections.singletonList(s.get(q).get(y)) : nar.get(z));
+                        scen++;
+                        EquipmentTable.EquipEntry[] m = EquipmentTable.resolveFourSlotsWithPopupBonus(r, null, b);
+                        if (m != null) { resolved++; if (wrong.size() < 5) wrong.add("truth " + fmt(t) + " -> " + fmt(m)); }
+                    }
+                }
+            }
+        }
+        ok(scen > 500000, "too few misread scenarios " + scen);
+        ok(wrong.isEmpty(), "misread icon sets verified wrongly (" + resolved + " of " + scen + "): " + wrong);
+
+        // 3. Real device 720 cards (helper_data/scans) with real «Бонус снаряжения»: still 0 dialogs.
+        Object[][] real = {
+            {"artur_720.raw", new long[]{6828L, 1583676L, 10849L}, new int[][]{{0, 1}, {0, 0}, {2, 0}, {2, 0}}},
+            {"daskal_720.raw", new long[]{6728L, 1601676L, 10929L}, new int[][]{{0, 0}, {0, 0}, {2, 2}, {2, 0}}}};
+        for (Object[] c : real) {
+            Bitmap bm = load(new File(a[0], (String) c[0]));
+            float[][] boxes = EquipmentTable.refineFourSlotSquares(bm);
+            EquipmentTable.IconRead[] r = new EquipmentTable.IconRead[4];
+            for (int i = 0; i < 4; i++) r[i] = EquipmentTable.analyzeSlotIcon(bm, i, boxes[i], false);
+            EquipmentTable.EquipEntry[] m = EquipmentTable.resolveFourSlotsWithPopupBonus(r, null, (long[]) c[1]);
+            int[][] want = (int[][]) c[2];
+            ok(m != null, c[0] + " no longer resolves without dialogs");
+            for (int i = 0; i < 4; i++) ok(m[i].stars == want[i][0] && m[i].stage == want[i][1], c[0] + " slot " + i + ": " + fmt(m));
+        }
+        System.out.println("EquipmentBonusResolveTest OK: Lv10 compensation rejected; " + scen
+            + " one-step icon misreads, none verified; real 720 Arthur/Daskal still resolve");
+    }
+}

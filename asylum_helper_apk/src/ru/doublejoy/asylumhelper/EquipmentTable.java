@@ -964,6 +964,50 @@ final class EquipmentTable {
             }
         }
 
+        List<EquipEntry[]> exactMatches = exactBonusMatches(pools, popupEquipBonus, 2);
+        if (exactMatches.size() != 1) return null;
+        // Stages of neighbouring slots compensate each other (e.g. Lv10 sword 0★/0→0★/1 is +100 ATK,
+        // bracers 0★/2→0★/1 is −100 ATK), so a unique match is proof only if the true state is in
+        // every pool. A star icon read one step off (one ray, or a full/partial star boundary) would
+        // drop it and the compensating combination would be "verified" for two slots. Require the
+        // match to stay unique when every star-bearing icon pool is widened by one step.
+        List<List<EquipEntry>> wide = new ArrayList<List<EquipEntry>>(4);
+        for (int i = 0; i < 4; i++) {
+            boolean fixed = fixedSlots != null && fixedSlots[i] != null;
+            wide.add(fixed ? pools.get(i) : widenOneStarStep(SLOT_KEYS[i], pools.get(i)));
+        }
+        if (exactBonusMatches(wide, popupEquipBonus, 2).size() != 1) return null;
+        return exactMatches.get(0);
+    }
+
+    /** UR/MR states of one slot at one level, ordered by (stars, stage); 5★ is MR. */
+    private static List<EquipEntry> starSequence(String slotKey, int level) {
+        List<EquipEntry> out = new ArrayList<EquipEntry>();
+        for (int st = 0; st <= 5; st++) {
+            for (int sg = 0; sg <= 4; sg++) {
+                EquipEntry e = lookup(slotKey, "UR", level, st, sg);
+                if (e != null && e.level == level && e.stars == st && e.stage == sg) out.add(e);
+            }
+        }
+        return out;
+    }
+
+    static List<EquipEntry> widenOneStarStep(String slotKey, List<EquipEntry> pool) {
+        List<EquipEntry> out = new ArrayList<EquipEntry>(pool);
+        for (EquipEntry c : pool) {
+            if (!c.equipped || c.baseId % 1000 / 100 != 5 || c.level < 10) continue; // only UR/MR with stars
+            List<EquipEntry> seq = starSequence(slotKey, c.level);
+            for (int j = 0; j < seq.size(); j++) {
+                EquipEntry e = seq.get(j);
+                if (e.stars != c.stars || e.stage != c.stage) continue;
+                if (j > 0 && !containsEntry(out, seq.get(j - 1))) out.add(seq.get(j - 1));
+                if (j + 1 < seq.size() && !containsEntry(out, seq.get(j + 1))) out.add(seq.get(j + 1));
+            }
+        }
+        return out;
+    }
+
+    private static List<EquipEntry[]> exactBonusMatches(List<List<EquipEntry>> pools, long[] popupEquipBonus, int limit) {
         long targetAtk = popupEquipBonus[0];
         long targetHp = popupEquipBonus[1];
         long targetDef = popupEquipBonus[2];
@@ -979,15 +1023,13 @@ final class EquipmentTable {
                         long df = (e0.totalDef100 + e1.totalDef100 + e2.totalDef100 + e3.totalDef100) / 100L;
                         if (hp == targetHp && df == targetDef) {
                             exactMatches.add(new EquipEntry[]{e0, e1, e2, e3});
+                            if (exactMatches.size() >= limit) return exactMatches;
                         }
                     }
                 }
             }
         }
-        if (exactMatches.size() == 1) {
-            return exactMatches.get(0);
-        }
-        return null;
+        return exactMatches;
     }
 
     /**
