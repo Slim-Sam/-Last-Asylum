@@ -25,6 +25,10 @@ public class DuranSrSkillFallbackTest {
   ok(plan!=null && plan.optInt("slot",-1)==2 && plan.optBoolean("sr_layout") && plan.optBoolean("requires_two_frame_probe"),"SR third combat slot selected: "+plan);
   ok(plan.getJSONArray("levels").toString().equals("[2,2,0,0,1]"),"No inferred target and no fourth combat slot: "+plan);
   ok(plan.getDouble("tap_x")<.3 && plan.getDouble("tap_y")<.4,"Tap combat icon, not support or upgrade");
+  Bitmap second=load(new File(dir,"start2.raw"));
+  ok(EquipmentTable.readHeroSkillsTab(second,ocr,false,"Дюран")==null,"Second real stop frame: ordinary reader still rejects third badge");
+  JSONObject plan2=EquipmentTable.planSkillDescriptionFallback(second,ocr,"Дюран",false);
+  ok(plan2!=null && plan2.toString().equals(plan.toString()),"Second real stop frame takes the same fallback plan: "+plan2);
   ok(EquipmentTable.readSelectedSkillDescription(before,ocr,"Дюран",false,plan)==null,"Ignored tap");
   ok(EquipmentTable.readSelectedSkillDescription(blank,ocr,"Дюран",false,plan)==null,"Missing description");
   ok(EquipmentTable.readSelectedSkillDescription(chosen,ocr,"Робин",false,plan)==null,"Plan bound to observed hero");

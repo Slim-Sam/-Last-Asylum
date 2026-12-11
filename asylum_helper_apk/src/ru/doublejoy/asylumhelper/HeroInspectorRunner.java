@@ -815,7 +815,8 @@ final class HeroInspectorRunner {
             if (!ensureReportSession()) { reportFailureReason = "хранилище недоступно"; return -1; }
             int num = reportStore.begin(
                 currentSessionId, beforeJpeg, w, h,
-                plan.seenSummary + ", model_input=" + engine.currentSceneInputTrace(), plan.decisionReason, plan.kind, plan.targetLabel
+                plan.seenSummary + ", model_input=" + engine.currentSceneInputTrace(), plan.decisionReason, plan.kind, plan.targetLabel,
+                null, DecisionReportStore.gestureGeometry(plan.kind, plan.x0, plan.y0, plan.x1, plan.y1, plan.durationMs)
             );
             currentSessionSteps = num;
             inFlightStepNum = num;

@@ -78,9 +78,34 @@ public class DecisionReportStoreTest {
         ok(hasDiagnostic,"error diagnostic must reach exported full report");
         int continuation=reopened.begin(statSession,before,720,1280,"fresh card","safe next hero","none","test");
         reopened.finish(statSession,continuation,"none",null,"not_applicable","end");
+        // Gesture geometry: real 10.12 reports jumped card->WORLD_MAP/CITY with no
+        // coordinates, so a mis-aimed arrow tap could not be told from a game reset.
+        String gestureSession=reopened.createSession();
+        JSONObject g=DecisionReportStore.gestureGeometry("tap",.9375f,.4321f,.9375f,.4321f,65L);
+        ok(g!=null && g.getDouble("x0")==.9375 && g.getLong("duration_ms")==65,"tap geometry normalized "+g);
+        ok(DecisionReportStore.gestureGeometry("swipe",.5f,.7f,.5f,.4f,420L).getDouble("y1")==.4,"swipe geometry");
+        ok(DecisionReportStore.gestureGeometry("stop",.5f,.5f,.5f,.5f,65L)==null,"no geometry for stop");
+        ok(DecisionReportStore.gestureGeometry("wait",0f,0f,0f,0f,450L)==null,"no geometry for wait");
+        ok(DecisionReportStore.gestureGeometry("tap",Float.NaN,.5f,.5f,.5f,65L)==null,"NaN rejected");
+        ok(DecisionReportStore.gestureGeometry("tap",1.2f,.5f,1.2f,.5f,65L)==null,"off-screen rejected");
+        ok(DecisionReportStore.gestureGeometry("tap",.5f,.5f,.5f,.5f,0L)==null,"zero duration rejected");
+        int gs=reopened.begin(gestureSession,before,720,1560,"card","next hero","tap","Стрелка следующего героя «>»",null,g);
+        fail(()->reopened.begin(gestureSession,before,720,1560,"x","y","none","нет",null,new JSONObject().put("x0",.5).put("y0",.5).put("x1",.5).put("y1",.5)));
+        reopened.finish(gestureSession,gs,"executed",before,"captured","after saved");
+        JSONObject gstep=new DecisionReportStore(files).steps(gestureSession).getJSONObject(0);
+        ok(gstep.getJSONObject("gesture").getDouble("y0")==.4321,"gesture geometry persisted with BEFORE");
+        java.io.ByteArrayOutputStream gZip=new java.io.ByteArrayOutputStream();reopened.exportZip(gestureSession,gZip);
+        boolean gText=false;
+        try(java.util.zip.ZipInputStream zin=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(gZip.toByteArray()))){
+            java.util.zip.ZipEntry entry;while((entry=zin.getNextEntry())!=null)if(entry.getName().endsWith(".txt")){
+                java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] b=new byte[8192];int len;while((len=zin.read(b))!=-1)out.write(b,0,len);
+                gText|=out.toString("UTF-8").contains("Жест: (0.9375, 0.4321) → (0.9375, 0.4321), 65 мс");
+            }
+        }
+        ok(gText,"gesture geometry readable in exported text report");
         Files.write(new File(files,"decision_reports/"+id+"/000001/before.jpg").toPath(),new byte[]{1,2});
         fail(()->reopened.steps(id));
-        ok(reopened.sessions().length()==3,"session missing after additional stat-error report");
+        ok(reopened.sessions().length()==4,"session missing after additional stat-error and gesture reports");
         // Opt-in successful-step cleanup preserves JSON and export, not the two redundant JPEGs.
         String clean=r.createSession();
         int cleanStep=r.begin(clean,before,720,1280,"статы","открыть навыки","tap","Навык");

@@ -204,6 +204,24 @@ final class DecisionReportStore {
     /** Diagnostic is committed atomically with BEFORE, before any recovery gesture. */
     int begin(String session, byte[] before, int width, int height, String seen, String decision,
               String action, String target, JSONObject statReadError) throws IOException {
+        return begin(session,before,width,height,seen,decision,action,target,statReadError,null);
+    }
+    /** Planned gesture geometry in normalized screen coordinates, committed with BEFORE.
+     * Without it an unexpected jump (card -> WORLD_MAP/CITY) cannot be attributed to a
+     * mis-aimed tap versus a game-side reset. Only tap/swipe may carry geometry. */
+    static JSONObject gestureGeometry(String action, float x0, float y0, float x1, float y1, long durationMs) {
+        if(!"tap".equals(action) && !"swipe".equals(action))return null;
+        float[] v={x0,y0,x1,y1};
+        for(float f:v)if(Float.isNaN(f) || Float.isInfinite(f) || f<0f || f>1f)return null;
+        if(durationMs<=0 || durationMs>60000L)return null;
+        try {
+            return new JSONObject().put("x0",round4(x0)).put("y0",round4(y0))
+                .put("x1",round4(x1)).put("y1",round4(y1)).put("duration_ms",durationMs);
+        } catch(JSONException e) { return null; }
+    }
+    private static double round4(float f) { return Math.round(f*10000.0)/10000.0; }
+    int begin(String session, byte[] before, int width, int height, String seen, String decision,
+              String action, String target, JSONObject statReadError, JSONObject gesture) throws IOException {
         synchronized (LOCK) {
             File dir = sessionDir(session); verifyJpeg(before);
             if (width <= 0 || height <= 0 || width > 10000 || height > 10000) throw new IOException("Неверный размер кадра");
@@ -234,6 +252,14 @@ final class DecisionReportStore {
                     .put("width", width).put("height", height).put("seen", seen).put("decision", decision)
                     .put("planned_action", action).put("target", target).put("before_sha256", sha(before));
                 if (statReadError!=null) info.put("stat_read_error",new JSONObject(statReadError.toString()));
+                if (gesture!=null) {
+                    if(!"tap".equals(action) && !"swipe".equals(action))throw new IOException("Координаты жеста допустимы только для нажатия или свайпа");
+                    for(String k:new String[]{"x0","y0","x1","y1"}) {
+                        double c=gesture.optDouble(k,Double.NaN);
+                        if(Double.isNaN(c) || c<0 || c>1)throw new IOException("Неверные координаты жеста");
+                    }
+                    info.put("gesture",new JSONObject(gesture.toString()));
+                }
                 byte[] json=info.toString().getBytes(StandardCharsets.UTF_8);
                 if(json.length>MAX_STEP_JSON)throw new IOException("Диагностика шага превышает допустимый размер; продолжение запрещено");
                 capacity(before.length+json.length);
@@ -424,6 +450,9 @@ final class DecisionReportStore {
                         .append("\nВывод: ").append(st.optString("decision"))
                         .append("\nПлан: ").append(actionLabel(st.optString("planned_action")))
                         .append("\nЦель: ").append(st.optString("target"));
+                    JSONObject g=st.optJSONObject("gesture");
+                    if(g!=null) text.append(String.format(Locale.ROOT,"\nЖест: (%.4f, %.4f) → (%.4f, %.4f), %d мс",
+                        g.optDouble("x0"),g.optDouble("y0"),g.optDouble("x1"),g.optDouble("y1"),g.optLong("duration_ms")));
                     JSONObject out=st.optJSONObject("outcome");
                     if(out==null) text.append("\nРезультат: неизвестен, шаг не завершён");
                     else {

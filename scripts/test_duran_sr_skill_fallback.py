@@ -19,6 +19,8 @@ with tempfile.TemporaryDirectory(prefix='duran-sr-') as tmp:
         p=work/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text)
     image=Image.open(FIX).convert('RGB').resize((720,1560),Image.Resampling.BILINEAR)
     write_raw_rgb(image,work/'start.raw')
+    # Second real 1.0.56 stop (report 158c6b20 step 273, 10.12): same screen, other JPEG.
+    write_raw_rgb(Image.open(FIX.parent/'start_158c6b20_273.jpg').convert('RGB').resize((720,1560),Image.Resampling.BILINEAR),work/'start2.raw')
     # Simulate the selection corners only; no claim about the game's response.
     chosen=image.copy()
     # Skill box corners in this aspect ratio: rows differ by 164 px.
