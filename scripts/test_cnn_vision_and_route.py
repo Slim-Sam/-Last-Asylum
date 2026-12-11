@@ -958,8 +958,11 @@ public class RouteE2ETestMain {
         }
         // Percent sections of the same real chart. Labels are positional; the header is never replaced by the row sum.
         // Truth (read by eye on v1/016..021): «Атака героя-воина ↑» 75.5% = 30.0+12.5+2.5+0.0+20.0+0.0+10.5+0.0, the
-        // engine misses the VIP row (7 of 8 rows, labels would shift); «Общая Защита героя ↑» is 5.0% (row misread 50.6%).
-        check(pctSection(mainObs, "Атака героя-воина ↑", "75.5%", false, null), "Shifted 7/8-row section must be unverified without rows: " + mainObs.opt("chart_sections"));
+        // «VIP 2.5%» row was split by a 1 px light line into two too-short bands and lost (7 of 8 rows, labels shifted);
+        // «Общая Защита героя ↑» is 5.0% (row misread 50.6%).
+        check(pctSection(mainObs, "Атака героя-воина ↑", "75.5%", true,
+            new String[]{"Снаряжение=30.0%", "Бонус технологий=12.5%", "VIP=2.5%", "Оформление=0.0%", "Навык=20.0%", "Официальный=0.0%", "Бонус Ворона=10.5%", "Бонус эксклюзивного оружия=0.0%"}),
+            "Attack % section with the VIP row: " + mainObs.opt("chart_sections"));
         check(pctSection(mainObs, "Общая Защита героя ↑", "5.0%", false, null), "Header 5.0% must not be replaced by a misread row 50.6%: " + mainObs.opt("chart_sections"));
         check(pctSection(mainObs, "Здоровье героя-воина ↑", "58.0%", true,
             new String[]{"Снаряжение=17.0%", "Бонус технологий=10.5%", "VIP=2.5%", "Оформление=0.0%", "Навык=20.0%", "Официальный=0.0%", "Бонус Ворона=8.0%", "Бонус эксклюзивного оружия=0.0%"}),

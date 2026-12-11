@@ -2856,7 +2856,11 @@ final class HeroInspectorEngine {
         int rightColStart = Math.round(0.76f * rw);
         int minRowH = Math.max(5, Math.round(0.0075f * h));
         int maxRowH = Math.max(16, Math.round(0.040f * h));
-        int s = -1;
+        int s = -1, lastOn = -1;
+        // A text band may contain one lighter pixel row (JPEG, thin glyph joints). Real 05.12 chart v1/021: «VIP 2.5%»
+        // split into 11 px + 5 px bands, both below minRowH, so the row vanished and every later template label shifted.
+        // The stat-popup reader already tolerates a 1 px gap; rows are ~20 px apart, so this never joins two rows.
+        final int maxIntraGap = 1;
         for (int r = 0; r <= rh; r++) {
             int dark = 0, darkRight = 0;
             if (r < rh) {
@@ -2872,16 +2876,18 @@ final class HeroInspectorEngine {
                 }
             }
             boolean on = r < rh && (dark >= minDark || darkRight >= 2);
-            if (on && s < 0) {
-                s = r;
-            } else if (!on && s >= 0) {
-                int bh = r - s;
+            if (on) {
+                if (s < 0) s = r;
+                lastOn = r;
+            } else if (s >= 0 && (r == rh || r - lastOn > maxIntraGap)) {
+                int end = lastOn + 1;
+                int bh = end - s;
                 // Отсекаем строки, физически разрезанные верхней или нижней маской области прокрутки
-                boolean clippedAtViewportEdge = (s <= 1 || r >= rh - 1);
+                boolean clippedAtViewportEdge = (s <= 1 || end >= rh - 1);
                 if (!clippedAtViewportEdge && bh >= minRowH && bh <= maxRowH) {
                     int padY = Math.max(2, Math.round(0.24f * bh));
                     float ry0 = Math.max(vy0, (ay0 + s - padY) / (float) h);
-                    float ry1 = Math.min(vy1, (ay0 + r + padY) / (float) h);
+                    float ry1 = Math.min(vy1, (ay0 + end + padY) / (float) h);
                     float[] rSpan = tightChartValueSpan(bm, ry0, ry1);
                     if (rSpan != null) {
                         boolean isHdr = isChartHeaderBand(bm, ry0, ry1);
