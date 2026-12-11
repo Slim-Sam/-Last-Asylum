@@ -39,6 +39,27 @@ public class SkillGeometry57Test {
   ok(EquipmentTable.strictSkillEvidenceKey(gren,ocr,"Гренвальд",why)==null && "native_scale_unconfirmed".equals(why.optString("reason")),"Гренвальд JPEG reason: "+why);
   JSONObject plan=EquipmentTable.planSkillDescriptionFallback(gren,ocr,"Гренвальд",false);
   ok(plan!=null && plan.getInt("slot")==1 && plan.getJSONArray("levels").toString().equals("[3,0,3,3,0]"),"fallback only for unconfirmed badge 2: "+plan);
+  // 4) Reader conflict with every badge strictly readable (device audit 11.12): the
+  //    disputed badge becomes the ONLY tap target; nothing else qualifies.
+  JSONObject audit=new JSONObject(new String(Files.readAllBytes(new File(a[3]).toPath()),"UTF-8"));
+  ok(EquipmentTable.ambiguousSkillTarget(audit)==-1,"device audit has no unreadable badge (why it never tapped)");
+  JSONObject ord=new JSONObject().put("max_level",15).put("levels",new JSONArray("[3,13,3,3,0]"));
+  ok(EquipmentTable.conflictSkillTarget(audit,ord)==1,"ordinary 13 vs strict 3 -> tap badge 2");
+  ok(EquipmentTable.conflictSkillTarget(audit,new JSONObject(ord.toString()).put("levels",new JSONArray("[3,3,3,3,0]")))==-1,"agreement -> no tap");
+  ok(EquipmentTable.conflictSkillTarget(audit,new JSONObject(ord.toString()).put("levels",new JSONArray("[3,13,4,3,0]")))==-1,"two conflicts -> no guess");
+  ok(EquipmentTable.conflictSkillTarget(audit,new JSONObject(ord.toString()).put("max_level",25))==-1,"different cap -> no tap");
+  ok(EquipmentTable.conflictSkillTarget(audit,new JSONObject(ord.toString()).put("levels",new JSONArray("[3,16,3,3,0]")))==-1,"ordinary above cap is not a witness");
+  ok(EquipmentTable.conflictSkillTarget(audit,null)==-1,"ordinary missing -> unknown badge, no tap");
+  JSONObject split=new JSONObject(audit.toString()).put("width360_key","3:3/15:3:4:3:3");
+  ok(EquipmentTable.conflictSkillTarget(split,ord)==-1,"strict scales disagree -> no conflict target");
+  JSONObject wrongSel=new JSONObject(audit.toString()).put("description_level",4);
+  ok(EquipmentTable.conflictSkillTarget(wrongSel,ord)==-1,"selected badge must equal description");
+  // Hybrid (device audit + report-JPEG pixels; NOT native RGB): the plan taps badge 2,
+  // zeroes its disputed level and records both readings.
+  JSONObject hp=EquipmentTable.planSkillDescriptionFallbackFromAudit(gren,ocr,"Гренвальд",false,audit);
+  ok(hp!=null && hp.getInt("slot")==1 && hp.getJSONArray("levels").toString().equals("[3,0,3,3,0]")
+     && hp.getJSONObject("reader_conflict").getInt("ordinary")==13 && hp.getJSONObject("reader_conflict").getInt("strict")==3
+     && !hp.has("short_level_witness") && hp.optBoolean("requires_two_frame_probe"),"conflict plan: "+hp);
   System.out.println("PASS skill badge geometry (device table "+two+" two-digit / "+leftArt+" left-artwork), Lucius + Гренвальд 11.12 frames");
  }
 }

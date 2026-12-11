@@ -1430,6 +1430,12 @@ final class EquipmentTable {
 
     /** {@code why} (diagnostic only) receives the exact rejection reason and the ordinary reading. */
     static String strictSkillEvidenceKey(Bitmap bm, RuTextOcrCnn ocr, String hero, JSONObject why) {
+        return strictSkillEvidenceKey(bm,ocr,hero,why,true);
+    }
+
+    /** {@code matchOrdinary=false} only for a reader-conflict fallback: there the ordinary reader
+     * is the disputed witness, and the selected description must agree with every strict scale. */
+    static String strictSkillEvidenceKey(Bitmap bm, RuTextOcrCnn ocr, String hero, JSONObject why, boolean matchOrdinary) {
         String nativeKey=strictSkillEvidenceAtScale(bm,ocr,hero);
         if(nativeKey==null) {reason(why,"native_scale_unconfirmed",null,null);return null;}
         if(bm.getWidth()<=360)return nativeKey;
@@ -1445,7 +1451,7 @@ final class EquipmentTable {
                     // is not rescued by downscaling.
                     if(nativeKey!=null && agreeSkillEvidence(nativeKey,other)==null) {reason(why,"scale_"+width+"_disagrees",originalReading,other);return null;}
                     if(matched!=null && agreeSkillEvidence(matched,other)==null) {reason(why,"scales_disagree",originalReading,other);return null;}
-                    if(!skillsMatchStrictEvidence(originalReading,other)) {
+                    if(matchOrdinary && !skillsMatchStrictEvidence(originalReading,other)) {
                         reason(why,originalReading==null?"ordinary_reader_missing":"ordinary_reader_mismatch",originalReading,other);return null;}
                     matched=other;
                 }
@@ -1659,6 +1665,34 @@ final class EquipmentTable {
         return target;
     }
 
+    /** Exactly one badge where a consistent strict read (all scales agree, selected badge
+     * equals the description) and the ordinary reader differ; -1 otherwise. The disputed
+     * value is never kept: the plan zeroes it and the selected description decides. */
+    static int conflictSkillTarget(JSONObject audit, JSONObject ordinary) {
+        if(audit==null || ordinary==null)return -1;
+        int selected=audit.optInt("selected_slot",-1),level=audit.optInt("description_level",-1);
+        int cap=audit.optInt("description_max",-1);
+        if(selected<0 || selected>=4 || level<1 || cap<5 || cap>40 || level>cap)return -1;
+        JSONArray badges=audit.optJSONArray("badges"),levels=ordinary.optJSONArray("levels");
+        if(badges==null || badges.length()!=4 || levels==null || levels.length()<4 || ordinary.optInt("max_level",-1)!=cap)return -1;
+        String[] nativeKey=audit.optString("native_key","").split(":");
+        if(nativeKey.length!=6)return -1;
+        int target=-1;
+        for(int i=0;i<4;i++) {
+            JSONObject b=badges.optJSONObject(i);if(b==null)return -1;
+            int value=b.optInt("strict_value",-1);
+            if(value<1 || value>cap || (i==selected && value!=level))return -1;
+            for(String key:new String[]{"native_key","width360_key","width400_key"}) {
+                String[] parts=audit.optString(key,"").split(":");
+                if(parts.length==6 && parseSkillIntSafe(parts[i+2])!=value)return -1;
+            }
+            int other=levels.optInt(i,-1);
+            if(other<1 || other>cap)return -1;
+            if(other!=value) {if(target>=0)return -1;target=i;}
+        }
+        return target;
+    }
+
     static JSONObject planSkillDescriptionFallback(Bitmap bm,RuTextOcrCnn ocr,String hero,boolean ew) {
         if(isTrueSrHero(hero))return planSrSkillDescriptionFallback(bm,ocr,hero,ew);
         if(!activeCombatSkills(bm,hero))return null;
@@ -1674,7 +1708,18 @@ final class EquipmentTable {
         if(selected<0 || selected>=4 || audit.optInt("selected_slot",-1)!=selected
                 || desc[0]<1 || cap<5 || cap>40 || desc[0]>cap)return null;
         JSONArray badges=audit.optJSONArray("badges");if(badges==null || badges.length()!=4)return null;
-        int target=ambiguousSkillTarget(audit);if(target<0)return null;
+        int target=ambiguousSkillTarget(audit);
+        int conflictValue=-1;
+        if(target<0) {
+            // All badges strictly readable, but the ordinary reader disagrees on exactly
+            // one of them (11.12 Гренвальд: strict 3:3:3:3, ordinary 3:13:3:3). Without a
+            // target the tab could only stop; selecting THAT icon lets the game's own
+            // description decide, re-verified on two fresh frames like any fallback.
+            JSONObject ordinary=readHeroSkillsTab(bm,ocr,ew,hero);
+            target=conflictSkillTarget(audit,ordinary);
+            if(target<0)return null;
+            conflictValue=ordinary.optJSONArray("levels").optInt(target,-1);
+        }
         int[] levels=new int[5];
         for(int i=0;i<4;i++)levels[i]=badges.optJSONObject(i).optInt("strict_value",-1);
         // The audit selector is diagnostic; the independent corner selector
@@ -1689,8 +1734,10 @@ final class EquipmentTable {
                 .put("levels",new JSONArray()).put("stars",new JSONArray()).put("slot5_unlocked",u5);
             for(int n:levels)plan.getJSONArray("levels").put(n);
             for(int n:stars)plan.getJSONArray("stars").put(n);
-            int shortWitness=shortSkillFallbackWitness(audit,target);
+            int shortWitness=conflictValue>=0?-1:shortSkillFallbackWitness(audit,target);
             if(shortWitness>0)plan.put("short_level_witness",shortWitness);
+            if(conflictValue>=0)plan.put("reader_conflict",new JSONObject().put("ordinary",conflictValue)
+                .put("strict",badges.optJSONObject(target).optInt("strict_value",-1)));
             JSONObject targetBadge=badges.optJSONObject(target);
             if(targetBadge.optBoolean("single_digit",true) || targetBadge.optInt("template_value",-1)<10)
                 plan.put("requires_two_frame_probe",true);
@@ -1717,7 +1764,7 @@ final class EquipmentTable {
                 // be the trailing digit of 12/15. Require a fresh, strict native
                 // proof of ALL four badges, including this selected one; for
                 // inputs wider than 360 it also verifies an additional scale.
-                String evidence=strictSkillEvidenceKey(bm,ocr,hero);
+                String evidence=strictSkillEvidenceKey(bm,ocr,hero,null,!plan.has("reader_conflict"));
                 String[] fields=evidence==null?new String[0]:evidence.split(":");
                 if(fields.length!=6 || parseSkillIntSafe(fields[0])!=target
                         || parseSkillIntSafe(fields[target+2])!=desc[0])return null;

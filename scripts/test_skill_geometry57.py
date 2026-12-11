@@ -23,4 +23,4 @@ with tempfile.TemporaryDirectory(prefix='skill-geometry57-') as tmp:
     classes=work/'classes';classes.mkdir()
     files=[str(p) for p in work.rglob('*.java')]+[str(SRC/(n+'.java')) for n in ('ErrorPlate','HeroScreen','DigitOcr','CnnOps','HeroIdCnn','SceneUiCnn','RuTextOcrCnn','EquipmentObservationStore','VerifiedEquipmentCache','EquipmentTable','HeroInspectorEngine','ProfileDb')]+[str(ROOT/'scripts/tests/SkillGeometry57Test.java')]
     subprocess.run(['javac','-nowarn','-encoding','UTF-8','-source','8','-target','8','-cp',str(JAR),'-d',str(classes),*files],check=True)
-    subprocess.run(['java','-cp',f'{classes}:{JAR}','ru.doublejoy.asylumhelper.SkillGeometry57Test',str(ROOT/'asylum_helper_apk/assets'),str(work),str(FIX/'device_badges.json')],check=True)
+    subprocess.run(['java','-cp',f'{classes}:{JAR}','ru.doublejoy.asylumhelper.SkillGeometry57Test',str(ROOT/'asylum_helper_apk/assets'),str(work),str(FIX/'device_badges.json'),str(FIX/'grenwald_native_audit.json')],check=True)
