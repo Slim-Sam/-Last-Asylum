@@ -1678,6 +1678,20 @@ public class RouteE2ETestMain {
             JSONObject canonical=valid.toSlotJson(lv,"dialog_table_verified");
             cachedSlot.put("details",new JSONObject(canonical.toString()));warmSnapSlots.put(key,new JSONObject(canonical.toString()));
         }
+        // The first pass mixes the 03.12 lesson popups (Marlena BM 4,454,012, attack 98,691) with the 05.12 card
+        // (BM 4,454,638, attack 98,693; both read by eye). Make the synthetic warm snapshot's stat totals equal the
+        // card, as a real same-moment pass would; the skip requires card stats == snapshot totals.
+        {
+            RuTextOcrCnn.CardStatsRead cardNow=ocr.readCardStats(fMarlena);
+            check(cardNow.crossCheckedOk && "98693".equals(cardNow.attack),"Marlena 05.12 card stats: "+cardNow.attack);
+            JSONObject warmSnap=warmRoot.getJSONObject("heroes").getJSONObject("H01").getJSONObject("hero_snapshot");
+            JSONObject warmPopups=warmSnap.getJSONObject("stat_popups");
+            String[][] cardVals={{"attack",cardNow.attack},{"health",cardNow.health},{"defense",cardNow.defense},{"leadership",cardNow.leadership}};
+            for(String[] kv:cardVals) {
+                JSONObject pop=warmPopups.getJSONObject(kv[0]);long card=Long.parseLong(kv[1]),delta=card-pop.getLong("total");
+                pop.put("total",card).put("bonus_sum",pop.getLong("bonus_sum")+delta);warmSnap.put(kv[0],kv[1]);
+            }
+        }
         // --- Pass 2: Fast Hero Skip when BOTH BM and all 4 validated armor slots match ---
         HeroInspectorEngine engWarm = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
         landToTop(engWarm, fListAll, liveLower);
@@ -1700,6 +1714,26 @@ public class RouteE2ETestMain {
             check(rec!=null && rec.optBoolean("skipped_unchanged_hero"),"Squad change must preserve warm equipment path: "+tag+" "+freshSquad.decisionReason);
             if(tag.equals("_unknown")) check(!rec.has("squad_observed") && !rec.has("squad"),"Unknown must not resurrect cached assignment");
             else check(rec.optBoolean("squad_observed") && (tag.equals("2")?"2":"").equals(rec.optString("squad")),"Fresh squad must override cached value: "+tag+" "+rec.opt("squad"));
+        }
+
+        // Equal BM is not equal stats (VIP/month pass/buildings): the skip writes cached totals as current,
+        // so a card whose cross-checked attack differs from the snapshot must be re-read, not skipped.
+        {
+            JSONObject snapPopups=warmRoot.getJSONObject("heroes").getJSONObject("H01").getJSONObject("hero_snapshot").getJSONObject("stat_popups");
+            JSONObject atkPopup=snapPopups.getJSONObject("attack");
+            long atkTotal=atkPopup.getLong("total"), atkSum=atkPopup.getLong("bonus_sum");
+            atkPopup.put("total",atkTotal+1000L).put("bonus_sum",atkSum+1000L);
+            HeroInspectorEngine staleEng=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+            landToTop(staleEng,fListAll,liveLower);
+            HeroInspectorEngine.PlannedAction stale=staleEng.step(fMarlena,"stale_stats_no_skip");
+            check(stale.completedHeroRecord==null && !stale.decisionReason.contains("совпадают с базой"),
+                "Card attack differing from the cached snapshot must not fast-skip with stale totals: "+stale.decisionReason);
+            atkPopup.put("total",atkTotal).put("bonus_sum",atkSum);
+            HeroInspectorEngine againEng=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+            landToTop(againEng,fListAll,liveLower);
+            HeroInspectorEngine.PlannedAction again=againEng.step(fMarlena,"stats_match_skip");
+            check(again.completedHeroRecord!=null && again.completedHeroRecord.optBoolean("skipped_unchanged_hero"),
+                "Restored snapshot must fast-skip again: "+again.decisionReason);
         }
 
         // Old schema-3 snapshots without skills must refresh only subtabs, not popups/gear.
@@ -2030,6 +2064,19 @@ public class RouteE2ETestMain {
             && eng209.currentPartialHeroRecord().getJSONArray("chart_pages").length() == 4,
             "Hero #2 chart must read all 4 pages bottom->top and close via X at top");
 
+        // eng209 also mixes 03.12 popups (attack 98,691 / defense 74,717) with the 05.12 card (BM 4,454,638, attack
+        // 98,693): align the cached H01 totals with this card, as a real same-moment pass would.
+        {
+            java.lang.reflect.Field rf209=VerifiedEquipmentCache.class.getDeclaredField("rootJson");rf209.setAccessible(true);
+            JSONObject snap209=((JSONObject)rf209.get(eqCache)).getJSONObject("heroes").getJSONObject("H01").getJSONObject("hero_snapshot");
+            RuTextOcrCnn.CardStatsRead card209=ocr.readCardStats(fCard209);
+            check(card209.crossCheckedOk,"20:9 Marlena card stats must be cross-checked");
+            String[][] kv209={{"attack",card209.attack},{"health",card209.health},{"defense",card209.defense},{"leadership",card209.leadership}};
+            for(String[] kv:kv209) {
+                JSONObject pop=snap209.getJSONObject("stat_popups").getJSONObject(kv[0]);long card=Long.parseLong(kv[1]),delta=card-pop.getLong("total");
+                pop.put("total",card).put("bonus_sum",pop.getLong("bonus_sum")+delta);snap209.put(kv[0],kv[1]);
+            }
+        }
         // Verify 20:9 fast-skip after H01 (BM=4454638) was completed on eng209, AND verify armor-change invalidation!
         HeroInspectorEngine eng209Skip = new HeroInspectorEngine(scene, hero, ocr, eqStore, eqCache);
         landToTop(eng209Skip, fListAll, liveLower);

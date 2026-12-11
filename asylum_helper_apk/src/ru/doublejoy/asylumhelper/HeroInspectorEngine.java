@@ -1239,7 +1239,7 @@ final class HeroInspectorEngine {
         boolean hasCachedChartSections = cachedSnapCandidate != null
             && isCompleteCachedChartSections(cachedSnapCandidate.optJSONArray("chart_sections"))
             && hasVerifiedStatSums(cachedSnapCandidate);
-        if (hasCachedChartSections && verifiedEquipCache.maySkipHero(
+        if (hasCachedChartSections && cardStatsMatchSnapshot(stats, cachedSnapCandidate) && verifiedEquipCache.maySkipHero(
                 curHeroCode, stats.bm, curHeroSlotEquipped, curHeroSlotSigs,
                 curHeroSlotBadgeLevels, curHeroHasExclWeapon, curHeroExclWeaponSig)) {
             JSONObject fastHero = cachedSnapCandidate;
@@ -1674,6 +1674,25 @@ final class HeroInspectorEngine {
         }
 
         return finishAllEquipmentSlots(bm, sr, seen);
+    }
+
+    /**
+     * The skip path keeps the cached popups/chart and writes their totals as the hero's current
+     * attack/health/defense/leadership. BM alone was the only "unchanged" evidence for them, and
+     * BM is not a function of the four stats (idx92/idx95: same stats, different BM). The freshly
+     * cross-checked card numbers must equal the snapshot, otherwise the hero is re-read. In a real
+     * pass card and chart are read at the same moment, so a mismatch costs only a full re-read.
+     */
+    static boolean cardStatsMatchSnapshot(RuTextOcrCnn.CardStatsRead stats, JSONObject snap) {
+        if (stats == null || snap == null) return false;
+        JSONObject popups = snap.optJSONObject("stat_popups");
+        String[][] pairs = {{"attack", stats.attack}, {"health", stats.health}, {"defense", stats.defense}, {"leadership", stats.leadership}};
+        for (String[] p : pairs) {
+            String cached = popupTotalOrFallback(popups, p[0], snap.optString(p[0], "")).trim();
+            String card = p[1] == null ? "" : p[1].trim();
+            if (card.isEmpty() || !card.equals(cached)) return false;
+        }
+        return true;
     }
 
     private static String popupTotalOrFallback(JSONObject popups, String statKey, String fallback) {
