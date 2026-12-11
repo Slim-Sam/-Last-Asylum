@@ -40,19 +40,15 @@ public class Griffith54RecoveryTest {
             HeroInspectorEngine.PlannedAction p=e.step(first,id+":after");empty(e,p);ok(p.kind.equals("wait"),"First fresh proof waits: "+p.decisionReason);
             p=e.step(second,id+":stop");
             System.out.println(id+" action="+p.kind+" target="+p.targetLabel+" reason="+p.decisionReason);
-            ok(p.kind.equals("tap")&&p.targetLabel.contains("Характеристики"),"Second fresh proof should safely advance: "+p.decisionReason);
-            ok(!r2.isTapInsideDangerZone(p.x0,p.y0)&&!(p.x0>=.16f&&p.x0<=.84f&&p.y0>=.815f&&p.y0<=.895f),"Danger checks remain in force");
-            ok(p.completedHeroRecord==null&&!e.currentPartialHeroRecord().optBoolean("inspection_complete"),"No invented full route");
-            JSONObject sk=e.currentPartialHeroRecord().getJSONObject("skills");ok(sk.getJSONArray("levels").toString().equals("[5,5,5,1,1]")&&sk.getInt("max_level")==30,"Expected skill levels");
+            // 1.0.59: arrival is confirmed on the second capture; the already selected skill 4
+            // gets its first description read there, the next capture confirms Lv.1/30.
+            empty(e,p);ok(p.kind.equals("wait"),"Arrival confirmed, first description read of selected skill 4: "+p.decisionReason);
             ok(e.currentPartialHeroRecord().getJSONObject("skill_tab_confirmation").getInt("matching_observations")==2,"Two-frame audit");
-            // Counterfactual continuation: this is the earlier STATS screenshot,
-            // not an observed post-tap frame. Preceding hero details are simulated.
-            Bitmap stats=load(id+"_stats_before");SceneUiCnn.SceneResult rs=scene.analyze(stats);
-            set(e,"curHeroAllEquipSlotsVerified",true); // Synthetic prerequisite, not observed gear.
-            p=e.step(stats,id+":simulated_return_stats");
-            ok(p.kind.equals("tap")&&p.targetLabel.contains("следующего героя"),"On a confirmed stats screen proceed to next hero: "+p.decisionReason);
-            ok(p.completedHeroRecord!=null&&p.completedHeroRecord.optBoolean("inspection_complete"),"Simulated record completes only after stats return");
-            ok(!rs.isTapInsideDangerZone(p.x0,p.y0),"Next arrow must also pass danger veto");
+            p=e.step(first,id+":after_again");empty(e,p);
+            ok(p.kind.equals("tap")&&p.targetLabel.equals("Значок навыка 1"),"Skill 4 confirmed from its description; select skill 1: "+p.decisionReason);
+            ok(!r2.isTapInsideDangerZone(p.x0,p.y0)&&!(p.x0>=.16f&&p.x0<=.84f&&p.y0>=.815f&&p.y0<=.895f),"Danger checks remain in force");
+            ok(p.x0<.3f&&p.y0<.3f,"Skill 1 icon is top-left: "+p.x0+","+p.y0);
+            ok(p.completedHeroRecord==null&&!e.currentPartialHeroRecord().optBoolean("inspection_complete"),"No invented full route");
         }
         Bitmap b=load("f1eb_after");SceneUiCnn.SceneResult r=scene.analyze(b);
         HeroInspectorEngine e=engine();HeroInspectorEngine.PlannedAction p=e.step(b,"same");empty(e,p);
@@ -63,7 +59,8 @@ public class Griffith54RecoveryTest {
         float[] blockedFlags=r.flagProbs.clone();blockedFlags[0]=.8f;
         p=analyzed(e,b,altered(r,r.inputTrace,blockedFlags,false,false,r.boxesByClass),"overlay_between");empty(e,p);ok(!p.kind.equals("tap"),"Overlay blocks the second observation");
         p=e.step(load("f1eb_stop"),"after_veto_1");empty(e,p);ok(p.kind.equals("wait"),"Overlay breaks evidence continuity");
-        p=e.step(b,"after_veto_2");ok(p.kind.equals("tap")&&p.targetLabel.contains("Характеристики"),"Two fresh proofs required after veto");
+        p=e.step(b,"after_veto_2");empty(e,p);ok(p.kind.equals("wait")&&e.currentPartialHeroRecord().has("skill_tab_confirmation"),"Two fresh proofs after veto confirm the tab");
+        p=e.step(load("f1eb_stop"),"after_veto_3");ok(p.kind.equals("tap")&&p.targetLabel.equals("Значок навыка 1"),"Then the description walk continues: "+p.decisionReason);
         for(String state:new String[]{"no_stats","wrong_hero","no_code","not_roster","returning","wrong_pending","no_source"}){
             e=engine();if(state.equals("no_stats"))set(e,"curHeroObs",new JSONObject());if(state.equals("wrong_hero"))set(e,"curHeroNameRu","Люциус");if(state.equals("no_code"))set(e,"curHeroCode",null);if(state.equals("not_roster"))set(e,"enteredThroughRoster",false);if(state.equals("returning"))set(e,"returningToWorld",true);if(state.equals("wrong_pending"))set(e,"pendingHeroTab",1);
             p=e.step(b,state.equals("no_source")?null:state);empty(e,p);ok(p.kind.equals("wait")||p.kind.equals("stop"),"No tap without prerequisite: "+state);
@@ -79,7 +76,7 @@ public class Griffith54RecoveryTest {
         for(String trace:new String[]{"96x128:HERO_CARD_STARS@0.4;144x192:EQUIPMENT_DIALOG@0.8;192x256:HERO_CARD_SKILL@0.7;no_agreement","96x128:HERO_CARD_STARS@0.4;144x192:HERO_CARD_LOCKED@0.8;192x256:HERO_CARD_SKILL@0.7;no_agreement","96x128:HERO_CARD_STARS@0.4;144x192:HERO_CARD_SKILL@0.8;192x256:UNKNOWN@0.7;no_agreement","96x128:HERO_CARD_STARS@0.4;144x192:HERO_CARD_SKILL@NaN;192x256:HERO_CARD_SKILL@0.7;no_agreement"}){
             e=engine();SceneUiCnn.SceneResult bad=altered(r,trace,r.flagProbs,false,false,r.boxesByClass);for(int i=0;i<4;i++){p=analyzed(e,b,bad,"conflict"+i);empty(e,p);ok(p.kind.equals(i==3?"stop":"wait"),"Unsafe resolution conflict cannot bypass gate");}
         }
-        e=engine();p=e.step(b,"danger1");empty(e,p);Map<String,List<SceneUiCnn.UiBox>> boxes=new HashMap<String,List<SceneUiCnn.UiBox>>(r.boxesByClass);boxes.put("danger_bottom_spend_btn",Arrays.asList(new SceneUiCnn.UiBox("danger_bottom_spend_btn",.99f,0f,.94f,1f,.99f)));p=analyzed(e,b,altered(r,r.inputTrace,r.flagProbs,false,false,boxes),"danger2");ok(p.kind.equals("stop")&&p.decisionReason.contains("ВЕТО"),"Danger veto after two proofs");
+        e=engine();p=e.step(b,"danger1");empty(e,p);p=e.step(load("f1eb_stop"),"danger1b");empty(e,p);Map<String,List<SceneUiCnn.UiBox>> boxes=new HashMap<String,List<SceneUiCnn.UiBox>>(r.boxesByClass);boxes.put("danger_bottom_spend_btn",Arrays.asList(new SceneUiCnn.UiBox("danger_bottom_spend_btn",.99f,0f,0f,1f,.5f)));p=analyzed(e,b,altered(r,r.inputTrace,r.flagProbs,false,false,boxes),"danger2");ok(p.kind.equals("stop")&&p.decisionReason.contains("ВЕТО"),"Danger veto on the skill icon tap: "+p.decisionReason);
         System.out.println("PASS Griffith54: three recorded partial routes, distinct sources, identity/evidence, conflicts, overlays, safety veto; no device claim");
     }
 }

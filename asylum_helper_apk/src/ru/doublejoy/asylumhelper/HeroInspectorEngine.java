@@ -303,9 +303,15 @@ final class HeroInspectorEngine {
     private int subTabWaitRetries = 0;
     private int subTabTapRetries = 0;
     private int subTabOverlayWaitRetries;
-    private int skillProbeAttempts,skillProbeMatches;
-    private String skillProbeKey;
-    private final Set<String> skillProbeSources=new HashSet<String>();
+    // Skill walk: every combat skill is selected and its level is read only from
+    // its own description (two fresh matching frames per skill).
+    private boolean skillWalkActive;
+    // skillWalkSlot indexes skillWalkOrder (physical icons), not the icon itself.
+    private int skillWalkSlot,skillWalkCount,skillWalkTaps,skillWalkFramesSinceTap,skillWalkAttempts,skillWalkMatches;
+    private String skillWalkPrevKey;
+    private int[] skillWalkLevels,skillWalkCaps,skillWalkOrder;
+    private JSONArray skillWalkReads;
+    private final Set<String> skillWalkSources=new HashSet<String>();
     private float pendingTabX;
     private boolean heroSkillsObserved = false;
     private boolean returningToWorld = false;
@@ -364,8 +370,8 @@ final class HeroInspectorEngine {
         sceneInputTrace = sr.inputTrace;
         PlannedAction resolutionGate = resolutionRecoveryGate(sr, sourceRef);
         if (resolutionGate != null) {
-            skillDiagnostic = null; skillDescriptionMatches = 0; skillEvidenceFrames = 0;
-            skillProbeMatches=0; skillProbeKey=null;
+            skillDiagnostic = null; skillEvidenceFrames = 0;
+            skillWalkMatches=0; skillWalkPrevKey=null;
             return resolutionGate;
         }
         return stepAnalyzed(bm,sr,sourceRef);
@@ -390,22 +396,19 @@ final class HeroInspectorEngine {
         // Narrow exception for an already-dispatched SKILL tab only. This does not
         // change the CNN result or permit an arbitrary low-confidence route: the
         // ordinary subtab handler still requires two distinct matching captures.
+        // The level walk carries its own structural proof per frame (active «Навык» tab,
+        // identity, one framed icon, description read at two scales, fresh frames), so a
+        // SKILL/STARS/LOCKED disagreement between scene resolutions cannot stall it.
+        if (skillWalkActive && enteredThroughRoster && !returningToWorld) {
+            settleRetries = 0;
+            return handleSkillWalk(bm,sr,seen,sourceRef);
+        }
         if (sr.sceneConfidence < .55f && lowConfidenceSkillCandidate(bm,sr)) {
             settleRetries = 0;
             return handleHeroSubTabs(bm,sr,seen);
         }
         if ("UNKNOWN".equals(sr.scene) || sr.sceneConfidence < 0.55f) {
             skillEvidenceFrames=0;
-            skillDescriptionMatches=0;
-            // A merely low SKILL/STARS frame may be waited out between fresh
-            // observations; overlays or a conflicting scene invalidate the
-            // earlier probe and require two new safe observations.
-            if(sr.helperOverlayDetected || sr.flag("overlay_system_or_helper")>=.55f
-                    || sr.flag("overlay_top_banner")>=.55f || RuTextOcrCnn.hasScrollingTopBanner(bm)
-                    || !("HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene))
-                    || !onlySkillStarsResolutionConflict(sr.inputTrace)) {
-                skillProbeMatches=0;skillProbeKey=null;
-            }
             if (++settleRetries <= MAX_SETTLE_RETRIES) {
                 return PlannedAction.waitSettle(seen, "Экран в переходном состоянии (" + sr.scene + ") — жду стабилизации (" + settleRetries + "/" + MAX_SETTLE_RETRIES + ")");
             }
@@ -416,7 +419,6 @@ final class HeroInspectorEngine {
         if (subPhase == HeroSubPhase.STAT_READ_SKIP_RECOVERY)
             return recoverAfterStatReadFailure(bm, sr, seen, sourceRef);
         if (returningToWorld) return stepReturnToWorld(bm, sr, seen);
-        if(skillDescriptionPlan!=null && enteredThroughRoster) return handleSkillDescriptionFallback(bm,sr,seen,sourceRef);
 
         // 3. Посадка в список героев и вкладку «Все» (Шаги 1..3), пока обход ещё не вошёл в карточку через список
         if (!enteredThroughRoster) {
@@ -1943,7 +1945,8 @@ final class HeroInspectorEngine {
         return new String[]{"Характеристики", "Звёзды", "Навык", "Пробуждение"}[index];
     }
 
-    static final int SKILL_READER_REVISION=5;
+    // 6: levels come only from each skill's own description after selecting its icon.
+    static final int SKILL_READER_REVISION=6;
 
     static boolean needsSkillRefresh(JSONObject hero) {
         return hero!=null && (hero.has("skills") || hero.has("skill_tab_confirmation"))
@@ -1955,127 +1958,133 @@ final class HeroInspectorEngine {
     static boolean hasVerifiedStatSums(JSONObject hero) { return ProfileDb.hasVerifiedStatSums(hero); }
 
     private JSONObject skillDiagnostic;
-    private JSONObject skillDescriptionPlan,skillDescriptionCandidate;
-    private String skillFrameSource,previousSkillDescription;
-    private int skillDescriptionAttempts,skillDescriptionMatches;
-    private boolean skillDescriptionTried;
-    private final java.util.Set<String> skillDescriptionSources=new java.util.HashSet<String>();
+    private String skillFrameSource;
+    private static final int MAX_SKILL_WALK_FRAMES=8;
 
-    private boolean safeSkillDescriptionFrame(Bitmap bm,SceneUiCnn.SceneResult sr) {
-        if(subPhase!=HeroSubPhase.HERO_SUBTABS || curHeroObs==null || curHeroNameRu==null
-                || !"HERO_CARD_SKILL".equals(sr.scene) || sr.sceneConfidence<.55f
-                || sr.hasBlockingErrorModal() || sr.helperOverlayDetected
-                || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f
-                || (sr.inputTrace!=null && sr.inputTrace.endsWith(";no_agreement")
-                    && !onlySkillStarsResolutionConflict(sr.inputTrace))
-                || RuTextOcrCnn.hasScrollingTopBanner(bm))return false;
+    private PlannedAction startSkillWalk(Bitmap bm,SceneUiCnn.SceneResult sr,String seen,String source) {
+        if(curHeroObs==null || curHeroNameRu==null || curHeroNameRu.isEmpty())
+            return PlannedAction.stop(seen,"Шаг 9: нет текущего героя для чтения навыков — стоп");
+        curHeroObs.remove("skills");curHeroObs.remove("skill_reader_revision");curHeroObs.remove("skill_level_reads");
+        skillWalkActive=true;skillWalkSlot=0;skillWalkCount=EquipmentTable.combatSkillCount(curHeroNameRu);
+        skillWalkLevels=new int[skillWalkCount];skillWalkCaps=new int[skillWalkCount];skillWalkReads=new JSONArray();
+        // Read the already selected combat skill first (saves a tap), then the rest in order.
+        int first=EquipmentTable.confirmedSelectedSkill(bm);if(first<0 || first>=skillWalkCount)first=0;
+        skillWalkOrder=new int[skillWalkCount];skillWalkOrder[0]=first;
+        for(int i=0,k=1;i<skillWalkCount;i++)if(i!=first)skillWalkOrder[k++]=i;
+        resetSkillWalkSlot();
+        return handleSkillWalk(bm,sr,seen,source);
+    }
+
+    private void resetSkillWalkSlot() {
+        skillWalkTaps=skillWalkFramesSinceTap=skillWalkAttempts=skillWalkMatches=0;
+        skillWalkPrevKey=null;skillWalkSources.clear();
+    }
+
+    /** Null when this frame may be used by the skill walk, otherwise the reason. */
+    private String skillWalkFrameProblem(Bitmap bm,SceneUiCnn.SceneResult sr) {
+        if(subPhase!=HeroSubPhase.HERO_SUBTABS || curHeroObs==null || curHeroNameRu==null)return "фаза осмотра";
+        if(!("HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene) || "HERO_CARD_LOCKED".equals(sr.scene)))
+            return "сцена "+sr.scene;
+        int[][] tabs=HeroScreen.tabs(bm);
+        if(tabs==null || tabs.length<3 || HeroScreen.active(bm,tabs)!=2)return "активна не вкладка «Навык»";
         ensureSkillDiagnostic(bm,sr);
-        return skillDiagnostic.optBoolean("identity_confirmed",false);
+        // The hero was confirmed on arrival; per frame the walk only needs the same native
+        // name (never another hero, never occluded). Strict .90 / scaled+portrait still wins.
+        // (A conflicting native name returns before name320 is computed, so it never passes.)
+        boolean notOccluded=!skillDiagnostic.optBoolean("name_occluded",true);
+        boolean sameName=notOccluded && ((curHeroNameRu.equals(skillDiagnostic.optString("name_match",""))
+                && skillDiagnostic.optDouble("name_confidence",0)>=.80)
+            || (skillDiagnostic.optString("name_match","").isEmpty() && curHeroNameRu.equals(skillDiagnostic.optString("name320_match",""))
+                && skillDiagnostic.optDouble("name320_confidence",0)>=.90));
+        if(!skillDiagnostic.optBoolean("identity_confirmed",false) && !sameName)return "имя героя не подтверждено";
+        return null;
     }
 
-    private PlannedAction startSkillDescriptionFallback(Bitmap bm,SceneUiCnn.SceneResult sr,String seen) {
-        if(sr.sceneConfidence<.75f || !safeSkillDescriptionFrame(bm,sr))return null;
-        JSONObject plan=EquipmentTable.planSkillDescriptionFallback(bm,ocrCnn,curHeroNameRu,curHeroHasExclWeapon);
-        if(plan!=null && plan.optBoolean("requires_two_frame_probe",false)) {
-            // A short-level witness is new evidence; require the same bounded,
-            // distinct-frame probe even if the scene score happens to be high.
-            pendingHeroTab=2;subTabCursor=2;
-            return probeAmbiguousSkillTab(bm,sr,seen);
+    private PlannedAction handleSkillWalk(Bitmap bm,SceneUiCnn.SceneResult sr,String seen,String source) {
+        boolean banner=RuTextOcrCnn.hasScrollingTopBanner(bm);
+        if(sr.helperOverlayDetected || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f || banner) {
+            skillWalkMatches=0;skillWalkPrevKey=null;
+            if(++subTabOverlayWaitRetries<=6)return PlannedAction.waitSettle(seen,
+                "Шаг 9: навыки перекрыты баннером/панелью — жду исчезновения ("+subTabOverlayWaitRetries+"/6)");
+            return abortSkillWalk(seen,"перекрытие не исчезло");
         }
-        return startSkillDescriptionPlan(bm,sr,seen,plan);
-    }
-
-    // An independent, bounded probe, NOT an increase of CNN confidence. No data
-    // are accepted until the target icon is selected and its description repeats.
-    private PlannedAction probeAmbiguousSkillTab(Bitmap bm,SceneUiCnn.SceneResult sr,String seen) {
-        if(skillDescriptionTried || pendingHeroTab!=2 || !enteredThroughRoster || curHeroCode==null
-                || !hasVerifiedStatSums(curHeroObs) || !safeSkillDescriptionFrame(bm,sr)) {
-            skillProbeMatches=0;skillProbeKey=null;return null;
+        subTabOverlayWaitRetries=0;
+        int slot=skillWalkOrder[skillWalkSlot];
+        if(++skillWalkAttempts>MAX_SKILL_WALK_FRAMES)
+            return abortSkillWalk(seen,"навык "+(slot+1)+" не подтверждён за "+MAX_SKILL_WALK_FRAMES+" кадров");
+        String problem=skillWalkFrameProblem(bm,sr);
+        if(problem!=null) {
+            skillWalkMatches=0;skillWalkPrevKey=null;skillWalkFramesSinceTap++;
+            return PlannedAction.waitSettle(seen,"Шаг 9: жду экран навыков ("+problem+") ("+skillWalkAttempts+"/"+MAX_SKILL_WALK_FRAMES+")");
         }
-        JSONObject plan=EquipmentTable.planSkillDescriptionFallback(bm,ocrCnn,curHeroNameRu,curHeroHasExclWeapon);
-        return confirmAmbiguousSkillPlan(bm,sr,seen,plan);
-    }
-
-    private PlannedAction confirmAmbiguousSkillPlan(Bitmap bm,SceneUiCnn.SceneResult sr,String seen,JSONObject plan) {
-        if(skillDescriptionTried || pendingHeroTab!=2 || !enteredThroughRoster || curHeroCode==null
-                || !hasVerifiedStatSums(curHeroObs) || !safeSkillDescriptionFrame(bm,sr) || plan==null) {
-            skillProbeMatches=0;skillProbeKey=null;return null;
+        JSONObject audit=new JSONObject();
+        int[] read=EquipmentTable.readSelectedSkillLevel(bm,audit);
+        int selected=audit.optInt("selected_slot",-1);
+        try {skillDiagnostic.put("skill_walk",new JSONObject().put("target_slot",slot+1).put("read",audit)
+            .put("source",source==null?"":source).put("taps",skillWalkTaps));}catch(JSONException ignored){}
+        if(read==null || read[0]!=slot) {
+            skillWalkMatches=0;skillWalkPrevKey=null;
+            // Tap once; tap again only if two later frames still show another icon.
+            if(selected!=slot && (skillWalkTaps==0 || (skillWalkTaps==1 && skillWalkFramesSinceTap>=2)))
+                return tapSkillWalkIcon(bm,sr,seen);
+            skillWalkFramesSinceTap++;
+            return PlannedAction.waitSettle(seen,"Шаг 9: жду выбор навыка "+(slot+1)+" и его описание ("
+                +skillWalkAttempts+"/"+MAX_SKILL_WALK_FRAMES+")");
         }
-        if(++skillProbeAttempts>4)return PlannedAction.stop(seen,"Шаг 9: не подтверждена безопасная проверка значка навыка за 4 кадра");
-        if(skillFrameSource==null || skillFrameSource.isEmpty() || !skillProbeSources.add(skillFrameSource))
-            return PlannedAction.waitSettle(seen,"Шаг 9: для проверки значка навыка нужен новый независимый кадр");
-        String key=plan.toString();skillProbeMatches=key.equals(skillProbeKey)?skillProbeMatches+1:1;skillProbeKey=key;
-        try {skillDiagnostic.put("ambiguous_tab_probe",new JSONObject().put("plan",plan)
-            .put("matching_observations",skillProbeMatches).put("source",skillFrameSource));}catch(JSONException ignored){}
-        if(skillProbeMatches<2)return PlannedAction.waitSettle(seen,
-            "Шаг 9: вкладка и личность подтверждены; жду свежий кадр перед проверкой нечитабельного навыка (1/2)");
-        return startSkillDescriptionPlan(bm,sr,seen,plan);
+        skillWalkFramesSinceTap++;
+        // Re-reading one capture is not an independent observation.
+        if(source==null || source.trim().isEmpty() || !skillWalkSources.add(source))
+            return PlannedAction.waitSettle(seen,"Шаг 9: для навыка "+(slot+1)+" нужен новый независимый кадр");
+        String key=read[1]+"/"+read[2];
+        skillWalkMatches=key.equals(skillWalkPrevKey)?skillWalkMatches+1:1;skillWalkPrevKey=key;
+        try {skillWalkReads.put(new JSONObject().put("slot",slot+1).put("level",read[1]).put("max",read[2])
+            .put("frame",source).put("matching_observations",skillWalkMatches));}catch(JSONException ignored){}
+        if(skillWalkMatches<2)return PlannedAction.waitSettle(seen,
+            "Шаг 9: навык "+(slot+1)+": Lv."+key+" из описания; жду повторный кадр (1/2)");
+        skillWalkLevels[slot]=read[1];skillWalkCaps[slot]=read[2];
+        skillWalkSlot++;resetSkillWalkSlot();
+        if(skillWalkSlot<skillWalkCount)return tapSkillWalkIcon(bm,sr,seen);
+        return finishSkillWalk(bm,sr,seen);
     }
 
-    private PlannedAction startSkillDescriptionPlan(Bitmap bm,SceneUiCnn.SceneResult sr,String seen,JSONObject plan) {
-        if(plan==null || skillDescriptionTried || !safeSkillDescriptionFrame(bm,sr))return null;
-        skillDescriptionTried=true;skillDescriptionPlan=plan;skillDescriptionMatches=skillDescriptionAttempts=0;
-        previousSkillDescription=null;skillDescriptionCandidate=null;
-        skillDescriptionSources.clear();skillDescriptionSources.addAll(skillProbeSources);
-        skillDescriptionSources.add(skillFrameSource);
-        curHeroObs.remove("skills");curHeroObs.remove("skill_tab_confirmation");curHeroObs.remove("skill_reader_revision");
-        int slot=plan.optInt("slot")+1;
-        return safeTap(sr,(float)plan.optDouble("tap_x"),(float)plan.optDouble("tap_y"),seen,
-            "Шаг 9: выбираю непонятный навык "+slot+" для чтения уровня из центрального описания",
-            "Значок навыка "+slot+" (резервное чтение)");
+    private PlannedAction tapSkillWalkIcon(Bitmap bm,SceneUiCnn.SceneResult sr,String seen) {
+        int slot=skillWalkOrder[skillWalkSlot];
+        float[] c=EquipmentTable.skillIconCenter(bm,slot);
+        if(c==null)return abortSkillWalk(seen,"не найден значок навыка "+(slot+1));
+        skillWalkTaps++;skillWalkFramesSinceTap=0;
+        int n=slot+1;
+        return safeTap(sr,c[0],c[1],seen,"Шаг 9: выбираю навык "+n+" из "+skillWalkCount
+            +", чтобы прочитать его уровень в описании"+(skillWalkTaps>1?" (повтор)":""),"Значок навыка "+n);
     }
 
-    private PlannedAction stopSkillDescriptionFallback(String seen,String why) {
-        skillDescriptionPlan=null;skillDescriptionCandidate=null;
-        if(curHeroObs!=null)try {curHeroObs.remove("skills");curHeroObs.remove("skill_tab_confirmation");
-            curHeroObs.remove("skill_reader_revision");curHeroObs.put("inspection_complete",false);}
-        catch(JSONException ignored){}
-        return PlannedAction.stop(seen,"Шаг 9: резервное чтение навыка не подтверждено: "+why);
-    }
-
-    private PlannedAction handleSkillDescriptionFallback(Bitmap bm,SceneUiCnn.SceneResult sr,String seen,String source) {
-        if(!safeSkillDescriptionFrame(bm,sr))return stopSkillDescriptionFallback(seen,"герой, сцена или перекрывающее окно");
-        if(++skillDescriptionAttempts>4)return stopSkillDescriptionFallback(seen,"исчерпаны 4 кадра ожидания");
-        if(source==null || source.isEmpty() || skillDescriptionSources.contains(source)) {
-            skillDescriptionMatches=0;
-            return PlannedAction.waitSettle(seen,"Шаг 9: жду новый кадр выбранного навыка");
-        }
-        skillDescriptionSources.add(source);
-        JSONObject skills=EquipmentTable.readSelectedSkillDescription(bm,ocrCnn,curHeroNameRu,curHeroHasExclWeapon,skillDescriptionPlan);
-        if(skills==null) {skillDescriptionMatches=0;return PlannedAction.waitSettle(seen,
-            "Шаг 9: жду выбранную рамку и согласованное центральное описание ("+skillDescriptionAttempts+"/4)");}
-        String key=skills.toString();
-        skillDescriptionMatches=key.equals(previousSkillDescription)?skillDescriptionMatches+1:1;
-        previousSkillDescription=key;skillDescriptionCandidate=skills;
+    private PlannedAction finishSkillWalk(Bitmap bm,SceneUiCnn.SceneResult sr,String seen) {
+        JSONObject skills=EquipmentTable.skillsFromSelectedDescriptions(bm,curHeroNameRu,curHeroHasExclWeapon,skillWalkLevels,skillWalkCaps);
+        if(skills==null)return abortSkillWalk(seen,"уровни из описаний несовместимы");
         try {
-            JSONObject proof=new JSONObject().put("method","selected_icon_two_fresh_central_reads")
-                .put("slot",skillDescriptionPlan.optInt("slot")+1).put("matching_observations",skillDescriptionMatches)
-                .put("frame",source).put("skills",skills).put("attempt",skillDescriptionAttempts);
-            if(!curHeroObs.has("skill_description_reads"))curHeroObs.put("skill_description_reads",new JSONArray());
-            curHeroObs.getJSONArray("skill_description_reads").put(proof);
-            skillDiagnostic.put("selected_description",proof);
-        }catch(JSONException ignored){}
-        if(skillDescriptionMatches<2)return PlannedAction.waitSettle(seen,"Шаг 9: центральное описание прочитано; жду повторного кадра (1/2)");
-        try {curHeroObs.put("skills",skillDescriptionCandidate).put("skill_reader_revision",SKILL_READER_REVISION)
-            .put("skill_tab_confirmation",new JSONObject().put("method","selected_icon_two_fresh_central_reads")
-                .put("slot",skillDescriptionPlan.optInt("slot")+1).put("matching_observations",2)
+            curHeroObs.put("skills",skills).put("skill_reader_revision",SKILL_READER_REVISION).put("skill_level_reads",skillWalkReads);
+            if(!curHeroObs.has("skill_tab_confirmation"))curHeroObs.put("skill_tab_confirmation",new JSONObject()
+                .put("method","selected_description_each_skill").put("confirmed_tab","HERO_CARD_SKILL")
                 .put("observed_scene",sr.scene).put("scene_confidence",sr.sceneConfidence));
-            curHeroObs.remove("skill_revalidation_required");}
-        catch(JSONException ignored){return stopSkillDescriptionFallback(seen,"ошибка сохранения доказательства");}
-        if(!hasCompleteSkills(curHeroObs))return stopSkillDescriptionFallback(seen,"неполные навыки");
-        skillDescriptionPlan=null;skillDescriptionCandidate=null;heroSkillsObserved=true;
-        pendingHeroTab=-1;subTabCursor=3;
+            curHeroObs.remove("skill_revalidation_required");
+        }catch(JSONException e){return abortSkillWalk(seen,"ошибка сохранения");}
+        if(!hasCompleteSkills(curHeroObs))return abortSkillWalk(seen,"неполные навыки");
+        skillWalkActive=false;heroSkillsObserved=true;
         int[][] tabs=HeroScreen.tabs(bm);int target=tabs!=null && tabs.length>3?3:0;
-        pendingHeroTab=target;pendingTabX=tabCenterNormX(bm,tabs,target);subTabWaitRetries=subTabTapRetries=0;
-        return safeTap(sr,pendingTabX,.968f,seen,"Шаг 9: уровень подтверждён центральным описанием; переключаюсь на «"+heroTabLabel(target)+"»",
-            "Вкладка «"+heroTabLabel(target)+"»");
+        subTabCursor=3;pendingHeroTab=target;pendingTabX=tabCenterNormX(bm,tabs,target);subTabWaitRetries=subTabTapRetries=0;
+        return safeTap(sr,pendingTabX,.968f,seen,"Шаг 9: уровни всех навыков прочитаны из описаний "+skills.optJSONArray("levels")
+            +"; переключаюсь на «"+heroTabLabel(target)+"»","Вкладка «"+heroTabLabel(target)+"»");
     }
 
-
-    // WAIT frames are normally diagnostic-only; preserve the first central proof too.
-    boolean retainSkillDescriptionFrame() {
-        return skillDescriptionPlan!=null && skillDiagnostic!=null && skillDiagnostic.has("selected_description");
+    private PlannedAction abortSkillWalk(String seen,String why) {
+        skillWalkActive=false;
+        if(curHeroObs!=null)try {curHeroObs.remove("skills");curHeroObs.remove("skill_reader_revision");
+            if(skillWalkReads!=null)curHeroObs.put("skill_level_reads",skillWalkReads);
+            curHeroObs.put("inspection_complete",false);}
+        catch(JSONException ignored){}
+        return PlannedAction.stop(seen,"Шаг 9: уровни навыков не подтверждены: "+why+" — стоп без записи");
     }
+
+    boolean skillWalkInProgress() { return skillWalkActive; }
 
     // Diagnostic-only snapshot: never a verified hero/profile write, including STOP.
     JSONObject currentSkillDiagnostic() {
@@ -2119,7 +2128,7 @@ final class HeroInspectorEngine {
     }
 
     private boolean lowConfidenceSkillCandidate(Bitmap bm, SceneUiCnn.SceneResult sr) {
-        return enteredThroughRoster && !returningToWorld && skillDescriptionPlan==null
+        return enteredThroughRoster && !returningToWorld && !skillWalkActive
             && subPhase==HeroSubPhase.HERO_SUBTABS && pendingHeroTab==2
             && curHeroObs!=null && curHeroCode!=null && hasVerifiedStatSums(curHeroObs)
             && skillFrameSource!=null && !skillFrameSource.trim().isEmpty()
@@ -2133,7 +2142,8 @@ final class HeroInspectorEngine {
 
     private static boolean onlySkillStarsResolutionConflict(String trace) {
         // Restrict the exception to all three actually evaluated scenes. A dialog,
-        // UNKNOWN, LOCKED, missing pass or safety veto is never overridden.
+        // UNKNOWN, LOCKED, missing pass or safety veto is never overridden. (Frames
+        // inside an already started skill walk use their own structural gate.)
         if(trace==null)return false;
         String[] parts=trace.split(";",-1);
         if(parts.length!=4 || !"no_agreement".equals(parts[3]))return false;
@@ -2158,12 +2168,14 @@ final class HeroInspectorEngine {
                 || curHeroNameRu==null || curHeroNameRu.isEmpty())return null;
         ensureSkillDiagnostic(bm,sr);
         if(!skillDiagnostic.optBoolean("identity_confirmed",false))return null;
+        // Structural proof of the open «Навык» tab, not badge numbers: the active bottom
+        // tab, exactly one framed skill icon and its description Lv/max read at two scales.
         JSONObject why=new JSONObject();
-        String evidence=EquipmentTable.strictSkillEvidenceKey(bm,ocrCnn,curHeroNameRu,why);
-        try {skillDiagnostic.put("strict_evidence",evidence==null?"":evidence)
-            .put("evidence_reason",evidence==null?"badge_description_tab_or_scale_unconfirmed":"positive_strict_evidence")
-            // Per-frame detail (the audit above is computed once per hero).
-            .put("strict_evidence_detail",why);}catch(JSONException ignored){}
+        int[] read=EquipmentTable.readSelectedSkillLevel(bm,why);
+        String evidence=read==null?null:read[0]+":"+read[1]+"/"+read[2];
+        try {skillDiagnostic.put("tab_evidence",evidence==null?"":evidence)
+            .put("evidence_reason",evidence==null?"tab_selection_or_description_unconfirmed":"positive_tab_evidence")
+            .put("tab_evidence_detail",why);}catch(JSONException ignored){}
         return evidence==null ? null : curHeroNameRu+":"+evidence;
     }
 
@@ -2177,7 +2189,7 @@ final class HeroInspectorEngine {
                 +", system_helper_cnn="+Float.toString(sr.flag("overlay_system_or_helper"))
                 +", top_banner_cnn="+Float.toString(sr.flag("overlay_top_banner"))
                 +", scrolling_banner_pixels="+opticalBanner+"]";
-            skillProbeMatches=skillEvidenceFrames=0;skillProbeKey=previousSkillEvidence=null;
+            skillEvidenceFrames=0;previousSkillEvidence=null;
             if(++subTabOverlayWaitRetries<=6)return PlannedAction.waitSettle(seen,
                 "Шаг 9: вкладку перекрывает баннер/системная панель — жду исчезновения ("+subTabOverlayWaitRetries+"/6)"+overlayEvidence);
             return PlannedAction.stop(seen,"Шаг 9: перекрытие не исчезло — вкладку и данные не принимаю"+overlayEvidence);
@@ -2204,18 +2216,14 @@ final class HeroInspectorEngine {
                     skillEvidenceFrames=0; previousSkillEvidence=null;
                     return PlannedAction.waitSettle(seen,"Шаг 9: нужен новый независимый кадр навыка");
                 }
-                // Two matching observations: active tab, same OCR identity, description
-                // Lv/max and ALL four independently readable skill badges. No fake p=0.75.
+                // Two matching observations: active tab, same OCR identity, one framed
+                // icon and its description Lv/max at two scales. No fake p=0.75.
                 skillEvidenceFrames=evidence.equals(previousSkillEvidence) ? skillEvidenceFrames+1 : 1;
                 previousSkillEvidence=evidence;
                 if(skillEvidenceFrames<2)return PlannedAction.waitSettle(seen,
-                    "Шаг 9: навык подтверждён геометрией и чтением; жду повторного кадра (1/2)");
+                    "Шаг 9: вкладка «Навык» подтверждена рамкой значка и описанием; жду повторного кадра (1/2)");
                 independentSkill=true;
             } else skillEvidenceFrames=0;
-            if(!independentSkill && evidence==null && sr.sceneConfidence<.75f) {
-                PlannedAction probe=probeAmbiguousSkillTab(bm,sr,seen);
-                if(probe!=null)return probe;
-            }
             if ((!expected.equals(sr.scene) || sr.sceneConfidence < 0.75f) && !independentSkill) {
                 String confirmationIssue = !expected.equals(sr.scene)
                     ? "ожидалась сцена " + expected + ", получена " + sr.scene
@@ -2236,7 +2244,7 @@ final class HeroInspectorEngine {
             }
             if(independentSkill && curHeroObs!=null)try {
                 curHeroObs.put("skill_tab_confirmation",new JSONObject()
-                    .put("method","two_frames_active_tab_identity_description_four_badges")
+                    .put("method","two_frames_active_tab_identity_selected_description")
                     .put("observed_scene",sr.scene).put("confirmed_tab","HERO_CARD_SKILL")
                     .put("scene_confidence",sr.sceneConfidence).put("scene_threshold",.75f)
                     .put("matching_observations",skillEvidenceFrames).put("evidence",evidence));
@@ -2258,13 +2266,10 @@ final class HeroInspectorEngine {
             recordSubTabLines(bm, "stars");
         } else if ("HERO_CARD_SKILL".equals(sr.scene) || independentSkill) {
             recordSubTabLines(bm, "skill");
-            recordHeroSkillsTab(bm,independentSkill);
-            if (!hasCompleteSkills(curHeroObs)) {
-                PlannedAction fallback=startSkillDescriptionFallback(bm,sr,seen);
-                if(fallback!=null)return fallback;
-                return PlannedAction.stop(seen, "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты");
-            }
-            heroSkillsObserved = true;
+            // Badge numbers are no longer a level source: select every combat skill
+            // and read its level from its own description.
+            if(curHeroObs!=null)try {curHeroObs.put("skill_read_audit",EquipmentTable.skillReadAudit(bm,ocrCnn,curHeroNameRu));}catch(JSONException ignored) {}
+            return startSkillWalk(bm,sr,seen,skillFrameSource);
         } else if ("HERO_CARD_AWAKEN".equals(sr.scene)) {
             recordSubTabLines(bm, "awaken");
             recordHeroAwakenTab(bm);
@@ -2428,10 +2433,8 @@ final class HeroInspectorEngine {
 
     private void resetHeroState() {
         statReadRejected=false;statSkipNeedsOwnershipProof=false;statSkipRecoveryAttempts=0;statSkipLastSource=null;
-        subTabOverlayWaitRetries=skillProbeAttempts=skillProbeMatches=0;skillProbeKey=null;skillProbeSources.clear();
-        skillDescriptionPlan=skillDescriptionCandidate=null;
-        skillDescriptionAttempts=skillDescriptionMatches=0;skillDescriptionTried=false;
-        previousSkillDescription=null;skillDescriptionSources.clear();
+        subTabOverlayWaitRetries=0;
+        skillWalkActive=false;skillWalkSlot=skillWalkCount=0;skillWalkLevels=skillWalkCaps=skillWalkOrder=null;skillWalkReads=null;resetSkillWalkSlot();
         portraitLoadRetries=0;
         skillEvidenceFrames=0;
         previousSkillEvidence=null;
@@ -4379,33 +4382,6 @@ final class HeroInspectorEngine {
             if (!curHeroObs.has("subtabs")) curHeroObs.put("subtabs", new JSONObject());
             curHeroObs.getJSONObject("subtabs").put(tabKey, readLinesInRegion(bm, 0.08f, 0.56f, 0.92f, 0.80f, 4));
         } catch (JSONException ignored) {
-        }
-    }
-
-    private void recordHeroSkillsTab(Bitmap bm, boolean requireStrictEvidence) {
-        if (curHeroObs == null) return;
-        JSONObject sk = EquipmentTable.readHeroSkillsTab(
-            bm, ocrCnn, curHeroHasExclWeapon,
-            curHeroNameRu != null && !curHeroNameRu.isEmpty() ? curHeroNameRu : curHeroRarity
-        );
-        JSONObject audit=EquipmentTable.skillReadAudit(bm,ocrCnn,curHeroNameRu);
-        try {curHeroObs.put("skill_read_audit",audit);}catch(JSONException ignored) {}
-        if(sk==null || EquipmentTable.skillEvidenceConflicts(sk,audit) || (requireStrictEvidence
-                && !EquipmentTable.skillsMatchStrictEvidence(sk,
-                    EquipmentTable.strictSkillEvidenceKey(bm,ocrCnn,curHeroNameRu)))) {
-            curHeroObs.remove("skills");
-            curHeroObs.remove("skill_tab_confirmation");
-            curHeroObs.remove("skill_reader_revision");
-            try {curHeroObs.put("inspection_complete",false).put("skill_revalidation_required",true);}catch(JSONException ignored) {}
-            return;
-        }
-        if (sk != null) {
-            try {
-                curHeroObs.put("skills", sk);
-                curHeroObs.put("skill_reader_revision",SKILL_READER_REVISION);
-                curHeroObs.remove("skill_revalidation_required");
-            } catch (JSONException ignored) {
-            }
         }
     }
 

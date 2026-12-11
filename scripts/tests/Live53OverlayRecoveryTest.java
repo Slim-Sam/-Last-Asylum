@@ -100,7 +100,11 @@ public class Live53OverlayRecoveryTest {
             p=e.step(skillA,"skillA:"+id+":"+width);noRecord(e,p);
             ok(p.kind.equals("wait")&&!e.currentPartialHeroRecord().has("skills"),"First JPEG skill observation cannot publish levels");
             p=e.step(skillB,"skillB:"+id+":"+width);noRecord(e,p);
-            ok(p.kind.equals("tap")&&e.currentPartialHeroRecord().has("skills"),"Second matching observation confirms JPEG skill evidence: "+p.decisionReason);
+            // 1.0.59: the second frame confirms the tab and the first description read of the
+            // selected skill 1; the third confirms Lv.11/30 and selects skill 2. No skills yet.
+            ok(p.kind.equals("wait")&&e.currentPartialHeroRecord().has("skill_tab_confirmation")&&!e.currentPartialHeroRecord().has("skills"),"Second matching observation confirms the tab: "+p.decisionReason);
+            p=e.step(skillA,"skillA2:"+id+":"+width);noRecord(e,p);
+            ok(p.kind.equals("tap")&&p.targetLabel.equals("Значок навыка 2")&&!e.currentPartialHeroRecord().has("skills"),"Skill 1 confirmed from its description, select skill 2: "+p.decisionReason);
         }
         for(String name:new String[]{"real_city_overlay","real_daskal_overlay","real_locked_overlay","synthetic_helper_pill","synthetic_system_volume"}){
             Bitmap b=load(new File(dir,name+".raw"));SceneUiCnn.SceneResult r=scene.analyze(b);

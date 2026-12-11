@@ -31,9 +31,8 @@ public class Live52TabRecoveryTest {
         Context c=new Context(new File(args[0]));scene=SceneUiCnn.get(c);hero=HeroIdCnn.get(c);ocr=RuTextOcrCnn.get(c);File dir=new File(args[1]);
         JSONObject audit=new JSONObject(new String(java.nio.file.Files.readAllBytes(new File(dir,"lucius_native_audit.json").toPath()),"UTF-8"));
         ok(audit.getJSONArray("badges").getJSONObject(3).getInt("strict_value")==-1,"Native fourth badge really rejected");
-        ok(EquipmentTable.ambiguousSkillTarget(audit)==3,"Actual native52 audit requires a selected fourth-icon read, not a guessed11/14");
-        JSONObject twice=new JSONObject(audit.toString());twice.getJSONArray("badges").getJSONObject(1).put("strict_value",-1);
-        ok(EquipmentTable.ambiguousSkillTarget(twice)==-1,"Two ambiguous slots fail closed");
+        // 1.0.59: the rejected fourth badge no longer matters; skill 4 is selected and read
+        // from its own description like every other skill.
         for(String name:new String[]{"lucius_skill_a","lucius_skill_b","lucius_skill_a_720","lucius_skill_b_720"}){
             Bitmap b=load(new File(dir,name+".raw"));SceneUiCnn.SceneResult r=scene.analyze(b);
             ok(r.inputTrace.contains("no_agreement")&&r.sceneConfidence>=.55f&&r.sceneConfidence<.75f,"Preserve real low-confidence CNN/no-agreement, not a fake scene score");
@@ -41,9 +40,12 @@ public class Live52TabRecoveryTest {
             // path already works on these derivatives. Do NOT call this native repro.
             ok(EquipmentTable.strictSkillEvidenceKey(b,ocr,"Люциус")!=null,"Derivative strict proof readable");
             HeroInspectorEngine e=engine("Люциус","H14",2);
+            int[] sel=EquipmentTable.readSelectedSkillLevel(b,null);
+            ok(sel!=null&&sel[0]==0&&sel[1]==11&&sel[2]==30,"Selected skill 1 description Lv.11/30");
             HeroInspectorEngine.PlannedAction a=e.step(b,"capture-a");ok(a.kind.equals("wait"),"First optical proof waits");
-            a=e.step(b,"capture-b");ok(a.kind.equals("tap")&&!a.targetLabel.startsWith("Стрелка"),"Two optical reads confirm actual report JPEG without declaring full hero complete: "+a.decisionReason);
-            ok(a.completedHeroRecord==null&&e.currentPartialHeroRecord().has("skills"),"Skills may be recorded, not full database publication");
+            a=e.step(b,"capture-b");ok(a.kind.equals("wait")&&e.currentPartialHeroRecord().has("skill_tab_confirmation"),"Two optical reads confirm the tab: "+a.decisionReason);
+            a=e.step(b,"capture-c");ok(a.kind.equals("tap")&&a.targetLabel.equals("Значок навыка 2"),"Skill 1 confirmed from its description, select skill 2: "+a.decisionReason);
+            ok(a.completedHeroRecord==null&&!e.currentPartialHeroRecord().has("skills"),"No skills before every skill is read");
         }
         Bitmap banner=load(new File(dir,"marlena_awaken_banner.raw"));
         ok(RuTextOcrCnn.hasScrollingTopBanner(banner),"Actual52 banner is detected optically, not injected");

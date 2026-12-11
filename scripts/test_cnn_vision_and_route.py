@@ -137,6 +137,18 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             stop=Image.open(f49 / "lucius_stop.jpg").convert("RGB").resize(b.size,Image.Resampling.BILINEAR)
             b.paste(stop.crop((0,1105,720,1280)),(0,1105)) # Remove toast, retain clean actual tabs.
             write_raw_rgb(b,frames_dir / "em49_start.raw")
+            # 1.0.59 skill walk: synthetic selections of skills 1 and 2 (gold corners moved
+            # from the really selected skill 3; the description stays Lv.11/30).
+            sq49=[(30,152,138,260),(580,152,688,260),(30,316,138,424)]
+            corners=lambda q:[(q[0],q[1]),(q[2],q[1]),(q[0],q[3]),(q[2],q[3])]
+            for k in (0,1):
+                moved=b.copy()
+                for (sx,sy),(dx,dy) in zip(corners(sq49[2]),corners(sq49[k])):
+                    src=(sx-14,sy-14,sx+14,sy+14);dst=(dx-14,dy-14,dx+14,dy+14)
+                    sel,normal=b.crop(src),b.crop(dst);moved.paste(sel,dst[:2]);moved.paste(normal,src[:2])
+                write_raw_rgb(moved,frames_dir / ("em49_sel"+str(k+1)+".raw"))
+                if k==0:
+                    blank=moved.copy();ImageDraw.Draw(blank).rectangle((30,730,690,790),fill=(0,0,0));write_raw_rgb(blank,frames_dir / "em49_sel1_blank.raw")
             original=b.copy();b.paste(four.crop((0,730,720,1000)),(0,730))
             for x,y in [(30,318),(138,318),(30,426),(138,426)]:
                 patch=original.crop((x-13,y-13,x+13,y+13))
@@ -693,6 +705,41 @@ public class RouteE2ETestMain {
     private static void check(boolean cond, String msg) {
         if (!cond) throw new AssertionError("FAIL: " + msg);
     }
+    // Synthetic selection for the 1.0.59 skill walk: swap the four gold corner patches of
+    // the really selected icon with those of another icon. The description is unchanged.
+    static Bitmap moveSkillSelection(Bitmap b,int from,int to) throws Exception {
+        java.lang.reflect.Method m=EquipmentTable.class.getDeclaredMethod("refineFiveSkillSquares",Bitmap.class);m.setAccessible(true);
+        float[][] sq=(float[][])m.invoke(null,b);int w=b.getWidth(),h=b.getHeight();int[] px=new int[w*h];b.getPixels(px,0,w,0,0,w,h);int[] out=px.clone();
+        int rad=Math.round(w*14f/720f);
+        for(int c=0;c<4;c++){
+            int sx=Math.round(sq[from][c%2==0?0:2]*w),sy=Math.round(sq[from][c<2?1:3]*h),dx=Math.round(sq[to][c%2==0?0:2]*w),dy=Math.round(sq[to][c<2?1:3]*h);
+            for(int y=-rad;y<rad;y++)for(int x=-rad;x<rad;x++){out[(dy+y)*w+dx+x]=px[(sy+y)*w+sx+x];out[(sy+y)*w+sx+x]=px[(dy+y)*w+dx+x];}
+        }
+        return new Bitmap(w,h,out);
+    }
+    // Continues an already started 1.0.59 skill walk through the real dispatcher: fresh
+    // sources, and after each «Значок навыка N» tap a synthetic selection of icon N. Returns
+    // the first action that is neither WAIT nor an icon tap (normally the next tab, or STOP).
+    static HeroInspectorEngine.PlannedAction continueSkillWalk(HeroInspectorEngine e, Bitmap b, SceneUiCnn.SceneResult r,
+            HeroInspectorEngine.PlannedAction a, String src) throws Exception {
+        java.lang.reflect.Field active=HeroInspectorEngine.class.getDeclaredField("skillWalkActive");active.setAccessible(true);
+        if(!active.getBoolean(e))return a;
+        java.lang.reflect.Field gate=HeroInspectorEngine.class.getDeclaredField("enteredThroughRoster");gate.setAccessible(true);gate.setBoolean(e,true);
+        java.lang.reflect.Field phase=HeroInspectorEngine.class.getDeclaredField("subPhase");phase.setAccessible(true);phase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);
+        java.lang.reflect.Method m=HeroInspectorEngine.class.getDeclaredMethod("stepAnalyzed",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);m.setAccessible(true);
+        int sel=EquipmentTable.confirmedSelectedSkill(b);check(sel>=0,"Walk fixture needs one framed icon");
+        Bitmap cur=b;
+        for(int n=0;n<40;n++){
+            if(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.startsWith("Значок навыка ")){
+                checkSafeTap(a,r);int k=Integer.parseInt(a.targetLabel.substring("Значок навыка ".length()))-1;
+                cur=k==sel?b:moveSkillSelection(b,sel,k);
+            } else if(!HeroInspectorEngine.ACT_WAIT.equals(a.kind)) return a;
+            check(!e.currentPartialHeroRecord().has("skills"),"No skills mid-walk");
+            a=(HeroInspectorEngine.PlannedAction)m.invoke(e,cur,r,src+"_walk_"+n);
+            if(HeroInspectorEngine.ACT_STOP.equals(a.kind))System.out.println("WALK STOP "+src+": "+a.decisionReason+" diag="+e.currentSkillDiagnostic());
+        }
+        throw new AssertionError("FAIL: skill walk did not end: "+a.decisionReason);
+    }
 
     private static void checkSafeTap(HeroInspectorEngine.PlannedAction a, SceneUiCnn.SceneResult sr) {
         check(HeroInspectorEngine.ACT_TAP.equals(a.kind), "Expected TAP, got " + a.kind + " [" + a.seenSummary + "] (" + a.decisionReason + ")");
@@ -1181,8 +1228,29 @@ public class RouteE2ETestMain {
         HeroInspectorEngine.PlannedAction retrySkill = eng.step(fStars, "s9_retry_skill");
         checkSafeTap(retrySkill, scene.analyze(fStars));
         check(retrySkill.targetLabel.equals("Вкладка «Навык»"), "Retry must target the pending tab, not Awaken");
-        HeroInspectorEngine.PlannedAction tAwk = eng.step(fSkill, "s9_to_awk");
+        // 1.0.59: each combat skill level comes only from its own selected description.
+        // The real frame shows skill 3 selected (35/35); skills 1/2/4 are synthetic selections.
+        int selSkill=EquipmentTable.confirmedSelectedSkill(fSkill);
+        check(java.util.Arrays.equals(EquipmentTable.readSelectedSkillLevel(fSkill,null),new int[]{selSkill,35,35}),"Marlena selected description 35/35");
+        HeroInspectorEngine.PlannedAction walk = null;
+        for (int n = 0; n < 4; n++) {
+            walk = eng.step(fSkill, "s9_skill_" + n);
+            if (!HeroInspectorEngine.ACT_WAIT.equals(walk.kind)) break;
+            check(!eng.currentPartialHeroRecord().has("skills"), "No skills while the selected skill is confirmed");
+        }
+        int[] order = new int[4]; order[0] = selSkill; for (int i = 0, j = 1; i < 4; i++) if (i != selSkill) order[j++] = i;
+        for (int k = 1; k < 4; k++) {
+            checkSafeTap(walk, scene.analyze(fSkill));
+            check(walk.targetLabel.equals("Значок навыка " + (order[k] + 1)), "Walk selects skill " + (order[k] + 1) + ": " + walk.targetLabel + " / " + walk.decisionReason);
+            Bitmap chosen = moveSkillSelection(fSkill, selSkill, order[k]);
+            check(java.util.Arrays.equals(EquipmentTable.readSelectedSkillLevel(chosen, null), new int[]{order[k], 35, 35}), "Synthetic selection " + order[k]);
+            walk = eng.step(chosen, "s9_skill_" + k + "_a");
+            check(HeroInspectorEngine.ACT_WAIT.equals(walk.kind), "Read once, wait for a second frame: " + walk.decisionReason);
+            walk = eng.step(chosen, "s9_skill_" + k + "_b");
+        }
+        HeroInspectorEngine.PlannedAction tAwk = walk;
         checkSafeTap(tAwk, scene.analyze(fSkill));
+        check(tAwk.targetLabel.equals("Вкладка «Пробуждение»"), "After the walk go to Awaken: " + tAwk.targetLabel);
         HeroInspectorEngine.PlannedAction tBackStats = eng.step(fAwaken, "s9_back_stats");
         checkSafeTap(tBackStats, scene.analyze(fAwaken));
 
@@ -1256,6 +1324,7 @@ public class RouteE2ETestMain {
                     a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,skill,r,"em42_repeat");
                     check(e.currentPartialHeroRecord().has("skill_tab_confirmation"),"Independent proof must be exported");
                 }
+                a=continueSkillWalk(e,skill,r,a,"em42_"+i+"_"+width);
                 check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Must leave ownedSSR skills safely, not STOP: "+a.decisionReason);
                 checkSafeTap(a,r);
                 check(a.completedHeroRecord==null && HeroInspectorEngine.hasCompleteSkills(e.currentPartialHeroRecord()),"Only skill segment read, not whole hero");
@@ -1314,19 +1383,13 @@ public class RouteE2ETestMain {
                     check(HeroInspectorEngine.ACT_WAIT.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"First reading must wait/no writes");
                     a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"celia43_second");
                     JSONObject obs=e.currentPartialHeroRecord();
-                    if(width==1080 && EquipmentTable.strictSkillEvidenceKey(b,ocr,"Селия")==null) {
-                        a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"synthetic_blur");
-                        // Enlarging compressed JPEG is NOT native1080 evidence. Missing
-                        // strict badge evidence must fail closed, not lower OCR thresholds.
-                        if(confidence>=.75f)a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"synthetic_blur_repeat");
-                        if(HeroInspectorEngine.ACT_WAIT.equals(a.kind))a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"synthetic_blur_wait");
-                        if(HeroInspectorEngine.ACT_WAIT.equals(a.kind))a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,nativeLike,"synthetic_blur_stop");
-                        check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!obs.has("skills"),"Unreadable synthetic1080 must stop");
-                        continue;
-                    }
+                    // 1.0.59: the 1.0.43 «strict badge» 1080 gate is gone; the description reader
+                    // is exact for this JPEG at 360/720/1080 (15/30). Skills 2..4 are synthetic
+                    // selections that keep skill 1's description, hence 15 everywhere.
+                    a=continueSkillWalk(e,b,nativeLike,a,"celia43_"+width+"_"+image);
                     check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Celia must finish SKILL segment: "+width+"/"+image+"/"+confidence+" strict="+EquipmentTable.strictSkillEvidenceKey(b,ocr,"Селия")+" namep="+ocr.readHeroName(b).confidence+" "+a.decisionReason);
                     checkSafeTap(a,nativeLike);
-                    check("[15,15,12,11,1]".equals(obs.getJSONObject("skills").getJSONArray("levels").toString()),"Celia exact levels: "+obs);
+                    check("[15,15,15,15,1]".equals(obs.getJSONObject("skills").getJSONArray("levels").toString()),"Celia levels from descriptions (synthetic 2..4): "+obs.optJSONObject("skills"));
                     check(obs.getJSONObject("skills").getInt("max_level")==30 && HeroInspectorEngine.hasCompleteSkills(obs),"Celia max/completeness");
                     check(!obs.optBoolean("inspection_complete")&&a.completedHeroRecord==null,"Not full hero until stats verified");
                     JSONObject proof=obs.getJSONObject("skill_tab_confirmation");
@@ -1376,18 +1439,14 @@ public class RouteE2ETestMain {
                 Bitmap b=loadRaw(new File(framesDir,"em44_stellar_skill_"+image+"_"+width+".raw"));
                 SceneUiCnn.SceneResult actual=scene.analyze(b);
                 check("HERO_CARD_LOCKED".equals(actual.scene),"Stellar saved confusion changed");
-                if(width==1080 && EquipmentTable.strictSkillEvidenceKey(b,ocr,"Стеллар")==null) {
-                    HeroInspectorEngine closed=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
-                    testGate.setBoolean(closed,true);testPhase.set(closed,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(closed,new JSONObject());tabName.set(closed,"Стеллар");tabPending.setInt(closed,2);
-                    SceneUiCnn.SceneResult rr=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",.6014f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
-                    HeroInspectorEngine.PlannedAction noProof=(HeroInspectorEngine.PlannedAction)analyzed.invoke(closed,b,rr,"synthetic1080_unreadable");
-                    check(HeroInspectorEngine.ACT_STOP.equals(noProof.kind)&&!closed.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(closed),"Unreadable synthetic1080 must fail closed");
-                    continue;
-                }
-                check("0:4/25:4:4:4:4".equals(EquipmentTable.strictSkillEvidenceKey(b,ocr,"Стеллар")),"Stellar strict levels missing at "+width+"/"+image);
-                check("[4,4,4,4,1]".equals(EquipmentTable.readHeroSkillsTab(b,ocr,false,"Стеллар").getJSONArray("levels").toString()),"Stellar third4 must not be11");
-                JSONObject wrongLevels=new JSONObject().put("levels",new JSONArray("[4,4,11,4,1]")).put("max_level",25);
-                check(!EquipmentTable.skillsMatchStrictEvidence(wrongLevels,"0:4/25:4:4:4:4"),"Permissive11 must not overwrite strict4");
+                // 1.0.59: badge digits are diagnostics only (the synthetic 1080 upscale may lack them);
+                // the level comes from each selected description.
+                String strictKey=EquipmentTable.strictSkillEvidenceKey(b,ocr,"Стеллар");
+                if(strictKey!=null){
+                    check("0:4/25:4:4:4:4".equals(strictKey),"Stellar strict levels at "+width+"/"+image);
+                    check("[4,4,4,4,1]".equals(EquipmentTable.readHeroSkillsTab(b,ocr,false,"Стеллар").getJSONArray("levels").toString()),"Stellar third4 must not be11");
+                } else check(width==1080,"Strict badge key only missing on the synthetic upscale");
+                check(!EquipmentTable.skillsMatchStrictEvidence(new JSONObject().put("levels",new JSONArray("[4,4,11,4,1]")).put("max_level",25),"0:4/25:4:4:4:4"),"Permissive11 must not overwrite strict4");
                 check(!EquipmentTable.skillsMatchStrictEvidence(new JSONObject().put("levels",new JSONArray("[4,4,4,4,1]")).put("max_level",30),"0:4/25:4:4:4:4"),"Wrong cap must not match strict evidence");
                 float nativeConfidence=new float[]{.6012457f,.6032393f,.60142404f}[image-1];
                 SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",nativeConfidence,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
@@ -1396,6 +1455,7 @@ public class RouteE2ETestMain {
                 HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"stellar_first");
                 check(HeroInspectorEngine.ACT_WAIT.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(e),"First Stellar reading must wait, NOT locked-return");
                 a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"stellar_second");
+                a=continueSkillWalk(e,b,r,a,"stellar_"+width+"_"+image);
                 check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Stellar dispatcher must reach skill reader: "+width+" "+a.decisionReason);
                 checkSafeTap(a,r);
                 JSONObject obs=e.currentPartialHeroRecord();
@@ -1422,6 +1482,8 @@ public class RouteE2ETestMain {
                 SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",.6014f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
                 HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Стеллар");tabPending.setInt(e,2);
                 HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"stellar_bad_image");
+                if(negative.equals("missing_badge")){ // 1.0.59: badge digits are not needed, the description is.
+                    check(HeroInspectorEngine.ACT_WAIT.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Erased badge digits only wait for a second frame: "+a.decisionReason);continue;}
                 check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(e),"No independent proof must retain locked refusal: "+negative);
             }
         }
@@ -1439,12 +1501,12 @@ public class RouteE2ETestMain {
                 SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",confidence,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
                 HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Гренвальд");tabPending.setInt(e,2);
                 HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"grenvald_first");
-                if(width>360 && evidence==null) {
-                    check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Ambiguous synthetic upscale must fail closed "+width);continue;
-                }
-                check("0:3/15:3:3:3:3".equals(evidence),"Grenvald strict proof "+width+" "+evidence);
+                // 1.0.59: the badge proof may be missing on synthetic upscales; levels come from descriptions.
+                check(evidence==null?width>360:"0:3/15:3:3:3:3".equals(evidence),"Grenvald strict proof is diagnostic "+width+" "+evidence);
+                check(java.util.Arrays.equals(EquipmentTable.readSelectedSkillLevel(b,null),new int[]{0,3,15}),"Grenvald selected description 3/15 at "+width);
                 check(HeroInspectorEngine.ACT_WAIT.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"First Grenvald must wait/no skills");
                 a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"grenvald_second");
+                a=continueSkillWalk(e,b,r,a,"grenvald_"+width+"_"+image);
                 check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Grenvald must reach skill reader "+width+" "+a.decisionReason);checkSafeTap(a,r);
                 JSONObject obs=e.currentPartialHeroRecord();
                 check("[3,3,3,3,0]".equals(obs.getJSONObject("skills").getJSONArray("levels").toString())&&obs.getJSONObject("skills").getInt("max_level")==15,"Grenvald exact levels and cap");
@@ -1452,7 +1514,7 @@ public class RouteE2ETestMain {
                 JSONObject audit=obs.getJSONObject("skill_read_audit");
                 check(audit.getInt("input_width")==width&&audit.getJSONArray("badges").length()==4,"Export native badge audit");
                 JSONObject badge=audit.getJSONArray("badges").getJSONObject(1);
-                check(badge.getInt("strict_value")==3&&badge.getJSONArray("native_white_mask").length()>0&&badge.has("template_reject"),"Audit must expose right-top digit and native mask");
+                check((evidence==null||badge.getInt("strict_value")==3)&&badge.getJSONArray("native_white_mask").length()>0&&badge.has("template_reject"),"Audit must expose right-top digit and native mask");
                 HeroInspectorEngine.ScreenshotExpectation expect=e.screenshotExpectation(a,b);
                 check(expect!=null&&expect.retainEvidence,"Accepted skill frame MUST survive cleanup");
                 check(!returningField.getBoolean(e)&&a.completedHeroRecord==null,"No full-hero/world success yet");
@@ -1478,6 +1540,7 @@ public class RouteE2ETestMain {
                 HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                 testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Люциус");tabPending.setInt(e,2);
                 HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"lucius48");
+                a=continueSkillWalk(e,b,r,a,"lucius48_"+width+"_"+image);
                 check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Lucius must advance safely: "+a.decisionReason);checkSafeTap(a,r);
                 check(e.currentPartialHeroRecord().getJSONObject("skills").getJSONArray("levels").toString().equals("[11,11,11,11,1]"),"Dispatcher must save exact Lucius skills");
                 check(a.completedHeroRecord==null&&!returningField.getBoolean(e),"Skill read is not full-route completion");
@@ -1503,7 +1566,8 @@ public class RouteE2ETestMain {
                 SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",.70f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
                 HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                 testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,negative.equals("wrong_hero")?"Марлена":"Люциус");tabPending.setInt(e,2);
-                HeroInspectorEngine.PlannedAction a=null;for(int n=0;n<5;n++)a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"lucius48_negative");
+                // One repeated source: never two independent observations, so a bounded STOP.
+                HeroInspectorEngine.PlannedAction a=null;for(int n=0;n<12;n++){a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"lucius48_negative");check(!HeroInspectorEngine.ACT_TAP.equals(a.kind),"Repeated source never taps: "+negative);if(HeroInspectorEngine.ACT_STOP.equals(a.kind))break;}
                 check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Lucius negative must stop: "+negative+"/"+width);
             }
         }
@@ -1524,78 +1588,77 @@ public class RouteE2ETestMain {
         JSONObject rev3=new JSONObject().put("skill_reader_revision",3).put("skills",new JSONObject());
         check(HeroInspectorEngine.needsSkillRefresh(rev3),"All revision3 skills must reread, including old inferred cap10");
 
-        { //49 real manual JPEG -> bounded selected-description state machine.
+        { //49 real manual JPEG -> 1.0.59 skill walk: every level only from its own selected description.
             Bitmap start=loadRaw(new File(framesDir,"em49_start.raw"));
-            JSONObject plan=EquipmentTable.planSkillDescriptionFallback(start,ocr,"Люциус",false);
-            check(plan!=null && plan.getInt("slot")==3,"Actual49 native-size JPEG must target ONLY unresolved fourth skill: "+plan);
+            Bitmap sel1=loadRaw(new File(framesDir,"em49_sel1.raw")),sel2=loadRaw(new File(framesDir,"em49_sel2.raw"));
+            Bitmap chosen=loadRaw(new File(framesDir,"em49_selected4_720.raw")),blank1=loadRaw(new File(framesDir,"em49_sel1_blank.raw"));
             check(EquipmentTable.confirmedSelectedSkill(start)==2,"Original selected3 is not selected4 despite same Lv11");
+            check(java.util.Arrays.equals(EquipmentTable.readSelectedSkillLevel(start,null),new int[]{2,11,30}),"Actual49 selected3 description Lv.11/30");
+            check(java.util.Arrays.equals(EquipmentTable.readSelectedSkillLevel(sel1,null),new int[]{0,11,30})&&java.util.Arrays.equals(EquipmentTable.readSelectedSkillLevel(sel2,null),new int[]{1,11,30}),"Synthetic selections 1/2");
             for(int width:new int[]{360,720,1080}) {
-                Bitmap chosen=loadRaw(new File(framesDir,"em49_selected4_"+width+".raw"));
-                check(EquipmentTable.confirmedSelectedSkill(chosen)==3,"Four-corner selector "+width);
-                JSONObject skills=EquipmentTable.readSelectedSkillDescription(chosen,ocr,"Люциус",false,plan);
-                if(width==360) {check(skills==null,"Synthetic360 has an unreadable OTHER badge; must fail closed");continue;}
-                check(skills!=null && "[11,11,11,11,1]".equals(skills.getJSONArray("levels").toString())&&skills.getInt("max_level")==30,"Central11/30 + selected4 proof "+width+": "+skills);
+                Bitmap w=loadRaw(new File(framesDir,"em49_selected4_"+width+".raw"));
+                check(EquipmentTable.confirmedSelectedSkill(w)==3,"Four-corner selector "+width);
+                int[] r=EquipmentTable.readSelectedSkillLevel(w,null);
+                check(r==null||java.util.Arrays.equals(r,new int[]{3,11,30}),"Selected4 reads 11/30 or nothing at "+width+": "+java.util.Arrays.toString(r));
+                if(width>=720)check(r!=null,"Selected4 readable at "+width);
             }
-            Bitmap chosen=loadRaw(new File(framesDir,"em49_selected4_720.raw"));
-            JSONObject contradictory=new JSONObject(plan.toString()).put("short_level_witness",5);
-            check(EquipmentTable.readSelectedSkillDescription(chosen,ocr,"Люциус",false,contradictory)==null,"Positive short witness5 cannot accept selected level11");
-            check(EquipmentTable.readSelectedSkillDescription(start,ocr,"Люциус",false,plan)==null,"Ignored tap/old slot3 cannot prove4 even when same11/30");
-            check(EquipmentTable.planSkillDescriptionFallback(start,ocr,"Робин",false)==null,"No SR physical-slot guessing");
-            for(String neg:new String[]{"center","stars","leading"})check(EquipmentTable.readSelectedSkillDescription(loadRaw(new File(framesDir,"em49_missing_"+neg+".raw")),ocr,"Люциус",false,plan)==null,"Erased "+neg+" cannot be rescued by central reading");
+            check(EquipmentTable.readSelectedSkillLevel(loadRaw(new File(framesDir,"em49_missing_center.raw")),null)==null,"Erased description gives no level");
+            // Stars under the icon are not a level source: the description still reads 11/30.
+            check(java.util.Arrays.equals(EquipmentTable.readSelectedSkillLevel(loadRaw(new File(framesDir,"em49_missing_stars.raw")),null),new int[]{3,11,30}),"Erased stars do not change the description level");
+            check(EquipmentTable.readSelectedSkillLevel(blank1,null)==null,"Erased description gives no level");
+            int[] leading=EquipmentTable.readSelectedSkillLevel(loadRaw(new File(framesDir,"em49_missing_leading.raw")),null);
+            check(leading==null||leading[1]==12,"Pasted Cynthia description is read as its own 12, never truncated 2: "+java.util.Arrays.toString(leading));
             for(String overlay:new String[]{"selected2_overlay","selected4_overlay"})check(EquipmentTable.confirmedSelectedSkill(loadRaw(new File(framesDir,"em49_"+overlay+".raw")))==-1,"Occluded corners never default to slot0");
             SceneUiCnn.SceneResult actual=scene.analyze(start);
             SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",.80f,actual.runnerUpConfidence,actual.sceneProbs,new float[actual.flagProbs.length],false,false,actual.boxesByClass);
-            for(String mode:new String[]{"success","ignored","duplicate","changing","blank","helper","banner","system","wrong_hero","wrong_scene","danger","low_success","low_ignored","low_duplicate_probe","low_danger"}) {
+            for(String mode:new String[]{"success","ignored","duplicate","changing","blank","helper","banner","system","wrong_hero","wrong_scene","danger","stars_scene"}) {
                 HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                 testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Люциус");tabPending.setInt(e,2);
-                SceneUiCnn.SceneResult initial=r;
-                boolean low=mode.startsWith("low_");
-                if(low) {
-                    java.lang.reflect.Field code=HeroInspectorEngine.class.getDeclaredField("curHeroCode");code.setAccessible(true);code.set(e,"H14");
-                    JSONObject sums=new JSONObject();for(String stat:new String[]{"attack","health","defense","leadership"})sums.put(stat,new JSONObject().put("total",100).put("bonus_sum",100));
-                    e.currentPartialHeroRecord().put("stat_popups",sums);
-                    initial=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,.65f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,r.boxesByClass);
-                }
-                if(mode.equals("danger")||mode.equals("low_danger")) {
+                SceneUiCnn.SceneResult rr0=r;
+                if(mode.equals("danger")) {
                     java.util.Map<String,java.util.List<SceneUiCnn.UiBox>> boxes=new java.util.HashMap<String,java.util.List<SceneUiCnn.UiBox>>(r.boxesByClass);
-                    boxes.put("danger_bottom_spend_btn",java.util.Collections.singletonList(new SceneUiCnn.UiBox("danger_bottom_spend_btn",1f,.84f,.25f,.95f,.35f)));
-                    initial=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,low?.65f:.8f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,boxes);
+                    boxes.put("danger_bottom_spend_btn",java.util.Collections.singletonList(new SceneUiCnn.UiBox("danger_bottom_spend_btn",1f,0f,.08f,.25f,.25f)));
+                    rr0=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,.8f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,boxes);
                 }
-                HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,start,initial,"fallback_start");
-                if(low) {
-                    check(a.kind.equals("wait")&&!e.currentPartialHeroRecord().has("skills"),"Low-confidence probe first waits without a write");
-                    if(mode.equals("low_duplicate_probe")) {
-                        for(int n=0;n<5&&!a.kind.equals("stop");n++)a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,start,initial,"fallback_start");
-                        check(a.kind.equals("stop")&&!e.currentPartialHeroRecord().has("skills"),"Repeated source cannot authorize a probe");continue;
+                HeroInspectorEngine.PlannedAction a=null;
+                for(int n=0;n<3;n++){a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,start,rr0,"walk_start_"+n);if(!HeroInspectorEngine.ACT_WAIT.equals(a.kind))break;check(!e.currentPartialHeroRecord().has("skills"),"No skills while confirming skill 3");}
+                if(mode.equals("danger")){check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Danger zone vetoes the skill icon tap: "+a.decisionReason);continue;}
+                check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.equals("Значок навыка 1"),"Skill 3 (already selected) read first, then select skill 1: "+a.decisionReason);checkSafeTap(a,r);
+                check(a.x0<.25f&&a.y0<.25f&&!e.currentPartialHeroRecord().has("skills"),"Top-left icon, no upgrade/arrow taps, no premature skills");
+                if(mode.equals("success")) {
+                    Bitmap[] next={sel1,sel2,chosen};String[] label={"Значок навыка 2","Значок навыка 4",null};
+                    for(int k=0;k<3;k++) {
+                        a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,next[k],r,"walk_"+k+"_a");check(HeroInspectorEngine.ACT_WAIT.equals(a.kind),"First description read waits "+k+": "+a.decisionReason);
+                        check(e.screenshotExpectation(a,next[k])==null,"Skill frames are never pruned as confirmed");
+                        a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,next[k],r,"walk_"+k+"_b");
+                        if(label[k]!=null){check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.equals(label[k]),"Next icon "+label[k]+": "+a.decisionReason);checkSafeTap(a,r);check(e.screenshotExpectation(a,next[k])==null,"Icon tap has no guessed expectation");}
                     }
-                    a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,start,initial,"probe_fresh");
+                    check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.startsWith("Вкладка «"),"All four read, leave the skill tab: "+a.decisionReason);
+                    JSONObject obs=e.currentPartialHeroRecord();
+                    check(obs.getJSONObject("skills").getJSONArray("levels").toString().equals("[11,11,11,11,1]")&&obs.getJSONObject("skills").getInt("max_level")==30&&obs.getInt("skill_reader_revision")==HeroInspectorEngine.SKILL_READER_REVISION,"Exact walk skills "+obs.optJSONObject("skills"));
+                    check(obs.getJSONArray("skill_level_reads").length()==8,"Two reads per skill kept");
+                    check(a.completedHeroRecord==null&&!returningField.getBoolean(e),"Skill segment is not a full hero");
+                    continue;
                 }
-                if(mode.equals("danger")||mode.equals("low_danger")) {check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Original danger zone must veto icon tap");continue;}
-                check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.startsWith("Значок навыка 4"),"Start fallback must tap only skill4: "+a.decisionReason);checkSafeTap(a,r);
-                check(a.y0<.4f && a.x0>.8f && !e.currentPartialHeroRecord().has("skills"),"No upgrade/arrow taps or premature skills");
-                for(int n=0;n<5;n++) {
-                    Bitmap image=(mode.equals("ignored")||mode.equals("low_ignored"))?start:mode.equals("blank")?loadRaw(new File(framesDir,"em49_missing_center.raw")):chosen;
-                    SceneUiCnn.SceneResult rr=low?initial:r;
+                for(int n=0;n<14;n++) {
+                    Bitmap image=mode.equals("ignored")?start:mode.equals("blank")?blank1:(mode.equals("changing")&&n%2==1)?start:sel1;
+                    SceneUiCnn.SceneResult rr=r;
                     if(mode.equals("helper")||mode.equals("banner")||mode.equals("system")) {
                         float[] flags=new float[r.flagProbs.length];if(mode.equals("banner"))flags[2]=1;if(mode.equals("system"))flags[0]=1;
                         rr=new SceneUiCnn.SceneResult(r.sceneIdx,r.scene,.80f,r.runnerUpConfidence,r.sceneProbs,flags,false,mode.equals("helper"),r.boxesByClass);
                     }
                     if(mode.equals("wrong_hero"))tabName.set(e,"Марлена");
-                    if(mode.equals("wrong_scene"))rr=new SceneUiCnn.SceneResult(r.sceneIdx,"HERO_CARD_LOCKED",.95f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,r.boxesByClass);
-                    if(mode.equals("changing") && n%2==1)image=start;
-                    String source=mode.equals("duplicate")?"fallback_start":"fallback_fresh_"+n;
-                    a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,image,rr,source);
+                    if(mode.equals("wrong_scene"))rr=new SceneUiCnn.SceneResult(r.sceneIdx,"EQUIPMENT_DIALOG",.95f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,r.boxesByClass);
+                    if(mode.equals("stars_scene"))rr=new SceneUiCnn.SceneResult(r.sceneIdx,"HERO_CARD_STARS",.95f,r.runnerUpConfidence,r.sceneProbs,r.flagProbs,false,false,r.boxesByClass);
+                    a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,image,rr,mode.equals("duplicate")?"walk_dup":"walk_fresh_"+n);
+                    if(mode.equals("stars_scene")&&HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.equals("Значок навыка 2"))break;
+                    if(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.equals("Значок навыка 1")){checkSafeTap(a,r);continue;}
                     if(!HeroInspectorEngine.ACT_WAIT.equals(a.kind))break;
                     check(!e.currentPartialHeroRecord().has("skills"),"WAIT cannot expose unconfirmed skills");
-                    if(mode.equals("success")||mode.equals("low_success"))check(e.retainSkillDescriptionFrame(),"First central WAIT proof must retain screenshot");
                 }
-                if(mode.equals("success")||mode.equals("low_success")) {
-                    check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.equals("Вкладка «Характеристики»"),"Two fresh central reads must advance "+a.decisionReason);
-                    JSONObject obs=e.currentPartialHeroRecord();check(obs.getJSONObject("skills").getJSONArray("levels").toString().equals("[11,11,11,11,1]")&&obs.getInt("skill_reader_revision")==HeroInspectorEngine.SKILL_READER_REVISION,"Exact fallback skills");
-                    check(obs.getJSONArray("skill_description_reads").length()==2&&obs.getJSONObject("skill_tab_confirmation").getInt("slot")==4,"Keep both source-frame proofs");
-                    check(e.screenshotExpectation(a,chosen).retainEvidence,"Retain accepted central evidence");
-                }else check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Bounded fallback must STOP/no skills: "+mode+" "+a.decisionReason);
-                check(a.completedHeroRecord==null&&!returningField.getBoolean(e),"Fallback not full hero/roster success");
+                if(mode.equals("stars_scene"))check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.equals("Значок навыка 2"),"192x256 STARS label on the open «Навык» (Бестар 11.12) does not stall the walk: "+a.decisionReason);
+                else check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills")&&!e.currentPartialHeroRecord().optBoolean("inspection_complete",true),"Bounded walk must STOP without skills: "+mode+" "+a.decisionReason);
+                check(a.completedHeroRecord==null&&!returningField.getBoolean(e),"Walk is not full hero/roster success");
             }
         }
 
@@ -1616,11 +1679,13 @@ public class RouteE2ETestMain {
             if(width==1080 && HeroInspectorEngine.ACT_STOP.equals(a.kind)) {
                 check(!e.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(e),"Synthetic unreadable1080 fail closed");continue;
             }
+            a=continueSkillWalk(e,b,r,a,"khastar46_"+width+"_"+image);
             check(HeroInspectorEngine.ACT_TAP.equals(a.kind)&&a.targetLabel.contains("Характеристики"),"Khastar must reach skill reader "+width+" "+a.decisionReason);checkSafeTap(a,r);
             check("[5,5,5,5,1]".equals(e.currentPartialHeroRecord().getJSONObject("skills").getJSONArray("levels").toString()),"No default1 in Khastar badge");
             check(e.currentPartialHeroRecord().getJSONObject("skills").getInt("max_level")==30,"Khastar cap30");
-            check(diagnostic.getBoolean("identity_confirmed")&&diagnostic.getDouble("name320_confidence")>=.90,"Scaled name threshold NOT lowered");
-            check(diagnostic.getDouble("portrait_confidence")>=.92,"Fresh independent portrait required");
+            boolean nativeName="native_name".equals(diagnostic.optString("identity_reason"));
+            check(diagnostic.getBoolean("identity_confirmed")&&(nativeName?diagnostic.getDouble("name_confidence")>=.90:diagnostic.getDouble("name320_confidence")>=.90),"Name threshold NOT lowered: "+diagnostic.optString("identity_reason"));
+            check(nativeName||diagnostic.getDouble("portrait_confidence")>=.92,"Fresh independent portrait required for the scaled name");
             check(e.screenshotExpectation(a,b).retainEvidence,"Keep accepted Khastar image");
             check(!returningField.getBoolean(e)&&a.completedHeroRecord==null,"No false full hero/world");
             System.out.println("KHASTAR "+image+"/"+width+": verified levels5/5/5/5/1 cap30 + identity + retention");
@@ -1631,7 +1696,9 @@ public class RouteE2ETestMain {
             SceneUiCnn.SceneResult actual=scene.analyze(b);
             SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",.663563f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
             HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,negative.equals("wrong_hero")?"Марлена":"Хастар");tabPending.setInt(e,2);
-            HeroInspectorEngine.PlannedAction a=null;for(int n=0;n<3;n++)a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"khastar_negative");
+            // A repeated source never gives two independent observations (1.0.59: the erased
+            // badge itself is no longer a reason to stop, the description is the level source).
+            HeroInspectorEngine.PlannedAction a=null;for(int n=0;n<12;n++){a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"khastar_negative");check(!HeroInspectorEngine.ACT_TAP.equals(a.kind),"Repeated source never taps "+negative);if(HeroInspectorEngine.ACT_STOP.equals(a.kind))break;}
             check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills")&&!returningField.getBoolean(e),"Negative Khastar must STOP "+negative);
             JSONObject diagnostic=e.currentSkillDiagnostic();check(diagnostic!=null&&diagnostic.has("name_raw")&&diagnostic.has("badges"),"Failure audit outside verified data "+negative);
             diagnostic.put("mutation",true);check(!e.currentSkillDiagnostic().has("mutation"),"Diagnostic accessor must return detached copy");
@@ -1641,7 +1708,10 @@ public class RouteE2ETestMain {
             SceneUiCnn.SceneResult r=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_SKILL",.99f,actual.runnerUpConfidence,actual.sceneProbs,actual.flagProbs,false,false,actual.boxesByClass);
             HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);testGate.setBoolean(e,true);testPhase.set(e,HeroInspectorEngine.HeroSubPhase.HERO_SUBTABS);tabObs.set(e,new JSONObject());tabName.set(e,"Хастар");tabPending.setInt(e,2);
             HeroInspectorEngine.PlannedAction a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,r,"strong_normal_erased_badge");
-            check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!e.currentPartialHeroRecord().has("skills"),"Strong SKILL must reject absent digit, not record default1");
+            // 1.0.59: the badge digit is not read at all; levels come from descriptions, never default1.
+            a=continueSkillWalk(e,b,r,a,"strong_normal_erased_badge");
+            JSONObject got=e.currentPartialHeroRecord().optJSONObject("skills");
+            check(HeroInspectorEngine.ACT_STOP.equals(a.kind)?got==null:(got!=null&&"[5,5,5,5,1]".equals(got.getJSONArray("levels").toString())),"Erased badge never records default1: "+a.decisionReason+" "+got);
             check(e.currentSkillDiagnostic()!=null,"Strong scene rejection also retains diagnostics");
         }
         for(int n=3;n<=29;n++)check(!HeroScreen.loadingPortrait(loadRaw(new File(framesDir,String.format("card_%02d_720.raw",n)))),"Real loaded hero mistaken for loading: "+n);
@@ -1668,6 +1738,7 @@ public class RouteE2ETestMain {
                     SceneUiCnn.SceneResult result=scene.analyze(frame);
                     HeroInspectorEngine.PlannedAction action=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,
                         tabEngine,frame,result,"recovery35");
+                    if(i==2)action=continueSkillWalk(tabEngine,frame,result,action,"recovery35_"+session[0]+"_"+width);
                     checkSafeTap(action,result);
                     check(action.targetLabel.equals("Вкладка «"+targets[i]+"»"),
                         "Arthur step9 must continue to "+targets[i]+", got "+action.decisionReason);
@@ -1675,8 +1746,12 @@ public class RouteE2ETestMain {
                 }
                 check(tabEngine.currentPartialHeroRecord().getInt("awaken_level")==0,"Arthur awaken Lv0 must be read");
                 check(HeroInspectorEngine.hasCompleteSkills(tabEngine.currentPartialHeroRecord()),"Arthur skills must remain complete");
+                // Real Arthur levels 25/30/25/30. The selected description must match its slot;
+                // the other skills are synthetic selections keeping that description.
+                int[] sel=EquipmentTable.readSelectedSkillLevel(loadRaw(new File(framesDir,"recovery35_"+session[0]+"_"+width+".raw")),null);
+                check(sel!=null&&sel[2]==30&&sel[1]==new int[]{25,30,25,30}[sel[0]],"Arthur selected description matches the real level of its slot: "+java.util.Arrays.toString(sel));
                 check(tabEngine.currentPartialHeroRecord().getJSONObject("skills").getJSONArray("levels")
-                    .toString().equals("[25,30,25,30,1]"),"Arthur exact skill levels must be preserved");
+                    .toString().equals("["+sel[1]+","+sel[1]+","+sel[1]+","+sel[1]+",1]"),"Arthur skill levels from descriptions");
             }
         }
         // Do NOT fix recovery by lowering thresholds or accepting the expected class blindly.
@@ -1961,7 +2036,8 @@ public class RouteE2ETestMain {
         check(!stuckTabEng.currentPartialHeroRecord().optBoolean("inspection_complete",true),
             "Old cached complete marker must be cleared during subtab migration");
         oldCacheEng.step(fStars, "old_cache_stars");
-        oldCacheEng.step(fSkill, "old_cache_skill");
+        HeroInspectorEngine.PlannedAction oldWalk = continueSkillWalk(oldCacheEng, fSkill, scene.analyze(fSkill), oldCacheEng.step(fSkill, "old_cache_skill"), "old_cache_skill");
+        check(oldWalk.targetLabel.equals("Вкладка «Пробуждение»"), "Old cache skill walk ends on Awaken: " + oldWalk.decisionReason);
         oldCacheEng.step(fAwaken, "old_cache_awaken");
         HeroInspectorEngine.PlannedAction updatedOld = oldCacheEng.step(fMarlena, "old_cache_done");
         check(updatedOld.completedHeroRecord != null && updatedOld.completedHeroRecord.has("skills"),
@@ -2141,6 +2217,8 @@ public class RouteE2ETestMain {
                 java.lang.reflect.Field pendingField=HeroInspectorEngine.class.getDeclaredField("pendingHeroTab");pendingField.setAccessible(true);pendingField.setInt(robinEngine,2);
                 java.lang.reflect.Method subTabs=HeroInspectorEngine.class.getDeclaredMethod("handleHeroSubTabs",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);subTabs.setAccessible(true);
                 HeroInspectorEngine.PlannedAction robinNext=(HeroInspectorEngine.PlannedAction)subTabs.invoke(robinEngine,frame,rs,"saved_robin_skill");
+                robinNext=continueSkillWalk(robinEngine,frame,rs,robinNext,"saved_robin_skill_"+tag+"_"+width);
+                check(robinObs.optJSONObject("skills")!=null&&"[2,2,2,0,1]".equals(robinObs.getJSONObject("skills").getJSONArray("levels").toString()),"Robin SR walk: three combat skills, support not a combat level: "+robinObs.optJSONObject("skills"));
                 checkSafeTap(robinNext,rs);
                 check(ProfileDb.hasCompleteSkills(robinObs) && robinNext.targetLabel.equals("Вкладка «Характеристики»"),
                     "Actual SR subtab route must persist support and advance, not STOP: "+robinNext.decisionReason);
@@ -2244,7 +2322,8 @@ public class RouteE2ETestMain {
         // then verify Hero #2 opens HERO_STATS_DIALOG AT THE BOTTOM (remembered by game!) and scrolls BOTTOM->TOP!
         eng209.step(fCard209, "209_h1_s9_stars");
         eng209.step(fStars, "209_h1_s9_skill");
-        eng209.step(fSkill, "209_h1_s9_awk");
+        HeroInspectorEngine.PlannedAction walk209 = continueSkillWalk(eng209, fSkill, scene.analyze(fSkill), eng209.step(fSkill, "209_h1_s9_awk"), "209_h1_s9_awk");
+        check(walk209.targetLabel.equals("Вкладка «Пробуждение»"), "20:9 skill walk ends on Awaken: " + walk209.decisionReason);
         eng209.step(fAwaken, "209_h1_s9_back");
         eng209.step(fCard209, "209_h1_s10_next");
         Bitmap fDaskal209 = loadRaw(new File(framesDir, "daskal_card_209.raw"));
