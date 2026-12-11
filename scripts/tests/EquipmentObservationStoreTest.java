@@ -40,6 +40,24 @@ public class EquipmentObservationStoreTest {
         fails(() -> reloaded.read(a));
         fails(() -> reloaded.readIcon(a));
         check(reloaded.read(b).getJSONObject("observed").getInt("level") == 70, "another observation damaged");
+        // Bounded store: the first append of a new instance (one run) keeps the newest cap-1 records
+        // and removes interrupted staging directories; existing records are never modified.
+        File capped = new File(args[0], "capped");
+        EquipmentObservationStore cap1 = new EquipmentObservationStore(capped, 3);
+        String[] old = new String[3];
+        for (int i = 0; i < 3; i++) old[i] = cap1.append(png, "screens/c" + i + ".png", new JSONObject().put("n", i));
+        for (int i = 0; i < 3; i++) check(new File(capped, old[i] + "/observation.json").setLastModified(1000000000000L + i * 60000L), "mtime");
+        File stale = new File(capped, ".pending-stale"); check(stale.mkdir() && new File(stale, "icon.png").createNewFile(), "stale pending");
+        EquipmentObservationStore cap2 = new EquipmentObservationStore(capped, 3);
+        String fresh = cap2.append(png, "screens/c3.png", new JSONObject().put("n", 3));
+        java.util.List<String> kept = cap2.ids();
+        check(kept.size() == 3 && !kept.contains(old[0]) && kept.contains(old[1]) && kept.contains(old[2]) && kept.contains(fresh),
+            "oldest record pruned, newest kept: " + kept);
+        check(!stale.exists() && !new File(capped, old[0]).exists(), "pruned directories removed");
+        check(cap2.read(old[1]).getJSONObject("observed").getInt("n") == 1, "kept record untouched");
+        cap2.append(png, "screens/c4.png", new JSONObject().put("n", 4));
+        check(cap2.ids().size() == 4, "pruning runs once per instance, not on every append");
+        fails(() -> new EquipmentObservationStore(new File(args[0], "bad-cap"), 0));
         File cache = new File(args[0], "cache"); check(cache.mkdir(), "cache unavailable");
         EquipmentStorageSelfTest.run(cache);
         check(cache.list().length == 1, "self-test did not use its own cache");

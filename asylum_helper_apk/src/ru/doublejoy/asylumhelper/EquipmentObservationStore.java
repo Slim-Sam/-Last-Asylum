@@ -16,8 +16,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Append-only, local research store for equipment observations, NOT an identity
- * cache. Each observation keeps its own icon and raw, attributed observations.
+ * Append-only (bounded to the newest MAX_ENTRIES), local research store for equipment
+ * observations, NOT an identity cache. Each observation keeps its own icon and raw, attributed observations.
  * No observation written here is sufficient to skip opening an item.
  * Callers must provide a crop from the correct, previously saved screenshot; this
  * class does not validate screen identity, crop contents, OCR or provenance.
@@ -26,9 +26,18 @@ final class EquipmentObservationStore {
     private static final int MAX_ICON_BYTES = 2 * 1024 * 1024;
     private static final int MAX_JSON_BYTES = 256 * 1024;
     private static final byte[] PNG_MAGIC = {(byte)137,80,78,71,13,10,26,10};
+    /** Nothing reads these records back (skip is disabled, they are not uploaded), but every opened
+     * slot adds one: without a cap the store grows by megabytes per run on internal storage. */
+    static final int MAX_ENTRIES = 2000;
     private final File root;
+    private final int maxEntries;
+    private boolean pruned;
 
-    EquipmentObservationStore(File root) throws IOException {
+    EquipmentObservationStore(File root) throws IOException { this(root, MAX_ENTRIES); }
+
+    EquipmentObservationStore(File root, int maxEntries) throws IOException {
+        if (maxEntries < 1) throw new IOException("Недопустимый предел наблюдений");
+        this.maxEntries = maxEntries;
         if (root == null) throw new IOException("Нет каталога наблюдений");
         this.root = root.getCanonicalFile();
         if (!this.root.isDirectory() && !this.root.mkdirs() && !this.root.isDirectory())
@@ -48,6 +57,7 @@ final class EquipmentObservationStore {
             if (iconPng[i] != PNG_MAGIC[i]) throw new IOException("Иконка должна быть PNG");
         if (source == null || source.trim().isEmpty() || source.length() > 1024 || fields == null)
             throw new IOException("Нужны ссылка на источник и сведения наблюдения");
+        if (!pruned) { pruned = true; pruneOldest(maxEntries - 1); }
         final String id = UUID.randomUUID().toString();
         final JSONObject meta;
         try {
@@ -112,6 +122,31 @@ final class EquipmentObservationStore {
         if (!sha256(icon).equals(meta.optString("icon_sha256")))
             throw new IOException("Иконка наблюдения повреждена");
         return icon;
+    }
+
+    /** Once per store instance (one run): keep the newest {@code keep} records and drop interrupted
+     * hidden staging directories. Best effort; a failed delete never blocks the new observation. */
+    private void pruneOldest(int keep) {
+        File[] all = root.listFiles();
+        if (all == null) return;
+        List<File> entries = new ArrayList<>();
+        for (File f : all) {
+            if (!f.isDirectory()) continue;
+            if (f.getName().startsWith(".pending-")) deleteEntry(f);
+            else if (isId(f.getName())) entries.add(f);
+        }
+        if (entries.size() <= keep) return;
+        Collections.sort(entries, (x, y) -> {
+            int byTime = Long.compare(new File(x, "observation.json").lastModified(), new File(y, "observation.json").lastModified());
+            return byTime != 0 ? byTime : x.getName().compareTo(y.getName());
+        });
+        for (int i = 0; i < entries.size() - keep; i++) deleteEntry(entries.get(i));
+    }
+
+    private static void deleteEntry(File dir) {
+        File[] files = dir.listFiles();
+        if (files != null) for (File f : files) if (f.isFile()) f.delete();
+        dir.delete();
     }
 
     /** Reuse is deliberately disabled until identity, state and completeness can be proved. */
