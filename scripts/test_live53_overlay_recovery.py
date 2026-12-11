@@ -58,7 +58,7 @@ def main():
             name='audit_'+p.stem+'.raw';audit.append(name)
             write_raw_rgb(Image.open(p).convert('RGB'),work/name)
         (work/'audit_names.json').write_text(json.dumps(audit))
-        for p in (ROOT/'scripts/fixtures/live52_tabs').glob('*.jpg'):
+        for p in [*(ROOT/'scripts/fixtures/live52_tabs').glob('*.jpg'),*(ROOT/'scripts/fixtures/live59_banner').glob('*.jpg')]:
             write_raw_rgb(Image.open(p).convert('RGB'),work/(p.stem+'.raw'))
         # Three real previously labelled overlay guards, not synthetic panels.
         with zipfile.ZipFile(ROOT/'helper_data/scans/screens_20261204_171016_ac3d53a4.zip')as z:

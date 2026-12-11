@@ -29,8 +29,8 @@ public class Live53OverlayRecoveryTest {
     }
     static void blocks(SceneUiCnn model,Bitmap b,String label)throws Exception{
         HeroInspectorEngine e=engine(model);HeroInspectorEngine.PlannedAction p=null;
-        // Tab veto: six waits; existing return-to-world route: ten waits.
-        for(int i=0;i<12;i++){
+        // Tab veto: six waits (scrolling banner: thirty slower waits); return-to-world route: ten waits.
+        for(int i=0;i<45;i++){
             p=e.step(b,label+":"+i);noRecord(e,p);
             ok(p.kind.equals("wait")||p.kind.equals("stop"),label+" cannot dispatch gestures: "+p.decisionReason);
             ok(!e.currentPartialHeroRecord().has("skills"),label+" cannot supply skill data");
@@ -114,19 +114,45 @@ public class Live53OverlayRecoveryTest {
         }
         blocks(scene,load(new File(dir,"marlena_awaken_banner.raw")),"real_scrolling_banner");
         blocks(scene,load(new File(dir,"error_1019.raw")),"real_error1019");
-        // Explicit diagnostics and same six-wait budget for each independent veto.
+        // 11.12 (1.0.59): the game's news ticker stayed over Марлена's card through six quick waits and
+        // stopped the run. Real device frame: the banner gets thirty 1 s waits, then still stops.
+        Bitmap ticker=load(new File(dir,"marlena_card_banner_1211.raw"));
+        ok(RuTextOcrCnn.hasScrollingTopBanner(ticker),"11.12 frame shows the scrolling banner");
+        {
+            HeroInspectorEngine e=engine(scene);HeroInspectorEngine.PlannedAction p=null;
+            for(int i=0;i<=HeroInspectorEngine.MAX_BANNER_WAITS;i++){
+                p=e.step(ticker,"ticker:"+i);noRecord(e,p);
+                if(i<HeroInspectorEngine.MAX_BANNER_WAITS)ok(p.kind.equals("wait")&&p.durationMs==HeroInspectorEngine.BANNER_WAIT_MS,"Banner waits longer, not six quick frames ("+i+"): "+p.kind+" "+p.decisionReason);
+            }
+            ok(p.kind.equals("stop")&&!e.currentPartialHeroRecord().has("skills"),"A banner that never leaves still stops: "+p.decisionReason);
+        }
+        // Explicit diagnostics; helper pixels and system overlay keep the six-wait budget, the banner its own.
         Bitmap b=load(new File(dir,"lucius_stats_a_640.raw"));SceneUiCnn.SceneResult clear=scene.analyze(b);
         Method analyzed=HeroInspectorEngine.class.getDeclaredMethod("stepAnalyzed",Bitmap.class,SceneUiCnn.SceneResult.class,String.class);analyzed.setAccessible(true);
         for(int source=0;source<3;source++){
             float[] flags=clear.flagProbs.clone();if(source==0)flags[0]=.6f;if(source==1)flags[2]=.6f;
             SceneUiCnn.SceneResult veto=new SceneUiCnn.SceneResult(clear.sceneIdx,clear.scene,clear.sceneConfidence,clear.runnerUpConfidence,clear.sceneProbs,flags,false,source==2,clear.boxesByClass);
             HeroInspectorEngine e=engine(scene);
-            for(int i=0;i<7;i++){
+            int budget=source==1?HeroInspectorEngine.MAX_BANNER_WAITS:6;long ms=source==1?HeroInspectorEngine.BANNER_WAIT_MS:450L;
+            for(int i=0;i<=budget;i++){
                 HeroInspectorEngine.PlannedAction p=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,veto,"veto:"+source+":"+i);
-                noRecord(e,p);ok(p.kind.equals(i<6?"wait":"stop"),"Never weaken veto budget");
+                noRecord(e,p);ok(p.kind.equals(i<budget?"wait":"stop"),"Never weaken veto budget");
+                if(i<budget)ok(p.durationMs==ms,"Wait length for source "+source+": "+p.durationMs);
                 ok(p.decisionReason.contains("system_helper_cnn=")&&p.decisionReason.contains("scrolling_banner_pixels="),"Report independent veto evidence");
                 ok(p.seenSummary.contains("systemHelperCnn=")&&p.seenSummary.contains("helperPixels="),"Saved log contains previously missing flags");
             }
+        }
+        // A cleared frame resets the banner budget; a later banner starts again from 1.
+        {
+            float[] flags=clear.flagProbs.clone();flags[2]=.6f;
+            SceneUiCnn.SceneResult veto=new SceneUiCnn.SceneResult(clear.sceneIdx,clear.scene,clear.sceneConfidence,clear.runnerUpConfidence,clear.sceneProbs,flags,false,false,clear.boxesByClass);
+            HeroInspectorEngine e=engine(scene);HeroInspectorEngine.PlannedAction p=null;
+            for(int i=0;i<10;i++)p=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,veto,"veto_reset:"+i);
+            ok(p.decisionReason.contains("(10/"+HeroInspectorEngine.MAX_BANNER_WAITS+")"),"Banner counter: "+p.decisionReason);
+            p=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,clear,"clear");noRecord(e,p);
+            ok(!p.decisionReason.contains("перекрыт"),"Clear frame is not vetoed: "+p.decisionReason);
+            p=(HeroInspectorEngine.PlannedAction)analyzed.invoke(e,b,veto,"veto_again");
+            ok(p.kind.equals("wait")&&p.decisionReason.contains("(1/"+HeroInspectorEngine.MAX_BANNER_WAITS+")"),"Budget resets after a clear frame: "+p.decisionReason);
         }
         System.out.println("PASS live53 overlay: published53 RED reproduced; actual corrected model stats->stars->two skill frames; lost gesture; real/synthetic overlays/error/banner block; no completion/DB publication. JPEG derivatives, NOT device acceptance.");
     }

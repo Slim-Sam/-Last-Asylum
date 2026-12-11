@@ -1362,7 +1362,10 @@ public class RouteE2ETestMain {
                 HeroInspectorEngine negative=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                 tabObs.set(negative,new JSONObject());tabName.set(negative,"Гриффит");tabPending.setInt(negative,2);
                 HeroInspectorEngine.PlannedAction a=null;
-                for(int n=0;n<7;n++)a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,negative,positive,blocked,"blocked");
+                for(int n=0;n<(flag==2?HeroInspectorEngine.MAX_BANNER_WAITS+1:7);n++){
+                    a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,negative,positive,blocked,"blocked");
+                    check(!HeroInspectorEngine.ACT_TAP.equals(a.kind)&&!HeroInspectorEngine.ACT_BACK.equals(a.kind),"Blocked frame cannot gesture");
+                }
                 check(HeroInspectorEngine.ACT_STOP.equals(a.kind)&&!negative.currentPartialHeroRecord().has("skills"),"Overlay/error/banner must veto corroboration");
             }
             Bitmap stars=loadRaw(new File(framesDir,"em42_stars_"+width+".raw"));
@@ -1406,7 +1409,8 @@ public class RouteE2ETestMain {
                     HeroInspectorEngine e=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
                     tabObs.set(e,new JSONObject());tabName.set(e,forbidden.equals("wrong_name")?"Марлена":"Селия");tabPending.setInt(e,forbidden.equals("wrong_pending")?3:2);
                     HeroInspectorEngine.PlannedAction a=null;
-                    for(int n=0;n<7;n++) {
+                    // The scrolling banner has its own longer (still bounded) wait budget.
+                    for(int n=0;n<(forbidden.equals("banner")?HeroInspectorEngine.MAX_BANNER_WAITS+1:7);n++) {
                         a=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,e,b,bad,"negative43");
                         check(!a.kind.equals("tap")&&!a.kind.equals("back")&&a.completedHeroRecord==null,"Blocked frame cannot gesture/write during bounded wait");
                     }
@@ -1469,7 +1473,7 @@ public class RouteE2ETestMain {
                     float[] flags=actual.flagProbs.clone();if(forbidden.equals("system"))flags[1]=1;if(forbidden.equals("banner"))flags[2]=1;
                     SceneUiCnn.SceneResult br=new SceneUiCnn.SceneResult(actual.sceneIdx,"HERO_CARD_LOCKED",forbidden.equals("strong_locked")?.95f:nativeConfidence,actual.runnerUpConfidence,actual.sceneProbs,flags,forbidden.equals("error"),forbidden.equals("helper"),actual.boxesByClass);
                     java.lang.reflect.Field prev=HeroInspectorEngine.class.getDeclaredField("previousSkillEvidence");prev.setAccessible(true);
-                    for(int n=0;n<5;n++) {
+                    for(int n=0;n<(forbidden.equals("banner")?HeroInspectorEngine.MAX_BANNER_WAITS+1:5);n++) {
                         if(forbidden.equals("changing"))prev.set(bad,"different"+n);
                         a=(HeroInspectorEngine.PlannedAction)analyzed.invoke(bad,b,br,"stellar_negative");
                     }
@@ -1640,7 +1644,7 @@ public class RouteE2ETestMain {
                     check(a.completedHeroRecord==null&&!returningField.getBoolean(e),"Skill segment is not a full hero");
                     continue;
                 }
-                for(int n=0;n<14;n++) {
+                for(int n=0;n<(mode.equals("banner")?HeroInspectorEngine.MAX_BANNER_WAITS+2:14);n++) {
                     Bitmap image=mode.equals("ignored")?start:mode.equals("blank")?blank1:(mode.equals("changing")&&n%2==1)?start:sel1;
                     SceneUiCnn.SceneResult rr=r;
                     if(mode.equals("helper")||mode.equals("banner")||mode.equals("system")) {

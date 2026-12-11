@@ -110,6 +110,10 @@ final class HeroInspectorEngine {
             return new PlannedAction(ACT_WAIT, 0f, 0f, 0f, 0f, 450L, seen, reason, "Ожидание стабилизации экрана", null);
         }
 
+        static PlannedAction waitFor(String seen, String reason, long ms) {
+            return new PlannedAction(ACT_WAIT, 0f, 0f, 0f, 0f, ms, seen, reason, "Ожидание стабилизации экрана", null);
+        }
+
         static PlannedAction finish(String seen, String reason, JSONObject heroRec) {
             return new PlannedAction(ACT_FINISH, 0f, 0f, 0f, 0f, 0L, seen, reason, "Маршрут завершён", heroRec);
         }
@@ -302,6 +306,11 @@ final class HeroInspectorEngine {
     private int subTabWaitRetries = 0;
     private int subTabTapRetries = 0;
     private int subTabOverlayWaitRetries;
+    // The game's scrolling news ticker crosses the top of the card for tens of seconds (11.12 Марлена:
+    // still there after six quick waits, run stopped). It gets its own slower, longer budget.
+    static final int MAX_SUBTAB_OVERLAY_WAITS=6, MAX_BANNER_WAITS=30;
+    static final long BANNER_WAIT_MS=1000L;
+    private int subTabBannerWaitRetries;
     // Skill walk: every combat skill is selected and its level is read only from
     // its own description (two fresh matching frames per skill).
     private boolean skillWalkActive;
@@ -1999,15 +2008,33 @@ final class HeroInspectorEngine {
         return null;
     }
 
+    /** Step 9 overlay veto budget: -1 = no overlay (budgets reset), 0 = exhausted, >0 = wait this long.
+     * Every veto is kept; only the waiting differs. A scrolling banner (pixels or banner CNN) without
+     * helper pixels uses the banner budget even when the system/helper CNN also fires: on 11.12 it
+     * read the ticker itself as 0.58–0.96. Helper pixels or a system overlay alone keep six quick waits. */
+    private long subTabOverlayBudget(SceneUiCnn.SceneResult sr, boolean opticalBanner) {
+        boolean banner=opticalBanner || sr.flag("overlay_top_banner")>=.55f;
+        boolean system=sr.helperOverlayDetected || sr.flag("overlay_system_or_helper")>=.55f;
+        if(!banner && !system){subTabOverlayWaitRetries=0;subTabBannerWaitRetries=0;return -1L;}
+        if(banner && !sr.helperOverlayDetected)
+            return ++subTabBannerWaitRetries<=MAX_BANNER_WAITS ? BANNER_WAIT_MS : 0L;
+        return ++subTabOverlayWaitRetries<=MAX_SUBTAB_OVERLAY_WAITS ? 450L : 0L;
+    }
+
+    private String subTabOverlayProgress(long waitMs) {
+        return waitMs==BANNER_WAIT_MS ? "бегущий баннер игры, жду его ухода ("+subTabBannerWaitRetries+"/"+MAX_BANNER_WAITS+")"
+            : "жду исчезновения ("+subTabOverlayWaitRetries+"/"+MAX_SUBTAB_OVERLAY_WAITS+")";
+    }
+
     private PlannedAction handleSkillWalk(Bitmap bm,SceneUiCnn.SceneResult sr,String seen,String source) {
         boolean banner=RuTextOcrCnn.hasScrollingTopBanner(bm);
-        if(sr.helperOverlayDetected || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f || banner) {
+        long overlayWait=subTabOverlayBudget(sr,banner);
+        if(overlayWait>=0) {
             skillWalkMatches=0;skillWalkPrevKey=null;
-            if(++subTabOverlayWaitRetries<=6)return PlannedAction.waitSettle(seen,
-                "Шаг 9: навыки перекрыты баннером/панелью — жду исчезновения ("+subTabOverlayWaitRetries+"/6)");
+            if(overlayWait>0)return PlannedAction.waitFor(seen,
+                "Шаг 9: навыки перекрыты баннером/панелью — "+subTabOverlayProgress(overlayWait),overlayWait);
             return abortSkillWalk(seen,"перекрытие не исчезло");
         }
-        subTabOverlayWaitRetries=0;
         int slot=skillWalkOrder[skillWalkSlot];
         if(++skillWalkAttempts>MAX_SKILL_WALK_FRAMES)
             return abortSkillWalk(seen,"навык "+(slot+1)+" не подтверждён за "+MAX_SKILL_WALK_FRAMES+" кадров");
@@ -2180,8 +2207,8 @@ final class HeroInspectorEngine {
 
     private PlannedAction handleHeroSubTabs(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         boolean opticalBanner=RuTextOcrCnn.hasScrollingTopBanner(bm);
-        if(sr.helperOverlayDetected || sr.flag("overlay_system_or_helper")>=.55f
-                || sr.flag("overlay_top_banner")>=.55f || opticalBanner) {
+        long overlayWait=subTabOverlayBudget(sr,opticalBanner);
+        if(overlayWait>=0) {
             // Keep every veto and its budget. Report the actual independent source,
             // rather than hiding a neural system-overlay false positive as a banner.
             String overlayEvidence=" [helper_pixels="+sr.helperOverlayDetected
@@ -2189,11 +2216,10 @@ final class HeroInspectorEngine {
                 +", top_banner_cnn="+Float.toString(sr.flag("overlay_top_banner"))
                 +", scrolling_banner_pixels="+opticalBanner+"]";
             skillEvidenceFrames=0;previousSkillEvidence=null;
-            if(++subTabOverlayWaitRetries<=6)return PlannedAction.waitSettle(seen,
-                "Шаг 9: вкладку перекрывает баннер/системная панель — жду исчезновения ("+subTabOverlayWaitRetries+"/6)"+overlayEvidence);
+            if(overlayWait>0)return PlannedAction.waitFor(seen,
+                "Шаг 9: вкладку перекрывает баннер/системная панель — "+subTabOverlayProgress(overlayWait)+overlayEvidence,overlayWait);
             return PlannedAction.stop(seen,"Шаг 9: перекрытие не исчезло — вкладку и данные не принимаю"+overlayEvidence);
         }
-        subTabOverlayWaitRetries=0;
         if (!("HERO_CARD_STATS".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)
                 || "HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_AWAKEN".equals(sr.scene)
                 || ("HERO_CARD_LOCKED".equals(sr.scene) && corroboratedSkillTab(bm,sr)!=null))) {
@@ -2438,7 +2464,7 @@ final class HeroInspectorEngine {
 
     private void resetHeroState() {
         statReadRejected=false;statSkipNeedsOwnershipProof=false;statSkipRecoveryAttempts=0;statSkipLastSource=null;
-        subTabOverlayWaitRetries=0;
+        subTabOverlayWaitRetries=0;subTabBannerWaitRetries=0;
         skillWalkActive=false;skillWalkSlot=skillWalkCount=0;skillWalkLevels=skillWalkCaps=skillWalkOrder=null;skillWalkReads=null;resetSkillWalkSlot();
         portraitLoadRetries=0;
         skillEvidenceFrames=0;

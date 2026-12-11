@@ -1017,6 +1017,8 @@ final class HeroInspectorRunner {
         }
         endActiveTouch();
         lastStatus = msg;
+        // Redraw at once (running() is false now): the run bar must not wait for report cleanup.
+        main.post(() -> cb.onStatusChanged(msg));
         final int pendingStep = inFlightStepNum;
         if (pendingStep > 0) {
             finishReportUnverified(pendingStep, "Остановлено: " + msg);

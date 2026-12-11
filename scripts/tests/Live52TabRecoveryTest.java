@@ -50,9 +50,10 @@ public class Live52TabRecoveryTest {
         Bitmap banner=load(new File(dir,"marlena_awaken_banner.raw"));
         ok(RuTextOcrCnn.hasScrollingTopBanner(banner),"Actual52 banner is detected optically, not injected");
         HeroInspectorEngine e=engine("Марлена","H01",3);HeroInspectorEngine.PlannedAction p=null;
-        for(int i=0;i<7;i++){
+        // After 1.0.59 (11.12): a scrolling banner gets its own slower budget (30 x 1 s), still bounded.
+        for(int i=0;i<=HeroInspectorEngine.MAX_BANNER_WAITS;i++){
             p=analyzed(e,banner,awaken(),"banner:"+i);
-            ok(p.kind.equals(i<6?"wait":"stop")&&p.completedHeroRecord==null,"Banner budget is independent of tab-confidence retries, no gestures");
+            ok(p.kind.equals(i<HeroInspectorEngine.MAX_BANNER_WAITS?"wait":"stop")&&p.completedHeroRecord==null,"Banner budget is independent of tab-confidence retries, no gestures");
             ok(!e.currentPartialHeroRecord().has("awaken_level"),"Covered tab never supplies awakening data");
         }
         e=engine("Марлена","H01",3);ok(analyzed(e,banner,awaken(),"banner:first").kind.equals("wait"),"Transient banner waits");

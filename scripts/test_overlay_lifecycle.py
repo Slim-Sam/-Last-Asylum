@@ -27,7 +27,7 @@ files={
 'ru/doublejoy/asylumhelper/OverlayService.java':'''package ru.doublejoy.asylumhelper;
 import android.widget.Toast;import java.io.*;
 public class OverlayService {
- static OverlayService instance;Root root=new Root();boolean reportCaptureBusy;Object reportHideOwner;Runnable reportHideTimeout;HeroInspectorRunner cnnInspector;File getFilesDir(){return new File(".");}
+ static OverlayService instance;Root root=new Root();int renders;void render(){renders++;}boolean reportCaptureBusy;Object reportHideOwner;Runnable reportHideTimeout;HeroInspectorRunner cnnInspector;File getFilesDir(){return new File(".");}
  static void restore(){if(instance!=null)instance.root.visible=true;}static void hideForCapture(){if(instance!=null)instance.root.visible=false;}
  static boolean hideForCapture(Object o){if(instance==null)return true;instance.root.visible=false;instance.hiddenOwner=o;return true;}static void restore(Object o){if(instance!=null&&instance.hiddenOwner==o){instance.hiddenOwner=null;instance.root.visible=true;}}Object hiddenOwner;
  String inspectChartCandidates(byte[] b){return "test";}
@@ -54,7 +54,7 @@ class OverlayLifecycleTest {
   current.root.visible=false;done.onFinished(false,"old",0);ok(!current.root.visible,"old inspector finish must not restore new overlay");
   OverlayService.instance=old;old.cnnInspector=runner;done.onOverlayHide(token);ok(!old.root.visible,"live inspector may hide own overlay");done.onOverlayRestore(token);ok(old.root.visible,"live inspector may restore own overlay");
   old.cnnInspector=new HeroInspectorRunner();old.root.visible=false;done.onFinished(false,"stale runner",0);ok(!old.root.visible&&old.cnnInspector!=null,"stale runner cannot end new runner in same overlay");
-  HeroInspectorRunner live=old.cnnInspector;old.listener(new HeroInspectorRunner[]{live}).onFinished(true,"live",1);ok(!old.root.visible&&old.cnnInspector==null,"completion does not blindly show unrelated hidden window");
+  HeroInspectorRunner live=old.cnnInspector;old.listener(new HeroInspectorRunner[]{live}).onFinished(true,"live",1);ok(!old.root.visible&&old.cnnInspector==null,"completion does not blindly show unrelated hidden window");\n  ok(old.renders==1&&current.renders==0,\"live completion redraws its own overlay (run bar removed); stale/replaced callbacks do not: old=\"+old.renders+\" current=\"+current.renders);
   OverlayService.instance=old;old.reportHideOwner=new Object();OverlayService.instance=current;current.root.visible=false;old.staleFrame();ok(!current.root.visible,"old queued report frame must not restore replacement overlay");
   OverlayService.instance=old;old.frame(0);android.graphics.Bitmap b=new android.graphics.Bitmap();OverlayService.instance=current;current.root.visible=false;CaptureService.pending.done(b);
   ok(b.recycled,"stale callback releases bitmap");ok(!current.root.visible,"old frame callback must not restore replacement overlay");

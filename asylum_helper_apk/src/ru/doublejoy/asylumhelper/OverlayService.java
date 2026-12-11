@@ -576,6 +576,9 @@ public class OverlayService extends Service {
                 if (cnnInspector != owner[0]) return; // an old delayed cleanup cannot stop a newer run
                 cnnInspector=null;
                 if (instance != OverlayService.this) return; // never restore a replacement overlay
+                // The run bar must go away: without render() it stayed on screen after a stop
+                // that happened while the window was visible (since 1.0.57, when restore() left here).
+                if (root != null) render();
                 Toast.makeText(OverlayService.this,(clean?"✓ ":"⏹ ")+msg+" · героев обновлено: "+saved,Toast.LENGTH_LONG).show();
             }
         });
