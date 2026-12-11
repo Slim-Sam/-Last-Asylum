@@ -287,7 +287,8 @@ public final class AppUpdater {
         ReleaseCandidate best = null;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject rel = arr.optJSONObject(i);
-            if (rel == null || rel.optBoolean("draft", false)) continue;
+            // A prerelease is a test build: never offer it as an automatic update.
+            if (rel == null || rel.optBoolean("draft", false) || rel.optBoolean("prerelease", false)) continue;
             String tag = rel.optString("tag_name", "").trim();
             if (!tag.startsWith(TAG_PREFIX)) continue;
             String ver = tag.substring(TAG_PREFIX.length());

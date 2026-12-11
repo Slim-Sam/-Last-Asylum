@@ -164,6 +164,7 @@ import java.util.concurrent.TimeUnit;
 public class AppUpdaterTest {
     static volatile String tag = "helper-v1.0.27";
     static volatile boolean repoPrivate = true;
+    static volatile boolean prerelease = false;
     static volatile String digestOverride = null;
     static volatile boolean leakedAuthToCdn = false;
     static volatile String redirectMode = "none";
@@ -206,7 +207,7 @@ public class AppUpdaterTest {
             }
             if (path.equals("/repos/Slim-Sam/-Last-Asylum/releases")) {
                 String dg = digestOverride != null ? digestOverride : ("sha256:" + validSha);
-                String j = "[{\\"tag_name\\":\\"" + tag + "\\",\\"draft\\":false,\\"assets\\":[{\\"name\\":\\"Asylum_Helper_1.0.28.apk\\",\\"size\\":" + fakeApk.length + ",\\"digest\\":\\"" + dg + "\\",\\"url\\":\\"http://127.0.0.1:19149/repos/Slim-Sam/-Last-Asylum/releases/assets/999\\"}]}]";
+                String j = "[{\\"tag_name\\":\\"" + tag + "\\",\\"draft\\":false,\\"prerelease\\":" + prerelease + ",\\"assets\\":[{\\"name\\":\\"Asylum_Helper_1.0.28.apk\\",\\"size\\":" + fakeApk.length + ",\\"digest\\":\\"" + dg + "\\",\\"url\\":\\"http://127.0.0.1:19149/repos/Slim-Sam/-Last-Asylum/releases/assets/999\\"}]}]";
                 byte[] b = j.getBytes(StandardCharsets.UTF_8);
                 ex.sendResponseHeaders(200, b.length); ex.getResponseBody().write(b); ex.close(); return;
             }
@@ -248,6 +249,14 @@ public class AppUpdaterTest {
             runSync(ctx, st);
             if (ctx.pm.installer.commitCount != 0 || !st.get(st.size() - 1).contains("последняя версия"))
                 throw new AssertionError("Expected up-to-date, got: " + st);
+
+            // 1b) A newer PRERELEASE is a test build and is never offered.
+            tag = "helper-v1.0.28"; prerelease = true;
+            st.clear();
+            runSync(ctx, st);
+            if (ctx.pm.installer.commitCount != 0 || !ctx.started.isEmpty() || !st.get(st.size() - 1).contains("не найдены"))
+                throw new AssertionError("Prerelease must be skipped, got: " + st);
+            prerelease = false;
 
             // 2) Newer release available (1.0.28), but install permission not granted yet -> opens Settings, then auto-resumes!
             tag = "helper-v1.0.28";
