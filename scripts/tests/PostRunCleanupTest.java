@@ -23,7 +23,7 @@ public class PostRunCleanupTest {
         main.tasks.clear(); main.reject=false;work=new Looper();finished=0;finishMessage="";finishClean=false;AutoTapService.gestures=0;
         CaptureService.deletedMinis.clear();CaptureService.miniFail=null;CaptureService.deferMiniBarrier=true;CaptureService.pendingMiniBarrier=null;
         CaptureService.miniAccept=true;CaptureService.miniDefer=false;CaptureService.miniSuccess=true;CaptureService.miniCallback=null;
-        ProfileDb.steps.clear();ProfileDb.changes.clear();ProfileDb.heroWrites=0;ProfileDb.rejectHeroWrite=false;
+        ProfileDb.steps.clear();ProfileDb.changes.clear();ProfileDb.heroWrites=0;ProfileDb.rejectHeroWrite=false;ProfileDb.rejectChanges=false;
         runner=new HeroInspectorRunner(new Context(),new HeroInspectorRunner.Callback(){
             public boolean onOverlayHide(Object o){return true;}public void onOverlayRestore(Object o){}public void onStatusChanged(String s){}
             public void onFinished(boolean clean,String msg,int n){finished++;finishMessage=msg;finishClean=clean;}
@@ -229,6 +229,23 @@ public class PostRunCleanupTest {
         main.one();while(!work.tasks.isEmpty())work.one();CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;
         while(!main.tasks.isEmpty())main.one();
         ok(finished==1&&!finishClean&&finishMessage.contains("Недостаточно места"),"final report failure cannot claim a clean completion");
+
+        // Disk full: the report AND the profile journal fail. Journal writes in failure
+        // handlers and in stopInternal must not throw (main-thread crash, lost step log).
+        init(true);File bothFull=new File((File)getRoot(),"capacity-test2.bin");
+        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(bothFull,"rw")){r.setLength(256L*1024*1024);}
+        ProfileDb.rejectChanges=true;
+        engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="finish";engine.next.decisionReason="finished";
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),42L,1000L,false);
+        main.one();while(!work.tasks.isEmpty())work.one();
+        if(CaptureService.pendingMiniBarrier!=null){CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;}
+        while(!main.tasks.isEmpty())main.one();
+        ok(finished==1&&!finishClean&&finishMessage.contains("Недостаточно места"),"disk-full stop keeps the real reason: "+finishMessage);
+        init(true);ProfileDb.rejectChanges=true;
+        HeroInspectorEngine.PlannedAction badPlan=new HeroInspectorEngine.PlannedAction();badPlan.kind="tap";badPlan.seenSummary="s";badPlan.decisionReason="d";badPlan.targetLabel="t";
+        int num=(Integer)call("beginReportStep",new Class<?>[]{byte[].class,int.class,int.class,HeroInspectorEngine.PlannedAction.class},new byte[]{1,2,3},720,1280,badPlan);
+        ok(num==-1,"report write failure with broken journal returns -1 instead of throwing");
+        bothFull.delete();
 
         System.out.println("OK post-run cleanup: complete hero, ordinary, disabled, capacity failure before/after action, incomplete, unverified, deferred-mini barrier, rollover; actual runner/store");
     }

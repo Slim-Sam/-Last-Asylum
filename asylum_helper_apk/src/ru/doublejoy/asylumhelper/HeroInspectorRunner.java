@@ -179,7 +179,14 @@ final class HeroInspectorRunner {
             }
             return false;
         }
-        ProfileDb.get(ctx).addChange("Нейрообход CNN запущен; авторазрешение 96x128 → 144x192 → 192x256 при неуверенности");
+        try {
+            ProfileDb.get(ctx).addChange("Нейрообход CNN запущен; авторазрешение 96x128 → 144x192 → 192x256 при неуверенности");
+        } catch (RuntimeException e) {
+            // Verified heroes could not be saved either: refuse before the first gesture.
+            stopInternal(false, "Профиль Помощника не сохраняется (" + e.getMessage()
+                + ") — обход не запущен; освободи место на телефоне");
+            return false;
+        }
         updateStatus("Нейрообход запущен");
         requestNextCycle(120L);
         return true;
@@ -836,7 +843,7 @@ final class HeroInspectorRunner {
             return num;
         } catch (IOException e) {
             reportFailureReason = e.getMessage() == null ? "ошибка записи" : e.getMessage();
-            ProfileDb.get(ctx).addChange("Сбой записи шага отчёта CNN: " + reportFailureReason);
+            journal("Сбой записи шага отчёта CNN: " + reportFailureReason);
             inFlightStepNum = -1;
             return -1;
         }
@@ -852,7 +859,7 @@ final class HeroInspectorRunner {
             currentSessionSteps=num;inFlightStepNum=-1;
             return num;
         } catch(IOException e) {
-            ProfileDb.get(ctx).addChange("Не удалось сохранить ошибку характеристик: "+e.getMessage());
+            journal("Не удалось сохранить ошибку характеристик: "+e.getMessage());
             return -1;
         }
     }
@@ -876,7 +883,7 @@ final class HeroInspectorRunner {
             return num;
         } catch (IOException e) {
             reportFailureReason = e.getMessage() == null ? "ошибка записи" : e.getMessage();
-            ProfileDb.get(ctx).addChange("Сбой записи финального шага отчёта CNN: " + reportFailureReason);
+            journal("Сбой записи финального шага отчёта CNN: " + reportFailureReason);
             return -1;
         }
     }
@@ -896,7 +903,7 @@ final class HeroInspectorRunner {
             return true;
         } catch (IOException e) {
             reportFailureReason = e.getMessage() == null ? "ошибка записи" : e.getMessage();
-            ProfileDb.get(ctx).addChange("Сбой подтверждения шага отчёта CNN: " + reportFailureReason);
+            journal("Сбой подтверждения шага отчёта CNN: " + reportFailureReason);
             // Keep the active lease and earlier accepted cleanup proofs until stop's
             // worker barrier. The unfinished step must never become a cleanup candidate.
             return false;
@@ -990,9 +997,14 @@ final class HeroInspectorRunner {
         cb.onStatusChanged(s);
     }
 
-    private void logCleanupProblem(String message) {
+    private void logCleanupProblem(String message) { journal(message); }
+
+    /** Profile journal is diagnostic only. ProfileDb.addChange saves the whole profile and throws
+     * when storage is full — exactly when report writes fail. It must never escape a failure
+     * handler or stopInternal (main thread: process crash, in-memory step log lost). */
+    private void journal(String message) {
         try { ProfileDb.get(ctx).addChange(message); }
-        catch (RuntimeException ignored) { /* Cleanup must still release report leases on a broken profile. */ }
+        catch (RuntimeException ignored) { /* the stop reason is still delivered via onFinished */ }
     }
 
     private void stopInternal(boolean clean, String msg) {
@@ -1074,7 +1086,7 @@ final class HeroInspectorRunner {
         this.worker = null;
         this.workerThread = null;
         if (wt != null) wt.quitSafely();
-        ProfileDb.get(ctx).addChange("Нейрообход CNN завершён (" + (clean ? "успех" : "стоп")
+        journal("Нейрообход CNN завершён (" + (clean ? "успех" : "стоп")
             + ", шагов " + totalLoggedSteps + ", героев " + heroesSaved + "): " + msg);
     }
 }

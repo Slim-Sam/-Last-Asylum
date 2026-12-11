@@ -230,7 +230,9 @@ public final class AppUpdater {
         }
 
         emit(main, listener, "📦 Открываю установку v" + best.version + "…", true, false);
-        ProfileDb.get(app).addChange("Обновление APK: скачана и проверена версия v" + best.version + " (" + (apkBytes.length / 1024) + " КБ)");
+        // Journal only: a full profile (no space) must not cancel an already verified update.
+        try { ProfileDb.get(app).addChange("Обновление APK: скачана и проверена версия v" + best.version + " (" + (apkBytes.length / 1024) + " КБ)"); }
+        catch (RuntimeException ignored) { }
         commitPackageInstallerSession(app, apkBytes, best.assetName);
     }
 
