@@ -613,5 +613,70 @@
     "Chart section rejection: cause not reproduced on report JPEGs; 1.0.58 only logs rejected_reason/rows.",
     "Built on explicit user command (11.12, «Исправляй, проверяй, собирай»); this command authorizes one build."
   ],
-  "publication_status": "pending"
+  "publication_status": "published_verified",
+  "publication": {
+    "source_sha": "494e598ccc6af3f584117f0e97826140661f3bea",
+    "run_id": 48754414943,
+    "publish_job_id": 149878078875,
+    "courier_run_id": 48754535565,
+    "run_conclusion": "success",
+    "job_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.58",
+        "conclusion": "success"
+      },
+      {
+        "name": "Сверить подпись с версией 1.0.57",
+        "conclusion": "success"
+      },
+      {
+        "name": "Опубликовать закрытый релиз 1.0.58",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "safe_notices": [
+      "SHA-256 eb25d2df255a22a317314b542603c4f0ae59dec17540346dee2da984f9d45e62",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.57 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.58 собран: 1168430 байт",
+      "Одноразовый открытый ключ подготовлен для запуска 48754414943"
+    ],
+    "release_id": 477950562,
+    "tag_name": "helper-v1.0.58",
+    "asset_id": 864664575,
+    "asset_name": "Asylum_Helper_1.0.58.apk",
+    "asset_size": 1168430,
+    "asset_sha256": "eb25d2df255a22a317314b542603c4f0ae59dec17540346dee2da984f9d45e62",
+    "asset_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.58/Asylum_Helper_1.0.58.apk",
+    "signing_certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "tag_matches_source": true,
+    "latest_verified": true,
+    "package_and_zipalign_verified_by_workflow": true,
+    "independent_local_apk_download": false,
+    "device_acceptance": false,
+    "actions_runs_retained": true
+  }
 }
