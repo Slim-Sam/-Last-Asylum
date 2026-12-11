@@ -212,6 +212,13 @@ final class Duty {
     }
     private void upload(String why) {
         final JSONObject rep = new JSONObject();
+        // The background thread must never serialize the live journal while the main thread
+        // appends to it. Snapshot now; afterwards drop exactly the sent entries (by identity),
+        // even if MAX_LOG trimming shifted the journal meanwhile.
+        final java.util.Set<Object> sentRefs = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object, Boolean>());
+        JSONArray logCopy = new JSONArray();
+        for (int i = 0; i < log.length(); i++) { Object o = log.opt(i); sentRefs.add(o); logCopy.put(o); }
+        try { logCopy = new JSONArray(logCopy.toString()); } catch (Exception e) { logCopy = new JSONArray(); sentRefs.clear(); }
         try {
             rep.put("time", nowIso()); rep.put("why", why); rep.put("duty", on);
             rep.put("app", appVersion()); rep.put("device", Build.MODEL + " / Android " + Build.VERSION.RELEASE);
@@ -223,7 +230,7 @@ final class Duty {
                 o.put("runs", get(runs, n)); o.put("fails", get(fails, n)); routes.put(o); }
             rep.put("routes", routes);
             rep.put("pending_scans", ProfileUploader.pendingCount(c, null));
-            rep.put("log", log);
+            rep.put("log", logCopy);
             ProfileDb db = ProfileDb.get(c);
             rep.put("recent_changes", db.recentChanges(20));
             rep.put("recent_taps", db.recentTaps());
@@ -231,7 +238,6 @@ final class Duty {
             JSONArray dr = ProfileUploader.readDecisionReportsSummary(c);
             if (dr != null && dr.length() > 0) rep.put("decision_reports", dr);
         } catch (Exception ignored) {}
-        final int sentCount = log.length();
         new Thread(() -> {
             String err = "";
             try {
@@ -249,7 +255,7 @@ final class Duty {
             final String error = err;
             main.post(() -> {
                 reporting = false;
-                if (error.isEmpty()) { JSONArray rest = new JSONArray(); for (int i = Math.min(sentCount, log.length()); i < log.length(); i++) rest.put(log.opt(i)); log = rest; lastError = ""; } // при ошибке журнал копится до следующего отчёта
+                if (error.isEmpty()) { JSONArray rest = new JSONArray(); for (int i = 0; i < log.length(); i++) if (!sentRefs.contains(log.opt(i))) rest.put(log.opt(i)); log = rest; lastError = ""; } // при ошибке журнал копится до следующего отчёта
                 else lastError = error;
                 if (ProfileUploader.pendingCount(c, null) > 0 && !ProfileUploader.isRunning())
                     ProfileUploader.start(c, new ProfileUploader.Callback() { public void progress(int s, int t, String x) {} public void done(boolean ok, String x) { if (!ok) lastError = x; host.changed(); } });
