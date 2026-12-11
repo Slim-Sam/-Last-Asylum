@@ -185,10 +185,16 @@ for (const stale of ['24 104','3 748 728','171 040','Клиника 376','под
 const read=doc.createElement('div');
 w.renderHeroBody(read,{name:'Марлена',rarity:'UR',slots:[],attack:'12000',
   stat_popups:{attack:{total:12000,rows:[{label:'Бонус зданий',numeric:12000}]}},
-  chart_sections:[{title:'Атака героя',value:'17.3%',rows:[{label:'Прочитанный источник',value:'17.3%'}]}]},'Воин');
+  chart_sections:[{title:'Атака героя',total:'17.3%',is_percent:true,verified:true,rows:[{label:'Прочитанный источник',value:'17.3%'}]},
+    {title:'Защита героя-воина ↑',total:'58.0%',is_percent:true,verified:false,rows:[]},
+    {title:'Общая Защита героя ↑',total:'50.6%',is_percent:true,rows:[{label:'Звездная система',value:'50.6%'}]}]},'Воин');
 assert(read.textContent.includes('12 000'));
 assert(read.textContent.includes('Прочитанный источник'));
 assert(read.textContent.includes('17.3%'));
+// The engine's real field is `total`; only verified percent sections are shown (old records lack the flag).
+assert(read.textContent.includes('прочитано с экрана: 1'));
+assert(!read.textContent.includes('Защита героя-воина'), 'unverified section must not be shown');
+assert(!read.textContent.includes('50.6%'), 'old unflagged section must not be shown');
 assert(!read.textContent.includes('Внутри «Бонуса зданий»'));
 assert(!read.textContent.includes('3 135'));
 // Refresh after a complete and a partial saved observation: no "fresh current run" claim.

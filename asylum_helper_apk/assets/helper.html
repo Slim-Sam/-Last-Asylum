@@ -1699,7 +1699,10 @@ function renderHeroBody(bodyHost, h, cls){
   const divPct = document.createElement('div');
   divPct.className = 'la-divider';
   const divPctSp = document.createElement('span');
-  const chartSecs = Array.isArray(h.chart_sections) ? h.chart_sections.filter(s => s && String(s.value||'').indexOf('%') !== -1) : [];
+  // The engine writes the header as `total` and marks a percent section `verified` only when all template rows
+  // are present and add up exactly to the header. Unverified sections (shifted labels, misread rows) are not shown.
+  const pctTotal = s => String((s && (s.total != null ? s.total : s.value)) || '');
+  const chartSecs = Array.isArray(h.chart_sections) ? h.chart_sections.filter(s => s && s.verified === true && pctTotal(s).indexOf('%') !== -1) : [];
   divPctSp.textContent = chartSecs.length
     ? ('Процентные и боевые параметры (прочитано с экрана: ' + chartSecs.length + ')')
     : 'Процентные и боевые параметры · не считано';
@@ -1713,9 +1716,9 @@ function renderHeroBody(bodyHost, h, cls){
 
   secsToRender.forEach(function(sec, idx){
     const sRows = Array.isArray(sec.rows) ? sec.rows : [];
-    const acc = makeAccordionEl(5 + idx, sec.title || 'Параметр', sec.value || 'Не считано', idx === 0 && chartSecs.length > 0, function(b){
+    const acc = makeAccordionEl(5 + idx, sec.title || 'Параметр', pctTotal(sec) || 'Не считано', idx === 0 && chartSecs.length > 0, function(b){
       if (!sRows.length) {
-        appendStatRow(b, 'Итоговое значение строки', sec.value || 'Не считано', false);
+        appendStatRow(b, 'Итоговое значение строки', pctTotal(sec) || 'Не считано', false);
       } else {
         sRows.forEach(function(sr){
           const sv = String(sr.value || 'Не считано');

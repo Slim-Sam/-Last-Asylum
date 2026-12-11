@@ -3557,22 +3557,30 @@ final class HeroInspectorEngine {
             String[] tpl = templateRowsForChartHeader(sec.optString("title", ""));
             JSONArray rows = sec.optJSONArray("rows");
             if (sec.optBoolean("is_percent", false)) {
-                if (tpl != null && rows != null && rows.length() == tpl.length) {
+                // Row labels come from the template by POSITION, not from the OCR'd label. A missed row
+                // therefore shifts every later label (real 05.12 chart: «VIP 2.5%» lost → «Навык 20%» shown
+                // as «Оформление»). And the header was formerly replaced by the row sum when they differed,
+                // so a misread row overwrote a correct header (real: «Общая Защита героя ↑» 5.0% → 50.6%).
+                // A percent section is kept with rows only if every template row is present, each value has
+                // exactly one decimal, and the rows add up exactly to the header as read. Otherwise the rows
+                // are dropped and the section is marked unverified; the header is never computed.
+                boolean verified = false;
+                long hdr10 = strictTenthsPct(sec.optString("total", ""));
+                if (tpl != null && rows != null && rows.length() == tpl.length && hdr10 >= 0L) {
                     long sum10 = 0L;
                     boolean allOk = true;
                     for (int k = 0; k < rows.length(); k++) {
                         JSONObject rk = rows.optJSONObject(k);
-                        long v10 = parseTenthsPct(rk != null ? rk.optString("value", "") : "");
+                        long v10 = strictTenthsPct(rk != null ? rk.optString("value", "") : "");
                         if (v10 < 0L) { allOk = false; break; }
                         sum10 += v10;
                     }
-                    long hdr10 = parseTenthsPct(sec.optString("total", ""));
-                    if (allOk && sum10 >= 0L && sum10 <= 5000L && (hdr10 < 0L || Math.abs(hdr10 - sum10) > 2L)) {
-                        try {
-                            sec.put("total", (sum10 / 10L) + "." + (sum10 % 10L) + "%");
-                        } catch (JSONException ignored) {
-                        }
-                    }
+                    verified = allOk && sum10 == hdr10;
+                }
+                try {
+                    sec.put("verified", verified);
+                    if (!verified) sec.put("rows", new JSONArray());
+                } catch (JSONException ignored) {
                 }
             } else if (tpl != null && rows != null && rows.length() == tpl.length) {
                 long sumInt = 0L;
@@ -3798,6 +3806,13 @@ final class HeroInspectorEngine {
                 .put("original_difference", previous != null ? previous.optLong("original_difference", total - sum) : total - sum)
                 .put("accepted", Math.abs(total - sum) <= ABS_STAT_TOLERANCE).put("source", source));
         } catch (JSONException ignored) { }
+    }
+
+    /** "41.0%" -> 410; anything but 1-4 digits, one decimal digit and '%' -> -1 (e.g. "5.06%", "410"). */
+    static long strictTenthsPct(String s) {
+        if (s == null || !s.matches("[0-9]{1,4}\\.[0-9]%")) return -1L;
+        int dot = s.indexOf('.');
+        return Long.parseLong(s.substring(0, dot)) * 10L + (s.charAt(dot + 1) - '0');
     }
 
     private static long parseTenthsPct(String s) {
