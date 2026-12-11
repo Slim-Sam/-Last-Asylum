@@ -4250,29 +4250,27 @@ final class HeroInspectorEngine {
     }
 
     private String readSlotBadgeLevel(Bitmap bm, float[] slotBox) {
+        // Only template reads are trusted. The card badge level is a cache key
+        // (maySkipSlot/maySkipHero) and must later equal the dialog level, so an empty
+        // result (open the item dialog) is always safer than a guess. The former CNN /
+        // DigitOcr fallbacks were wrong on 239 of 244 real slots where they decided
+        // (mini-JPEG cards: Lv.44 -> "4"/"45", Lv.60 -> "40"/"1"); a stale cached Lv.4 was
+        // then accepted for a Lv.44 item. On native captures (1080 and downscaled to the
+        // 720 capture width) the template reads every badge at reject <= 16.3.
         float[] cleanRej = new float[1];
         String cleanLv = EquipmentTable.readBadgeLevelClean(bm, slotBox, false, cleanRej);
-        if (!cleanLv.isEmpty() && cleanRej[0] <= 22.5f) {
-            return VerifiedEquipmentCache.normalizeBadgeLevel(cleanLv);
+        String clean = VerifiedEquipmentCache.normalizeBadgeLevel(cleanLv);
+        if (!clean.isEmpty() && cleanRej[0] <= 22.5f) return clean;
+        // Two independent template readers agreeing, both at reject <= 30: the 720x1552
+        // lesson video card (Lv.60 at 24.4/20.4 and 22.5/16.5). No false agreement at <= 30
+        // on 324 mini-JPEG slot reads; the first one appears at 35 — keep the margin.
+        if (!clean.isEmpty() && cleanRej[0] <= 30f) {
+            float sx0 = slotBox[0], sy0 = slotBox[1], sw = slotBox[2] - sx0, sh = slotBox[3] - sy0;
+            float[] rej = new float[1];
+            String digits = DigitOcr.read(bm, sx0 + 0.48f * sw, sy0 + 0.04f * sh, sx0 + 0.80f * sw, sy0 + 0.27f * sh, 1, rej);
+            if (rej[0] <= 30f && clean.equals(VerifiedEquipmentCache.normalizeBadgeLevel(digits))) return clean;
         }
-        float sx0 = slotBox[0], sy0 = slotBox[1], sx1 = slotBox[2], sy1 = slotBox[3];
-        float sw = sx1 - sx0, sh = sy1 - sy0;
-        // Резерв для низкоразрешённых кадров (< 540px): RuTextOcrCnn + DigitOcr
-        float bx0 = sx0 + 0.20f * sw;
-        float bx1 = sx0 + 0.82f * sw;
-        float by0 = sy0 + 0.03f * sh;
-        float by1 = sy0 + 0.28f * sh;
-        RuTextOcrCnn.OcrLine line = ocrCnn.readBox(bm, bx0, by0, bx1, by1);
-        String norm = VerifiedEquipmentCache.normalizeBadgeLevel(line.rawText);
-        if (!norm.isEmpty() && line.confidence >= 0.52f) {
-            return norm;
-        }
-        float[] rej = new float[1];
-        String d2 = DigitOcr.read(bm, sx0 + 0.48f * sw, sy0 + 0.04f * sh, sx0 + 0.80f * sw, sy0 + 0.27f * sh, 1, rej);
-        String norm2 = VerifiedEquipmentCache.normalizeBadgeLevel(d2);
-        if (!norm2.isEmpty() && rej[0] <= 35f) return norm2;
-        if (!norm.isEmpty()) return norm;
-        return VerifiedEquipmentCache.normalizeBadgeLevel(line.digitsOnly());
+        return "";
     }
 
     /**

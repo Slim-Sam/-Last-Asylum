@@ -998,6 +998,10 @@ public class RouteE2ETestMain {
         java.lang.reflect.Field lvField=HeroInspectorEngine.class.getDeclaredField("curHeroSlotBadgeLevels");lvField.setAccessible(true);
         String[] syntheticLevels=(String[])lvField.get(eng);
         JSONObject syntheticSlots=eng.currentPartialHeroRecord().getJSONObject("equipment_slots");
+        System.out.println("Marlena card badge levels after step 8: "+java.util.Arrays.toString(syntheticLevels));
+        // The real card shows Lv.60/60/44/44; the former CNN fallback read 49 and 9 here.
+        check(java.util.Arrays.equals(syntheticLevels,new String[]{"60","60","44","44"}),
+            "Marlena card badges must be read exactly or not at all: "+java.util.Arrays.toString(syntheticLevels));
         for(int i=0;i<4;i++) {
             String key=new String[]{"tl","bl","tr","br"}[i], lv=syntheticLevels[i];
             EquipmentTable.EquipEntry item=null;
