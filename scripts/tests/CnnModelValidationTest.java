@@ -30,6 +30,8 @@ public final class CnnModelValidationTest {
   }
   byte[] header=new byte[16];System.arraycopy("LAHERO01".getBytes("US-ASCII"),0,header,0,8);ByteBuffer b=ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN);b.putInt(8,1);
   for(int n:new int[]{-1,Integer.MAX_VALUE,0,1000}){b.putInt(12,n);rejected(()->CnnOps.unpackFp16Bytes(header,"LAHERO01",null),"invalid tensor count "+n);}
+  android.graphics.Bitmap tiny=new android.graphics.Bitmap(40,40,new int[1600]);float[] reuse=new float[4*4*3];java.util.Arrays.fill(reuse,7f);
+  float[] offFrame=CnnOps.resizeCropRgb(tiny,4,4,1.5f,.2f,1.9f,.6f,reuse);for(float v:offFrame)ok(v==0f,"off-frame crop must not return stale reused buffer");
   System.out.println("PASS actual model loaders: dimensions, corrupted bytes, size, finite weights and retry; Android stubs");
  }
 }

@@ -15,7 +15,7 @@ final class VideoDiagnostics {
             JSONObject o = new JSONObject();
             o.put("wall_ms", System.currentTimeMillis()); o.put("elapsed_ms", SystemClock.elapsedRealtime());
             o.put("session", session); o.put("event", event); o.put("detail", detail);
-            o.put("version", "1.0.59"); next.put(o);
+            o.put("version", "1.0.60"); next.put(o);
             c.getSharedPreferences(PREF, 0).edit().putString("events", next.toString()).apply();
         } catch (Exception ignored) { }
     }

@@ -116,6 +116,9 @@ public class CrashDiagTest {
             throw new AssertionError("missing CRASH_NATIVE exit reason");
         if (ProfileDb.CHANGES.isEmpty() || !ProfileDb.CHANGES.get(0).contains("CRASH_NATIVE"))
             throw new AssertionError("ProfileDb change not logged: " + ProfileDb.CHANGES);
+        if (CrashDiagnostics.isAbnormalExit("PACKAGE_UPDATED") || CrashDiagnostics.isAbnormalExit("USER_REQUESTED")
+                || !CrashDiagnostics.isAbnormalExit("CRASH") || !CrashDiagnostics.isAbnormalExit("LOW_MEMORY"))
+            throw new AssertionError("self-update must not be logged as an abnormal exit");
         System.out.println("OK CrashDiagnostics: uncaught crash persisted + ApplicationExitInfo CRASH_NATIVE parsed (JVM)");
     }
 }

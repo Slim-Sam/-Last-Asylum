@@ -402,7 +402,11 @@ final class CnnOps {
         int subY1 = Math.min(srcH, (int) Math.ceil(py0 + ph) + 2);
         int subW = subX1 - subX0;
         int subH = subY1 - subY0;
-        if (subW <= 0 || subH <= 0) return out;
+        if (subW <= 0 || subH <= 0) {
+            // A crop entirely outside the frame must not return stale data from a reused buffer.
+            java.util.Arrays.fill(out, 0f);
+            return out;
+        }
         int[] subArgb = new int[subW * subH];
         bm.getPixels(subArgb, 0, subW, subX0, subY0, subW, subH);
 

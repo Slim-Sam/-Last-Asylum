@@ -121,7 +121,7 @@ public final class CrashDiagnostics {
                 long ts = latest.optLong("timestamp_ms", 0L);
                 String reason = latest.optString("reason_name", "");
                 // Логируем только нетривиальные причины завершения (сбои, сигналы, нехватка памяти, ANR)
-                boolean abnormal = !"USER_REQUESTED".equals(reason) && !"EXIT_SELF".equals(reason) && !reason.isEmpty();
+                boolean abnormal = isAbnormalExit(reason);
                 if (abnormal && ts > prefs.getLong("logged_exit_ms", 0L)) {
                     prefs.edit().putLong("logged_exit_ms", ts).apply();
                     ProfileDb.get(app).addChange("Прошлое завершение процесса: " + reason
@@ -131,6 +131,12 @@ public final class CrashDiagnostics {
                 }
             }
         }
+    }
+
+    /** Self-update (PACKAGE_UPDATED) and user/app-requested exits are expected, not failures. */
+    static boolean isAbnormalExit(String reason) {
+        return reason != null && !reason.isEmpty() && !"USER_REQUESTED".equals(reason)
+            && !"EXIT_SELF".equals(reason) && !"PACKAGE_UPDATED".equals(reason);
     }
 
     public static JSONObject readJson(Context context) {
