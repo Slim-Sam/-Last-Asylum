@@ -1,0 +1,54 @@
+{
+ "source": "Кадры отчётов Помощника: списки героев b5939146 шаги 1–2 (1.0.62, 13.12, 20:9, отложенная сессия — в дообучении не участвовала), 3c5e9692 шаг 1 (1.0.61, 13.12), 1aae9a2b шаг 2 и a3d55f7e шаг 2 (16:9, Луи стоит после Джокера — по этой раскладке правило поиска плитки Луи его не помечало), ec0ade5c шаг 5 (раньше, Луи ещё нет, настоящая Анни во 2-м ряду); карточки героев из наборов live62_walk и live63_arrow.",
+ "note": "Кадры отчётов уменьшены телефоном до 640 по ширине; в тесте восстанавливаются до 720x1560 / 720x1280.",
+ "samples": [
+  {
+   "image": "scripts/fixtures/hero_id_louis/roster169_1aae9a2b_002.jpg",
+   "sha256": "bcbb62634f839ae22e0d64945cf47448a0b80fa3bb891f09cb7fd6b4b0a10de7"
+  },
+  {
+   "image": "scripts/fixtures/hero_id_louis/roster169_a3d55f7e_002.jpg",
+   "sha256": "63a08713807772d6389967a40161f649196616df9dc9a06aae0f8163d8ca9e74"
+  },
+  {
+   "image": "scripts/fixtures/hero_id_louis/roster_ec0ade5c_005.jpg",
+   "sha256": "154c4140b64014607f9e396e5bdadc732973ab189aacdfc6bfc41efc5dc523f4"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/top62_01.jpg",
+   "sha256": "d8d93fa69a3def704cd805a9d943b728c11d8294887e842dc17c32a5c81e9187"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/top62_02.jpg",
+   "sha256": "84002d263c1688e90dc23b29e3c1ed152d008dc93b51ee2a950966aa116260d6"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_01.jpg",
+   "sha256": "24fccf19eaab305bfbdc7ce6cb8e1aec3db9905d11b23811268d36849d3bc38c"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/kler_skill_204.jpg",
+   "sha256": "52260fcd2a81947bd5f30f9f11a3999525f28f77956369b8f7c004b71b654491"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/louis_223.jpg",
+   "sha256": "a9a8d1b887a8ea4771be659f0139277e70570f4ecf9cd8e6036a202ac79c6df0"
+  },
+  {
+   "image": "scripts/fixtures/live63_arrow/louis_stats_b5939146_019.jpg",
+   "sha256": "67dff42619a060a7216b808dfaf3d5a17b165db65e10307c8d4ba9eb57bae5ad"
+  },
+  {
+   "image": "scripts/fixtures/live63_arrow/joker_stats_b5939146_020.jpg",
+   "sha256": "7125f6b73951f9de64882bfee70faf077843190bd5f32ccdf45b2b51f048944a"
+  },
+  {
+   "image": "scripts/fixtures/live63_arrow/marlena_skill_71498a49_001.jpg",
+   "sha256": "82a68d20458c64bf96e53cacdef2470ffb455c90d61e23ab9fe13cb57c50d5f5"
+  },
+  {
+   "image": "scripts/fixtures/live63_arrow/city_88a16978_001.jpg",
+   "sha256": "5246b603c17dee58dc86a7e9f9166bda23b4db3dcccb2eb675b20231bb54633a"
+  }
+ ]
+}

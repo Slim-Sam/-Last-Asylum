@@ -18,7 +18,7 @@ final class HeroIdCnn {
     static final String ASSET_NAME = "hero_id_cnn.bin";
     static final String MAGIC = "LAHERO01";
     // Update together with the packaged asset after a verified model export.
-    private static final String ASSET_SHA256 = "0e3904a77bc789e769c455d4f7b00ba3efd0f16302fe138c5592018e4fa8ed59";
+    private static final String ASSET_SHA256 = "50272f0f96e54334980f0cdcdba6c60611c247499c32ee777070bfb958ccb600";
     static final int INPUT_SIDE = 40;
     static final int EMBED_DIM = 96;
     static final int NUM_CLASSES = 32; // 0 = UNKNOWN/NON_HERO, 1..31 = H01..H31
