@@ -119,6 +119,22 @@ public class CrashDiagTest {
         if (CrashDiagnostics.isAbnormalExit("PACKAGE_UPDATED") || CrashDiagnostics.isAbnormalExit("USER_REQUESTED")
                 || !CrashDiagnostics.isAbnormalExit("CRASH") || !CrashDiagnostics.isAbnormalExit("LOW_MEMORY"))
             throw new AssertionError("self-update must not be logged as an abnormal exit");
+        JSONArray upd = new JSONArray()
+            .put(new JSONObject().put("reason_name","OTHER").put("timestamp_ms",1797103244755L)
+                .put("description","killedByAm=true;No entry in mProcessNames;pendingStart=false;"))
+            .put(new JSONObject().put("reason_name","USER_REQUESTED").put("timestamp_ms",1797103244073L)
+                .put("description","stop ru.doublejoy.asylumhelper due to installPackageLI"));
+        if (CrashDiagnostics.isAbnormalExit(upd.getJSONObject(0), upd))
+            throw new AssertionError("OTHER next to installPackageLI is the device self-update, not a failure");
+        JSONObject iso = new JSONObject().put("reason_name","OTHER").put("timestamp_ms",1796995048144L).put("description","isolated not needed");
+        if (CrashDiagnostics.isAbnormalExit(iso, new JSONArray().put(iso)))
+            throw new AssertionError("isolated process teardown is not a failure");
+        JSONObject lateOther = new JSONObject().put("reason_name","OTHER").put("timestamp_ms",1797103244755L+60000L).put("description","killedByAm=true");
+        JSONArray late = new JSONArray().put(lateOther).put(upd.getJSONObject(1));
+        if (!CrashDiagnostics.isAbnormalExit(lateOther, late))
+            throw new AssertionError("an OTHER kill a minute after the update must still be logged");
+        JSONObject nat = new JSONObject().put("reason_name","CRASH_NATIVE").put("timestamp_ms",1L).put("description","signal 11");
+        if (!CrashDiagnostics.isAbnormalExit(nat, new JSONArray().put(nat))) throw new AssertionError("native crash must be logged");
         System.out.println("OK CrashDiagnostics: uncaught crash persisted + ApplicationExitInfo CRASH_NATIVE parsed (JVM)");
     }
 }

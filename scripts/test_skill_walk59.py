@@ -69,6 +69,11 @@ def main():
                           'ulfrid1': 'emulator48/ulfrid_skill.jpg', 'griffith_slot4': 'griffith54/041e_after.jpg',
                           'duran_sr': 'duran_sr/start.jpg', 'overlay': 'emulator49/selected2_overlay.jpg'}.items():
             write_raw_rgb(Image.open(FIX / rel).convert('RGB'), work / f'{name}.raw')
+        # 1.0.60 Марлена report frames (640x1138) -> phone 720x1280.
+        for row in json.loads((FIX / 'marlena60/manifest.json').read_text()):
+            assert hashlib.sha256((FIX / 'marlena60' / row['file']).read_bytes()).hexdigest() == row['sha256'], row['file']
+        for name, rel in {'marlena_a': '024_after_skill_slot1.jpg', 'marlena_b': '025_skill_slot1.jpg', 'marlena_stars': '024_stars.jpg'}.items():
+            write_raw_rgb(phone(Image.open(FIX / 'marlena60' / rel)), work / f'{name}.raw')
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
         files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'RuTextOcrCnn', 'EquipmentObservationStore', 'VerifiedEquipmentCache', 'EquipmentTable', 'HeroInspectorEngine', 'ProfileDb')]

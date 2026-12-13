@@ -121,7 +121,7 @@ public final class CrashDiagnostics {
                 long ts = latest.optLong("timestamp_ms", 0L);
                 String reason = latest.optString("reason_name", "");
                 // Логируем только нетривиальные причины завершения (сбои, сигналы, нехватка памяти, ANR)
-                boolean abnormal = isAbnormalExit(reason);
+                boolean abnormal = isAbnormalExit(latest, exits);
                 if (abnormal && ts > prefs.getLong("logged_exit_ms", 0L)) {
                     prefs.edit().putLong("logged_exit_ms", ts).apply();
                     ProfileDb.get(app).addChange("Прошлое завершение процесса: " + reason
@@ -131,6 +131,25 @@ public final class CrashDiagnostics {
                 }
             }
         }
+    }
+
+    /** Device-observed self-update (13.12, 1.0.59→1.0.60): the main process ends USER_REQUESTED
+     * «stop … due to installPackageLI» and, in the same second, a sibling process ends OTHER
+     * «killedByAm=true;No entry in mProcessNames». «OTHER: isolated not needed» is the system
+     * tearing down an isolated helper process. None of these is a failure worth a profile entry. */
+    static boolean isAbnormalExit(JSONObject exit, JSONArray all) {
+        if (exit == null) return false;
+        String reason = exit.optString("reason_name", "");
+        if (!isAbnormalExit(reason)) return false;
+        String desc = exit.optString("description", "");
+        if ("OTHER".equals(reason) && desc.contains("isolated not needed")) return false;
+        long ts = exit.optLong("timestamp_ms", 0L);
+        if (all != null && ts > 0) for (int i = 0; i < all.length(); i++) {
+            JSONObject o = all.optJSONObject(i);
+            if (o == null || !o.optString("description", "").contains("installPackageLI")) continue;
+            if (Math.abs(o.optLong("timestamp_ms", 0L) - ts) <= 10000L) return false;
+        }
+        return true;
     }
 
     /** Self-update (PACKAGE_UPDATED) and user/app-requested exits are expected, not failures. */

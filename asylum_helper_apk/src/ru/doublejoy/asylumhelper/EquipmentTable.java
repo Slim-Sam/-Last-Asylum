@@ -1907,6 +1907,15 @@ final class EquipmentTable {
         return ok ? new int[]{slot, lv, max} : null;
     }
 
+    /** Every skill level cap the game can show in «Lv.N/M» (HeroSkillUpgrade, v1.0.124): star gates
+     * 0/5/10/15/20/25/30/35/40/45/50★ give 1/2/3/4/6/8/10/15/20/25/30; UR awakening 3/7/…/35/40 then
+     * gives 31…40 (Марлена, awakening ≥23: Lv.36/36). The old rule «1 or a multiple of 5» rejected 36
+     * and stopped every awakened hero's skill walk; it also accepted 5, which is never a cap. */
+    static boolean isGameSkillCap(int m) {
+        return m == 1 || m == 2 || m == 3 || m == 4 || m == 6 || m == 8 || m == 10 || m == 15 || m == 20
+            || m == 25 || (m >= 30 && m <= 40);
+    }
+
     private static int[] readDescSelectedAndMaxLv(Bitmap bm) {
         return readDescSelectedAndMaxLv(bm, 155, 45, 40, 44);
     }
@@ -1977,7 +1986,7 @@ final class EquipmentTable {
             }
         }
         int maxLv = parseSkillIntSafe(matchSkillLvInk(wInk, ww, gh, "slash", null));
-        if (!(maxLv == 1 || (maxLv >= 5 && maxLv <= 40 && maxLv % 5 == 0))) maxLv = 0;
+        if (!isGameSkillCap(maxLv)) maxLv = 0;
         return new int[]{selLv, maxLv};
     }
 

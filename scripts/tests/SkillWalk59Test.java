@@ -58,6 +58,15 @@ public class SkillWalk59Test {
             {"ulfrid1","0","1","1"},{"griffith_slot4","3","1","30"},{"duran_sr","0","2","30"}};
         for(String[] d:desc){int[] r=EquipmentTable.readSelectedSkillLevel(load(d[0]),null);
             ok(r!=null&&r[0]==Integer.parseInt(d[1])&&r[1]==Integer.parseInt(d[2])&&r[2]==Integer.parseInt(d[3]),"Description "+d[0]+": "+Arrays.toString(r));}
+        // 1.0.60 device stop (13.12, Марлена): awakened cap «Lv.36/36» was rejected as «not 1 or a multiple of 5».
+        for(String m:new String[]{"marlena_a","marlena_b"})for(int w:new int[]{720,640,1080}){
+            Bitmap src=load(m),b=w==720?src:Bitmap.createScaledBitmap(src,w,Math.round(1280f*w/720f),true);
+            JSONObject audit=new JSONObject();int[] r=EquipmentTable.readSelectedSkillLevel(b,audit);
+            ok(r!=null&&r[0]==0&&r[1]==36&&r[2]==36,"Марлена Lv.36/36 "+m+" at "+w+": "+audit);
+        }
+        ok(EquipmentTable.readSelectedSkillLevel(load("marlena_stars"),null)==null,"No level from Марлена stars tab");
+        int[] gameCaps={1,2,3,4,6,8,10,15,20,25,30,31,32,33,34,35,36,37,38,39,40};
+        for(int m=0;m<=45;m++)ok(EquipmentTable.isGameSkillCap(m)==(Arrays.binarySearch(gameCaps,m)>=0),"HeroSkillUpgrade cap set: "+m);
         ok(EquipmentTable.combatSkillCount("Дюран")==3&&EquipmentTable.combatSkillCount("Бестар")==4,"SR has three combat skills");
 
         // 2. Device sequence that hung 1.0.58: now a bounded walk over all four skills.
