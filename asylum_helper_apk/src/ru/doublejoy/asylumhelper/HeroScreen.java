@@ -103,9 +103,43 @@ final class HeroScreen {
             }
             int bw = maxX - minX + 1, bh = maxY - minY + 1;
             if (n < W * (long) H / 8500 || bw < .025f * W || bw > .055f * W || bh < .02f * H || bh > .045f * H
-                    || minX <= X0 || maxX >= X1 - 1 || minY <= Y0 || maxY >= Y1 - 1) return null;
+                    || minX <= X0 || maxX >= X1 - 1 || minY <= Y0 || maxY >= Y1 - 1) return blueChevron(buf, W, H, X0, X1, Y0, Y1);
             return new float[]{(minX + maxX) / (2f * W), (minY + maxY) / (2f * H)};
         }
+
+    /** Finding 36 fallback: the game's «>» is light blue-white (b−r ≈ 37 on 13.12 frames), while a white
+     * object of the hero art may touch it (Джокер's playing card: grey-white, b−r ≈ −7) and push the
+     * plain white box out of the window. Only the blue-white pixels, the same size/edge limits, plus a
+     * chevron profile: the right edge reaches its maximum in the middle third and recedes to the top and
+     * bottom. Used only when the plain check failed; a missing arrow (last hero) stays null. */
+    private static float[] blueChevron(int[] buf, int W, int H, int X0, int X1, int Y0, int Y1) {
+        int ww = X1 - X0, hh = Y1 - Y0, minX = -1, maxX = -1, minY = -1, maxY = -1, n = 0;
+        int[] right = new int[hh];
+        java.util.Arrays.fill(right, -1);
+        for (int i = 0; i < buf.length; i++) {
+            int c = buf[i], r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            if (r < 170 || g < 170 || b < 170 || b - r < 15 || b - r > 80) continue;
+            int x = X0 + i % ww, y = i / ww;
+            if (minX < 0 || x < minX) minX = x;
+            if (maxX < x) maxX = x;
+            if (minY < 0 || y < minY) minY = y;
+            if (maxY < y) maxY = y;
+            if (right[y] < x) right[y] = x;
+            n++;
+        }
+        if (n == 0) return null;
+        int bw = maxX - minX + 1, bh = maxY - minY + 1;
+        if (n < W * (long) H / 8500 || bw < .025f * W || bw > .055f * W || bh < .02f * H || bh > .045f * H
+                || minX <= X0 || maxX >= X1 - 1 || minY <= 0 || maxY >= hh - 1) return null;
+        int peak = -1;
+        for (int y = minY; y <= maxY; y++) if (right[y] == maxX) { peak = y; break; }
+        if (peak < minY + bh / 3 || peak > maxY - bh / 3) return null;
+        int top = -1, bottom = -1;
+        for (int y = minY; y < minY + Math.max(1, bh / 6); y++) top = Math.max(top, right[y]);
+        for (int y = maxY; y > maxY - Math.max(1, bh / 6); y--) bottom = Math.max(bottom, right[y]);
+        if (top < 0 || bottom < 0 || maxX - top < .35f * bw || maxX - bottom < .35f * bw) return null;
+        return new float[]{(minX + maxX) / (2f * W), (Y0 + (minY + maxY) / 2f) / H};
+    }
 
     /** Предупреждение на случай, когда кадр пришёл раньше скрытия плашки. */
     static boolean helperOverlay(Bitmap bm) {

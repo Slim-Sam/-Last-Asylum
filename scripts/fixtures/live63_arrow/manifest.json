@@ -1,0 +1,34 @@
+{
+ "source": "Отчёты Помощника 1.0.62 от 13.12 (телефон 720x1560, 20:9): b5939146 шаги 1, 18–20 (список, Клэр, Луи, Джокер — стоп «правая стрелка не подтверждена»), 06b365cc шаг 56 (Джокер, тот же стоп); 1.0.61: 71498a49 шаг 1 (Марлена, вкладка «Навык»), 88a16978 шаг 1 (город)",
+ "note": "Кадры отчёта 640x1387 JPEG; тест восстанавливает 720x1560. Синтетический негатив (Джокер без стрелки) строится в test_live63_arrow.py и так помечен.",
+ "samples": [
+  {
+   "image": "scripts/fixtures/live63_arrow/city_88a16978_001.jpg",
+   "sha256": "5246b603c17dee58dc86a7e9f9166bda23b4db3dcccb2eb675b20231bb54633a"
+  },
+  {
+   "image": "scripts/fixtures/live63_arrow/joker_stats_06b365cc_056.jpg",
+   "sha256": "da9f397cba5fbf67ef4dab3a0feca3b8bbd0b0b33d96a0cb1b15575d170b781a"
+  },
+  {
+   "image": "scripts/fixtures/live63_arrow/joker_stats_b5939146_020.jpg",
+   "sha256": "7125f6b73951f9de64882bfee70faf077843190bd5f32ccdf45b2b51f048944a"
+  },
+  {
+   "image": "scripts/fixtures/live63_arrow/kler_stats_b5939146_018.jpg",
+   "sha256": "0edec139c1463faf56195614ce4cba2e303d99c3ead4e03ca9616bc0f8d3c7d7"
+  },
+  {
+   "image": "scripts/fixtures/live63_arrow/louis_stats_b5939146_019.jpg",
+   "sha256": "67dff42619a060a7216b808dfaf3d5a17b165db65e10307c8d4ba9eb57bae5ad"
+  },
+  {
+   "image": "scripts/fixtures/live63_arrow/marlena_skill_71498a49_001.jpg",
+   "sha256": "82a68d20458c64bf96e53cacdef2470ffb455c90d61e23ab9fe13cb57c50d5f5"
+  },
+  {
+   "image": "scripts/fixtures/live63_arrow/roster_b5939146_001.jpg",
+   "sha256": "d8d93fa69a3def704cd805a9d943b728c11d8294887e842dc17c32a5c81e9187"
+  }
+ ]
+}
