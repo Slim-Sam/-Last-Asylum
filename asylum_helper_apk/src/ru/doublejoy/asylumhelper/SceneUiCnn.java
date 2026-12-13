@@ -583,6 +583,11 @@ final class SceneUiCnn {
 
     static String confirmedMainHudScene(Bitmap bm) {
         if (locateMainHudHeroButton(bm) == null) return "UNKNOWN";
+        return destinationIconScene(bm);
+    }
+
+    /** Bottom-right destination icon only (house = WORLD, folded map = CITY); no other HUD checks. */
+    private static String destinationIconScene(Bitmap bm) {
         int w=bm.getWidth(), h=bm.getHeight();
         int x0=Math.round(.80f*w),y0=Math.max(0,Math.round(h-.24f*w)),bw=w-x0,bh=h-y0;
         int[] pixels=new int[bw*bh];bm.getPixels(pixels,0,bw,x0,y0,bw,bh);
@@ -620,6 +625,18 @@ final class SceneUiCnn {
      * Отбраковывает полноэкранные окна («Война альянсов», «Герой») и затемнённый фон под модалками.
      */
     static UiBox locateMainHudHeroButton(Bitmap bm) {
+        boolean[] chat = {false};
+        UiBox box = mainHudHeroBox(bm, chat);
+        if (box == null || chat[0]) return box;
+        // Finding 33: the chat strip is translucent. On the 13.12 WORLD frame the purple aura of an alliance
+        // castle skin right above the Hero button shows through its left half (slate 0.31 < 0.35), so the
+        // undimmed main screen with all other HUD proofs (gold deck 0.23, orange shop 0.44, no steel header)
+        // was rejected and every run started from the map stopped. Only then require the independent
+        // destination-icon template (house/folded map, MAE<=25, margin>=6); a modal dims it out of range.
+        return "UNKNOWN".equals(destinationIconScene(bm)) ? null : box;
+    }
+
+    private static UiBox mainHudHeroBox(Bitmap bm, boolean[] chatOk) {
         if (bm == null) return null;
         int w = bm.getWidth();
         int h = bm.getHeight();
@@ -710,9 +727,7 @@ final class SceneUiCnn {
                 slateCnt++;
             }
         }
-        if (slateCnt < Math.round(0.35f * cPx.length)) {
-            return null;
-        }
+        chatOk[0] = slateCnt >= Math.round(0.35f * cPx.length);
 
         // 4) Защита от полноэкранных разделов со сплошной стальной шапкой («← Война альянсов», «← Герой»)
         int tx0 = Math.max(0, Math.round(0.22f * w));

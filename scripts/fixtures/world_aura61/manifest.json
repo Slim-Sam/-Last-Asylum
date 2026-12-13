@@ -1,0 +1,14 @@
+{
+ "source": "Отчёты Помощника 1.0.61 от 13.12: 0e36a932 (13:24) и f8859099 (13:26), шаг 1 before.jpg, карта мира с раскрытой панелью «Отряд» и фиолетовой аурой замка [SUD]Kudos под чатом",
+ "note": "Настоящие кадры отчёта (640x1138, уменьшены телефоном с 720x1280); не нативные захваты",
+ "samples": [
+  {
+   "image": "scripts/fixtures/world_aura61/world_aura_a.jpg",
+   "sha256": "29099f12d49c07062990bee3ec937a600d1fb93ebcea8b43020510af8916d9c0"
+  },
+  {
+   "image": "scripts/fixtures/world_aura61/world_aura_b.jpg",
+   "sha256": "d854a18672e6104795615c44b55b5556f6909e6a6e39651d60511e6ef6b8f5a0"
+  }
+ ]
+}
