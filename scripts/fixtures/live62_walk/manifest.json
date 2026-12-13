@@ -1,0 +1,146 @@
+{
+ "source": "Отчёты Помощника 1.0.61 от 13.12 (телефон 720x1560, 20:9): 3c5e9692 шаги 1–16 (список героев уже в начале, вечная прокрутка), 88a16978 шаги 219–223 (Луи, бегущая строка над именем) и шаг 1 (город), 965d3dea шаг 1 (карта мира); два кадра из архива снимков 02.12 (helper_data/scans); 88a16978 шаги 204–206 (Клэр, вкладка «Навык», навыки 4/1/2 выбраны) — для ухода ленты на них в тесте накладываются строки 115–169 кадра Луи 223; 71498a49 шаги 1–7 (старт с карточки Марлены, «Назад», затем список уже в начале; после свайпа шага 7 игра открыла карточку героя)",
+ "note": "Кадры отчётов уменьшены телефоном до 640x1387; в тесте восстанавливаются до 720x1560. Не нативные захваты.",
+ "samples": [
+  {
+   "image": "scripts/fixtures/live62_walk/city_001.jpg",
+   "sha256": "5246b603c17dee58dc86a7e9f9166bda23b4db3dcccb2eb675b20231bb54633a"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/louis_219.jpg",
+   "sha256": "28bdbc5f52e3f4d110a34331cd5b92635053ab86bc523408ce421a3637ee9a8c"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/louis_220.jpg",
+   "sha256": "a3a1bbfeee2a1fb7bb7a5a384a8131b00a222aa395e85bc8b073b7c05dbe6f4c"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/louis_221.jpg",
+   "sha256": "a1263bacc7e0a4f8423ef057f4312eba23c97b5d2a785b3ab329965386c70da8"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/louis_222.jpg",
+   "sha256": "1c05ab616725fa262479481700eff2090aee75345b6d5cf549db46e998f6e66f"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/louis_223.jpg",
+   "sha256": "a9a8d1b887a8ea4771be659f0139277e70570f4ecf9cd8e6036a202ac79c6df0"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_01.jpg",
+   "sha256": "24fccf19eaab305bfbdc7ce6cb8e1aec3db9905d11b23811268d36849d3bc38c"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_02.jpg",
+   "sha256": "9b7fb96d84985043b3fe11c0043264baad02a96b9514d08e6c274bcd2613c9cf"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_03.jpg",
+   "sha256": "1d1ca6b6d2df205143a57f9ec8fe8f88598b788db5c6cfd3796c2328e6eca814"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_04.jpg",
+   "sha256": "48d2a11cd1d109d65dd5ccde8a1397c9b2bea04a9933d44bb4e399c5004b8e8b"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_05.jpg",
+   "sha256": "49afe7b7da78c533a947853bc4131ce68d55de781a7084eecd6b136367b66b53"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_06.jpg",
+   "sha256": "10be6d23435cf8b0fbf6e4ab173968395384e16db1169d88f3d3c154d9d0a0ba"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_07.jpg",
+   "sha256": "050e9c312f20554f8ea005b99795283fb183b340e64e15b8cf7448eb9d526afc"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_08.jpg",
+   "sha256": "13b742bd55a511d2b5d2c5ea30342a0b2a531b4303230513a1d20de0f83bb74a"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_09.jpg",
+   "sha256": "d498e0a0ac47cc5cecc83bd943b95cb17cd835e14e346853e6e7f8d00538b4c8"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_10.jpg",
+   "sha256": "d8cc478f36dd0dc21499bb26faad60aacc0d479f7e9a18a6504db29c4df1f7ce"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_11.jpg",
+   "sha256": "8ee1b141dc616f741fb27c06b93b5a543e83b3c375f4f0d40dd38c27c3d32d13"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_12.jpg",
+   "sha256": "23f94afa52f9ded5e49ed6bbe0dd0f1ea32f698dc60e110a239d648f3510a9f5"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_13.jpg",
+   "sha256": "69c6d9969b7db5264ce424e2c261840602893c291dbd3385dcb17c4030aa08a5"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_14.jpg",
+   "sha256": "f3721d305734bb3bfb333ddad3d78b4369bacf6800939fbcd8d0ccd5fb6dfb7c"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_15.jpg",
+   "sha256": "d7d15d852b70eb1bc433d1ab6bd3afca71eb6223b43c0f1ba7fee78a36eb577f"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_top_16.jpg",
+   "sha256": "4713d584e8c082d9d45cdbac7c7ab338eb5ca3d1e466dd94a60dae04a95787d2"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/scan_kler_ticker.jpg",
+   "sha256": "1dfa731a280855ca0d196520e31fd0875afe3f67ac8c7a21e0d60f01bcd9756d"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/scan_research_gold_panel.jpg",
+   "sha256": "835bbdb6575c06ccfb8f2c31527f66f964ddb57e87bc7edb745b38624a60216c"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/world_001.jpg",
+   "sha256": "a2d376c461159d78535b4db2ecaf055f2dacc975cce5a9385ae6a9fec7e1e73a"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/kler_skill_204.jpg",
+   "sha256": "52260fcd2a81947bd5f30f9f11a3999525f28f77956369b8f7c004b71b654491"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/kler_skill_205.jpg",
+   "sha256": "22efe820410c2277fce1c56c425cbf3f056d64b1ba160095857e775c922c3303"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/kler_skill_206.jpg",
+   "sha256": "eccb536b2db1a30080a49fcdce73c344947b5bd88c2736e73ca4cb824fc8dbbb"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_card_01.jpg",
+   "sha256": "82a68d20458c64bf96e53cacdef2470ffb455c90d61e23ab9fe13cb57c50d5f5"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_card_02.jpg",
+   "sha256": "b84152db06e28ccba9fdc8ec319a87e67942f2160a4641de146242bb90ef0698"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_card_03.jpg",
+   "sha256": "340b84765f5bdc5c47e451cb0a9fce098498a869e3caac15fada75d3b6be90da"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_card_04.jpg",
+   "sha256": "3a78cc8834e6d2440c9c39acbb1cd0cb0d46ba50f0807dcf5db1446b613497a8"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_card_05.jpg",
+   "sha256": "e04e9c42b40a706d773ed19964b9ba0d18f3afdbde15a53a09edc2e3e9e1a1e8"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_card_06.jpg",
+   "sha256": "d9ab33e69f6f512d9ad04d5259e76b027922416903a0d65759daa871d307f4d4"
+  },
+  {
+   "image": "scripts/fixtures/live62_walk/roster_card_07.jpg",
+   "sha256": "1f04cb553d6712812455f08a997b61c5b56da2661f5d6b78ebadef2943db9017"
+  }
+ ]
+}

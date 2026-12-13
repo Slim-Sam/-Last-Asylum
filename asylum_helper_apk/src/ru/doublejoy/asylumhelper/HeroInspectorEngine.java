@@ -593,7 +593,12 @@ final class HeroInspectorEngine {
                 .append(Math.round(d.tapY * 100)).append(';');
         }
         String current = signature.toString();
-        boolean same = current.equals(previousRosterGrid);
+        // Finding 35: at the top the game list settles ±1 px after each overscroll; the grid
+        // detector snaps to its 0.014 stride, so the exact signature alternated between two
+        // values (plus a spurious extra card) and three equal frames never occurred — every run
+        // started inside the roster swiped forever (13.12, 20:9). Stillness = the same heroes in
+        // the same columns, none moved by the motion threshold (.025), not identical rounding.
+        boolean same = current.equals(previousRosterGrid) || rosterStill(previousRosterCards, grid);
         int movement = rosterMotion(previousRosterCards, grid);
         if (rosterProbeDown && movement < 0) rosterMovementSeen = true;
         if (!rosterProbeDown && movement > 0) rosterTopMovementSeen = true;
@@ -627,6 +632,25 @@ final class HeroInspectorEngine {
             rosterProbeDown ? "Проверяю движение списка перед возвратом в начало"
                 : "Возвращаю список героев в начало; проверяю границу новым кадром",
             "Прокрутка списка героев");
+    }
+
+    /** No movement between two grids: at least 4 and at least 60% of the uniquely matched heroes
+     * (same class, same column, unique in both frames) found again, every one within .025. */
+    static boolean rosterStill(List<HeroIdCnn.GridDetection> before, List<HeroIdCnn.GridDetection> after) {
+        if (before == null || after == null || before.isEmpty() || after.isEmpty()) return false;
+        int matched = 0;
+        for (HeroIdCnn.GridDetection a : before) {
+            int countBefore = 0, countAfter = 0;
+            HeroIdCnn.GridDetection match = null;
+            for (HeroIdCnn.GridDetection b : before)
+                if (b.match.classIdx == a.match.classIdx) countBefore++;
+            for (HeroIdCnn.GridDetection b : after)
+                if (b.match.classIdx == a.match.classIdx) { countAfter++; match = b; }
+            if (countBefore != 1 || countAfter != 1) continue;
+            if (match.col != a.col || Math.abs(match.tapY - a.tapY) >= .025f) return false;
+            matched++;
+        }
+        return matched >= 4 && matched * 10 >= 6 * Math.min(before.size(), after.size());
     }
 
     /** Direction from two independently matched portraits; a changed detection
@@ -1983,6 +2007,7 @@ final class HeroInspectorEngine {
     private JSONObject skillDiagnostic;
     private String skillFrameSource;
     private static final int MAX_SKILL_WALK_FRAMES=8;
+    private int skillWalkNameBannerWaits=0;
 
     private PlannedAction startSkillWalk(Bitmap bm,SceneUiCnn.SceneResult sr,String seen,String source) {
         if(curHeroObs==null || curHeroNameRu==null || curHeroNameRu.isEmpty())
@@ -1999,7 +2024,7 @@ final class HeroInspectorEngine {
     }
 
     private void resetSkillWalkSlot() {
-        skillWalkTaps=skillWalkFramesSinceTap=skillWalkAttempts=skillWalkMatches=0;
+        skillWalkTaps=skillWalkFramesSinceTap=skillWalkAttempts=skillWalkMatches=skillWalkNameBannerWaits=0;
         skillWalkPrevKey=null;skillWalkSources.clear();
     }
 
@@ -2051,6 +2076,16 @@ final class HeroInspectorEngine {
             return abortSkillWalk(seen,"перекрытие не исчезло");
         }
         int slot=skillWalkOrder[skillWalkSlot];
+        // Finding 34: a game ticker over the header hides the name (native OCR: occluded). That is
+        // the same transient banner, not a missing skill: wait on the banner budget (bounded, no
+        // tap, no read) without spending the eight skill frames. 13.12: Луи stopped after 8×450 ms.
+        if(skillWalkNameOccluded(bm,sr)) {
+            skillWalkMatches=0;skillWalkPrevKey=null;
+            // Own counter: subTabOverlayBudget resets the banner counter whenever its detectors are silent.
+            if(++skillWalkNameBannerWaits<=MAX_BANNER_WAITS)return PlannedAction.waitFor(seen,
+                "Шаг 9: имя героя закрыто баннером игры — жду его ухода ("+skillWalkNameBannerWaits+"/"+MAX_BANNER_WAITS+")",BANNER_WAIT_MS);
+            return abortSkillWalk(seen,"баннер над именем героя не ушёл");
+        }
         if(++skillWalkAttempts>MAX_SKILL_WALK_FRAMES)
             return abortSkillWalk(seen,"навык "+(slot+1)+" не подтверждён за "+MAX_SKILL_WALK_FRAMES+" кадров");
         String problem=skillWalkFrameProblem(bm,sr);
@@ -2086,6 +2121,16 @@ final class HeroInspectorEngine {
         skillWalkSlot++;resetSkillWalkSlot();
         if(skillWalkSlot<skillWalkCount)return tapSkillWalkIcon(bm,sr,seen);
         return finishSkillWalk(bm,sr,seen);
+    }
+
+    /** Only on the active «Навык» tab of the card being walked, with the native name read as occluded. */
+    private boolean skillWalkNameOccluded(Bitmap bm,SceneUiCnn.SceneResult sr) {
+        if(subPhase!=HeroSubPhase.HERO_SUBTABS || curHeroObs==null || curHeroNameRu==null)return false;
+        if(!("HERO_CARD_SKILL".equals(sr.scene) || "HERO_CARD_STARS".equals(sr.scene)))return false;
+        int[][] tabs=HeroScreen.tabs(bm);
+        if(tabs==null || tabs.length<3 || HeroScreen.active(bm,tabs)!=2)return false;
+        ensureSkillDiagnostic(bm,sr);
+        return skillDiagnostic.optBoolean("name_occluded",false) && !skillDiagnostic.optBoolean("identity_confirmed",false);
     }
 
     private PlannedAction tapSkillWalkIcon(Bitmap bm,SceneUiCnn.SceneResult sr,String seen) {

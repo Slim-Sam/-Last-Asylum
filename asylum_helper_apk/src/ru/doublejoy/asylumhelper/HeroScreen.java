@@ -122,9 +122,14 @@ final class HeroScreen {
     /** Positive scrolling-banner text evidence. A dark card header alone is NOT
      * a banner (notably clean awakening cards). Keep legacy OCR veto separate. */
     static boolean hasScrollingTopBanner(Bitmap bm) {
-        if(bm==null || !hasTopBannerOcclusion(bm))return false;
+        if(bm==null)return false;
+        if(hasTallTickerRules(bm))return true;
+        if(!hasTopBannerOcclusion(bm))return false;
         int w=bm.getWidth(),h=bm.getHeight(),rows=0;
-        int y0=Math.round(.03f*h),height=Math.round(.10f*h)-y0;
+        // Finding 34: on 20:9 (720x1560) the ticker text sits at y≈0.100–0.110, below the 16:9 band,
+        // so it was never seen there (13.12: Луи skill tab, roster). Taller frames scan to 0.125.
+        boolean is169=(w/(float)h)>0.51f;
+        int y0=Math.round(.03f*h),height=Math.round((is169?.10f:.125f)*h)-y0;
         int[] pixels=new int[w*height];bm.getPixels(pixels,0,w,0,y0,w,height);
         for(int y=0;y<height;y++) {
             int[] bands=new int[12];
@@ -140,6 +145,31 @@ final class HeroScreen {
             if(count>=7 && left>0 && right>0)rows++;
         }
         return rows>=Math.max(2,h/500);
+    }
+
+    /** Finding 34, 20:9 only: the ticker strip is framed by two thin full-width gold rules
+     * (13.12 phone, 720x1560: y≈0.084 and ≈0.120). The text may only
+     * be entering from the right, and the translucent strip need not pass the dark-patch gate.
+     * 124 frames of the 13.12 20:9 reports: all 14 strips found, no other frame (cards, dialogs, lists, map, city);
+     * 459 archived 20:9 scans: only the 14 real tickers (Клэр/Синтия gear, 02.12). */
+    static boolean hasTallTickerRules(Bitmap bm) {
+        int w=bm.getWidth(),h=bm.getHeight();
+        if(w<64 || h<64 || (w/(float)h)>0.51f)return false;
+        int y0=Math.round(.06f*h),y1=Math.round(.14f*h),x0=Math.round(.02f*w),x1=Math.round(.98f*w),n=x1-x0;
+        int[] row=new int[n];float[] frac=new float[y1-y0];
+        for(int y=y0;y<y1;y++) {
+            bm.getPixels(row,0,n,x0,y,n,1);int gold=0;
+            for(int c:row){int r=(c>>16)&255,g=(c>>8)&255,b=c&255;if(r>=150&&g>=110&&b<=120&&r-b>=60)gold++;}
+            frac[y-y0]=gold/(float)n;
+        }
+        // One rule clearly golden (≥0.45; real strips 0.57–0.66, other frames ≤0.22) and its partner
+        // at the strip height at least 0.20 (a portrait may cover part of it: 0.24–0.55 observed); the
+        // strip between them is dark, not gold (a solid gold panel, e.g. the research lab, is not a ticker).
+        int minGap=Math.round(.028f*h),maxGap=Math.round(.048f*h);
+        for(int a=0;a<frac.length;a++)
+            for(int b=a+minGap;b<=Math.min(frac.length-1,a+maxGap);b++)
+                if(Math.max(frac[a],frac[b])>=.45f && Math.min(frac[a],frac[b])>=.20f && frac[(a+b)/2]<.10f)return true;
+        return false;
     }
 
     static boolean hasTopBannerOcclusion(Bitmap bm) {
