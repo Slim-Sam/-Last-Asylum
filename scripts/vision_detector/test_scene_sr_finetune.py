@@ -18,7 +18,9 @@ class SrCorrectionTest(unittest.TestCase):
         old = subprocess.check_output(['git','show','5db4cb5:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
         # Keep historical scene-only tensor checks on their recorded release.
         raw = subprocess.check_output(['git','show','0b3b5a2:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
-        live = unpack_fp16_model((ROOT/'asylum_helper_apk/assets/scene_ui_cnn.bin').read_bytes(),b'LASCEN01')
+        # System-overlay model as published before finding 39 (which re-trained tensors 8-11, see test_live63_kafa.py).
+        live = unpack_fp16_model(subprocess.check_output(['git','show','e711057:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT),b'LASCEN01')
+        shipped = unpack_fp16_model((ROOT/'asylum_helper_apk/assets/scene_ui_cnn.bin').read_bytes(),b'LASCEN01')
         from finetune_system_overlay import frozen_except_system
         frozen_except_system(unpack_fp16_model(raw,b'LASCEN01'),live)
         t = unpack_fp16_model(old,b'LASCEN01');q=unpack_fp16_model(raw,b'LASCEN01')
@@ -45,13 +47,16 @@ class SrCorrectionTest(unittest.TestCase):
                 continue
             with zipfile.ZipFile(archive) as z:data=z.read(r['member'])
             self.assertEqual(hashlib.sha256(data).hexdigest(),r['sha256'])
-            f=features(prepare_input(np.asarray(Image.open(io.BytesIO(data)).convert('RGB'))),q)[None]
-            p=probabilities(f,q)[0];expected=5 if r['scene'].endswith('LOCKED') else 6
-            self.assertEqual(p.argmax(),expected,r['group']);self.assertGreaterEqual(p[expected],.75,r['group'])
+            expected=5 if r['scene'].endswith('LOCKED') else 6
+            for m in (q,shipped):  # the shipped model keeps these verified frames too
+                f=features(prepare_input(np.asarray(Image.open(io.BytesIO(data)).convert('RGB'))),m)[None]
+                p=probabilities(f,m)[0]
+                self.assertEqual(p.argmax(),expected,r['group']);self.assertGreaterEqual(p[expected],.75,r['group'])
         # Historical regression checks, reused across releases (not a fresh final test).
         with zipfile.ZipFile(ROOT/'helper_data/scans/screens_20261204_171016_ac3d53a4.zip') as z:
             for member in ['screens/heroes_sweep_stars_unknown_1796378895539_78194b09.jpg','screens/heroes_sweep_stars_unknown_1796378881718_5ce9deee.jpg']:
-                f=features(prepare_input(np.asarray(Image.open(io.BytesIO(z.read(member))).convert('RGB'))),q)[None]
-                p=probabilities(f,q)[0];self.assertEqual(p.argmax(),6);self.assertGreaterEqual(p[6],.75)
+                for m in (q,shipped):
+                    f=features(prepare_input(np.asarray(Image.open(io.BytesIO(z.read(member))).convert('RGB'))),m)[None]
+                    p=probabilities(f,m)[0];self.assertEqual(p.argmax(),6);self.assertGreaterEqual(p[6],.75)
 
 if __name__=='__main__':unittest.main()

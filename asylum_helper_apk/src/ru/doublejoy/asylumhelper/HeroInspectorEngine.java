@@ -212,6 +212,10 @@ final class HeroInspectorEngine {
     private List<HeroIdCnn.GridDetection> previousRosterCards, rosterStartCards;
     private float[] previousRosterProfile, rosterStartProfile;
     private int firstHeroOpenRetries = 0;
+    /** Находка 39 (a82895dc): повторный тап по плитке первого героя может прийти, когда карточка уже
+     * открывается, — тогда он попадает в слот оружия и через секунду открывает окно снаряжения. */
+    private boolean firstHeroRetryTapped = false;
+    private int summaryDialogCloseRetries = 0;
     private int portraitLoadRetries = 0;
     private int skillEvidenceFrames = 0;
     private int skillEvidenceAttempts = 0;
@@ -572,6 +576,8 @@ final class HeroInspectorEngine {
             HeroIdCnn.GridDetection topHero = grid.get(0);
             enteredThroughRoster = true;
             firstHeroOpenRetries = 0;
+            firstHeroRetryTapped = false;
+            summaryDialogCloseRetries = 0;
             resetHeroState();
             return safeTap(
                 sr, topHero.tapX, topHero.tapY, seen,
@@ -958,9 +964,14 @@ final class HeroInspectorEngine {
                 if (prevChartBottomFp != null) {
                     float diff = meanAbsDiff(curFp, prevChartBottomFp);
                     if (diff < 2.3f || chartScrollCount >= MAX_CHART_SCROLLS) {
-                        // Если на самом первом герое игрок ранее оставил диаграмму посередине (< 5 шагов до верха),
-                        // то после подъёма к «Базовые характеристики» проходим её целиком сверху вниз.
-                        if (lastChartClosedAtBottom == null && !chartScrollDown && !chartRewoundFromMiddle && chartScrollCount < 5) {
+                        // Подъём оказался коротким — диаграмма открылась не снизу, и после подъёма к «Базовые
+                        // характеристики» её нужно пройти целиком сверху вниз:
+                        //  * первый герой (< 5 шагов): игрок мог оставить диаграмму посередине;
+                        //  * любой герой (<= 2 шагов): первый кадр был ещё полупрозрачным кадром анимации открытия,
+                        //    верх на нём не распознан, и диаграмма, открытая сверху, «читалась снизу» (находка 39,
+                        //    «Гренвальд» 878127de, шаги 31–33). От настоящего низа до верха — не меньше 4 шагов.
+                        boolean shortClimb = lastChartClosedAtBottom == null ? chartScrollCount < 5 : chartScrollCount <= 2;
+                        if (!chartScrollDown && !chartRewoundFromMiddle && shortClimb) {
                             chartRewoundFromMiddle = true;
                             chartScrollDown = true;
                             chartScrollCount = 0;
@@ -1236,6 +1247,31 @@ final class HeroInspectorEngine {
     }
 
     private PlannedAction handleSummaryAndIdentity(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
+        // Находка 39 (a82895dc, 13.12): окно снаряжения/оружия/диаграммы поверх карточки на этом шаге
+        // открыто не нами (запоздалый тап по плитке списка попал в слот). Закрываем только «✕» или «Назад»;
+        // кнопки окна («Экипировать», «Заменить», «Снять», «Удалить») не нажимаются никогда.
+        if ("EQUIPMENT_DIALOG".equals(sr.scene) || "EXCLUSIVE_WEAPON_DIALOG".equals(sr.scene)
+                || "HERO_STATS_DIALOG".equals(sr.scene)) {
+            if (++summaryDialogCloseRetries > 2) {
+                return PlannedAction.stop(seen, "Окно " + sr.scene + " поверх карточки не закрылось — стоп");
+            }
+            SceneUiCnn.UiBox closeX = summaryDialogCloseRetries == 1 ? sr.box("dialog_close_x", 0.30f) : null;
+            if (closeX != null) {
+                return safeTap(sr, closeX.cx, closeX.cy, seen,
+                    "Шаг 4: поверх карточки открылось окно " + sr.scene + " (запоздалое нажатие) — закрываю «✕», ничего в нём не меняя",
+                    "Кнопка закрытия «✕»");
+            }
+            return PlannedAction.back(seen,
+                "Шаг 4: закрываю случайно открытое окно " + sr.scene + " системным «Назад» (" + summaryDialogCloseRetries + "/2)",
+                "Системное «Назад»");
+        }
+        if (firstHeroRetryTapped && sr.scene.startsWith("HERO_CARD_")) {
+            // Карточка открылась после повторного тапа: один устоявшийся кадр, чтобы увидеть окно,
+            // которое мог открыть этот тап, прежде чем нажимать что-либо на карточке.
+            firstHeroRetryTapped = false;
+            return PlannedAction.waitSettle(seen,
+                "Шаг 4: карточка открылась после повторного нажатия — жду устоявшийся кадр перед действиями");
+        }
         if ("STAT_POPUP".equals(sr.scene) && unexpectedPopupDismissRetries < 2) {
             unexpectedPopupDismissRetries++;
             return dismissUnexpectedStatPopup(sr, seen, "Шаг 4: закрываю случайную подсказку стата перед чтением карточки");
@@ -1258,6 +1294,7 @@ final class HeroInspectorEngine {
                 List<HeroIdCnn.GridDetection> grid = heroCnn.scanHeroListGrid(bm, 0.78f);
                 if (!grid.isEmpty()) {
                     HeroIdCnn.GridDetection topHero = grid.get(0);
+                    firstHeroRetryTapped = true;
                     return safeTap(
                         sr, topHero.tapX, topHero.tapY, seen,
                         "Шаг 3: список героев ещё на экране — повторяю открытие первого героя («"
@@ -1270,6 +1307,7 @@ final class HeroInspectorEngine {
         }
         firstHeroOpenRetries = 0;
         unexpectedPopupDismissRetries = 0;
+        summaryDialogCloseRetries = 0;
 
         // A scene label does not prove that the character texture has loaded.
         // Never turn a placeholder's confident classifier output into an identity.
@@ -1503,11 +1541,17 @@ final class HeroInspectorEngine {
     private PlannedAction handleStatPopups(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         if (statPopupOpen) {
             // Если кадр захвачен во время анимации открытия/закрытия предыдущей подсказки — ждём до 2 раз и при необходимости повторяем тап 1 раз
-            if ("HERO_CARD_STATS".equals(sr.scene) && statPopupOpenWaitRetries < 3) {
+            if ("HERO_CARD_STATS".equals(sr.scene) && statPopupOpenWaitRetries < 4) {
                 statPopupOpenWaitRetries++;
                 if (statPopupOpenWaitRetries <= 2) {
                     return PlannedAction.waitSettle(seen,
                         "Шаг 5: жду появления всплывающего окна «" + STAT_NAMES_RU[statPopupIndex] + "» (" + statPopupOpenWaitRetries + "/2)");
+                }
+                if (statPopupOpenWaitRetries == 4) {
+                    // Находка 39 («Гренвальд» 878127de, шаг 36): ответ на повторный тап проверялся на первом же
+                    // кадре. Ещё один устоявшийся кадр; третьего нажатия нет (повторное закрыло бы окно).
+                    return PlannedAction.waitSettle(seen,
+                        "Шаг 5: жду окно «" + STAT_NAMES_RU[statPopupIndex] + "» после повторного нажатия");
                 }
                 if (lastStatTapX > 0f && lastStatTapY > 0f && verifySameHeroOnCard(bm)) {
                     return safeTap(sr, lastStatTapX, lastStatTapY, seen,

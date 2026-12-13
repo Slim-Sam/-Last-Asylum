@@ -57,7 +57,10 @@ class AwakenCalibrationTest(unittest.TestCase):
         baseline=subprocess.check_output(['git','show','0b3b5a2:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
         self.assertEqual(hashlib.sha256(baseline).hexdigest(),report['sha256'])
         from finetune_system_overlay import frozen_except_system
-        frozen_except_system(unpack_fp16_model(baseline,b'LASCEN01'),q)
+        # Lineage of the system-overlay model as published before finding 39 (tensors 8-11 re-trained since;
+        # see scripts/test_live63_kafa.py). The tab frames above are checked on the shipped model.
+        frozen_except_system(unpack_fp16_model(baseline,b'LASCEN01'),unpack_fp16_model(subprocess.check_output(['git','show',
+            'e711057:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT),b'LASCEN01'))
         self.assertEqual(report['argmax_changes'],0)
         self.assertEqual(report['acceptance_failures'],[])
         self.assertEqual(report['counts'],{'original_replay':931,'original_evaluation':23})

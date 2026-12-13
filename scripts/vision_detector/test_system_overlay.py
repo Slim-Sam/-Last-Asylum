@@ -17,6 +17,9 @@ from finetune_system_overlay import frozen_except_system, BASE_SHA
 
 ROOT=Path(__file__).resolve().parents[2]
 MODEL=ROOT/'asylum_helper_apk/assets/scene_ui_cnn.bin'
+# The system-overlay repair as published (finding 39 later re-trained tensors 8-11 on top of it; that lineage is
+# checked by scripts/test_live63_kafa.py).
+SYSTEM_OVERLAY_COMMIT='e711057'
 REPORT=ROOT/'scripts/vision_detector/research/scene_ui_cnn_system_overlay_report.json'
 
 
@@ -24,7 +27,10 @@ class SystemOverlayTest(unittest.TestCase):
     def test_frozen_model_and_all_fp16_constraints(self):
         baseline=subprocess.check_output(['git','show','0b3b5a2:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
         self.assertEqual(hashlib.sha256(baseline).hexdigest(),BASE_SHA)
-        raw=MODEL.read_bytes();report=json.loads(REPORT.read_text())
+        raw=subprocess.check_output(['git','show',SYSTEM_OVERLAY_COMMIT+':asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT);report=json.loads(REPORT.read_text())
+        live=unpack_fp16_model(MODEL.read_bytes(),b'LASCEN01')
+        np.testing.assert_array_equal(live[14],unpack_fp16_model(raw,b'LASCEN01')[14])  # system head untouched since
+        np.testing.assert_array_equal(live[15],unpack_fp16_model(raw,b'LASCEN01')[15])
         self.assertEqual(hashlib.sha256(raw).hexdigest(),report['sha256'])
         frozen_except_system(unpack_fp16_model(baseline,b'LASCEN01'),unpack_fp16_model(raw,b'LASCEN01'))
         self.assertTrue(report['thresholds_unchanged'])

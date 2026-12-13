@@ -63,7 +63,8 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             doc = json.loads(rp.read_text(encoding="utf-8"))
             self.assertIn("sha256", doc)
 
-        current = json.loads((VISION_DIR / "research/scene_ui_cnn_system_overlay_report.json").read_text())
+        # Finding 39 (Кафа on 16:9): the shipped scene model is the gated fine-tune of the system-overlay model.
+        current = json.loads((VISION_DIR / "research/scene_ui_cnn_kafa_report.json").read_text())
         self.assertEqual(hashlib.sha256((ASSETS / "scene_ui_cnn.bin").read_bytes()).hexdigest(), current["sha256"])
 
     def test_hero_identity_rarities_match_catalog_or_explicit_promotion(self):
@@ -2119,8 +2120,17 @@ public class RouteE2ETestMain {
                         checkSafeTap(ka,ks);
                     }
                 }
-                else check(HeroInspectorEngine.ACT_STOP.equals(ka.kind),
+                else if("HERO_CARD_LOCKED".equals(ks.scene)) check(HeroInspectorEngine.ACT_STOP.equals(ka.kind),
                     "Contradictory LOCKED/equipped frame must stop without success or spending: "+ka.kind);
+                else {
+                    // Finding 39: the scene model now reads this owned card (orange-painted button) as the card it is.
+                    // It must still never finish and never spend; a wait/report-only rejection is fine.
+                    System.out.println("BOUNDARY Kafa orange "+index+": "+ks.scene+" "+ks.sceneConfidence+" -> "+ka.kind+" "+ka.decisionReason);
+                    check(ks.scene.startsWith("HERO_CARD_")&&!HeroInspectorEngine.confirmedLockedBoundary(ks,false),"Orange Kafa is an owned card, not a boundary");
+                    check(ka.completedHeroRecord==null,"Orange Kafa publishes nothing");
+                    if(HeroInspectorEngine.ACT_TAP.equals(ka.kind))checkSafeTap(ka,ks);
+                    else check(HeroInspectorEngine.ACT_WAIT.equals(ka.kind)||HeroInspectorEngine.ACT_STOP.equals(ka.kind),"Orange Kafa: wait/stop or safe tap: "+ka.kind);
+                }
                 System.out.println("BOUNDARY Kafa "+index+"/"+suffix+": "+ks.scene+" -> "+ka.kind+" "+ka.decisionReason);
             }
         }
@@ -2493,7 +2503,11 @@ public class RouteE2ETestMain {
         check(HeroInspectorEngine.ACT_WAIT.equals(lagWait1.kind), "Cold HERO_LIST lag #1 must waitSettle");
         HeroInspectorEngine.PlannedAction lagRetap = engBsLag.step(fListAll, "bs_list_lag_2");
         checkSafeTap(lagRetap, scene.analyze(fListAll));
-        // Now card arrives and IMMEDIATELY taps STATS_CHART_OPEN (no upfront 4 stat popup taps):
+        // Finding 39 (a82895dc): the card that arrives after the repeated tap first gets one settled frame — the late
+        // tap may have hit an equipment slot whose dialog appears a moment later.
+        HeroInspectorEngine.PlannedAction retapSettle = engBsLag.step(fCard209, "bs_lag_retap_settle");
+        check(HeroInspectorEngine.ACT_WAIT.equals(retapSettle.kind), "Card after repeated tap must settle once: " + retapSettle.decisionReason);
+        // Now the card is settled and IMMEDIATELY taps STATS_CHART_OPEN (no upfront 4 stat popup taps):
         HeroInspectorEngine.PlannedAction tapChart = engBsLag.step(fCard209, "bs_lag_chart_tap");
         checkSafeTap(tapChart, scene.analyze(fCard209));
         // Simulate 2 slow open frames + 3rd frame re-tap of chart button:

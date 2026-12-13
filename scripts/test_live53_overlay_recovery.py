@@ -66,6 +66,8 @@ def main():
                 write_raw_rgb(Image.open(io.BytesIO(z.read(member))).convert('RGB'),work/(name+'.raw'))
         baseline=subprocess.check_output(['git','show',BASE_COMMIT+':asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
         (work/'baseline.bin').write_bytes(baseline)
+        # The system-overlay repair as published (finding 39 later re-trained scene tensors 8-11 on top of it).
+        (work/'repair.bin').write_bytes(subprocess.check_output(['git','show','e711057:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT))
         from cnn_ops import unpack_fp16_model, pack_fp16_model
         import numpy as np
         tensors=unpack_fp16_model(baseline,b'LASCEN01')

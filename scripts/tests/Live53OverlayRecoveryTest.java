@@ -41,6 +41,7 @@ public class Live53OverlayRecoveryTest {
     public static void main(String[] args)throws Exception{
         Context c=new Context(new File(args[0]));scene=SceneUiCnn.get(c);hero=HeroIdCnn.get(c);ocr=RuTextOcrCnn.get(c);File dir=new File(args[1]);
         SceneUiCnn old=SceneUiCnn.fromBytes(Files.readAllBytes(new File(dir,"baseline.bin").toPath()));
+        SceneUiCnn repair=SceneUiCnn.fromBytes(Files.readAllBytes(new File(dir,"repair.bin").toPath()));
         for(String invalid:new String[]{"bad15","bad16","bad17"}){
             boolean rejected=false;
             try{SceneUiCnn.fromBytes(Files.readAllBytes(new File(dir,invalid+".bin").toPath()));}
@@ -71,8 +72,17 @@ public class Live53OverlayRecoveryTest {
         for(int inputWidth:new int[]{96,144,192}){
             Bitmap b=load(new File(dir,"lucius_stats_a_640.raw"));float[] x=SceneUiCnn.makeCoordConvInput(b,inputWidth);
             SceneUiCnn.SceneResult before=old.forInputWidth(inputWidth).forwardCoordInput(x,false,false,inputWidth);
-            SceneUiCnn.SceneResult after=scene.forInputWidth(inputWidth).forwardCoordInput(x,false,false,inputWidth);
+            // Bitwise lineage of the repair itself (as published, e711057); the shipped model since finding 39
+            // differs only in scene tensors 8-11 and is checked against it right below.
+            SceneUiCnn.SceneResult after=repair.forInputWidth(inputWidth).forwardCoordInput(x,false,false,inputWidth);
+            SceneUiCnn.SceneResult live=scene.forInputWidth(inputWidth).forwardCoordInput(x,false,false,inputWidth);
             ok(java.util.Arrays.equals(before.sceneProbs,after.sceneProbs),"All scene logits/probabilities stay bitwise identical at every model width");
+            ok(live.scene.equals(after.scene)&&Math.abs(live.flagProbs[0]-after.flagProbs[0])<.10f&&live.flag("overlay_system_or_helper")<.20f,"Shipped model keeps the repaired answer");
+            for(String name:SceneUiCnn.BOX_CLASSES){
+                java.util.List<SceneUiCnn.UiBox> a=after.boxes(name,0),z=live.boxes(name,0);
+                ok(a.size()==z.size(),"Shipped model: detections unchanged");
+                for(int n=0;n<a.size();n++)ok(a.get(n).score==z.get(n).score&&a.get(n).x0==z.get(n).x0&&a.get(n).y1==z.get(n).y1,"Shipped model: boxes bitwise unchanged");
+            }
             for(int flag=1;flag<6;flag++)ok(before.flagProbs[flag]==after.flagProbs[flag],"Other safety flags frozen");
             for(String name:SceneUiCnn.BOX_CLASSES){
                 java.util.List<SceneUiCnn.UiBox> a=before.boxes(name,0),z=after.boxes(name,0);
