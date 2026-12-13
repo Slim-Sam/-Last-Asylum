@@ -799,8 +799,11 @@ public class RouteE2ETestMain {
         a=e.step(top,"top_moved");
         check(HeroInspectorEngine.ACT_SWIPE.equals(a.kind),"Top needs stability");
         a=e.step(top,"top_stable1");
-        check(HeroInspectorEngine.ACT_SWIPE.equals(a.kind),"One unchanged frame not boundary");
-        return e.step(top,"top_stable2");
+        // Finding 37: the return landed exactly on the pre-probe frame and the next return did not move it ->
+        // one unchanged frame is the boundary here. A start inside the list (return does not land on the start
+        // frame) and an ignored return still need more: Live63RosterTest on real report frames.
+        check(HeroInspectorEngine.ACT_TAP.equals(a.kind),"Exact return to the start frame + one unchanged frame is the boundary");
+        return a;
     }
 
     public static void main(String[] args) throws Exception {

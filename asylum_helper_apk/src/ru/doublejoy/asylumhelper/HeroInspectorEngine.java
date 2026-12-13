@@ -209,7 +209,8 @@ final class HeroInspectorEngine {
     private String previousRosterGrid = null;
     private int rosterSwipes = 0, rosterStableFrames = 0;
     private boolean rosterProbeDown = true, rosterMovementSeen = false, rosterTopMovementSeen = false;
-    private List<HeroIdCnn.GridDetection> previousRosterCards;
+    private List<HeroIdCnn.GridDetection> previousRosterCards, rosterStartCards;
+    private float[] previousRosterProfile, rosterStartProfile;
     private int firstHeroOpenRetries = 0;
     private int portraitLoadRetries = 0;
     private int skillEvidenceFrames = 0;
@@ -566,7 +567,7 @@ final class HeroInspectorEngine {
             if (grid.isEmpty()) {
                 return PlannedAction.stop(seen, "Список героев открыт, но сетка портретов не подтверждена моделью — стоп");
             }
-            PlannedAction rewind = rewindRoster(grid, seen);
+            PlannedAction rewind = rewindRoster(grid, seen, bm);
             if (rewind != null) return rewind;
             HeroIdCnn.GridDetection topHero = grid.get(0);
             enteredThroughRoster = true;
@@ -585,8 +586,12 @@ final class HeroInspectorEngine {
 
     /** Do not confuse first visible portrait with first roster hero. A bidirectional
      * probe proves scrolling works before two unchanged top-seeking swipes may
-     * establish a boundary. Failed gestures and non-scrollable/unknown lists stop. */
+     * establish a boundary (one, when the return landed exactly on the pre-probe frame). Failed gestures and non-scrollable/unknown lists stop. */
     private PlannedAction rewindRoster(List<HeroIdCnn.GridDetection> grid, String seen) {
+        return rewindRoster(grid, seen, null);
+    }
+
+    private PlannedAction rewindRoster(List<HeroIdCnn.GridDetection> grid, String seen, Bitmap bm) {
         StringBuilder signature = new StringBuilder();
         for (HeroIdCnn.GridDetection d : grid) {
             signature.append(d.col).append(':').append(d.match.classIdx).append('@')
@@ -598,16 +603,40 @@ final class HeroInspectorEngine {
         // values (plus a spurious extra card) and three equal frames never occurred — every run
         // started inside the roster swiped forever (13.12, 20:9). Stillness = the same heroes in
         // the same columns, none moved by the motion threshold (.025), not identical rounding.
-        boolean same = current.equals(previousRosterGrid) || rosterStill(previousRosterCards, grid);
-        int movement = rosterMotion(previousRosterCards, grid);
+        // Finding 37 (13.12, 1.0.62): already at the top, 06b365cc returned 4 times and b5939146 6 times
+        // although the report frames of every return after the first are pixel-identical (±1 px). The
+        // phone's detector positions differ from the report JPEGs (Марлена tapped at .271 there, .243/.257
+        // here), so on the phone some of those frames failed the .025 test and reset stillness.
+        // Stillness is also accepted from the list pixels themselves: the best vertical alignment of
+        // the two frames is zero, with the same heroes in the same columns. The pixels are exact where
+        // the detector is not: a pixel-still frame also cancels detector "motion", so two-step jitter can
+        // neither reset stillness nor fake the movement that proves scrolling.
+        float[] profile = rosterProfile(bm);
+        boolean pixelStill = profilesStill(previousRosterProfile, profile)
+            && sameRosterHeroes(previousRosterCards, grid);
+        int movement = pixelStill ? 0 : rosterMotion(previousRosterCards, grid);
+        boolean same = current.equals(previousRosterGrid) || rosterStill(previousRosterCards, grid) || pixelStill;
+        if (rosterStartCards == null) {
+            rosterStartCards = new ArrayList<>(grid);
+            rosterStartProfile = profile;
+        }
         if (rosterProbeDown && movement < 0) rosterMovementSeen = true;
         if (!rosterProbeDown && movement > 0) rosterTopMovementSeen = true;
         rosterStableFrames = same ? rosterStableFrames + 1 : 0;
         previousRosterGrid = current;
         previousRosterCards = new ArrayList<>(grid);
+        previousRosterProfile = profile;
+        // Finding 37: the usual case starts at the top. The return swipe is longer than the probe, yet
+        // the list came back exactly to the frame from before the probe and then did not move on the
+        // next swipe — two independent signs of the edge. One still frame is then enough; a list that
+        // started lower (the return does not land on the start frame) still needs two still frames.
+        boolean backAtStart = rosterStableFrames >= 1 && rosterTopMovementSeen
+            && profilesStill(rosterStartProfile, profile) && sameRosterHeroes(rosterStartCards, grid);
         if (rosterProbeDown && (rosterMovementSeen || rosterStableFrames >= 2)) {
             rosterProbeDown = false;
             rosterStableFrames = 0;
+        } else if (!rosterProbeDown && backAtStart) {
+            return null;
         } else if (!rosterProbeDown && rosterStableFrames >= 2) {
             if (rosterTopMovementSeen) return null;
             return PlannedAction.stop(seen, "Прокрутка списка не подтверждена — начало списка неизвестно, стоп без успеха");
@@ -632,6 +661,79 @@ final class HeroInspectorEngine {
             rosterProbeDown ? "Проверяю движение списка перед возвратом в начало"
                 : "Возвращаю список героев в начало; проверяю границу новым кадром",
             "Прокрутка списка героев");
+    }
+
+    static final int ROSTER_PROFILE_ROWS = 240, ROSTER_PROFILE_COLS = 48;
+
+    /** Grey-level map of the portrait area (x .05–.95, y .18–.95), 240 bands × 48 cells; null without
+     * a frame or for a flat image (nothing to align). */
+    static float[] rosterProfile(Bitmap bm) {
+        if (bm == null) return null;
+        int w = bm.getWidth(), h = bm.getHeight();
+        int x0 = Math.round(w * .05f), x1 = Math.round(w * .95f), y0 = Math.round(h * .18f), y1 = Math.round(h * .95f);
+        int rw = x1 - x0, rh = y1 - y0;
+        if (rw < ROSTER_PROFILE_COLS || rh < ROSTER_PROFILE_ROWS) return null;
+        int[] row = new int[rw];
+        float[] sum = new float[ROSTER_PROFILE_ROWS * ROSTER_PROFILE_COLS];
+        int[] count = new int[sum.length];
+        for (int y = 0; y < rh; y++) {
+            bm.getPixels(row, 0, rw, x0, y0 + y, rw, 1);
+            int r = y * ROSTER_PROFILE_ROWS / rh;
+            for (int x = 0; x < rw; x++) {
+                int c = row[x], k = r * ROSTER_PROFILE_COLS + x * ROSTER_PROFILE_COLS / rw;
+                sum[k] += (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000f;
+                count[k]++;
+            }
+        }
+        double mean = 0, var = 0;
+        for (int i = 0; i < sum.length; i++) { sum[i] /= Math.max(1, count[i]); mean += sum[i]; }
+        mean /= sum.length;
+        for (float v : sum) var += (v - mean) * (v - mean);
+        return Math.sqrt(var / sum.length) < 12 ? null : sum;
+    }
+
+    /** Best vertical alignment of two profiles: {shift in bands (content of b is s bands higher), mean |diff|}. */
+    static float[] profileShift(float[] a, float[] b) {
+        int rows = ROSTER_PROFILE_ROWS, cols = ROSTER_PROFILE_COLS, limit = rows * 6 / 10;
+        float bestShift = 0, best = Float.MAX_VALUE;
+        for (int s = -limit; s <= limit; s++) {
+            int from = Math.max(0, -s), to = Math.min(rows, rows - s);
+            if (to - from < rows * 35 / 100) continue;
+            double d = 0;
+            for (int r = from; r < to; r++) {
+                int ia = (r + s) * cols, ib = r * cols;
+                for (int c = 0; c < cols; c++) d += Math.abs(a[ia + c] - b[ib + c]);
+            }
+            float m = (float) (d / ((to - from) * cols));
+            if (m < best) { best = m; bestShift = s; }
+        }
+        return new float[]{bestShift, best};
+    }
+
+    /** The list did not move: the frames align best at 0 ±1 band (≤ .0032 of the height) and match
+     * closely there. A scroll of the smallest real step (.2 of the height) aligns 60+ bands away. */
+    static boolean profilesStill(float[] a, float[] b) {
+        if (a == null || b == null) return false;
+        float[] m = profileShift(a, b);
+        return Math.abs(m[0]) <= 1 && m[1] <= 9f;
+    }
+
+    /** At least 4 and at least 60% of the uniquely matched heroes appear again, each in its column. */
+    static boolean sameRosterHeroes(List<HeroIdCnn.GridDetection> before, List<HeroIdCnn.GridDetection> after) {
+        if (before == null || after == null || before.isEmpty() || after.isEmpty()) return false;
+        int matched = 0;
+        for (HeroIdCnn.GridDetection a : before) {
+            int countBefore = 0, countAfter = 0;
+            HeroIdCnn.GridDetection match = null;
+            for (HeroIdCnn.GridDetection b : before)
+                if (b.match.classIdx == a.match.classIdx) countBefore++;
+            for (HeroIdCnn.GridDetection b : after)
+                if (b.match.classIdx == a.match.classIdx) { countAfter++; match = b; }
+            if (countBefore != 1 || countAfter != 1) continue;
+            if (match.col != a.col) return false;
+            matched++;
+        }
+        return matched >= 4 && matched * 10 >= 6 * Math.min(before.size(), after.size());
     }
 
     /** No movement between two grids: at least 4 and at least 60% of the uniquely matched heroes
