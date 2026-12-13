@@ -1,5 +1,5 @@
 name: Сборка и публикация Помощника
-run-name: 'helper-1.0.61 ${{ inputs.mode }} ${{ inputs.blob }}'
+run-name: 'helper-1.0.62 ${{ inputs.mode }} ${{ inputs.blob }}'
 on:
   workflow_dispatch:
     inputs:
@@ -89,33 +89,33 @@ jobs:
           fi
           cat "$RUNNER_TEMP/build.log"
           echo "::notice::Подписанный APK собран: $(stat -c %s "$RUNNER_TEMP/asylum-helper-signed.apk") байт"
-      - name: Сверить подпись с версией 1.0.60
+      - name: Сверить подпись с версией 1.0.61
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
           "$BT/apksigner" verify --verbose "$RUNNER_TEMP/asylum-helper-signed.apk"
-          gh release download helper-v1.0.60 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
+          gh release download helper-v1.0.61 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
           NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/asylum-helper-signed.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.60; публикация отменена'; exit 1; }
-          echo "::notice::Подпись совпадает с версией 1.0.60 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.61
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.61; публикация отменена'; exit 1; }
+          echo "::notice::Подпись совпадает с версией 1.0.61 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.62
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo 'Репозиторий больше не приватен' >&2; exit 1; }
-          grep -q 'android:versionName="1.0.61"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'android:versionCode="61"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'v1.0.61' asylum_helper_apk/assets/helper.html
-          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.61.apk"
+          grep -q 'android:versionName="1.0.62"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'android:versionCode="62"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'v1.0.62' asylum_helper_apk/assets/helper.html
+          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.62.apk"
           cp "$RUNNER_TEMP/asylum-helper-signed.apk" "$FILE"
           echo "::notice::SHA-256 $(sha256sum "$FILE" | cut -d' ' -f1)"
-          gh release create helper-v1.0.61 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.61' \
-            --notes 'Помощник Last Asylum 1.0.61 (versionCode 61): обход навыков больше не останавливается у героев, чей максимум уровня навыка не равен 1 и не кратен 5 (например, пробуждённая Марлена Lv.36/36: раньше «навык 1 не подтверждён за 8 кадров»); допустимые максимумы теперь взяты из таблицы игры (1/2/3/4/6/8/10/15/20/25/30 по звёздам и 31–40 по пробуждению); самообновление больше не записывается в журнал как аварийное завершение «OTHER». Локальные тесты 64/64 не заменяют проверку на устройстве: полный обход на телефоне не подтверждён.'
+          gh release create helper-v1.0.62 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.62' \
+            --notes 'Помощник Last Asylum 1.0.62 (versionCode 62): обход больше не листает список героев «в начало» бесконечно, если список уже стоит в начале (на телефонах 20:9 он «пружинит» у края, а распознавание то находило 16 карточек, то 17; теперь верх подтверждается, когда те же герои стоят на тех же местах); бегущая строка игры над именем героя на экранах 20:9 распознаётся по двум золотым линиям — обход навыков ждёт её ухода (до 30 с) вместо остановки «навык не подтверждён за 8 кадров» (Луи, 13.12); старт с карты мира больше не останавливается из-за ауры замка, просвечивающей сквозь чат (нужна иконка «Территория/Мир» как второе подтверждение). Локальные тесты 66/66 не заменяют проверку на устройстве: полный обход на телефоне не подтверждён.'
   publish:
     if: ${{ inputs.mode == 'build' }}
     runs-on: ubuntu-latest
@@ -125,7 +125,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Расшифровать ключи, собрать и подписать APK 1.0.61
+      - name: Расшифровать ключи, собрать и подписать APK 1.0.62
         env:
           GH_TOKEN: ${{ github.token }}
           ANDROID_BUILD_TOOLS: '34.0.0'
@@ -141,13 +141,13 @@ jobs:
           PUB=$(base64 -w0 "$SEC_DIR/public.pem")
           PUB_BLOB=$(jq -n --arg c "$PUB" '{content:$c,encoding:"base64"}' | gh api -X POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
-            -f state=success -f context="helper61/public/$GITHUB_RUN_ID" -f description="$PUB_BLOB" >/dev/null
+            -f state=success -f context="helper62/public/$GITHUB_RUN_ID" -f description="$PUB_BLOB" >/dev/null
           echo "::notice::Одноразовый открытый ключ подготовлен для запуска $GITHUB_RUN_ID"
           BLOB=''
           for attempt in $(seq 1 180); do
             BLOB=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/helper-manual-build.yml/runs?branch=$GITHUB_REF_NAME&per_page=100" \
-              --jq ".workflow_runs | map(select(.head_sha == \"$GITHUB_SHA\" and (.display_title | startswith(\"helper-1.0.61 courier $GITHUB_RUN_ID-\")))) | .[0].display_title // \"\"" \
-              | sed -n "s/^helper-1.0.61 courier $GITHUB_RUN_ID-\([0-9a-f]\{40\}\)$/\1/p")
+              --jq ".workflow_runs | map(select(.head_sha == \"$GITHUB_SHA\" and (.display_title | startswith(\"helper-1.0.62 courier $GITHUB_RUN_ID-\")))) | .[0].display_title // \"\"" \
+              | sed -n "s/^helper-1.0.62 courier $GITHUB_RUN_ID-\([0-9a-f]\{40\}\)$/\1/p")
             [ -z "$BLOB" ] || break
             sleep 5
           done
@@ -172,46 +172,46 @@ jobs:
           [ "$(tar -tf "$SEC_DIR/sec.tar")" = 'release-key.jks' ]
           tar -xf "$SEC_DIR/sec.tar" -C "$SEC_DIR"
           # Always reuse the previous app credential, never a credential from the envelope.
-          gh release download helper-v1.0.60 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          gh release download helper-v1.0.61 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
           python3 -c 'import re,sys,zipfile,pathlib; d=zipfile.ZipFile(sys.argv[1]).read("classes.dex"); t=set(re.findall(rb"(?:github_pat_[A-Za-z0-9_]{50,}|ghp_[A-Za-z0-9]{30,})",d)); assert len(t)==1,"Cannot identify previous app credential"; p=pathlib.Path(sys.argv[2]); p.write_bytes(t.pop()); p.chmod(0o600)' "$RUNNER_TEMP/previous.apk" "$SEC_DIR/pat.txt"
           HELPER_PAT="$(tr -d '\r\n' < "$SEC_DIR/pat.txt")"
           echo "::add-mask::$HELPER_PAT"
           keytool -list -keystore "$SEC_DIR/release-key.jks" -storepass doublejoy2026 -alias doublejoy >/dev/null
           HELPER_GITHUB_PAT="$HELPER_PAT" \
             HELPER_KEYSTORE="$SEC_DIR/release-key.jks" \
-            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.61.apk" \
+            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.62.apk" \
             bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1 || {
               cat "$RUNNER_TEMP/build.log"
               echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
               exit 1
             }
           cat "$RUNNER_TEMP/build.log"
-          echo "::notice::Подписанный APK 1.0.61 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.61.apk") байт"
-      - name: Сверить подпись с версией 1.0.60
+          echo "::notice::Подписанный APK 1.0.62 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.62.apk") байт"
+      - name: Сверить подпись с версией 1.0.61
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          [ -f "$RUNNER_TEMP/previous.apk" ] || gh release download helper-v1.0.60 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.61.apk"
-          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.61.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='61' versionName='1.0.61'"
-          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.61.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.61.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          [ -f "$RUNNER_TEMP/previous.apk" ] || gh release download helper-v1.0.61 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.62.apk"
+          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.62.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='62' versionName='1.0.62'"
+          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.62.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.62.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
-          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.60 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.61
+          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.61 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.62
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.61.apk" | cut -d' ' -f1)
+          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.62.apk" | cut -d' ' -f1)
           echo "::notice::SHA-256 $DIGEST"
-          gh release create helper-v1.0.61 "$RUNNER_TEMP/Asylum_Helper_1.0.61.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.61' \
-            --notes 'Помощник Last Asylum 1.0.61 (versionCode 61): обход навыков больше не останавливается у героев, чей максимум уровня навыка не равен 1 и не кратен 5 (например, пробуждённая Марлена Lv.36/36: раньше «навык 1 не подтверждён за 8 кадров»); допустимые максимумы теперь взяты из таблицы игры (1/2/3/4/6/8/10/15/20/25/30 по звёздам и 31–40 по пробуждению); самообновление больше не записывается в журнал как аварийное завершение «OTHER». Локальные тесты 64/64 не заменяют проверку на устройстве: полный обход на телефоне не подтверждён.'
+          gh release create helper-v1.0.62 "$RUNNER_TEMP/Asylum_Helper_1.0.62.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.62' \
+            --notes 'Помощник Last Asylum 1.0.62 (versionCode 62): обход больше не листает список героев «в начало» бесконечно, если список уже стоит в начале (на телефонах 20:9 он «пружинит» у края, а распознавание то находило 16 карточек, то 17; теперь верх подтверждается, когда те же герои стоят на тех же местах); бегущая строка игры над именем героя на экранах 20:9 распознаётся по двум золотым линиям — обход навыков ждёт её ухода (до 30 с) вместо остановки «навык не подтверждён за 8 кадров» (Луи, 13.12); старт с карты мира больше не останавливается из-за ауры замка, просвечивающей сквозь чат (нужна иконка «Территория/Мир» как второе подтверждение). Локальные тесты 66/66 не заменяют проверку на устройстве: полный обход на телефоне не подтверждён.'
 
   courier:
     if: ${{ inputs.mode == 'courier' }}
@@ -238,7 +238,7 @@ jobs:
           RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")
           [ "$(jq -r .conclusion <<< "$RUN")" = success ]
           SHA=$(jq -r .head_sha <<< "$RUN")
-          [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/helper-v1.0.61" --jq .object.sha)" = "$SHA" ]
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/helper-v1.0.62" --jq .object.sha)" = "$SHA" ]
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
-            -f state=success -f context="helper61/public/$BUILD_RUN" \
+            -f state=success -f context="helper62/public/$BUILD_RUN" \
             -f description='Build completed and release verified' >/dev/null
