@@ -40,7 +40,7 @@ assert.deepStrictEqual([...doc.querySelectorAll('nav button b')].map(b=>b.textCo
   ['Карта профиля','Настройки','Скрипты','Скан и отправка']);
 assert.strictEqual(doc.getElementById('s-prof'), null, 'Heroes is not a separate destination');
 const sectionOf = id => doc.getElementById(id).closest('main > section').id;
-for (const id of ['cnn-heroes-list','hero-search','hero-cls-filter','squad-view','acc-fresh-line','fresh-heroes-badge','pb','ph','pt','cal','s-guide','cnn-scan-summary']) {
+for (const id of ['cnn-heroes-list','hero-search','hero-cls-filter','squad-view','acc-fresh-line','pb','ph','pt','cal','s-guide','cnn-scan-summary']) {
   assert.strictEqual(sectionOf(id),'s-map',id+' belongs to profile');
 }
 for (const id of ['hero-script-cleanup','script-settings-status','recognition-auto-mode','upload-settings-button','updbtn','equipment-test-result']) {
@@ -165,7 +165,7 @@ w.eval(`VERIFIED_DB.heroes[0].squad_observation={status:'unknown'};renderSquadVi
 assert(w.document.getElementById('squad-view').textContent.includes('Последнее чтение неуверенное'), 'Unknown observation must be visible, not masquerade as a fresh assignment');
 assert.strictEqual(saved,beforeSquadRender,'Rendering squads is read-only');
 w.eval('ACTIVE_SQUAD=1;renderSquadView();');
-assert(doc.querySelector('#squad-view').textContent.includes('Нет подтверждённых'));
+assert(doc.querySelector('#squad-view').textContent.includes('пока нет героев'));
 // No account constants or hidden seed values on a clean installation.
 for (const stale of ['[KTG]','SlimSam','Сервер #35','96 908 179','376★','Ворон 135','Срез аккаунта: 05.12']) {
   assert(!doc.body.textContent.includes(stale), 'stale account text: '+stale);
@@ -192,7 +192,8 @@ assert(read.textContent.includes('12 000'));
 assert(read.textContent.includes('Прочитанный источник'));
 assert(read.textContent.includes('17.3%'));
 // The engine's real field is `total`; only verified percent sections are shown (old records lack the flag).
-assert(read.textContent.includes('прочитано с экрана: 1'));
+assert(read.textContent.includes('Процентные и боевые параметры'));
+assert(!read.textContent.includes('прочитано с экрана'), 'no service counters in the hero body');
 assert(!read.textContent.includes('Защита героя-воина'), 'unverified section must not be shown');
 assert(!read.textContent.includes('50.6%'), 'old unflagged section must not be shown');
 assert(!read.textContent.includes('Внутри «Бонуса зданий»'));
@@ -202,18 +203,19 @@ w.AndroidHost.getVerifiedHeroes=()=>JSON.stringify({ok:true,cnn_count:999,total_
  {name:'Марлена',bm:'12000',cnn_inspected:true,inspection_complete:true},
  {name:'Люциус',bm:'11000',cnn_inspected:true,inspection_complete:false}]});
 w.refreshVerifiedHeroes();
-assert(doc.getElementById('acc-fresh-line').textContent.includes('наблюдениями: 2'));
-assert(doc.getElementById('acc-fresh-line').textContent.includes('осмотров: 1'));
-assert(!doc.getElementById('acc-fresh-line').textContent.includes('999'));
-assert(!doc.getElementById('acc-fresh-line').textContent.includes('свежих'));
-assert(doc.getElementById('cnn-heroes-list').textContent.includes('неполный'));
+assert(doc.getElementById('cnn-heroes-meta').textContent.includes('Героев: 2'));
+assert(!doc.body.textContent.includes('999'));
+assert(!doc.getElementById('acc-fresh-line').textContent.includes('наблюдениями'), 'no service counters on the account plate');
+assert(doc.getElementById('cnn-scan-summary').style.display === 'none', 'no summary line without an error');
+assert(doc.getElementById('cnn-heroes-list').textContent.includes('неполный осмотр'));
+assert(!doc.getElementById('cnn-heroes-list').textContent.includes('CNN ·'), 'no service badge on complete heroes');
 w.AndroidHost.getVerifiedHeroes=()=>{throw Error('offline');};
 w.refreshVerifiedHeroes();
-assert(doc.getElementById('acc-fresh-line').textContent.includes('Не удалось обновить'));
+assert(doc.getElementById('cnn-scan-summary').textContent.includes('Не удалось обновить'));
 assert(doc.getElementById('cnn-heroes-list').textContent.includes('Люциус'));
 w.AndroidHost.getVerifiedHeroes=()=>JSON.stringify({ok:true,heroes:[]});
 w.refreshVerifiedHeroes();
-assert(doc.getElementById('acc-fresh-line').textContent.includes('наблюдениями: 0'));
+assert(doc.getElementById('cnn-heroes-meta').textContent.includes('Герои (авто)'));
 assert(!doc.getElementById('acc-fresh-line').textContent.includes('26'));
 w.renderCl();
 assert(!w.isOwned('Эш'), 'manual checklist is not proof of ownership');

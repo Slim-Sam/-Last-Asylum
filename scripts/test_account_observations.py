@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Разделы аккаунта (Ворон, лаборатория, реликвии…) показываются только из моста getAccountObservations().
 В APK этого метода нет: страница остаётся «Не считано», значения со снимков в helper.html не зашиты.
-Браузерный предпросмотр отдаёт scripts/preview_data/account_from_screens.json — у каждого значения дата снимка.
+Браузерный предпросмотр отдаёт scripts/preview_data/account_from_screens.json. Даты и источники хранятся в данных,
+на странице не показываются (игрок 14.12: служебных текстов не надо).
 jsdom, без устройства и сборки APK."""
 import json, os, subprocess, sys, tempfile
 from pathlib import Path
@@ -36,12 +37,14 @@ for (const bad of [()=>'не json',()=>'{"schema":2,"sections":[]}',()=>{throw E
 }
 // 3. Предпросмотр: данные со снимков с датами.
 r=run({getAccountObservations:()=>acc});
-ok(r.d.getElementById('acc-bm').textContent.includes(A.header.total_bm.value)&&r.d.getElementById('acc-bm').textContent.includes('снимок '+A.header.total_bm.date),'общая БМ с датой снимка');
+ok(r.d.getElementById('acc-bm').textContent.trim()===A.header.total_bm.value,'общая БМ без служебных пометок');
+ok(r.d.getElementById('acc-name').textContent===A.header.title&&r.d.getElementById('acc-fresh-line').textContent===A.header.subtitle,'шапка аккаунта из данных');
+ok([...r.d.querySelectorAll('#acc-kpis .plate-kpi .s')].length===A.header.kpis.length,'подписи под плашками');
 const secs=[...r.d.querySelectorAll('#acc-boosters [data-acc-obs]')];
 ok(secs.length===A.sections.length,'разделов '+secs.length);
 const rows=[...r.d.querySelectorAll('#acc-boosters .la-row')];
-ok(rows.length===A.sections.reduce((n,s)=>n+s.rows.length,0)&&rows.every(x=>x.querySelector('.obs-date')),'у каждого значения есть дата снимка');
-ok(/вручную со снимков/.test(r.d.getElementById('acc-boosters').textContent),'явная пометка «разобрано вручную со снимков»');
+ok(rows.length===A.sections.reduce((n,s)=>n+s.rows.length,0),'все строки разделов на месте');
+ok(!/снимок|вручную|Источник:/.test(r.d.getElementById('s-map').textContent),'служебных пометок (снимок, вручную, источник) нет — решение игрока 14.12');
 ok(secs[0].classList.contains('open')&&!secs[1].classList.contains('open'),'первый раздел раскрыт');
 secs[1].querySelector('.la-acc-hdr').click();ok(secs[1].classList.contains('open'),'раздел раскрывается по нажатию');
 ok(r.errors.length===0,'предпросмотр: без ошибок JS');

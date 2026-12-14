@@ -240,12 +240,7 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 }
 .la-row:last-child{border-bottom:none}
 .la-row .rk small{display:block;font-weight:500;color:#5b7189;font-size:10.5px;margin-top:1px}
-.obs-date{display:inline-block;margin-left:5px;padding:0 5px;border-radius:7px;background:#e3ebf4;color:#4b6580;font-size:10px;font-weight:700;white-space:nowrap;vertical-align:1px;text-shadow:none;-webkit-text-stroke:0;letter-spacing:0}
-.bm-gold .obs-date{font-size:11px;background:rgba(255,255,255,.12);color:#cfe0f2;vertical-align:4px}
-.la-acc-hdr .obs-date{background:rgba(255,255,255,.14);color:#cfe0f2}
-.plate-kpi .obs-date{display:block;margin:2px 0 0;padding:0;background:none;color:#8fa9c4;font-weight:600}
-.acc-src{font-size:10.5px;color:#6a8098;padding:3px 0 1px}
-.acc-manual-note{font-size:11.5px;color:#7a5a1c;background:#fff6df;border:1px solid #f1d58f;border-radius:8px;padding:6px 8px;margin:6px 0 8px}
+.plate-kpi .s{display:block;font-size:10px;color:#9fb6cf;font-weight:600;margin-top:2px}
 .la-row .rk{color:#31465c;font-weight:600;min-width:0;overflow-wrap:anywhere}
 .la-row .rv{color:#16283a;font-weight:800;max-width:100%;min-width:0;white-space:normal;text-align:right;overflow-wrap:anywhere}
 .la-row.zero .rk,.la-row.zero .rv{color:#7c91a6;font-weight:600}
@@ -300,7 +295,7 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 }
 .sq-hero.ssr .sq-ico{border-color:#c4a1ff}
 .sq-hero.sr .sq-ico{border-color:#93c5fd}
-@media (max-width:460px){.sq-hero .sq-ico{width:38px;height:38px}}
+@media (max-width:460px){.sq-hero .sq-ico{width:38px;height:38px}.sq-hero .sq-nm{font-size:10.5px}.sq-hero .sq-bm{font-size:9.5px}}
 .sq-hero .sq-cls{
   display:inline-block;font-size:9.5px;font-weight:800;
   padding:1px 4px;border-radius:4px;margin-bottom:2px;color:#fff
@@ -308,13 +303,14 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 .cls-w{background:#b8332a;border:1px solid #f59e96}
 .cls-r{background:#2563ae;border:1px solid #93c5fd}
 .cls-m{background:#247a4d;border:1px solid #86efac}
+.sq-hero{color:#f8fbff}
 .sq-hero .sq-nm{
-  display:block;font-size:11px;font-weight:900;color:#f8fbff;
+  display:block;font-size:12px;font-weight:900;color:#ffffff;text-shadow:0 1px 0 #0b121a;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
 .sq-hero .sq-st{display:block;font-size:9.5px;color:#fcd34d;font-weight:800}
 .sq-hero .sq-bm{
-  display:block;font-size:10px;font-weight:900;color:#ffcf5c;margin-top:2px;
+  display:block;font-size:11px;font-weight:900;color:#ffd666;margin-top:2px;
   text-shadow:0 1px 0 #3d2005
 }
 
@@ -565,7 +561,6 @@ nav button.on span{color:#3c556e;opacity:1}
   <div class="brand-mark" aria-hidden="true">LA</div>
   <h1>
     Помощник Last Asylum <small id="ver">v1.0.63</small>
-    <span class="hdr-sub">Данные из игры · без подстановок</span>
   </h1>
   <button class="act" id="ovbtn">В игру</button>
 </header>
@@ -578,7 +573,7 @@ nav button.on span{color:#3c556e;opacity:1}
     <div class="la-hero-plate">
       <div class="plate-top">
         <div>
-          <div class="plate-name" id="acc-name">Аккаунт · имя, сервер и альянс не считаны</div>
+          <div class="plate-name" id="acc-name">Мой аккаунт</div>
           <div class="plate-sub" id="acc-fresh-line">Данные аккаунта не считаны</div>
         </div>
         <div style="text-align:right">
@@ -625,7 +620,6 @@ nav button.on span{color:#3c556e;opacity:1}
     <div class="la-sheet">
       <div class="la-sheet-hdr">
         <span>Ростер героев (по БМ)</span>
-        <small>нажми карточку для разбора 20+ строк</small>
       </div>
 
       <div class="la-seg" id="hero-cls-filter">
@@ -649,18 +643,7 @@ nav button.on span{color:#3c556e;opacity:1}
         <small>действуют на всех героев</small>
       </div>
 
-      <div class="muted" id="acc-boosters">Ворон, лаборатория, реликвии, здания, статуи, зал чести, клиника, VIP и выжившие: не считано. Автоматическое чтение этих разделов ещё не реализовано. Старые снимки аккаунта не подставляются. Источники характеристик конкретного героя показаны только по сохранённым результатам обхода.</div>
-    </div>
-
-    <!-- Свежесть разделов аккаунта -->
-    <div class="la-sheet">
-      <div class="la-sheet-hdr">
-        <span>Свежесть разделов Карты профиля</span>
-        <small>сохранённые наблюдения, не текущий проход</small>
-      </div>
-      <div class="la-row"><span class="rk">Герои (карточка + 4 всплывашки + все % характеристики + доспехи)</span><span class="rv"><span class="badge ok" id="fresh-heroes-badge">Автообход CNN</span></span></div>
-      <div class="la-row"><span class="rk">Отряды 1–4</span><span class="rv">Последние назначения из обхода героев; полнота состава не подтверждена</span></div>
-      <div class="la-row" id="acc-fresh-systems"><span class="rk">Ворон, чертежи, лаборатория, реликвии, здания и другие системы</span><span class="rv">Не считано · автоматическое чтение ещё не реализовано</span></div>
+      <div class="muted" id="acc-boosters">Ворон, лаборатория, реликвии, здания, статуи, зал чести, клиника, VIP и выжившие: не считано.</div>
     </div>
 
     <!-- Подбор контр-класса на Короля Демонов + календарь + заметки профиля -->
@@ -881,16 +864,11 @@ document.querySelectorAll('[data-static-acc]').forEach(function(acc){
   };
 });
 
-/* ---------- Разделы аккаунта из ручных снимков ----------
+/* ---------- Разделы аккаунта ----------
    Источник — только мост getAccountObservations(): в APK его пока нет, и страница показывает «Не считано».
-   Браузерный предпросмотр отдаёт значения, разобранные со снимков игрока, с датой у каждого значения.
    Никаких значений по умолчанию: не пришло — не показываем. */
 function accObsText(v, max){
   return (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, max || 160) : '';
-}
-function accObsDate(d){
-  const t = accObsText(d, 16);
-  return t ? '<span class="obs-date">снимок ' + esc(t) + '</span>' : '';
 }
 function readAccountObservations(){
   try {
@@ -905,36 +883,36 @@ function renderAccountObservations(){
   if (!o) return false;
   const hd = (o.header && typeof o.header === 'object') ? o.header : {};
   const name = document.getElementById('acc-name');
-  if (name && accObsText(hd.title)) name.textContent = accObsText(hd.title);
+  if (name && accObsText(hd.title)) name.textContent = accObsText(hd.title, 80);
+  const line = document.getElementById('acc-fresh-line');
+  if (line) line.textContent = accObsText(hd.subtitle, 160);
   const bm = document.getElementById('acc-bm');
-  if (bm && hd.total_bm && accObsText(hd.total_bm.value)) bm.innerHTML = esc(accObsText(hd.total_bm.value, 40)) + accObsDate(hd.total_bm.date);
+  if (bm && hd.total_bm && accObsText(hd.total_bm.value)) bm.textContent = accObsText(hd.total_bm.value, 40);
   const kpis = document.getElementById('acc-kpis');
   if (kpis && Array.isArray(hd.kpis) && hd.kpis.length) {
     kpis.innerHTML = hd.kpis.slice(0, 6).map(function(k){
+      const sub = accObsText(k && k.sub, 60);
       return '<div class="plate-kpi"><span class="k">' + esc(accObsText(k && k.k, 40)) + '</span><span class="v">' +
-        esc(accObsText(k && k.v, 40) || 'Не считано') + '</span>' + accObsDate(k && k.date) + '</div>';
+        esc(accObsText(k && k.v, 40) || 'Не считано') + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</div>';
     }).join('');
   }
   const host = document.getElementById('acc-boosters');
   if (host) {
-    const note = accObsText(hd.subtitle, 200);
-    let html = '<div class="acc-manual-note">Разобрано вручную со снимков игрока' + (note ? ' · ' + esc(note) : '') +
-      '. Это не чтение Помощника: у каждого значения указана дата снимка.</div>';
+    let html = '';
     o.sections.slice(0, 20).forEach(function(sec, i){
       if (!sec || typeof sec !== 'object') return;
       const rows = Array.isArray(sec.rows) ? sec.rows.slice(0, 40) : [];
       html += '<div class="la-acc' + (sec.open ? ' open' : '') + '" data-acc-obs="1"><div class="la-acc-hdr">' +
         '<span class="la-num"><i>' + (i + 1) + '</i></span>' +
-        '<span class="la-acc-title">' + esc(accObsText(sec.title, 80)) + accObsDate(sec.date) + '</span>' +
+        '<span class="la-acc-title">' + esc(accObsText(sec.title, 80)) + '</span>' +
         '<span class="la-acc-val">' + esc(accObsText(sec.value, 40)) + '</span>' +
         '<span class="la-tri">' + (sec.open ? '▲' : '▼') + '</span></div><div class="la-acc-body">' +
         rows.map(function(r){
           if (!r || typeof r !== 'object') return '';
           const hint = accObsText(r.hint, 200);
           return '<div class="la-row"><span class="rk">' + esc(accObsText(r.k, 120)) + (hint ? '<small>' + esc(hint) + '</small>' : '') +
-            '</span><span class="rv">' + esc(accObsText(r.v, 200)) + accObsDate(r.date) + '</span></div>';
+            '</span><span class="rv">' + esc(accObsText(r.v, 200)) + '</span></div>';
         }).join('') +
-        (accObsText(sec.source, 300) ? '<div class="acc-src">Источник: ' + esc(accObsText(sec.source, 300)) + '</div>' : '') +
         '</div></div>';
     });
     host.className = '';
@@ -946,12 +924,6 @@ function renderAccountObservations(){
         hdr.querySelector('.la-tri').textContent = open ? '▲' : '▼';
       };
     });
-  }
-  const fresh = document.getElementById('acc-fresh-systems');
-  if (fresh && Array.isArray(o.freshness) && o.freshness.length) {
-    fresh.outerHTML = o.freshness.slice(0, 10).map(function(f){
-      return '<div class="la-row"><span class="rk">' + esc(accObsText(f && f.k, 120)) + '</span><span class="rv">' + esc(accObsText(f && f.v, 120)) + '</span></div>';
-    }).join('');
   }
   return true;
 }
@@ -1197,25 +1169,22 @@ function renderSquadView(){
   const heroes = ((VERIFIED_DB && VERIFIED_DB.heroes) || []).filter(h =>
     h.squad_source === 'hero_inspector' && String(h.squad) === String(ACTIVE_SQUAD));
   const badge = document.getElementById('sq-hdr-badge');
-  if (badge) badge.textContent = 'Отряд ' + ACTIVE_SQUAD + ' · данные нейрообхода';
-  const unknown = ((VERIFIED_DB && VERIFIED_DB.heroes) || []).filter(h => h.squad_source !== 'hero_inspector').length;
+  if (badge) badge.textContent = heroes.length ? ('Героев: ' + heroes.length) : 'Пусто';
+  // Неуверенное последнее чтение — единственное предупреждение, которое остаётся: прежние назначения не выдаются за свежие.
   const uncertain = ((VERIFIED_DB && VERIFIED_DB.heroes) || []).filter(h =>
     h.squad_observation && h.squad_observation.status === 'unknown').length;
   const sum = heroes.reduce((total,h) => total + parseDigits(h.bm), 0);
   const missingBm = heroes.some(h => !parseDigits(h.bm));
-  host.innerHTML = '<div class="muted">Состав обновляет только скрипт обхода героев. Порядок ниже — не позиции в бою. ' +
-    'Это последние подтверждённые назначения; непрочитанное значение сохраняется. ' +
-    (!VERIFIED_DB.ok ? 'Не удалось загрузить подтверждённые данные профиля. ' :
-      VERIFIED_DB_LOAD_ERROR ? 'Не удалось обновить профиль; показаны последние загруженные данные. ' : '') +
-    (unknown ? 'Без подтверждённого назначения: ' + unknown + '. ' : '') +
-    (uncertain ? 'Последнее чтение неуверенное у ' + uncertain + ' героев — прежние назначения сохранены.' : '') + '</div>' +
+  const loadErr = !VERIFIED_DB.ok ? 'Не удалось загрузить данные профиля.' :
+    (VERIFIED_DB_LOAD_ERROR ? 'Не удалось обновить профиль; показаны последние загруженные данные.' : '');
+  const warn = loadErr + (uncertain ? (loadErr ? ' ' : '') + 'Последнее чтение неуверенное у ' + uncertain + ' героев — прежние назначения сохранены.' : '');
+  host.innerHTML = (warn ? '<div class="muted">' + warn + '</div>' : '') +
     (heroes.length ? '<div class="sq-grid">' + heroes.map(h =>
       '<button class="sq-hero' + (heroRarityOf(h) === 'SSR' ? ' ssr' : (heroRarityOf(h) === 'SR' ? ' sr' : '')) +
-      '" data-jump-hero="' + esc(h.name) + '">' + heroIconHtml(h, 'sq-ico') + '<b>' + esc(h.name) +
-      '</b><div>БМ ' + (parseDigits(h.bm) ? fmtInt(parseDigits(h.bm)) : 'не считано') + '</div><small>' + esc(h.squad_updated || '') + '</small></button>'
-    ).join('') + '</div><div class="la-row"><span>Личная БМ подтверждённых героев</span><b>' + (missingBm ? 'Не все БМ считаны' : fmtInt(sum)) + '</b></div>' :
-      '<p>Нет подтверждённых скриптом героев этого отряда. Запусти обход героев.</p>') +
-    '<div class="muted">Сумма героев — не полная БМ отряда: солдаты, Ворон и чертёж здесь не пересчитываются. Частичный обход не подтверждает полный состав.</div>';
+      '" data-jump-hero="' + esc(h.name) + '">' + heroIconHtml(h, 'sq-ico') + '<span class="sq-nm">' + esc(h.name) +
+      '</span><span class="sq-bm">БМ ' + (parseDigits(h.bm) ? fmtInt(parseDigits(h.bm)) : 'не считано') + '</span></button>'
+    ).join('') + '</div><div class="la-row"><span>БМ героев отряда</span><b>' + (missingBm ? 'Не все БМ считаны' : fmtInt(sum)) + '</b></div>' :
+      '<p class="muted">В этом отряде пока нет героев.</p>');
   host.querySelectorAll('[data-jump-hero]').forEach(el => {
     el.onclick = () => jumpToHero(el.getAttribute('data-jump-hero'));
   });
@@ -1488,8 +1457,8 @@ function renderHeroSkillsAndPotential(bodyHost, h, cls){
 
   const srcBadge = document.createElement('span');
   srcBadge.className = 'badge ' + (hasLevels ? (st.live ? 'ok' : 'snap') : 'snap');
-  srcBadge.textContent = hasLevels ? (st.live ? 'Навыки: CNN 0-tap' : 'Навыки не считаны') : 'Навыки не считаны · ниже справочник';
-  rTop.appendChild(srcBadge);
+  srcBadge.textContent = hasLevels ? 'Навыки не считаны' : 'Навыки не считаны · ниже справочник';
+  if (!(hasLevels && st.live)) rTop.appendChild(srcBadge);
   rCard.appendChild(rTop);
   if (st && st.skills_unknown) {
     appendSubNote(rCard, 'Данные навыков неполны или некорректны — текущие уровни и звёзды неизвестны. Ниже показан справочник, а не результат сканирования.');
@@ -1669,7 +1638,6 @@ function renderHeroSkillsAndPotential(bodyHost, h, cls){
     sGrid.appendChild(sc);
   });
   bodyHost.appendChild(sGrid);
-  appendSubNote(bodyHost, 'Коэффициенты — справочная линейная оценка между уровнями; вклад урона/щита/лечения — модель справочника, не измеренный результат боя твоего аккаунта.');
 
   // Заметка о продвижении SSR -> UR для Эш / Клэр
   if (h.name === 'Эш' && (h.rarity || '').toUpperCase() !== 'UR' && D.hero_skills && D.hero_skills['Эш (UR)']) {
@@ -1836,18 +1804,12 @@ function renderHeroBody(bodyHost, h, cls){
               }
             });
             if (parts.length) {
-              const diffEq = Math.abs(Math.floor(exSum) - vNum);
-              appendSubNote(b, 'По вещам: ' + parts.join(' · ') + (diffEq <= 2 ? (' (точная сумма ' + exSum.toFixed(1) + ', округление клиента Δ=' + diffEq + ')') : ''));
+              appendSubNote(b, 'По вещам: ' + parts.join(' · '));
             }
           }
 
 
         });
-        const totalNum = parseDigits(pop.total || fd.cardVal);
-        if (totalNum > 0) {
-          const delta = totalNum - rawSum;
-          appendSubNote(b, 'Сумма строк всплывашки: ' + fmtInt(rawSum) + ' · Итог на экране: ' + fmtInt(totalNum) + ' (разница округления клиента: ' + (delta >= 0 ? '+' : '') + delta + ' ед.)');
-        }
       } else {
         appendSubNote(b, 'Точная всплывашка «' + fd.title + '» ещё не снята для этого героя. Запусти «Герои (авто)» на карточке героя — Помощник прочитает все строки источников.');
 
@@ -1865,7 +1827,7 @@ function renderHeroBody(bodyHost, h, cls){
   const pctTotal = s => String((s && (s.total != null ? s.total : s.value)) || '');
   const chartSecs = Array.isArray(h.chart_sections) ? h.chart_sections.filter(s => s && s.verified === true && pctTotal(s).indexOf('%') !== -1) : [];
   divPctSp.textContent = chartSecs.length
-    ? ('Процентные и боевые параметры (прочитано с экрана: ' + chartSecs.length + ')')
+    ? 'Процентные и боевые параметры'
     : 'Процентные и боевые параметры · не считано';
   divPct.appendChild(divPctSp);
   bodyHost.appendChild(divPct);
@@ -1897,8 +1859,6 @@ window.refreshVerifiedHeroes = function(){
   const listEl = document.getElementById('cnn-heroes-list');
   const metaEl = document.getElementById('cnn-heroes-meta');
   const scanSum = document.getElementById('cnn-scan-summary');
-  const freshBadge = document.getElementById('fresh-heroes-badge');
-  const accFresh = document.getElementById('acc-fresh-line');
   try {
     const raw = AH.getVerifiedHeroes ? AH.getVerifiedHeroes() : '';
     const data = JSON.parse(raw || '{}');
@@ -1909,24 +1869,12 @@ window.refreshVerifiedHeroes = function(){
   } catch(e) { VERIFIED_DB_LOAD_ERROR = true; }
 
   const hs = Array.isArray(VERIFIED_DB.heroes) ? VERIFIED_DB.heroes : [];
-  const cnnCount = hs.filter(h => h.cnn_inspected).length;
-  const completeCount = hs.filter(h => h.cnn_inspected && h.inspection_complete).length;
   const totalCount = hs.length;
   const loadNote = VERIFIED_DB_LOAD_ERROR ? 'Не удалось обновить профиль; показаны последние загруженные данные. ' : '';
 
-  if (freshBadge) {
-    freshBadge.textContent = cnnCount > 0 ? ('Сохранено CNN: ' + cnnCount + ' · полных: ' + completeCount) : ('В базе: ' + totalCount + ' героев');
-  }
-  if (accFresh) {
-    accFresh.textContent = loadNote + 'Героев с наблюдениями: ' + totalCount + ' · полных осмотров: ' + completeCount + ' · не обязательно за текущий проход';
-  }
   if (scanSum) {
-    if (cnnCount > 0 || totalCount > 0) {
-      scanSum.style.display = '';
-      scanSum.textContent = loadNote + 'Сохранённые наблюдения: ' + totalCount + ' героев · с CNN: ' + cnnCount + ' · полных осмотров: ' + completeCount + '. Это не счётчик текущего прохода.';
-    } else {
-      scanSum.style.display = 'none';
-    }
+    scanSum.style.display = loadNote ? '' : 'none';
+    scanSum.textContent = loadNote;
   }
   renderSquadView();
 
@@ -1948,8 +1896,9 @@ window.refreshVerifiedHeroes = function(){
 
   if (metaEl) {
     metaEl.textContent = loadNote + (hs.length
-      ? ('Героев с наблюдениями: ' + totalCount + ' · сохранено CNN: ' + cnnCount + ' · полных: ' + completeCount)
-      : 'Открой игру и запусти «Герои (авто)» на плашке Помощника — здесь появятся карточки с прочитанными данными.');
+      ? ('Героев: ' + totalCount + (typeof heroRarityOf === 'function'
+          ? ' · ' + ['UR','SSR','SR'].map(q => q + ' ' + hs.filter(h => heroRarityOf(h) === q).length).join(' · ') : ''))
+      : 'Открой игру и запусти «Герои (авто)» на плашке Помощника — здесь появятся карточки героев.');
   }
 
   const q = (document.getElementById('hero-search') ? document.getElementById('hero-search').value : '').trim().toLowerCase();
@@ -2065,9 +2014,9 @@ window.refreshVerifiedHeroes = function(){
     r2.appendChild(stLeft);
 
     const stRight = document.createElement('span');
-    stRight.className = 'badge ' + (h.cnn_inspected ? 'ok' : 'snap');
-    stRight.textContent = h.cnn_inspected ? (h.updated ? ('CNN · ' + h.updated) : 'CNN · дата неизвестна') + (h.inspection_complete ? ' · полный' : ' · неполный') : (h.updated ? ('Срез · ' + h.updated) : 'База профиля');
-    r2.appendChild(stRight);
+    stRight.className = 'badge snap';
+    stRight.textContent = 'неполный осмотр';
+    if (h.cnn_inspected && !h.inspection_complete) r2.appendChild(stRight);
     head.appendChild(r2);
     card.appendChild(head);
 
@@ -2083,7 +2032,6 @@ window.refreshVerifiedHeroes = function(){
         const skChip = document.createElement('span');
         skChip.className = 'gchip ' + (allAtCap ? 'sk-max' : 'sk-grow');
         skChip.textContent = '⚡ Навыки ' + lvs4.join('·') + ' / ' + (skState.max_level || 30);
-        skChip.textContent += skState.live ? ' · CNN' : ' · срез';
         grow.appendChild(skChip);
 
         const ew4Cnt = (skState.stars || []).slice(0, 4).filter(v => v >= 4).length;

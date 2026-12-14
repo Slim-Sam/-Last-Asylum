@@ -58,11 +58,9 @@ def hero_icons():
 def preview_html():
     html = (ASSETS / 'helper.html').read_text(encoding='utf-8')
     data = json.dumps(json.loads((ASSETS / 'helper_data.json').read_text(encoding='utf-8')), ensure_ascii=True)
-    heroes, note = preview_profile()
+    heroes, _note = preview_profile()
     icons = json.dumps(hero_icons())
     account = account_observations()
-    if account != 'null':
-        note += ' · Ворон, лаборатория, реликвии и др. — с ручных снимков 02–13.12'
     # Inline data avoids weakening the production connect-src CSP for a preview.
     bridge = '''<script>
 window.AndroidHost = {
@@ -87,10 +85,8 @@ window.AndroidHost = {
 </script>
 '''.replace('@@ICONS@@', icons).replace('@@ACCOUNT@@', account.replace('</', '<\\/')).replace('@@HEROES@@', heroes.replace('</', '<\\/')).replace('@@DATA@@', data.replace('</', '<\\/'))
     html = html.replace('<script>\n/* Безопасный мост:', bridge + '<script>\n/* Безопасный мост:', 1)
-    banner = ('<div style="background:#573c13;color:#fff3d9;padding:8px 12px;font:12px/1.4 sans-serif" '
-              'role="note">Предпросмотр интерфейса · ' + note + ' · без подключения к игре. '
-              'Изменения настроек и заметок остаются только в этом браузере.</div>')
-    return html.replace('<body>', '<body>' + banner, 1).encode('utf-8')
+    # Без служебной полосы: предпросмотр имитирует полноценную версию (решение игрока 14.12).
+    return html.encode('utf-8')
 
 
 class Handler(BaseHTTPRequestHandler):

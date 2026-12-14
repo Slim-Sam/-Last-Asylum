@@ -721,7 +721,8 @@ assert.doesNotMatch(list.textContent,/⚡ Навыки|Пробужд\. Lv\.|О�
 assert.match(list.children[0].textContent,/Тир A/);
 VERIFIED_DB={heroes:[{...live,slots:[]},{name:'Эш',rarity:'UR',slots:[]}]};
 window.refreshVerifiedHeroes();
-assert.match(list.children[0].textContent,/· CNN/);
+assert.match(list.children[0].textContent,/⚡ Навыки 36/);
+assert.doesNotMatch(list.children[0].textContent,/CNN/);
 assert.doesNotMatch(list.children[1].textContent,/⚡ Навыки/);
 
 """
