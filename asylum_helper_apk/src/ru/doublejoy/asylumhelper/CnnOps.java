@@ -357,6 +357,38 @@ final class CnnOps {
     }
 
     /** Runtime assets are pinned separately from fromBytes, which also accepts research models. */
+    // ---------- обновлённые сети (14.12): проверенная копия в filesDir/models вместо встроенной ----------
+    // Каталог задаёт App при старте; в тестах JVM он не задан — используются только встроенные веса.
+    private static volatile java.io.File overrideDir;
+    static void setModelOverrideDir(java.io.File dir) { overrideDir = dir; }
+    static java.io.File modelOverrideDir() { return overrideDir; }
+
+    /**
+     * Веса, установленные ModelUpdates после проверки на эталонных кадрах, или null — тогда встроенные.
+     * Файл принимается, только если его SHA-256 совпадает с записанным при установке (порча/подмена → встроенные).
+     */
+    static byte[] overrideModel(String assetName) {
+        java.io.File dir = overrideDir;
+        if (dir == null || assetName == null || assetName.indexOf('/') >= 0) return null;
+        java.io.File f = new java.io.File(dir, assetName), sha = new java.io.File(dir, assetName + ".sha256");
+        if (!f.isFile() || !sha.isFile()) return null;
+        try {
+            String want = new String(readStreamLimited(new java.io.FileInputStream(sha), 128), java.nio.charset.StandardCharsets.US_ASCII).trim();
+            byte[] raw = readStreamLimited(new java.io.FileInputStream(f), MAX_MODEL_BYTES);
+            return want.length() == 64 && sha256Hex(raw).equals(want) ? raw : null;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+    /** Установленная копия не разобралась — удалить, чтобы всегда работали встроенные веса. */
+    static void rejectOverride(String assetName) {
+        java.io.File dir = overrideDir;
+        if (dir == null || assetName == null || assetName.indexOf('/') >= 0) return;
+        new java.io.File(dir, assetName + ".sha256").delete();
+        new java.io.File(dir, assetName).delete();
+    }
+    static int maxModelBytes() { return MAX_MODEL_BYTES; }
+
     static byte[] readPinnedModel(InputStream input, String sha256) throws IOException {
         byte[] raw = readStreamLimited(input, MAX_MODEL_BYTES);
         if (!sha256Hex(raw).equals(sha256)) throw new IOException("Контрольная сумма модели не совпадает");

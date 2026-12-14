@@ -623,12 +623,35 @@ public class OverlayService extends Service {
                 dl.setOnClickListener(v->fetchScripts());
             }
         }
+        LinearLayout mrow=new LinearLayout(this);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(34));mp.topMargin=dp(4);box.addView(mrow,mp);
+        boolean mbusy=ModelUpdates.isRunning();
+        Button mdl=button(mbusy?"⏳ Проверка сетей…":"⬇ Сети",0xff334155,0xff94a3b8);addWeighted(mrow,mdl,1f);
+        mdl.setOnClickListener(v->fetchModels());
+        if(ModelUpdates.hasUpdates(this)){
+            Button mback=button(armModelRollback?"Точно?":"↩ Встроенные",0xff7f1d1d,0xfff87171);addWeighted(mrow,mback,1f);
+            mback.setOnClickListener(v->{
+                if(!armModelRollback){armModelRollback=true;render();return;}
+                armModelRollback=false;ModelUpdates.rollback(this);
+                Toast.makeText(this,"Возвращены встроенные сети",Toast.LENGTH_LONG).show();render();
+            });
+        }
+        TextView ms=text(ModelUpdates.status(this),10,0xffcbd5e1);ms.setPadding(dp(3),dp(2),0,0);box.addView(ms);
         if(scripts.isEmpty()){
             LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(34));rp.topMargin=dp(4);box.addView(row,rp);
             Button dl=button(busy?"⏳ Загрузка…":"⬇ Скрипты из GitHub",0xff334155,0xff94a3b8);
             row.addView(dl,new LinearLayout.LayoutParams(-1,-1));
             dl.setOnClickListener(v->fetchScripts());
         }
+    }
+    private boolean armModelRollback;
+    private void fetchModels(){
+        if(!ProfileUploader.hasToken(this)){Toast.makeText(this,"Нет токена GitHub — открой настройки отправки",Toast.LENGTH_LONG).show();return;}
+        boolean started=ModelUpdates.fetch(this,(ok,msg)->{
+            Toast.makeText(getApplicationContext(),(ok?"":"✗ ")+msg,Toast.LENGTH_LONG).show();
+            if(instance==OverlayService.this&&root!=null)render();
+        });
+        if(!started)Toast.makeText(this,"Проверка сетей уже идёт",Toast.LENGTH_SHORT).show();
+        render();
     }
     private void fetchScripts(){
         if(!ProfileUploader.hasToken(this)){Toast.makeText(this,"Нет токена GitHub — открой настройки отправки",Toast.LENGTH_LONG).show();return;}

@@ -9,8 +9,9 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 /**
- * Служба спецвозможностей автопрохода (03.12.2026). Умеет ровно три вещи: коснуться/провести по точкам маршрута,
- * нажать системное «Назад» и сказать, какое приложение на переднем плане. Решений сама не принимает — их принимает AutoRoute.
+ * Служба спецвозможностей автопрохода (03.12.2026). Умеет: коснуться/провести по точкам маршрута (с 14.12 ещё
+ * щипок двумя пальцами и свайп с удержанием для скриптов), нажать системное «Назад» и сказать, какое приложение на
+ * переднем плане. Решений сама не принимает — их принимают AutoRoute и ScriptRunner.
  */
 public class AutoTapService extends AccessibilityService {
     private static volatile AutoTapService instance;

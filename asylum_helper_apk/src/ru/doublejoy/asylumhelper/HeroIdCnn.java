@@ -137,10 +137,22 @@ final class HeroIdCnn {
         if (inst != null) return inst;
         synchronized (HeroIdCnn.class) {
             if (cachedInstance == null) {
-                cachedInstance = fromBytes(CnnOps.readPinnedModel(ctx.getAssets().open(ASSET_NAME), ASSET_SHA256));
+                HeroIdCnn model = null;
+                byte[] updated = CnnOps.overrideModel(ASSET_NAME);
+                if (updated != null) {
+                    try { model = fromBytes(updated); }
+                    catch (RuntimeException e) { CnnOps.rejectOverride(ASSET_NAME); }
+                }
+                if (model == null) model = fromBytes(CnnOps.readPinnedModel(ctx.getAssets().open(ASSET_NAME), ASSET_SHA256));
+                cachedInstance = model;
             }
             return cachedInstance;
         }
+    }
+
+    /** После установки/отката обновлённых весов следующий запуск возьмёт новую сеть; идущий обход держит свою. */
+    static void dropCache() {
+        synchronized (HeroIdCnn.class) { cachedInstance = null; }
     }
 
     static int classIndexByRussianName(String nameRu) {
