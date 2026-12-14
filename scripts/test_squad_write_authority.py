@@ -27,7 +27,12 @@ class SquadWriteAuthorityTest(unittest.TestCase):
         self.assertIn('throw new IllegalStateException', save)
         self.assertIn('engine.screenshotExpectationObserved(inFlightExpectation, afterBm, plan)', runner)
         self.assertIn('verified ? "confirmed" : "captured"', runner)
-        self.assertIn('if (verified && cleanupSuccessfulScreens && inFlightExpectation != null && !stopped)', runner)
+        # Finding 40: every finished step joins the hero segment, but only a confirmed one with a known
+        # expectation can become an independent next-frame cleanup candidate.
+        finish = runner.split('private synchronized boolean finishReportCaptured(',1)[1].split('private void finishReportNotDispatched',1)[0]
+        self.assertIn('if (cleanupSuccessfulScreens && !stopped)', finish)
+        self.assertIn('verified && inFlightExpectation != null', finish)
+        self.assertIn('if (item.verified) pendingCleanup = item;', finish)
         self.assertIn('readSquadWhite', (JAVA / 'DigitOcr.java').read_text())
         ocr = (JAVA / 'RuTextOcrCnn.java').read_text()
         for field in ['mask_rows','input_width','candidate','margin','reason']:

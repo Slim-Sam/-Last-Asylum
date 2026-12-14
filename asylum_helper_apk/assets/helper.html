@@ -917,7 +917,9 @@ function showDecisionReport(id){
         };
         holder.appendChild(button);box.appendChild(holder);
       };
-      if (step.images_pruned) reportLine(box,'Снимки','Удалены по настройке скрипта: ожидаемый результат подтверждён на следующем шаге');
+      if (step.images_pruned) reportLine(box,'Снимки',(step.images_pruned_reason==='completed_hero_segment'||step.images_pruned_reason==='completed_hero_verified')
+        ?'Удалены по настройке скрипта: герой целиком прочитан и записан в базу'
+        :'Удалены по настройке скрипта: ожидаемый результат подтверждён на следующем шаге');
       else showImage(false,'Снимок до');
       reportLine(box,'Что увидено',step.seen);
       reportLine(box,'Вывод',step.decision);

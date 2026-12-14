@@ -46,6 +46,7 @@ public class AfterFrameReuseTest {
         MAIN.one();MAIN.one(); // settle, hide, actual after-capture callback
         ok(CaptureService.grabs==1,"post-action capture still required");work.one(); // verify/archive and hand off or release
     }
+    static int reportItems(java.util.List<?> items)throws Exception{int n=0;for(Object o:items){Field f=o.getClass().getDeclaredField("step");f.setAccessible(true);if(f.getInt(o)>0)n++;}return n;}
     public static void main(String[] args)throws Exception {
         ok(AfterFramePolicy.fresh(0,750)&&!AfterFramePolicy.fresh(0,751)&&!AfterFramePolicy.fresh(5,4),"monotonic age bounds inclusive");
         for(String target:new String[]{"Кнопка «Герой»","Вкладка «Все»","Вкладка «Навык»","Вкладка «Пробуждение»","Кнопка «✕» таблицы параметров"})
@@ -95,10 +96,12 @@ public class AfterFrameReuseTest {
         ok(after.recycles==1&&engine.calls==0&&after.quality==-1,"unconfirmed after never encoded at increased native quality, never reused");
         reset();capture("Вкладка «Пробуждение»",true,true);
         ok(after.recycles==0&&engine.calls==0&&after.quality==-1,"retained evidence stays available while bitmap is transferred");
-        java.util.List<?> heroEvidence=(java.util.List<?>)get("heroEvidence");
+        java.util.List<?> heroEvidence=(java.util.List<?>)get("heroSegment");
         ok(heroEvidence.size()==1,"sensitive outcome remains retained until hero is verified");
         MAIN.one();work.one();
-        ok(engine.calls==1 && CaptureService.grabs==1 && after.recycles==1 && heroEvidence.size()==1,"retained outcome reused once without early cleanup");
+        // Finding 40: the WAIT on the reused frame adds only its mini to the hero segment, no report step.
+        ok(engine.calls==1 && CaptureService.grabs==1 && after.recycles==1 && reportItems(heroEvidence)==1 && heroEvidence.size()==2
+            && ((java.util.List<?>)get("acceptedCleanup")).isEmpty(),"retained outcome reused once without early cleanup");
         for(String target:new String[]{"Вкладка «Навык»","Кнопка «✕» таблицы параметров", "Слот эксклюзивного оружия","Слот снаряжения «Шлем»", "Параметр «Атака»", "Кнопка «!» базовых характеристик", "Кнопка «✕» окна базовых характеристик", "Верхняя вкладка «Повысить»", "Кнопка «✕» окна снаряжения", "Кнопка «✕» эксклюзивного оружия", "Повторное нажатие «Атака»", "Повторное закрытие окна показателя"}) {
             reset();capture(target,true,true);MAIN.one();work.one();
             ok(CaptureService.grabs==1&&engine.calls==1&&engine.source.endsWith(":frame:1")&&after.recycles==1,"confirmed retained tap is reused once: "+target);
@@ -129,7 +132,7 @@ public class AfterFrameReuseTest {
         reset();capture("Вкладка «Пробуждение»",true,false); // main queue receives owned frame
         Object expected=get("inFlightExpectation");
         Class<?> pc=Class.forName("ru.doublejoy.asylumhelper.HeroInspectorRunner$PendingCleanup");
-        Constructor<?> ctor=pc.getDeclaredConstructors()[0];ctor.setAccessible(true);
+        Constructor<?> ctor=pc.getDeclaredConstructor(String.class,int.class,String.class,Class.forName("ru.doublejoy.asylumhelper.HeroInspectorEngine$ScreenshotExpectation"));ctor.setAccessible(true);
         Object pending=ctor.newInstance("unused",1,null,expected);set("pendingCleanup",pending);
         java.io.File temp=java.nio.file.Files.createTempDirectory("runner-cleanup-boundary").toFile();
         DecisionReportStore reportStore=new DecisionReportStore(temp);set("reportStore",reportStore);set("currentFrameReused",true);

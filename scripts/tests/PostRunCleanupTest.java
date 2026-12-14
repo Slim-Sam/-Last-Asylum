@@ -40,6 +40,26 @@ public class PostRunCleanupTest {
         call("finishReportCaptured",new Class<?>[]{int.class,byte[].class,boolean.class,String.class},n,JPEG,true,"цель подтверждена");
         return n;
     }
+    /** An executed step whose own after-frame could not be checked (no expectation / target not seen). */
+    static int captured(String mini)throws Exception {
+        int n=store.begin(session,JPEG,720,1280,"scene","decision","tap","Значок навыка 2");
+        set("currentSessionSteps",n);set("inFlightStepNum",n);set("inFlightMiniName",mini);set("inFlightExpectation",null);
+        call("finishReportCaptured",new Class<?>[]{int.class,byte[].class,boolean.class,String.class},n,JPEG,false,"цель пока не подтверждена");
+        return n;
+    }
+    /** A WAIT frame: only a mini in the scan folder, no report step. Returns the mini name. */
+    static String waitFrame(long frameId)throws Exception {
+        engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="wait";engine.next.durationMs=300;
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),frameId,1000L,false);
+        main.tasks.clear();
+        JSONObject logged=ProfileDb.steps.get(ProfileDb.steps.size()-1);
+        ok(logged.getString("tap").startsWith("ожидание")&&logged.has("screen"),"wait frame logged with a mini");
+        return logged.getString("screen");
+    }
+    static String pruneReason(int step)throws Exception {
+        File proof=new File(new File(new File((File)getRoot(),session),String.format("%06d",step)),"images_pruned.json");
+        return new JSONObject(new String(Files.readAllBytes(proof.toPath()),"UTF-8")).getString("reason");
+    }
     static void independentNext()throws Exception {
         set("currentFrameReused",false);HeroInspectorEngine.PlannedAction plan=new HeroInspectorEngine.PlannedAction();plan.kind="tap";
         Bitmap b=new Bitmap(720,1280);call("cleanupPreviousSuccessfulStep",new Class<?>[]{Bitmap.class,HeroInspectorEngine.PlannedAction.class},b,plan);b.recycle();
@@ -119,9 +139,78 @@ public class PostRunCleanupTest {
         ok(store.image(session,unsaved,false).length>0&&!store.steps(session).getJSONObject(unsaved-1).optBoolean("images_pruned"),"unsaved hero retains evidence");
         ok(!CaptureService.deletedMinis.contains("cnn_step_425_1.jpg"),"no mini cleanup on rejected DB write");
 
-        // Unverified result is never promoted even when another action is completed.
+        // A step this runner did not record (no hero segment membership) is never promoted.
         init(true);int unknown=store.begin(session,JPEG,720,1280,"s","d","tap","unknown");store.finish(session,unknown,"executed",JPEG,"captured","unverified");set("currentSessionSteps",unknown);
-        heroComplete();stopAndDrain();ok(store.image(session,unknown,false).length>0&&!store.steps(session).getJSONObject(unknown-1).optBoolean("images_pruned"),"unverified result retained");
+        heroComplete();stopAndDrain();ok(store.image(session,unknown,false).length>0&&!store.steps(session).getJSONObject(unknown-1).optBoolean("images_pruned"),"foreign unverified result retained");
+
+        // Finding 40: unchecked steps, waits and confirmed steps of a hero that is fully read AND saved are all
+        // successful steps. Report images and minis go; the step text stays with an explicit hero proof.
+        init(true);int skillTap=captured("cnn_step_350_1.jpg");String waitMini=waitFrame(24L);int tab=confirmed(false,"cnn_step_350_2.jpg");
+        int chartPage=confirmed(true,"cnn_step_350_3.jpg");
+        heroComplete();stopAndDrain();JSONArray seg=store.steps(session);
+        ok(seg.getJSONObject(skillTap-1).getBoolean("images_pruned")&&seg.getJSONObject(tab-1).getBoolean("images_pruned")
+            &&seg.getJSONObject(chartPage-1).getBoolean("images_pruned"),"completed hero cleans unchecked and confirmed steps");
+        ok(pruneReason(skillTap).equals("completed_hero_segment")&&pruneReason(tab).equals("completed_hero_verified")
+            &&pruneReason(chartPage).equals("completed_hero_verified"),"truthful per-step reason");
+        ok(seg.getJSONObject(skillTap-1).getString("images_pruned_reason").equals("completed_hero_segment")
+            &&seg.getJSONObject(skillTap-1).getString("decision").equals("decision")
+            &&seg.getJSONObject(skillTap-1).getJSONObject("outcome").getString("verification").equals("captured"),"text and verification preserved");
+        ok(CaptureService.deletedMinis.containsAll(Arrays.asList("cnn_step_350_1.jpg","cnn_step_350_2.jpg","cnn_step_350_3.jpg",waitMini))
+            &&CaptureService.deletedMinis.size()==4,"step and wait minis of the hero deleted exactly once");
+        boolean refused=false;try{store.image(session,skillTap,false);}catch(java.io.IOException e){refused=true;}
+        ok(refused,"pruned unchecked step does not pretend to have images");
+
+        // The arrow to the next hero opens the NEXT segment: if the run stops right after it, it stays.
+        init(true);int lastOfHero=captured("cnn_step_360_1.jpg");heroComplete();
+        int arrow=(Integer)get("currentSessionSteps");String arrowMini=(String)get("inFlightMiniName");
+        ok(arrowMini!=null,"arrow step has its own mini");
+        call("finishReportCaptured",new Class<?>[]{int.class,byte[].class,boolean.class,String.class},arrow,JPEG,false,"цель пока не подтверждена");
+        String arrowWait=waitFrame(25L);stopAndDrain();
+        ok(store.steps(session).getJSONObject(lastOfHero-1).getBoolean("images_pruned"),"finished hero cleaned");
+        ok(!store.steps(session).getJSONObject(arrow-1).optBoolean("images_pruned")&&store.image(session,arrow,true).length>0
+            &&!CaptureService.deletedMinis.contains(arrowMini)&&!CaptureService.deletedMinis.contains(arrowWait),"transition into the stopped hero retained");
+
+        // The engine saved the finished hero but stopped on the next navigation (06b365cc/b5939146: right arrow
+        // not confirmed). That hero's steps are successful; the stop frame and its mini stay.
+        init(true);int savedThenStop=captured("cnn_step_365_1.jpg");String savedWait=waitFrame(30L);
+        engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="stop";
+        engine.next.decisionReason="Правая стрелка следующего героя не подтверждена";
+        engine.next.completedHeroRecord=new JSONObject().put("name","Джокер").put("inspection_complete",true);
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),31L,1000L,false);
+        ok(ProfileDb.heroWrites==1,"hero saved before the stop");
+        String stopMini=ProfileDb.steps.get(ProfileDb.steps.size()-1).getString("screen");
+        int stopStep=(Integer)get("currentSessionSteps");
+        while(!main.tasks.isEmpty())main.one();while(!work.tasks.isEmpty())work.one();
+        ok(CaptureService.pendingMiniBarrier!=null,"stop queues the mini barrier");CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;
+        while(!main.tasks.isEmpty())main.one();
+        ok(store.steps(session).getJSONObject(savedThenStop-1).getBoolean("images_pruned")&&pruneReason(savedThenStop).equals("completed_hero_segment")
+            &&CaptureService.deletedMinis.contains("cnn_step_365_1.jpg")&&CaptureService.deletedMinis.contains(savedWait),"hero saved at stop is cleaned");
+        ok(!store.steps(session).getJSONObject(stopStep-1).optBoolean("images_pruned")&&store.image(session,stopStep,false).length>0
+            &&!CaptureService.deletedMinis.contains(stopMini),"stop frame and its mini retained");
+
+        // Unchecked steps of a hero that was never completed stay, even though nothing failed explicitly.
+        init(true);int openFirst=captured("cnn_step_370_1.jpg");String w=waitFrame(26L);stopAndDrain();
+        ok(!store.steps(session).getJSONObject(openFirst-1).optBoolean("images_pruned")&&CaptureService.deletedMinis.isEmpty(),"incomplete hero keeps unchecked steps and waits");
+
+        // Rejected (stat error) hero: its unchecked steps survive the next hero's completion.
+        init(true);int badTap=captured("cnn_step_380_1.jpg");engine.statDiagnostic=new JSONObject().put("name","bad").put("reason","sum mismatch");
+        engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="wait";
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),27L,1000L,false);
+        String errorMini=ProfileDb.steps.get(ProfileDb.steps.size()-1).getString("screen");
+        engine.statDiagnostic=null;heroComplete();stopAndDrain();
+        ok(!store.steps(session).getJSONObject(badTap-1).optBoolean("images_pruned")&&!CaptureService.deletedMinis.contains("cnn_step_380_1.jpg")
+            &&!CaptureService.deletedMinis.contains(errorMini),"rejected hero unchecked step and error frame retained");
+
+        // Skip without a saved record (arrow without completedHeroRecord) drops the segment.
+        init(true);int skippedTap=captured("cnn_step_390_1.jpg");
+        engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="tap";engine.next.targetLabel="Стрелка следующего героя «>»";
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),28L,1000L,false);
+        main.tasks.clear();set("inFlightStepNum",-1);heroComplete();stopAndDrain();
+        ok(!store.steps(session).getJSONObject(skippedTap-1).optBoolean("images_pruned"),"skipped hero unchecked step retained");
+
+        // Setting off: a completed hero still keeps unchecked steps and waits.
+        init(false);int offTap=captured("cnn_step_395_1.jpg");waitFrame(29L);heroComplete();stopAndDrain();
+        ok(!store.steps(session).getJSONObject(offTap-1).optBoolean("images_pruned")&&CaptureService.deletedMinis.isEmpty(),"disabled setting keeps unchecked steps");
 
         // A completed transition with no completed hero must not mix two heroes.
         init(true);int skipped=confirmed(true,"cnn_step_450_1.jpg");

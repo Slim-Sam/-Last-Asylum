@@ -39,6 +39,8 @@ public class ChartNextFrameTest {
   CaptureService.next=frame;main.one();main.one(); // normal cycle -> hide -> one capture
   ok(CaptureService.grabs==1,"exactly one fresh capture after chart swipe");work.one();
  }
+ static int segmentStep(Object item)throws Exception{java.lang.reflect.Field f=item.getClass().getDeclaredField("step");f.setAccessible(true);return f.getInt(item);}
+ static boolean segmentVerified(Object item)throws Exception{java.lang.reflect.Field f=item.getClass().getDeclaredField("verified");f.setAccessible(true);return f.getBoolean(item);}
  static void auditedAction(String kind,String target,boolean expectation)throws Exception {
   init(kind,target);if(!expectation)set("inFlightExpectation",null);
   HeroInspectorEngine.PlannedAction action=new HeroInspectorEngine.PlannedAction();action.kind=kind;action.targetLabel=target;
@@ -82,7 +84,7 @@ public class ChartNextFrameTest {
   ok(prior.getJSONObject("outcome").getString("verification").equals("confirmed"),"motion proof recorded");
   ok(prior.getJSONObject("outcome").getString("after_sha256").equals(next.getString("before_sha256")),"report images correspond to same capture");
   JSONObject logged=ProfileDb.steps.get(0);ok(logged.getString("frame_origin").equals("fresh_capture") && logged.getBoolean("frame_shared_with_previous_outcome") && logged.getLong("frame_capture_id")==1,"truthful capture identity");
-  ok(((List<?>)get("heroEvidence")).size()==1 && get("pendingCleanup")!=null,"same frame cannot prematurely delete retained evidence");
+  ok(((List<?>)get("heroSegment")).size()==1 && get("pendingCleanup")!=null,"same frame cannot prematurely delete retained evidence");
 
   init();dispatch();engine.next.kind="swipe";engine.next.targetLabel="Таблица параметров (прокрутка вниз 2)";
   frame=new Bitmap(720,1280);deliver(frame);
@@ -94,7 +96,11 @@ public class ChartNextFrameTest {
 
   init();dispatch();engine.verified=false;engine.next.kind="wait";frame=new Bitmap(720,1280);deliver(frame);
   ok(engine.calls==1 && store.steps(session).getJSONObject(0).getJSONObject("outcome").getString("verification").equals("captured"),"unchanged chart reaches engine without claiming movement");
-  ok(((List<?>)get("heroEvidence")).isEmpty(),"unconfirmed action is not cleanup evidence");
+  // Finding 40: the unconfirmed step joins the hero segment (deletable only after this hero is saved),
+  // but it is never an independent next-frame cleanup proof.
+  List<?> segment=(List<?>)get("heroSegment");
+  ok(segment.size()==2 && segmentStep(segment.get(0))==1 && !segmentVerified(segment.get(0)) && segmentStep(segment.get(1))<0
+    && get("pendingCleanup")==null,"unconfirmed action (and the WAIT mini) are only hero-segment evidence");
   main.one();main.one();CaptureService.next=new Bitmap(720,1280);main.one();work.one();
   ok(CaptureService.grabs==2 && engine.calls==2 && engine.source.endsWith(":frame:2"),"WAIT uses a genuinely new capture");
 

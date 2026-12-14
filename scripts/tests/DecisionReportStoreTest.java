@@ -154,6 +154,40 @@ public class DecisionReportStoreTest {
         fail(()->r.pruneConfirmedImages(failed,failedStep,"HERO_CARD_SKILL"));
         ok(Arrays.equals(before,r.image(failed,failedStep,false)),"failed before image must remain");
         ok(Arrays.equals(after,r.image(failed,failedStep,true)),"failed after image must remain");
+        // Finding 40: a fully read AND saved hero also covers its unchecked ("captured") steps,
+        // never failed, pending or terminal ones, and never without naming the hero.
+        fail(()->r.pruneCompletedHeroSegment(captured,captureStep,""));
+        fail(()->r.pruneCompletedHeroSegment(failed,failedStep,"Марлена"));
+        fail(()->r.pruneCompletedHeroSegment(captured,nextCapture,"Марлена"));
+        String pendingSeg=r.createSession();
+        int pendingSegStep=r.begin(pendingSeg,before,720,1280,"карточка","навык","tap","Значок навыка 1");
+        fail(()->r.pruneCompletedHeroSegment(pendingSeg,pendingSegStep,"Марлена"));
+        ok(Arrays.equals(before,r.image(pendingSeg,pendingSegStep,false)),"pending step survives hero-segment pruning attempt");
+        r.pruneCompletedHeroSegment(captured,captureStep,"Марлена");
+        r.pruneCompletedHeroSegment(captured,captureStep,"Марлена"); // idempotent retry
+        JSONObject segJson=new DecisionReportStore(files).steps(captured).getJSONObject(0);
+        ok(segJson.getBoolean("images_pruned") && "completed_hero_segment".equals(segJson.getString("images_pruned_reason"))
+            && "captured".equals(segJson.getJSONObject("outcome").getString("verification")),"hero-segment pruning is explicit and keeps verification");
+        ok(!new File(files,"decision_reports/"+captured+"/000001/before.jpg").exists()
+            && !new File(files,"decision_reports/"+captured+"/000001/outcome/after.jpg").exists(),"hero-segment images removed");
+        ok(Arrays.equals(before,r.image(captured,nextCapture,false)),"terminal frame survives hero-segment pruning");
+        java.io.ByteArrayOutputStream segZip=new java.io.ByteArrayOutputStream();r.exportZip(captured,segZip);
+        try(java.util.zip.ZipInputStream zin=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(segZip.toByteArray()))){
+            java.util.zip.ZipEntry e;String text="";java.util.HashSet<String> segNames=new java.util.HashSet<>();
+            while((e=zin.getNextEntry())!=null){segNames.add(e.getName());if(e.getName().equals("report.txt")){
+                java.io.ByteArrayOutputStream os=new java.io.ByteArrayOutputStream();byte[] buf=new byte[1024];int len;while((len=zin.read(buf))!=-1)os.write(buf,0,len);text=os.toString("UTF-8");}}
+            ok(text.contains("Удалён: герой целиком прочитан и записан в базу"),"export explains hero-segment removal");
+            ok(!segNames.contains(String.format("steps/%06d_before.jpg",captureStep)) && segNames.contains(String.format("steps/%06d_before.jpg",nextCapture)),"export lists only remaining JPEGs");
+        }
+        File segMarker=new File(files,"decision_reports/"+captured+"/000001/images_pruned.json");
+        byte[] goodSegMarker=Files.readAllBytes(segMarker.toPath());
+        ok(new JSONObject(new String(goodSegMarker,"UTF-8")).getString("hero").equals("Марлена"),"marker names the saved hero");
+        Files.write(segMarker.toPath(),"{\"reason\":\"completed_hero_segment\",\"created_ms\":1}".getBytes("UTF-8"));
+        fail(()->r.steps(captured)); // no hero named
+        Files.write(segMarker.toPath(),"{\"reason\":\"expected_next_step_observed\",\"expected_scene\":\"HERO_LIST\",\"created_ms\":1}".getBytes("UTF-8"));
+        fail(()->r.steps(captured)); // a next-frame proof never covers an unchecked step
+        Files.write(segMarker.toPath(),goodSegMarker);
+        ok(r.steps(captured).getJSONObject(0).getBoolean("images_pruned"),"valid hero marker restored");
         // Arbitrary file removal without our durable marker is still corruption, not successful cleanup.
         Files.write(new File(files,"decision_reports/"+clean+"/000001/images_pruned.json").toPath(),"{}".getBytes("UTF-8"));
         fail(()->r.steps(clean));

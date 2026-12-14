@@ -74,16 +74,48 @@ final class HeroInspectorRunner {
     private HeroInspectorEngine.ScreenshotExpectation inFlightExpectation;
     // Current run only. No old reports or unrelated scan files are candidates.
     private final List<PendingCleanup> acceptedCleanup = new ArrayList<>();
-    private final List<PendingCleanup> heroEvidence = new ArrayList<>();
+    /** Находка 40: ВСЕ шаги текущего героя (и навигации до него) — подтверждённые, неподтверждённые
+     * («captured») и мини-снимки ожиданий. Становятся кандидатами на очистку только когда этот же герой
+     * целиком прочитан и записан в базу; ошибка чтения, пропуск без записи или стоп оставляют их в отчёте. */
+    private final List<PendingCleanup> heroSegment = new ArrayList<>();
+    private String lastQueuedMiniName;
     private final List<String> runReportSessions = new ArrayList<>();
 
     private static final class PendingCleanup {
         final String session, mini;
         final int step;
         final HeroInspectorEngine.ScreenshotExpectation expected;
+        final boolean verified;
+        /** Основание очистки и герой; задаются один раз при принятии кандидата. */
+        String reason, hero;
         PendingCleanup(String session, int step, String mini, HeroInspectorEngine.ScreenshotExpectation expected) {
-            this.session = session; this.step = step; this.mini = mini; this.expected = expected;
+            this(session, step, mini, expected, true);
         }
+        PendingCleanup(String session, int step, String mini, HeroInspectorEngine.ScreenshotExpectation expected, boolean verified) {
+            this.session = session; this.step = step; this.mini = mini; this.expected = expected; this.verified = verified;
+        }
+        /** Мини-снимок ожидания: шага отчёта у него нет. */
+        static PendingCleanup miniOnly(String mini) { return new PendingCleanup(null, -1, mini, null, false); }
+        boolean miniOnly() { return session == null; }
+    }
+
+    private void acceptCleanup(PendingCleanup item, String reason, String hero) {
+        if (item.reason != null) return; // already accepted (e.g. by an independent next frame)
+        item.reason = reason; item.hero = hero;
+        acceptedCleanup.add(item);
+    }
+
+    /** The same hero was fully inspected AND written to the profile: every recorded step of its segment
+     * is a successful step, whether or not its own after-frame could be checked. */
+    private void acceptCompletedHeroSegment(JSONObject record) {
+        String hero = record.optString("name", "");
+        if (hero.isEmpty()) hero = record.optString("hero_code", "");
+        if (hero.isEmpty()) hero = "?";
+        for (PendingCleanup item : heroSegment) {
+            if (item.miniOnly()) acceptCleanup(item, "completed_hero_segment", hero);
+            else acceptCleanup(item, item.verified ? "completed_hero_verified" : "completed_hero_segment", hero);
+        }
+        heroSegment.clear();
     }
 
     private volatile boolean stopped = false;
@@ -348,7 +380,7 @@ final class HeroInspectorRunner {
             int statErrorStep=-1;
             if (statError!=null) {
                 // Never transfer rejected hero evidence to the next hero.
-                heroEvidence.clear();
+                heroSegment.clear();
                 statErrorStep=recordStatReadError(beforeJpeg,w,h,plan,statError);
                 if (statErrorStep<=0) throw new IllegalStateException("Ошибка характеристик не сохранена в отчёте — продолжение запрещено");
             }
@@ -362,6 +394,10 @@ final class HeroInspectorRunner {
             if (HeroInspectorEngine.ACT_STOP.equals(plan.kind)) {
                 int sNum = recordTerminalStep(beforeJpeg, w, h, plan.seenSummary, plan.decisionReason);
                 logStepToProfileDb(beforeBm, sNum, plan.seenSummary, plan.decisionReason, "СТОП: нажатия запрещены", true);
+                // Finding 40: the engine may save the finished hero and stop on the NEXT navigation (e.g. the
+                // right arrow is not confirmed). That hero's steps are successful; the stop frame stays.
+                if (sNum > 0 && cleanupSuccessfulScreens && plan.completedHeroRecord != null)
+                    acceptCompletedHeroSegment(plan.completedHeroRecord);
                 final String stopMessage = sNum > 0 ? plan.decisionReason
                     : plan.decisionReason + ". " + reportFailureMessage();
                 main.post(new Runnable() {
@@ -377,6 +413,8 @@ final class HeroInspectorRunner {
                 int sNum = recordTerminalStep(beforeJpeg, w, h, plan.seenSummary, plan.decisionReason);
                 logStepToProfileDb(beforeBm, sNum, plan.seenSummary, plan.decisionReason, "ЗАВЕРШЕНО: " + plan.targetLabel, true);
                 if (sNum > 0) cleanupPreviousSuccessfulStep(beforeBm, plan);
+                if (sNum > 0 && cleanupSuccessfulScreens && plan.completedHeroRecord != null)
+                    acceptCompletedHeroSegment(plan.completedHeroRecord);
                 final boolean reportComplete = sNum > 0;
                 final String finishMessage = reportComplete ? plan.decisionReason : reportFailureMessage();
                 main.post(new Runnable() {
@@ -389,7 +427,11 @@ final class HeroInspectorRunner {
             }
 
             if (HeroInspectorEngine.ACT_WAIT.equals(plan.kind)) {
+                lastQueuedMiniName = null;
                 logStepToProfileDb(beforeBm, statErrorStep, plan.seenSummary, plan.decisionReason, "ожидание " + plan.durationMs + " мс", true);
+                // A wait inside a hero that is later completed is part of that success; a stat-error frame is not.
+                if (cleanupSuccessfulScreens && statErrorStep <= 0 && lastQueuedMiniName != null && !stopped)
+                    heroSegment.add(PendingCleanup.miniOnly(lastQueuedMiniName));
                 main.post(new Runnable() {
                     @Override
                     public void run() {
@@ -420,10 +462,10 @@ final class HeroInspectorRunner {
             // its DB write above must also have succeeded. A skipped/rejected hero
             // has no completed record and must never donate evidence to the next.
             if (cleanupSuccessfulScreens && plan.completedHeroRecord != null) {
-                acceptedCleanup.addAll(heroEvidence);
-                heroEvidence.clear();
+                acceptCompletedHeroSegment(plan.completedHeroRecord);
             } else if ("Стрелка следующего героя «>»".equals(plan.targetLabel)) {
-                heroEvidence.clear();
+                // Skipped after an error or a repeated transition: nothing here is proven by a saved hero.
+                heroSegment.clear();
             }
 
             main.post(new Runnable() {
@@ -777,6 +819,7 @@ final class HeroInspectorRunner {
                 try { queued = CaptureService.saveMini(beforeBm, miniName, saved -> profile.finishMiniStep(o, miniName, saved)); }
                 catch (Throwable ignored) { }
                 if (queued) {
+                    lastQueuedMiniName = miniName;
                     if (reportStepNum > 0) inFlightMiniName = miniName;
                 } else profile.finishMiniStep(o, miniName, false);
                 return;
@@ -797,7 +840,7 @@ final class HeroInspectorRunner {
         // eligible only after this SAME hero is fully verified and saved.
         if (previous.expected.retainEvidence) return;
         if (!engine.screenshotExpectationObserved(previous.expected, current, next)) return;
-        acceptedCleanup.add(previous); // deletion is deferred until the run stops
+        acceptCleanup(previous, "expected_next_step_observed", null); // deletion is deferred until the run stops
     }
 
     private synchronized boolean ensureReportSession() throws IOException {
@@ -895,9 +938,11 @@ final class HeroInspectorRunner {
         }
         try {
             reportStore.finish(currentSessionId, stepNum, "executed", afterJpeg, verified ? "confirmed" : "captured", note);
-            if (verified && cleanupSuccessfulScreens && inFlightExpectation != null && !stopped) {
-                pendingCleanup = new PendingCleanup(currentSessionId, stepNum, inFlightMiniName, inFlightExpectation);
-                if (inFlightExpectation.retainEvidence) heroEvidence.add(pendingCleanup);
+            if (cleanupSuccessfulScreens && !stopped) {
+                PendingCleanup item = new PendingCleanup(currentSessionId, stepNum, inFlightMiniName, inFlightExpectation,
+                    verified && inFlightExpectation != null);
+                heroSegment.add(item);
+                if (item.verified) pendingCleanup = item;
             }
             if (inFlightStepNum == stepNum) inFlightStepNum = -1;
             return true;
@@ -1033,8 +1078,14 @@ final class HeroInspectorRunner {
                 if (closingStore != null && cleanupSuccessfulScreens) {
                     for (final PendingCleanup item : acceptedCleanup) {
                         try {
-                            closingStore.pruneConfirmedImages(item.session, item.step, item.expected.scene,
-                                item.expected.retainEvidence ? "completed_hero_verified" : "expected_next_step_observed");
+                            if (item.miniOnly()) {
+                                // Wait frame: no report step, only its mini.
+                            } else if ("completed_hero_segment".equals(item.reason)) {
+                                closingStore.pruneCompletedHeroSegment(item.session, item.step, item.hero);
+                            } else {
+                                closingStore.pruneConfirmedImages(item.session, item.step, item.expected.scene,
+                                    item.reason, item.hero);
+                            }
                             if (item.mini != null) minisToDelete.add(item.mini);
                         } catch (Exception e) {
                             cleanupFailures.incrementAndGet();

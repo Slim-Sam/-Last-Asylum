@@ -304,14 +304,26 @@ final class DecisionReportStore {
         pruneConfirmedImages(session, number, expectedScene, "expected_next_step_observed");
     }
     void pruneConfirmedImages(String session, int number, String expectedScene, String reason) throws IOException {
+        pruneConfirmedImages(session, number, expectedScene, reason, null);
+    }
+    void pruneConfirmedImages(String session, int number, String expectedScene, String reason, String hero) throws IOException {
         if (!"expected_next_step_observed".equals(reason) && !"completed_hero_verified".equals(reason))
             throw new IOException("Недопустимое основание очистки");
+        requireText(expectedScene);
+        pruneImages(session, number, reason, expectedScene, hero);
+    }
+    /** Находка 40: шаг героя, который целиком прочитан и записан в базу. Его собственный кадр «после»
+     * мог остаться без проверки («captured») — успех доказан завершённым и сохранённым героем. */
+    void pruneCompletedHeroSegment(String session, int number, String hero) throws IOException {
+        requireText(hero);
+        pruneImages(session, number, "completed_hero_segment", null, hero);
+    }
+    private void pruneImages(String session, int number, String reason, String expectedScene, String hero) throws IOException {
         synchronized (LOCK) {
             File dir = stepDir(session, number);
             JSONObject out = readJson(new File(dir, "outcome/outcome.json"));
-            if (!"executed".equals(out.optString("actual")) || !"confirmed".equals(out.optString("verification")))
+            if (!prunableOutcome(reason, out))
                 throw new IOException("Неподтверждённый шаг нельзя очищать");
-            requireText(expectedScene);
             File marker = new File(dir, "images_pruned.json");
             if (!marker.isFile()) {
                 // Verify originals before recording the intentional removal (not silent corruption).
@@ -320,8 +332,9 @@ final class DecisionReportStore {
                 verifyImage(new File(dir, "outcome"), "after.jpg", out.optString("after_sha256"));
                 File stage = new File(dir, ".prune-" + UUID.randomUUID());
                 try {
-                    JSONObject proof = new JSONObject().put("reason", reason)
-                        .put("expected_scene", expectedScene).put("created_ms", System.currentTimeMillis());
+                    JSONObject proof = new JSONObject().put("reason", reason).put("created_ms", System.currentTimeMillis());
+                    if (expectedScene != null) proof.put("expected_scene", expectedScene);
+                    if (hero != null && !hero.isEmpty()) proof.put("hero", hero);
                     writeNew(stage, proof.toString().getBytes(StandardCharsets.UTF_8));
                 } catch (JSONException e) { throw new IOException("Не удалось записать очистку", e); }
                 if (!stage.renameTo(marker)) throw new IOException("Не удалось сохранить отметку очистки");
@@ -338,6 +351,14 @@ final class DecisionReportStore {
             deleteImage(after);
         }
     }
+    /** Only an executed gesture with a saved after-frame. A next-frame proof needs "confirmed";
+     * a completed hero also covers its unchecked ("captured") steps. Failed/pending steps never. */
+    private static boolean prunableOutcome(String reason, JSONObject out) {
+        if (!"executed".equals(out.optString("actual"))) return false;
+        String v = out.optString("verification");
+        if ("confirmed".equals(v)) return true;
+        return "completed_hero_segment".equals(reason) && "captured".equals(v);
+    }
     private static void deleteImage(File f) throws IOException {
         if (f.exists() && !f.delete()) throw new IOException("Не удалось удалить подтверждённый снимок");
     }
@@ -350,11 +371,24 @@ final class DecisionReportStore {
         if (!marker.isFile()) return false;
         JSONObject proof = readJson(marker);
         JSONObject out = readJson(new File(dir, "outcome/outcome.json"));
-        if ((!"expected_next_step_observed".equals(proof.optString("reason"))
-                && !"completed_hero_verified".equals(proof.optString("reason"))) || proof.optString("expected_scene").isEmpty()
-                || !"executed".equals(out.optString("actual")) || !"confirmed".equals(out.optString("verification")))
+        String reason = proof.optString("reason");
+        boolean proofOk;
+        if ("completed_hero_segment".equals(reason)) proofOk = !proof.optString("hero").isEmpty();
+        else proofOk = ("expected_next_step_observed".equals(reason) || "completed_hero_verified".equals(reason))
+            && !proof.optString("expected_scene").isEmpty();
+        if (!proofOk || !prunableOutcome(reason, out))
             throw new IOException("Неверная отметка очистки снимков");
         return true;
+    }
+    /** Reason recorded in a valid pruning marker, or null. */
+    private String prunedReason(File dir) throws IOException {
+        if (!imagesPruned(dir)) return null;
+        return readJson(new File(dir, "images_pruned.json")).optString("reason");
+    }
+    static String prunedLabel(String reason) {
+        if ("completed_hero_segment".equals(reason) || "completed_hero_verified".equals(reason))
+            return "Удалён: герой целиком прочитан и записан в базу";
+        return "Удалён: ожидаемый результат подтверждён на следующем шаге";
     }
 
     JSONArray sessions() throws IOException {
@@ -369,7 +403,8 @@ final class DecisionReportStore {
             File dir = sessionDir(session); JSONArray steps = new JSONArray();
             for (int n : stepNumbers(dir)) {
                 File stepDir = stepDir(session,n); JSONObject step = readStepInfo(stepDir);
-                boolean pruned = imagesPruned(stepDir);
+                String prunedReason = prunedReason(stepDir);
+                boolean pruned = prunedReason != null;
                 if (pruned) requirePrunedImagesAbsent(stepDir);
                 else verifyImage(stepDir, "before.jpg", step.optString("before_sha256"));
                 File outcome = new File(stepDir,"outcome");
@@ -379,7 +414,7 @@ final class DecisionReportStore {
                         if (!pruned && result.has("after_sha256")) verifyImage(outcome,"after.jpg",result.optString("after_sha256"));
                         step.put("outcome",result);
                     } else step.put("pending",true);
-                    if (pruned) step.put("images_pruned", true);
+                    if (pruned) { step.put("images_pruned", true); step.put("images_pruned_reason", prunedReason); }
                 } catch (JSONException e) { throw new IOException("Не удалось прочитать шаг", e); }
                 steps.put(step);
             }
@@ -445,7 +480,7 @@ final class DecisionReportStore {
                     String before=String.format(Locale.ROOT,"steps/%06d_before.jpg",n);
                     boolean pruned = st.optBoolean("images_pruned", false);
                     if (!pruned) st.put("before_file",before);
-                    text.append("Шаг ").append(n).append("\nСнимок до: ").append(pruned ? "Удалён: ожидаемый результат подтверждён на следующем шаге" : before)
+                    text.append("Шаг ").append(n).append("\nСнимок до: ").append(pruned ? prunedLabel(st.optString("images_pruned_reason")) : before)
                         .append("\nЧто увидено: ").append(st.optString("seen"))
                         .append("\nВывод: ").append(st.optString("decision"))
                         .append("\nПлан: ").append(actionLabel(st.optString("planned_action")))
