@@ -1590,6 +1590,12 @@ final class EquipmentTable {
     static int combatSkillCount(String hero) { return isTrueSrHero(hero) ? 3 : 4; }
 
     /** Normalized centre of the physical skill icon, for the selection tap. */
+    /** Square [x0,y0,x1,y1] (fractions) of skill icon {@code physical} 0..4 on the «Навык» tab, or null. */
+    static float[] skillIconSquare(Bitmap bm, int physical) {
+        if (bm == null || physical < 0 || physical > 4) return null;
+        return refineFiveSkillSquares(bm)[physical].clone();
+    }
+
     static float[] skillIconCenter(Bitmap bm, int physical) {
         if (bm == null || physical < 0 || physical > 4) return null;
         float[] b = refineFiveSkillSquares(bm)[physical];

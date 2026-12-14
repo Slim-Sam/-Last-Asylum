@@ -2326,12 +2326,33 @@ final class HeroInspectorEngine {
 
     private PlannedAction tapSkillWalkIcon(Bitmap bm,SceneUiCnn.SceneResult sr,String seen) {
         int slot=skillWalkOrder[skillWalkSlot];
-        float[] c=EquipmentTable.skillIconCenter(bm,slot);
-        if(c==null)return abortSkillWalk(seen,"не найден значок навыка "+(slot+1));
+        float[] sq=EquipmentTable.skillIconSquare(bm,slot);
+        if(sq==null)return abortSkillWalk(seen,"не найден значок навыка "+(slot+1));
+        float[] c=skillTapPointClearOfDanger(sr,sq);
+        boolean shifted=c!=null && c[2]>0f;
+        if(c==null)c=new float[]{(sq[0]+sq[2])*.5f,(sq[1]+sq[3])*.5f,0f}; // safeTap below vetoes and stops
         skillWalkTaps++;skillWalkFramesSinceTap=0;
         int n=slot+1;
         return safeTap(sr,c[0],c[1],seen,"Шаг 9: выбираю навык "+n+" из "+skillWalkCount
-            +", чтобы прочитать его уровень в описании"+(skillWalkTaps>1?" (повтор)":""),"Значок навыка "+n);
+            +", чтобы прочитать его уровень в описании"+(skillWalkTaps>1?" (повтор)":"")
+            +(shifted?" (точка смещена внутри значка: запретная рамка сети задевает его центр)":""),"Значок навыка "+n);
+    }
+
+    /**
+     * Находка 45 (14.12, 1.0.64, Бестар): сеть экранов ставит на арт героя ложную рамку «БМ» (p .47–.54), её край
+     * с допуском задевает центр значка навыка 3 — ВЕТО и стоп, хотя значок свободен. Запретные зоны не ослабляются:
+     * ищется точка внутри центральных 60% найденного квадрата значка, вне ВСЕХ запретных рамок; ближайшая к центру.
+     * {x,y,shifted(0/1)} или null, если такой точки нет (тогда safeTap остановит обход, как раньше).
+     */
+    static float[] skillTapPointClearOfDanger(SceneUiCnn.SceneResult sr,float[] sq) {
+        float cx=(sq[0]+sq[2])*.5f, cy=(sq[1]+sq[3])*.5f, w=sq[2]-sq[0], h=sq[3]-sq[1];
+        if(!sr.isTapInsideDangerZone(cx,cy))return new float[]{cx,cy,0f};
+        float[] best=null;float bestD=Float.MAX_VALUE;
+        for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j++){
+            float x=cx+i*.1f*w, y=cy+j*.1f*h, d=(x-cx)*(x-cx)/(w*w)+(y-cy)*(y-cy)/(h*h);
+            if(d<bestD && !sr.isTapInsideDangerZone(x,y)){best=new float[]{x,y,1f};bestD=d;}
+        }
+        return best;
     }
 
     private PlannedAction finishSkillWalk(Bitmap bm,SceneUiCnn.SceneResult sr,String seen) {
