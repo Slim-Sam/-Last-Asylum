@@ -1,0 +1,82 @@
+{
+ "model": "building_id_cnn.bin",
+ "magic": "LABLDG01",
+ "sha256": "374daadffd9ea1e9efb22eab81ea0cfa17036ccd02844fd42a78a9cd7f9203d0",
+ "bytes": 478388,
+ "date": "2026-12-15",
+ "heads": {
+  "image": "40x40 RGB, окно 150 px при ширине 720, conv 24-40-64-96 → 288 → 96 → 41",
+  "plate": "24x96 RGB, рамка BuildingPlates, та же схема"
+ },
+ "classes": 41,
+ "map_instances": 76,
+ "train": {
+  "runs": [
+   "c664db28",
+   "8a4a8d3e"
+  ],
+  "image_crops": "вырезки 37 кадров ×10 сдвигов/масштабов + 2160 спрайтов из игровых вырезок на снегу (вес 0.4)",
+  "plates": "104 настоящие подписи ×25 + 11 640 синтетических (DejaVu/OpenSans, 1–3 строки, обрезка; вес 0.5)",
+  "epochs": {
+   "image": 40,
+   "plate": 30
+  }
+ },
+ "test": {
+  "run": "46704620 (не участвовал в обучении)",
+  "points": 174,
+  "plates": 35
+ },
+ "results": {
+  "camera_extra_shift_0px": {
+   "coords_type": 1.0,
+   "coords_building": 1.0,
+   "image_type": 0.96,
+   "plate_type": 0.914,
+   "all3_type": 0.994,
+   "all3_building": 0.994,
+   "all3_selfloc_type": 1.0,
+   "all3_selfloc_building": 1.0
+  },
+  "camera_extra_shift_50px": {
+   "coords_type": 0.966,
+   "coords_building": 0.914,
+   "image_type": 0.96,
+   "plate_type": 0.914,
+   "all3_type": 1.0,
+   "all3_building": 0.948,
+   "all3_selfloc_type": 1.0,
+   "all3_selfloc_building": 1.0
+  },
+  "camera_extra_shift_80px": {
+   "coords_type": 0.862,
+   "coords_building": 0.713,
+   "image_type": 0.96,
+   "plate_type": 0.914,
+   "all3_type": 1.0,
+   "all3_building": 0.845,
+   "all3_selfloc_type": 1.0,
+   "all3_selfloc_building": 0.994
+  },
+  "camera_extra_shift_120px": {
+   "coords_type": 0.592,
+   "coords_building": 0.437,
+   "image_type": 0.96,
+   "plate_type": 0.914,
+   "all3_type": 0.994,
+   "all3_building": 0.81,
+   "all3_selfloc_type": 1.0,
+   "all3_selfloc_building": 0.989
+  }
+ },
+ "camera_error_by_swipe_count": {
+  "mean_px": 21,
+  "max_px": 47
+ },
+ "limits": [
+  "только BlueStacks 720x1280 и отдаление до упора; телефон 720x1552 не проверен",
+  "один проверочный обход того же дня: город не менялся",
+  "картинка путает «пусто» у края кадра — спасают координаты",
+  "одинаковые здания (5 плавильных цехов) различает только положение: нужна самопривязка"
+ ]
+}

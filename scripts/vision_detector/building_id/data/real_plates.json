@@ -1,0 +1,1531 @@
+[
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r01_c02_d36_1797256481042_45937175.jpg",
+"run": 0,
+"box": [
+351,
+372,
+574,
+413
+],
+"label": "farm"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r01_c03_d37_1797256483616_8e7a676e.jpg",
+"run": 0,
+"box": [
+136,
+394,
+241,
+427
+],
+"label": "sawmill"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r01_c03_d37_1797256483616_8e7a676e.jpg",
+"run": 0,
+"box": [
+257,
+837,
+402,
+866
+],
+"label": "antidote_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r01_c03_d37_1797256483616_8e7a676e.jpg",
+"run": 0,
+"box": [
+445,
+941,
+613,
+976
+],
+"label": "squad"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r01_c04_d25_1797256486160_a6a6bf48.jpg",
+"run": 0,
+"box": [
+462,
+330,
+527,
+348
+],
+"label": "none"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r01_c04_d25_1797256486160_a6a6bf48.jpg",
+"run": 0,
+"box": [
+382,
+779,
+494,
+810
+],
+"label": "iron_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r01_c04_d25_1797256486160_a6a6bf48.jpg",
+"run": 0,
+"box": [
+362,
+991,
+532,
+1021
+],
+"label": "furnace"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r01_c05_d26_1797256488709_12b3b932.jpg",
+"run": 0,
+"box": [
+83,
+904,
+171,
+943
+],
+"label": "iron_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c02_d29_1797256504050_d2620fc0.jpg",
+"run": 0,
+"box": [
+351,
+272,
+507,
+302
+],
+"label": "builder"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c02_d29_1797256504050_d2620fc0.jpg",
+"run": 0,
+"box": [
+174,
+275,
+289,
+303
+],
+"label": "residence"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c02_d29_1797256504050_d2620fc0.jpg",
+"run": 0,
+"box": [
+99,
+406,
+198,
+432
+],
+"label": "scout"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c02_d29_1797256504050_d2620fc0.jpg",
+"run": 0,
+"box": [
+420,
+409,
+574,
+443
+],
+"label": "monument"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c02_d29_1797256504050_d2620fc0.jpg",
+"run": 0,
+"box": [
+170,
+452,
+337,
+472
+],
+"label": "scout"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c02_d29_1797256504050_d2620fc0.jpg",
+"run": 0,
+"box": [
+415,
+904,
+606,
+944
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c03_d31_1797256501488_bfb6deae.jpg",
+"run": 0,
+"box": [
+87,
+389,
+234,
+420
+],
+"label": "lord_statue"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c03_d31_1797256501488_bfb6deae.jpg",
+"run": 0,
+"box": [
+379,
+673,
+523,
+705
+],
+"label": "explorer_camp"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c03_d31_1797256501488_bfb6deae.jpg",
+"run": 0,
+"box": [
+138,
+775,
+281,
+807
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c03_d31_1797256501488_bfb6deae.jpg",
+"run": 0,
+"box": [
+257,
+835,
+388,
+866
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c03_d31_1797256501488_bfb6deae.jpg",
+"run": 0,
+"box": [
+89,
+847,
+186,
+878
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c03_d31_1797256501488_bfb6deae.jpg",
+"run": 0,
+"box": [
+157,
+900,
+301,
+932
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c03_d31_1797256501488_bfb6deae.jpg",
+"run": 0,
+"box": [
+365,
+918,
+498,
+947
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c03_d31_1797256501488_bfb6deae.jpg",
+"run": 0,
+"box": [
+268,
+977,
+412,
+1009
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c03_d31_1797256501488_bfb6deae.jpg",
+"run": 0,
+"box": [
+474,
+978,
+595,
+1010
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c04_d32_1797256498917_c28129ca.jpg",
+"run": 0,
+"box": [
+369,
+347,
+593,
+378
+],
+"label": "furnace"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c04_d32_1797256498917_c28129ca.jpg",
+"run": 0,
+"box": [
+134,
+505,
+286,
+549
+],
+"label": "watchtower"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c04_d32_1797256498917_c28129ca.jpg",
+"run": 0,
+"box": [
+425,
+934,
+547,
+963
+],
+"label": "infirmary"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c04_d32_1797256498917_c28129ca.jpg",
+"run": 0,
+"box": [
+526,
+1017,
+613,
+1039
+],
+"label": "infirmary"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c05_d31_1797256496359_38ef5055.jpg",
+"run": 0,
+"box": [
+93,
+271,
+178,
+300
+],
+"label": "iron_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c05_d31_1797256496359_38ef5055.jpg",
+"run": 0,
+"box": [
+61,
+549,
+216,
+585
+],
+"label": "raven_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c05_d31_1797256496359_38ef5055.jpg",
+"run": 0,
+"box": [
+369,
+713,
+508,
+750
+],
+"label": "raven_nest"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c05_d31_1797256496359_38ef5055.jpg",
+"run": 0,
+"box": [
+90,
+893,
+258,
+922
+],
+"label": "arena"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c05_d31_1797256496359_38ef5055.jpg",
+"run": 0,
+"box": [
+268,
+1016,
+444,
+1053
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c06_d21_1797256493813_8427326d.jpg",
+"run": 0,
+"box": [
+236,
+467,
+356,
+498
+],
+"label": "alliance_stable"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r02_c06_d21_1797256493813_8427326d.jpg",
+"run": 0,
+"box": [
+87,
+571,
+194,
+609
+],
+"label": "epigraph_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c03_d20_1797256514320_74d132e8.jpg",
+"run": 0,
+"box": [
+236,
+262,
+360,
+291
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c03_d20_1797256514320_74d132e8.jpg",
+"run": 0,
+"box": [
+93,
+271,
+159,
+302
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c03_d20_1797256514320_74d132e8.jpg",
+"run": 0,
+"box": [
+130,
+325,
+275,
+356
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c03_d20_1797256514320_74d132e8.jpg",
+"run": 0,
+"box": [
+334,
+341,
+472,
+371
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c03_d20_1797256514320_74d132e8.jpg",
+"run": 0,
+"box": [
+95,
+392,
+184,
+423
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c03_d20_1797256514320_74d132e8.jpg",
+"run": 0,
+"box": [
+242,
+401,
+387,
+431
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c03_d20_1797256514320_74d132e8.jpg",
+"run": 0,
+"box": [
+336,
+461,
+490,
+492
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c03_d20_1797256514320_74d132e8.jpg",
+"run": 0,
+"box": [
+365,
+773,
+541,
+805
+],
+"label": "alliance_hall"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c04_d29_1797256516894_86f48216.jpg",
+"run": 0,
+"box": [
+398,
+359,
+593,
+388
+],
+"label": "infirmary"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c04_d29_1797256516894_86f48216.jpg",
+"run": 0,
+"box": [
+84,
+592,
+146,
+625
+],
+"label": "training"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c04_d29_1797256516894_86f48216.jpg",
+"run": 0,
+"box": [
+508,
+608,
+685,
+645
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c04_d29_1797256516894_86f48216.jpg",
+"run": 0,
+"box": [
+252,
+774,
+431,
+808
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c04_d29_1797256516894_86f48216.jpg",
+"run": 0,
+"box": [
+91,
+879,
+224,
+912
+],
+"label": "soldier_shelter"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c05_d24_1797256519452_97f8a3be.jpg",
+"run": 0,
+"box": [
+49,
+320,
+234,
+347
+],
+"label": "arena"
+},
+{
+"f": "{BLD}/screens_20261214_205527_c664db28/screens/city_r03_c05_d24_1797256519452_97f8a3be.jpg",
+"run": 0,
+"box": [
+243,
+440,
+419,
+477
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c02_d36_1797256744427_ad64e143.jpg",
+"run": 1,
+"box": [
+386,
+306,
+478,
+331
+],
+"label": "farm"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c02_d36_1797256744427_ad64e143.jpg",
+"run": 1,
+"box": [
+348,
+375,
+571,
+416
+],
+"label": "farm"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c02_d36_1797256744427_ad64e143.jpg",
+"run": 1,
+"box": [
+91,
+750,
+232,
+785
+],
+"label": "herb_store"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c02_d36_1797256744427_ad64e143.jpg",
+"run": 1,
+"box": [
+163,
+921,
+266,
+950
+],
+"label": "residence"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c03_d37_1797256746990_e4e44b79.jpg",
+"run": 1,
+"box": [
+330,
+659,
+415,
+676
+],
+"label": "antidote_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c03_d37_1797256746990_e4e44b79.jpg",
+"run": 1,
+"box": [
+82,
+748,
+174,
+770
+],
+"label": "merchant"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c03_d37_1797256746990_e4e44b79.jpg",
+"run": 1,
+"box": [
+278,
+751,
+449,
+791
+],
+"label": "antidote_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c03_d37_1797256746990_e4e44b79.jpg",
+"run": 1,
+"box": [
+257,
+840,
+411,
+870
+],
+"label": "antidote_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c03_d37_1797256746990_e4e44b79.jpg",
+"run": 1,
+"box": [
+530,
+842,
+587,
+862
+],
+"label": "squad"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c03_d37_1797256746990_e4e44b79.jpg",
+"run": 1,
+"box": [
+469,
+945,
+623,
+982
+],
+"label": "squad"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r01_c04_d26_1797256749565_0ace16ac.jpg",
+"run": 1,
+"box": [
+362,
+994,
+535,
+1024
+],
+"label": "furnace"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c01_d17_1797256770096_12999d00.jpg",
+"run": 1,
+"box": [
+412,
+339,
+480,
+374
+],
+"label": "scout"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c02_d29_1797256767528_1219ce1c.jpg",
+"run": 1,
+"box": [
+413,
+285,
+514,
+314
+],
+"label": "builder"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c02_d29_1797256767528_1219ce1c.jpg",
+"run": 1,
+"box": [
+101,
+416,
+200,
+442
+],
+"label": "scout"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c02_d29_1797256767528_1219ce1c.jpg",
+"run": 1,
+"box": [
+172,
+462,
+340,
+483
+],
+"label": "scout"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c02_d29_1797256767528_1219ce1c.jpg",
+"run": 1,
+"box": [
+442,
+920,
+607,
+954
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c02_d29_1797256767528_1219ce1c.jpg",
+"run": 1,
+"box": [
+552,
+978,
+616,
+1009
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c03_d30_1797256764954_c984f8d2.jpg",
+"run": 1,
+"box": [
+82,
+399,
+214,
+431
+],
+"label": "lord_statue"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c03_d30_1797256764954_c984f8d2.jpg",
+"run": 1,
+"box": [
+385,
+687,
+526,
+716
+],
+"label": "explorer_camp"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c03_d30_1797256764954_c984f8d2.jpg",
+"run": 1,
+"box": [
+138,
+786,
+279,
+818
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c03_d30_1797256764954_c984f8d2.jpg",
+"run": 1,
+"box": [
+251,
+850,
+385,
+877
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c03_d30_1797256764954_c984f8d2.jpg",
+"run": 1,
+"box": [
+79,
+858,
+180,
+889
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c03_d30_1797256764954_c984f8d2.jpg",
+"run": 1,
+"box": [
+152,
+911,
+297,
+942
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c03_d30_1797256764954_c984f8d2.jpg",
+"run": 1,
+"box": [
+361,
+928,
+493,
+959
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c03_d30_1797256764954_c984f8d2.jpg",
+"run": 1,
+"box": [
+143,
+978,
+202,
+1005
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c03_d30_1797256764954_c984f8d2.jpg",
+"run": 1,
+"box": [
+264,
+988,
+407,
+1018
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c03_d30_1797256764954_c984f8d2.jpg",
+"run": 1,
+"box": [
+468,
+988,
+596,
+1020
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c04_d32_1797256762396_aa4f83b9.jpg",
+"run": 1,
+"box": [
+368,
+358,
+593,
+388
+],
+"label": "furnace"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c04_d32_1797256762396_aa4f83b9.jpg",
+"run": 1,
+"box": [
+139,
+525,
+295,
+560
+],
+"label": "watchtower"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c04_d32_1797256762396_aa4f83b9.jpg",
+"run": 1,
+"box": [
+430,
+943,
+551,
+974
+],
+"label": "infirmary"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c04_d32_1797256762396_aa4f83b9.jpg",
+"run": 1,
+"box": [
+528,
+1027,
+613,
+1050
+],
+"label": "infirmary"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c05_d31_1797256759833_5a18142c.jpg",
+"run": 1,
+"box": [
+95,
+281,
+187,
+311
+],
+"label": "iron_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c05_d31_1797256759833_5a18142c.jpg",
+"run": 1,
+"box": [
+45,
+560,
+229,
+595
+],
+"label": "raven_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c05_d31_1797256759833_5a18142c.jpg",
+"run": 1,
+"box": [
+382,
+720,
+520,
+760
+],
+"label": "raven_nest"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c05_d31_1797256759833_5a18142c.jpg",
+"run": 1,
+"box": [
+526,
+868,
+643,
+905
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c05_d31_1797256759833_5a18142c.jpg",
+"run": 1,
+"box": [
+115,
+907,
+273,
+934
+],
+"label": "arena"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c05_d31_1797256759833_5a18142c.jpg",
+"run": 1,
+"box": [
+280,
+1029,
+455,
+1063
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c06_d23_1797256757262_add349ed.jpg",
+"run": 1,
+"box": [
+255,
+478,
+375,
+510
+],
+"label": "alliance_stable"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c06_d23_1797256757262_add349ed.jpg",
+"run": 1,
+"box": [
+44,
+581,
+210,
+620
+],
+"label": "epigraph_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r02_c06_d23_1797256757262_add349ed.jpg",
+"run": 1,
+"box": [
+83,
+873,
+192,
+905
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c03_d19_1797256777837_5d48d52a.jpg",
+"run": 1,
+"box": [
+262,
+273,
+391,
+301
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c03_d19_1797256777837_5d48d52a.jpg",
+"run": 1,
+"box": [
+96,
+293,
+188,
+312
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c03_d19_1797256777837_5d48d52a.jpg",
+"run": 1,
+"box": [
+158,
+334,
+305,
+366
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c03_d19_1797256777837_5d48d52a.jpg",
+"run": 1,
+"box": [
+367,
+352,
+497,
+383
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c03_d19_1797256777837_5d48d52a.jpg",
+"run": 1,
+"box": [
+95,
+402,
+212,
+433
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c03_d19_1797256777837_5d48d52a.jpg",
+"run": 1,
+"box": [
+271,
+412,
+415,
+443
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c03_d19_1797256777837_5d48d52a.jpg",
+"run": 1,
+"box": [
+365,
+471,
+520,
+502
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c03_d19_1797256777837_5d48d52a.jpg",
+"run": 1,
+"box": [
+393,
+783,
+568,
+815
+],
+"label": "alliance_hall"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c04_d29_1797256780378_8cdd82ec.jpg",
+"run": 1,
+"box": [
+126,
+521,
+288,
+564
+],
+"label": "training"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c04_d29_1797256780378_8cdd82ec.jpg",
+"run": 1,
+"box": [
+87,
+603,
+184,
+636
+],
+"label": "training"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c04_d29_1797256780378_8cdd82ec.jpg",
+"run": 1,
+"box": [
+291,
+784,
+472,
+819
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c05_d25_1797256782929_296efb37.jpg",
+"run": 1,
+"box": [
+307,
+450,
+483,
+487
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c05_d25_1797256782929_296efb37.jpg",
+"run": 1,
+"box": [
+41,
+622,
+229,
+656
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_205950_8a4a8d3e/screens/city_r03_c06_d13_1797256785498_fd6985c4.jpg",
+"run": 1,
+"box": [
+100,
+297,
+220,
+328
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c02_d37_1797256979133_1ce61133.jpg",
+"run": 2,
+"box": [
+355,
+385,
+579,
+426
+],
+"label": "farm"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c02_d37_1797256979133_1ce61133.jpg",
+"run": 2,
+"box": [
+370,
+931,
+504,
+959
+],
+"label": "builder"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c02_d37_1797256979133_1ce61133.jpg",
+"run": 2,
+"box": [
+177,
+932,
+292,
+960
+],
+"label": "residence"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c03_d36_1797256981703_3f93e0e0.jpg",
+"run": 2,
+"box": [
+153,
+409,
+256,
+440
+],
+"label": "sawmill"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c03_d36_1797256981703_3f93e0e0.jpg",
+"run": 2,
+"box": [
+190,
+472,
+309,
+503
+],
+"label": "sawmill"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c03_d36_1797256981703_3f93e0e0.jpg",
+"run": 2,
+"box": [
+89,
+758,
+189,
+781
+],
+"label": "merchant"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c03_d36_1797256981703_3f93e0e0.jpg",
+"run": 2,
+"box": [
+288,
+761,
+459,
+793
+],
+"label": "antidote_ws"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c03_d36_1797256981703_3f93e0e0.jpg",
+"run": 2,
+"box": [
+172,
+808,
+299,
+835
+],
+"label": "antidote_ws"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c03_d36_1797256981703_3f93e0e0.jpg",
+"run": 2,
+"box": [
+269,
+849,
+423,
+880
+],
+"label": "antidote_ws"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c03_d36_1797256981703_3f93e0e0.jpg",
+"run": 2,
+"box": [
+491,
+954,
+689,
+989
+],
+"label": "squad"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r01_c04_d24_1797256984274_f4873f4f.jpg",
+"run": 2,
+"box": [
+385,
+1003,
+556,
+1034
+],
+"label": "furnace"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c01_d18_1797257004943_85d38c46.jpg",
+"run": 2,
+"box": [
+406,
+335,
+516,
+373
+],
+"label": "scout"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c02_d29_1797257002364_40eef56c.jpg",
+"run": 2,
+"box": [
+93,
+416,
+207,
+442
+],
+"label": "scout"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c02_d29_1797257002364_40eef56c.jpg",
+"run": 2,
+"box": [
+179,
+461,
+288,
+483
+],
+"label": "scout"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c02_d29_1797257002364_40eef56c.jpg",
+"run": 2,
+"box": [
+454,
+919,
+613,
+952
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c03_d30_1797256999767_633fa311.jpg",
+"run": 2,
+"box": [
+82,
+399,
+224,
+430
+],
+"label": "lord_statue"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c03_d30_1797256999767_633fa311.jpg",
+"run": 2,
+"box": [
+376,
+686,
+530,
+706
+],
+"label": "explorer_camp"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c03_d30_1797256999767_633fa311.jpg",
+"run": 2,
+"box": [
+142,
+786,
+285,
+818
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c03_d30_1797256999767_633fa311.jpg",
+"run": 2,
+"box": [
+255,
+847,
+388,
+877
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c03_d30_1797256999767_633fa311.jpg",
+"run": 2,
+"box": [
+79,
+857,
+184,
+889
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c03_d30_1797256999767_633fa311.jpg",
+"run": 2,
+"box": [
+156,
+911,
+301,
+942
+],
+"label": "smelter"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c03_d30_1797256999767_633fa311.jpg",
+"run": 2,
+"box": [
+362,
+928,
+496,
+957
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c03_d30_1797256999767_633fa311.jpg",
+"run": 2,
+"box": [
+268,
+987,
+410,
+1017
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c03_d30_1797256999767_633fa311.jpg",
+"run": 2,
+"box": [
+471,
+989,
+600,
+1019
+],
+"label": "weaving_ws"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c04_d32_1797256997202_e2a7557f.jpg",
+"run": 2,
+"box": [
+385,
+358,
+593,
+389
+],
+"label": "furnace"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c04_d32_1797256997202_e2a7557f.jpg",
+"run": 2,
+"box": [
+156,
+524,
+313,
+560
+],
+"label": "watchtower"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c04_d32_1797256997202_e2a7557f.jpg",
+"run": 2,
+"box": [
+445,
+944,
+569,
+974
+],
+"label": "infirmary"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c04_d32_1797256997202_e2a7557f.jpg",
+"run": 2,
+"box": [
+545,
+1031,
+616,
+1050
+],
+"label": "infirmary"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c05_d29_1797256994635_45862975.jpg",
+"run": 2,
+"box": [
+94,
+280,
+211,
+302
+],
+"label": "iron_ws"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c05_d29_1797256994635_45862975.jpg",
+"run": 2,
+"box": [
+95,
+559,
+249,
+594
+],
+"label": "raven_ws"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c05_d29_1797256994635_45862975.jpg",
+"run": 2,
+"box": [
+401,
+720,
+539,
+760
+],
+"label": "raven_nest"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c05_d29_1797256994635_45862975.jpg",
+"run": 2,
+"box": [
+547,
+870,
+643,
+903
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c05_d29_1797256994635_45862975.jpg",
+"run": 2,
+"box": [
+123,
+904,
+290,
+933
+],
+"label": "arena"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c05_d29_1797256994635_45862975.jpg",
+"run": 2,
+"box": [
+300,
+1028,
+476,
+1063
+],
+"label": "barracks"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c06_d24_1797256992035_f8417fe5.jpg",
+"run": 2,
+"box": [
+291,
+477,
+411,
+509
+],
+"label": "alliance_stable"
+},
+{
+"f": "{BLD}/screens_20261214_210355_46704620/screens/city_r02_c06_d24_1797256992035_f8417fe5.jpg",
+"run": 2,
+"box": [
+51,
+868,
+230,
+905
+],
+"label": "barracks"
+}
+]
