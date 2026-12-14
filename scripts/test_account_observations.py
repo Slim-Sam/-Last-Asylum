@@ -81,6 +81,31 @@ ok(!r.d.getElementById('sq-power').classList.contains('open'),'состав мо
 r.d.querySelector('#sq-power .la-acc-hdr').click();ok(r.d.getElementById('sq-power').classList.contains('open'),'состав мощи раскрывается');
 r.d.getElementById('squad-sheet-hdr').click();ok(r.d.getElementById('squad-sheet').classList.contains('collapsed'),'блок отрядов сворачивается');
 ok(r.errors.length===0,'отряды: без ошибок JS');
+// 6. Окно мощи: пункты героев раскрываются по каждому герою (формулы игры), Ворон — из данных.
+{const pop=(a,d,h)=>({rows:[{label:'Бонус уровня',value:a},{label:'Бонус звездного уровня',value:d}]});
+ const HP=JSON.stringify({ok:true,heroes:[
+  {name:'Марлена',rarity:'UR',level:'150',skills:{levels:[36,36,36,36,1],stars:[3,3,3,3,1]},
+   stat_popups:{attack:pop(33504,9567),defense:pop(18427,5262),health:pop(1644439,469760)},
+   slots:[{equipped:true,slot_name_ru:'Меч',bm:355823},{equipped:true,slot_name_ru:'Броня',bm:193507},{equipped:false,bm:999}]},
+  {name:'Уильям',rarity:'SR',level:'50',skills:{levels:[1,1,1,0,0],stars:[2,2,2,0,0]}}]});
+ const q=run({getVerifiedHeroes:()=>HP,getAccountObservations:()=>acc});q.w.refreshVerifiedHeroes();
+ q.d.querySelector('#acc-kpis .plate-kpi[data-kpi="0"]').click();
+ const it=[...q.d.querySelectorAll('#acc-modal .pw-item')];
+ ok(it.every(x=>x.classList.contains('has-parts')),'все 5 пунктов героев раскрываются');
+ ok(!it[0].classList.contains('open'),'пункты свёрнуты по умолчанию');
+ it[1].querySelector('.pw-item-top').click();ok(it[1].classList.contains('open'),'нажатие на пункт раскрывает его');
+ const val=(x,i)=>x.querySelectorAll('.pw-part-v')[i].textContent.replace(/\D/g,'');
+ // навыки: Марлена UR 4×(28000+1500·36)+10000=338000; Уильям SR 3×(12000+1200)=39600
+ ok(val(it[1],0)==='338000'&&val(it[1],1)==='39600'&&it[1].querySelector('.pw-parts-sum').textContent.includes('377 600'),'навыки по формуле игры: 338 000 + 39 600');
+ // уровень: 12,5·33504 + 7·18427 + 0,15·1644439 = 794 455
+ ok(it[0].querySelectorAll('.pw-part').length===1&&val(it[0],0)==='794455','уровень: «Бонус уровня» по весам 12,5 / 7 / 0,15');
+ ok(val(it[3],0)===String(Math.round(12.5*9567+7*5262+0.15*469760)),'звёзды: «Бонус звездного уровня» по весам');
+ ok(val(it[4],0)==='549330','снаряжение: только надетые вещи (355 823 + 193 507)');
+ ok(it[2].querySelectorAll('.pw-part').length===A.header.kpis[0].rows[2].parts.length,'диковинка: строки из данных');
+ q.d.getElementById('acc-modal-x').click();q.d.querySelector('#acc-kpis .plate-kpi[data-kpi="4"]').click();
+ const rv=[...q.d.querySelectorAll('#acc-modal .pw-item')];
+ ok(rv[3].classList.contains('has-parts')&&!rv[0].classList.contains('has-parts'),'Ворон: эпиграфы раскрываются, уровень — нет');
+ ok(q.errors.length===0,'окно мощи: без ошибок JS');}
 r=run({getVerifiedHeroes:()=>H});r.w.refreshVerifiedHeroes();
 ok(r.d.querySelector('#sq-power .la-acc-val').textContent==='не считано'&&r.d.getElementById('sq-power').textContent.includes('8 814 239'),'APK: мощь отряда «не считано», герои посчитаны');
 process.exit(0);

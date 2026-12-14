@@ -170,6 +170,19 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 .pw-why{font-size:11.5px;color:#4a6078;line-height:1.35}
 .pw-v{white-space:nowrap;flex:none}
 .pw-share{font-size:10.5px;color:#7a8ea4;font-weight:700;margin-left:6px}
+.pw-item.has-parts .pw-item-top{cursor:pointer}
+.pw-chev{display:inline-block;margin-left:6px;color:#3c85dc;font-size:11px;transition:transform .15s}
+.pw-item.open .pw-chev{transform:rotate(180deg)}
+.pw-parts{display:none;margin-top:6px;border-top:1px dashed #a9bdd2;padding-top:5px}
+.pw-item.open .pw-parts{display:block}
+.pw-part{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-bottom:1px solid #dbe5ef;font-size:12px}
+.pw-part:last-child{border-bottom:0}
+.pw-part-k{font-weight:800;color:#24384d;min-width:0}
+.pw-part-d{display:block;font-weight:600;font-size:10.5px;color:#6a8098}
+.pw-part-v{font-weight:900;color:#16283a;white-space:nowrap;flex:none;text-align:right}
+.pw-part-v.long{white-space:normal;flex:0 1 60%;font-weight:700;font-size:11.5px}
+.pw-parts-sum{font-size:11.5px;font-weight:900;color:#16283a;text-align:right;margin-top:4px}
+.pw-parts-note{font-size:10.5px;color:#6a8098;margin-top:3px;line-height:1.35}
 .pw-where{font-size:11px;color:#6a8098;margin-top:4px}
 
 /* Светлый серебристо-ледяной лист Last Asylum (как окно «Характеристики героя») */
@@ -949,6 +962,72 @@ function closePowerModal(){
   const m = document.getElementById('acc-modal');
   if (m) m.hidden = true;
 }
+// Разбивка пункта героев по каждому герою — из профиля героев (окна характеристик, навыки, вещи).
+const PW_SKILL = {UR:{base:[2500,8000,15000,28000,128000], per:1500, sup:10000},
+                  SSR:{base:[2250,7200,13500,25200], per:1350, sup:9000},
+                  SR:{base:[2000,6400,12000,22400], per:1200, sup:8000}};
+function pwStatRow(h, label){
+  const sp = h.stat_popups || {}; let pw = 0, ok = false; const det = [];
+  [['attack',12.5,'Атк'],['defense',7,'Защ'],['health',0.15,'ОЗ']].forEach(function(d){
+    const rows = sp[d[0]] && Array.isArray(sp[d[0]].rows) ? sp[d[0]].rows : [];
+    const r = rows.find(x => x && x.label === label);
+    if (!r) return;
+    const v = typeof r.value === 'number' ? r.value : parseDigits(r.value);
+    ok = true; pw += d[1] * v; det.push(d[2] + ' +' + fmtInt(v));
+  });
+  return ok ? {pw: Math.round(pw), det: det.join(' · ')} : null;
+}
+function heroPowerSplit(kind){
+  const hs = (typeof VERIFIED_DB === 'object' && VERIFIED_DB && Array.isArray(VERIFIED_DB.heroes)) ? VERIFIED_DB.heroes : [];
+  const out = [];
+  hs.forEach(function(h){
+    if (!h || !h.name) return;
+    let v = null, d = '';
+    if (kind === 'hero_level' || kind === 'hero_stars') {
+      const r = pwStatRow(h, kind === 'hero_level' ? 'Бонус уровня' : 'Бонус звездного уровня');
+      if (r) { v = r.pw; d = (kind === 'hero_level' && h.level ? 'Ур. ' + h.level + ' · ' : '') + r.det; }
+    } else if (kind === 'hero_skill') {
+      const f = PW_SKILL[h.rarity]; const sk = h.skills || {};
+      const lv = Array.isArray(sk.levels) ? sk.levels : null, st = Array.isArray(sk.stars) ? sk.stars : [];
+      if (f && lv) {
+        v = 0;
+        lv.forEach(function(n, i){
+          n = Number(n) || 0;
+          if (i === 4) { if (n) v += f.sup; }
+          else if (n) v += (f.base[Number(st[i]) || 0] || 0) + f.per * n;
+        });
+        d = lv.slice(0, 4).map((n, i) => n + (st[i] ? ' ' + st[i] + '★' : '')).join(' · ') + (lv[4] ? ' · поддержка' : '');
+      }
+    } else if (kind === 'hero_gear') {
+      const sl = (Array.isArray(h.slots) ? h.slots : []).filter(x => x && x.equipped && Number(x.bm));
+      if (sl.length) {
+        v = sl.reduce((t, x) => t + Number(x.bm), 0);
+        d = sl.map(x => (x.slot_name_ru || x.item_name_ru || 'вещь') + '\u00a0' + fmtInt(x.bm)).join(' · ');
+      }
+    }
+    if (v !== null) out.push({k: h.name, v: v, d: d});
+  });
+  return out.sort((a, b) => b.v - a.v);
+}
+function pwPartsHtml(r){
+  let parts = [], sum = null;
+  if (r.split) {
+    parts = heroPowerSplit(String(r.split));
+    if (parts.length) sum = parts.reduce((t, x) => t + x.v, 0);
+    parts = parts.map(x => ({k: x.k, v: fmtInt(x.v), d: x.d}));
+  } else if (Array.isArray(r.parts)) {
+    parts = r.parts.slice(0, 40).filter(x => x && typeof x === 'object').map(x => ({k: accObsText(x.k, 80), v: accObsText(x.v, 200), d: accObsText(x.d, 200)}));
+  }
+  if (!parts.length) return '';
+  const note = accObsText(r.split ? r.split_note : r.parts_note, 300);
+  return '<div class="pw-parts">' + parts.map(function(x){
+    const long = String(x.v).length > 16;
+    return '<div class="pw-part"><span class="pw-part-k">' + esc(x.k) + (x.d ? '<span class="pw-part-d">' + esc(nbNum(x.d)) + '</span>' : '') +
+      '</span><span class="pw-part-v' + (long ? ' long' : '') + '">' + esc(long ? nbNum(x.v) : x.v) + '</span></div>';
+  }).join('') +
+  (sum !== null ? '<div class="pw-parts-sum">Сумма по героям: ' + esc(fmtInt(sum)) + '</div>' : '') +
+  (note ? '<div class="pw-parts-note">' + esc(nbNum(note)) + '</div>' : '') + '</div>';
+}
 function openPowerModal(k, where){
   const m = document.getElementById('acc-modal');
   const body = document.getElementById('acc-modal-body');
@@ -961,12 +1040,20 @@ function openPowerModal(k, where){
     rows.map(function(r){
       const v = parseDigits(r.v);
       const pct = total && v ? Math.max(1, Math.min(100, Math.round(v * 1000 / total) / 10)) : 0;
-      return '<div class="pw-item"><div class="pw-item-top"><span class="pw-k">' + esc(accObsText(r.k, 80)) + '</span><span class="pw-v">' + esc(accObsText(r.v, 40)) +
+      const partsHtml = pwPartsHtml(r);
+      return '<div class="pw-item' + (partsHtml ? ' has-parts' : '') + '"><div class="pw-item-top"' + (partsHtml ? ' role="button" tabindex="0" aria-expanded="false"' : '') + '><span class="pw-k">' + esc(accObsText(r.k, 80)) +
+        (partsHtml ? '<span class="pw-chev">▼</span>' : '') + '</span><span class="pw-v">' + esc(accObsText(r.v, 40)) +
         (rows.length > 1 && pct ? '<span class="pw-share">' + String(pct).replace('.', ',') + '%</span>' : '') + '</span></div>' +
         (rows.length > 1 && pct ? '<div class="pw-bar"><i style="width:' + pct + '%"></i></div>' : '') +
-        (accObsText(r.why, 400) ? '<div class="pw-why">' + esc(nbNum(accObsText(r.why, 400))) + '</div>' : '') + '</div>';
+        (accObsText(r.why, 400) ? '<div class="pw-why">' + esc(nbNum(accObsText(r.why, 400))) + '</div>' : '') + partsHtml + '</div>';
     }).join('') +
     (where ? '<div class="pw-where">' + esc(where) + '</div>' : '');
+  // Нажатие на пункт раскрывает, из чего он складывается.
+  body.querySelectorAll('.pw-item.has-parts .pw-item-top').forEach(function(top){
+    const toggle = function(){ const it = top.parentNode; const on = !it.classList.contains('open'); it.classList.toggle('open', on); top.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+    top.onclick = toggle;
+    top.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+  });
   m.hidden = false;
   const x = document.getElementById('acc-modal-x');
   if (x) { x.onclick = closePowerModal; x.focus(); }
