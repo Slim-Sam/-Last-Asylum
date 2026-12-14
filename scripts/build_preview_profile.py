@@ -42,6 +42,7 @@ def git_logs(ref):
 
 def merge(logs):
     cnn, squad, changes, src = {}, {}, [], {}
+    first_seen = {}  # имя -> (отпечаток записи, «дд.ММ ЧЧ:мм» первого журнала с этой записью)
     order = []
     for fname, d in logs:  # имена log_YYYYMMDD_HHMMSS_* сортируются по времени
         p = d.get('profile') or {}
@@ -59,6 +60,9 @@ def merge(logs):
                 cv = merged
             cnn[n] = cv
             src.setdefault(n, {})['cnn'] = fname
+            sig = json.dumps(cv, sort_keys=True, ensure_ascii=False)
+            if first_seen.get(n, (None,))[0] != sig and len(fname) >= 19:
+                first_seen[n] = (sig, f'{fname[10:12]}.{fname[8:10]} {fname[13:15]}:{fname[15:17]}')
             if n not in order:
                 order.append(n)
         for h in p.get('heroes') or []:
@@ -69,10 +73,22 @@ def merge(logs):
         for c in p.get('changes') or []:
             if c not in changes:
                 changes.append(c)
+    # Журнал не передаёт поле updated героя (на телефоне ProfileDb ставит его при записи) — берём время
+    # последней записи «Добавлен герой (CNN): «Имя»» из журнала изменений, формат тот же: «дд.ММ ЧЧ:мм».
+    saved_at = {}
+    for c in changes:
+        w = c.get('what') or ''
+        if w.startswith('Добавлен герой (CNN): «') and w.endswith('»'):
+            saved_at[w[len('Добавлен герой (CNN): «'):-1]] = c.get('t', '')
     heroes = []
     for n in order:
         h = dict(squad.get(n) or {'name': n})
         h['cnn_verified'] = cnn[n]
+        # Более позднее из: записи «Добавлен герой» и первого журнала, где появилась текущая запись героя.
+        cands = [w for w in (saved_at.get(n), first_seen.get(n, (None, ''))[1]) if w and len(w) == 11]
+        when = max(cands, key=lambda w: (w[3:5], w[0:2], w[6:])) if cands else ''
+        if when and not h.get('updated'):
+            h['updated'] = when
         heroes.append(h)
     for n, h in squad.items():
         if n not in cnn and h.get('squad_source') == 'hero_inspector':
