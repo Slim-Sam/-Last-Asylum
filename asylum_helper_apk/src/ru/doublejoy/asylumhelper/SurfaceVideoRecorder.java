@@ -32,25 +32,87 @@ final class SurfaceVideoRecorder {
     private long bytes, partOriginUs, partLastUs, lastSyncMs, lastProgressMs, startedAtMs;
     private boolean started, closed, eos, rotating;
     private boolean finishedOk = true;
+    /** Вход через буферы (кадры из ImageReader → YuvFrames), а не через поверхность. 0 — режим поверхности. */
+    private int bufferColor;
+    private int width, height;
+    private long lastInputUs = -1;
+    private int inputFrames;
 
     SurfaceVideoRecorder(Context c, File dir, String category, int w, int h, int maxParts, Listener l) throws Exception {
+        this(c, dir, category, w, h, maxParts, null, false, l);
+    }
+    /** codecName — конкретный кодер из {@link VideoCodecs#attempts}; null — выбор системы.
+     * buffer — кадры подаёт CaptureService через {@link #queueFrame} (BUFFER_FPS), поверхности нет. */
+    SurfaceVideoRecorder(Context c, File dir, String category, int w, int h, int maxParts, String codecName,
+                         boolean buffer, Listener l) throws Exception {
         this.context = c; this.dir = dir; this.category = category; this.maxParts = maxParts; this.listener = l;
-        event("prepare", "surface H264 " + w + "x" + h + " fps=30 bitrate=2000000 maxParts=" + maxParts);
+        this.width = w; this.height = h;
+        int fps = buffer ? VideoCodecs.BUFFER_FPS : 30;
+        event("prepare", (buffer ? "buffer" : "surface") + " H264 " + w + "x" + h + " fps=" + fps
+                + " bitrate=2000000 maxParts=" + maxParts);
         try {
-            MediaFormat f = MediaFormat.createVideoFormat("video/avc", w, h);
-            f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-            f.setInteger(MediaFormat.KEY_BIT_RATE, 2_000_000);
-            f.setInteger(MediaFormat.KEY_FRAME_RATE, 30);
-            f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
-            // Repeat static content: output progress remains observable even while user pauses.
-            f.setLong("repeat-previous-frame-after", 200_000L);
-            codec = MediaCodec.createEncoderByType("video/avc");
+            codec = codecName == null ? MediaCodec.createEncoderByType("video/avc") : MediaCodec.createByCodecName(codecName);
             event("codec", codec.getName());
+            MediaFormat f = MediaFormat.createVideoFormat("video/avc", w, h);
+            if (buffer) {
+                bufferColor = YuvFrames.pickColorFormat(
+                        codec.getCodecInfo().getCapabilitiesForType("video/avc").colorFormats);
+                if (bufferColor == 0) throw new IllegalStateException("Кодер не принимает YUV 4:2:0");
+                f.setInteger(MediaFormat.KEY_COLOR_FORMAT, bufferColor);
+                event("buffer_color", Integer.toHexString(bufferColor));
+            } else {
+                f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
+                // Repeat static content: output progress remains observable even while user pauses.
+                f.setLong("repeat-previous-frame-after", 200_000L);
+            }
+            f.setInteger(MediaFormat.KEY_BIT_RATE, 2_000_000);
+            f.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
+            f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
             codec.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-            surface = codec.createInputSurface();
+            if (!buffer) surface = codec.createInputSurface();
         } catch (Exception e) { release(); throw e; }
     }
+    boolean buffered() { return bufferColor != 0; }
+    int inputFrames() { return inputFrames; }
+    /** Подать один кадр в режиме буфера. false — у кодера нет свободного входного буфера (кадр пропущен). */
+    boolean queueFrame(YuvFrames f, long ptsUs) {
+        if (!buffered() || closed || !started) return false;
+        if (f.w != width || f.h != height) throw new IllegalStateException("Размер кадра " + f.w + "x" + f.h);
+        int index = codec.dequeueInputBuffer(0);
+        if (index < 0) return false;
+        long pts = Math.max(lastInputUs + 1, ptsUs);
+        int size;
+        android.media.Image img = null;
+        try { img = codec.getInputImage(index); } catch (Exception ignored) { }
+        if (img != null) {
+            android.media.Image.Plane[] p = img.getPlanes();
+            YuvFrames.writePlane(f.y, f.w, f.h, p[0].getBuffer(), p[0].getRowStride(), p[0].getPixelStride());
+            YuvFrames.writePlane(f.u, f.w / 2, f.h / 2, p[1].getBuffer(), p[1].getRowStride(), p[1].getPixelStride());
+            YuvFrames.writePlane(f.v, f.w / 2, f.h / 2, p[2].getBuffer(), p[2].getRowStride(), p[2].getPixelStride());
+            size = f.w * f.h * 3 / 2;
+        } else {
+            ByteBuffer b = codec.getInputBuffer(index);
+            if (b == null) throw new IllegalStateException("Нет входного буфера кодера");
+            b.clear();
+            size = f.writeContiguous(b, bufferColor == YuvFrames.NV12 ? YuvFrames.NV12 : YuvFrames.I420);
+        }
+        codec.queueInputBuffer(index, 0, size, pts, 0);
+        lastInputUs = pts; inputFrames++;
+        return true;
+    }
     Surface surface() { return surface; }
+    String codecName() { try { return codec == null ? "" : codec.getName(); } catch (Exception e) { return ""; } }
+    /** Кодер работает ≥ FIRST_OUTPUT_MS и не отдал ни одного кадра — молчит (BlueStacks, OMX.google 08.12). */
+    boolean silentSinceStart(long nowMs) {
+        return started && !closed && part == 0 && timeline.frames == 0 && nowMs - startedAtMs >= VideoCodecs.FIRST_OUTPUT_MS;
+    }
+    /** Бросить молчащий кодер без слива: частей нет, сохранять нечего; поверхность и кодер освобождаются. */
+    void abandon(String reason) {
+        if (closed) return;
+        closed = true; finishedOk = true;
+        event("abandon", reason);
+        release();
+    }
     int part() { return Math.max(1, part); }
     long frames() { return timeline.frames; }
     boolean waitingForFrames() { return SystemClock.elapsedRealtime() - timeline.lastOutputMs >= 2000; }
@@ -68,6 +130,7 @@ final class SurfaceVideoRecorder {
         if (now - timeline.lastOutputMs >= 2000 && now - lastSyncMs >= 1000) requestSync(now);
         if (now - lastProgressMs >= 5000) {
             event("progress", "part=" + part + " frames=" + timeline.frames + " bytes=" + bytes
+                    + (buffered() ? " input=" + inputFrames : "")
                     + " last_output_age_ms=" + (now - timeline.lastOutputMs));
             lastProgressMs = now;
         }
@@ -81,7 +144,7 @@ final class SurfaceVideoRecorder {
     }
     private void drain(boolean finishing) throws Exception {
         for (int n = 0; n < 96; n++) {
-            int index = codec.dequeueOutputBuffer(info, finishing ? 10_000 : 0);
+            int index = codec.dequeueOutputBuffer(info, finishing ? 10_000 : (n == 0 ? 2_000 : 0));
             if (index == MediaCodec.INFO_TRY_AGAIN_LATER) return;
             if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 if (format != null) throw new IllegalStateException("Формат кодера изменился внутри записи");
@@ -144,7 +207,11 @@ final class SurfaceVideoRecorder {
         closed = true; event("stop", reason);
         try {
             if (started && !eos) {
-                codec.signalEndOfInputStream();
+                if (buffered()) {
+                    int index = codec.dequeueInputBuffer(100_000);
+                    if (index >= 0) codec.queueInputBuffer(index, 0, 0, lastInputUs + 1, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                    else event("eos_no_input", "нет входного буфера для конца потока");
+                } else codec.signalEndOfInputStream();
                 long deadline = SystemClock.elapsedRealtime() + 1500;
                 while (!eos && SystemClock.elapsedRealtime() < deadline) drain(true);
                 if (!eos) event("eos_timeout", "1.5 seconds; finalizing received samples");

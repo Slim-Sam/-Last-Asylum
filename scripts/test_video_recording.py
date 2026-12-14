@@ -14,7 +14,13 @@ STUBS = {
  public static MediaFormat createVideoFormat(String m,int w,int h){return new MediaFormat();}
  public void setInteger(String k,int v){} public void setLong(String k,long v){} }''',
 'android/media/MediaCodecInfo.java': '''package android.media; public class MediaCodecInfo {
- public static class CodecCapabilities {public static final int COLOR_FormatSurface=1;}}''',
+ public static int[] formats={1,19,21,0x7F420888};
+ public CodecCapabilities getCapabilitiesForType(String t){CodecCapabilities c=new CodecCapabilities();c.colorFormats=formats;return c;}
+ public static class CodecCapabilities {public static final int COLOR_FormatSurface=1;public int[] colorFormats;}}''',
+'android/media/Image.java': '''package android.media; import java.nio.ByteBuffer;
+public class Image { public static class Plane {ByteBuffer b;int rs,ps;public Plane(ByteBuffer b,int rs,int ps){this.b=b;this.rs=rs;this.ps=ps;}
+ public ByteBuffer getBuffer(){return b;}public int getRowStride(){return rs;}public int getPixelStride(){return ps;}}
+ Plane[] p;public Image(Plane[] p){this.p=p;}public Plane[] getPlanes(){return p;}}''',
 'android/media/MediaCodec.java': '''package android.media;
 import java.nio.ByteBuffer; import java.util.*; import android.view.Surface; import android.os.Bundle;
 public class MediaCodec {
@@ -27,7 +33,16 @@ public class MediaCodec {
  Queue<BufferInfo> q=new ArrayDeque<>(); ByteBuffer data=ByteBuffer.allocate(15*1024*1024);
  public void sample(int size,long pts,int flags){BufferInfo b=new BufferInfo();b.set(0,size,pts,flags);q.add(b);}
  public static MediaCodec createEncoderByType(String s){created++; return last=new MediaCodec();}
- public String getName(){return "fake-codec";} public void configure(MediaFormat f,Object a,Object b,int x){}
+ public static MediaCodec createByCodecName(String s){created++; last=new MediaCodec(); last.name=s; return last;}
+ String name="fake-codec"; public static boolean useImage; public List<Long> inputs=new ArrayList<>(); public int inputEos;
+ public ByteBuffer in=ByteBuffer.allocate(720*1280*2); public Image image;
+ public MediaCodecInfo getCodecInfo(){return new MediaCodecInfo();}
+ public int dequeueInputBuffer(long t){return 0;}
+ public Image getInputImage(int i){ if(!useImage) return null; int w=720,h=1280; image=new Image(new Image.Plane[]{
+   new Image.Plane(ByteBuffer.allocate(w*h),w,1),new Image.Plane(ByteBuffer.allocate(w*h/2),w,2),new Image.Plane(ByteBuffer.allocate(w*h/2),w,2)}); return image;}
+ public ByteBuffer getInputBuffer(int i){return in;}
+ public void queueInputBuffer(int i,int off,int size,long pts,int flags){ if((flags&BUFFER_FLAG_END_OF_STREAM)!=0){inputEos++;eos=true;} else inputs.add(pts);}
+ public String getName(){return name;} public void configure(MediaFormat f,Object a,Object b,int x){}
  public Surface createInputSurface(){return new Surface();} public void start(){starts++;}
  public void stop(){} public void release(){releases++;} public void setParameters(Bundle b){sync++;}
  public MediaFormat getOutputFormat(){return new MediaFormat();} public ByteBuffer getOutputBuffer(int i){return data;}
@@ -94,7 +109,31 @@ public class VideoTest {
  SurfaceVideoRecorder limited=new SurfaceVideoRecorder(new Context(),dir,"limit",720,1280,1,(f,p)->{});limited.start();
  MediaCodec.last.sample((int)VideoTimeline.ROTATE_BYTES,0,1);limited.pump();MediaCodec.last.sample(100,1000,1);
  caught=false;try{limited.pump();}catch(IllegalStateException e){caught=true;}ok(caught,"part limit");limited.finish("limit");
- System.out.println("PASS: PTS, stall, keyframe rotation, single encoder, stale owner, stop, finalize failure, part limit");
+ // 14.12: silent encoder detection (BlueStacks OMX.google: format, then no frames).
+ SurfaceVideoRecorder mute=new SurfaceVideoRecorder(new Context(),dir,"mute",720,1280,24,"OMX.google.h264.encoder",false,(f,p)->{});mute.start();
+ ok(mute.codecName().equals("OMX.google.h264.encoder")&&!mute.buffered(),"named surface codec");
+ ok(!mute.silentSinceStart(SystemClock.now+VideoCodecs.FIRST_OUTPUT_MS-10),"not silent before threshold");
+ ok(mute.silentSinceStart(SystemClock.now+VideoCodecs.FIRST_OUTPUT_MS+10),"silent after threshold without frames");
+ int rel=MediaCodec.last.releases;mute.abandon("silent");ok(MediaCodec.last.releases==rel+1&&VideoDiagnostics.events.contains("abandon"),"abandon releases codec");
+ ok(mute.finish("stop"),"finish after abandon is a no-op");
+ // Buffer input: frames from ImageReader converted to YUV, EOS through an empty input buffer.
+ for(boolean image: new boolean[]{false,true}){
+  MediaCodec.useImage=image;List<File> bufSaved=new ArrayList<>();
+  SurfaceVideoRecorder buf=new SurfaceVideoRecorder(new Context(),dir,"buf",720,1280,24,"OMX.google.h264.encoder",true,(f,p)->bufSaved.add(f));
+  ok(buf.buffered()&&buf.surface()==null,"buffer mode has no input surface");buf.start();MediaCodec bc=MediaCodec.last;
+  YuvFrames y=new YuvFrames(720,1280);java.nio.ByteBuffer rgba=java.nio.ByteBuffer.allocate(720*1280*4);
+  for(int i=0;i<rgba.capacity();i+=4){rgba.put(i,(byte)255);rgba.put(i+1,(byte)255);rgba.put(i+2,(byte)255);rgba.put(i+3,(byte)255);}
+  y.fromRgba(rgba,720*4,4);
+  ok(buf.queueFrame(y,0)&&buf.queueFrame(y,0)&&bc.inputs.get(1)==1,"queued with monotonic PTS "+bc.inputs);
+  if(image){ok((bc.image.getPlanes()[0].getBuffer().get(5)&255)==235&&(bc.image.getPlanes()[1].getBuffer().get(2)&255)==128,"planes via getInputImage");}
+  else ok((bc.in.get(0)&255)==235&&(bc.in.get(720*1280)&255)==128,"contiguous fallback buffer");
+  bc.sample(100,0,1);bc.sample(100,100_000,0);buf.pump();
+  ok(buf.frames()==2&&buf.inputFrames()==2,"buffer mode output flows");
+  ok(buf.finish("stop")&&bc.inputEos==1&&bufSaved.size()==1,"EOS by empty input buffer, part saved");
+  ok(!buf.queueFrame(y,500_000),"no input after finish");
+ }
+ MediaCodec.useImage=false;
+ System.out.println("PASS: PTS, stall, keyframe rotation, single encoder, stale owner, stop, finalize failure, part limit, silent codec, buffer input");
  }}'''
 }
 class VideoRecordingTests(unittest.TestCase):
@@ -107,9 +146,10 @@ class VideoRecordingTests(unittest.TestCase):
             p=Path(d)
             for name,content in STUBS.items():
                 f=p/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(content)
-            for name in ['SurfaceVideoRecorder.java','VideoTimeline.java']:
+            for name in ['SurfaceVideoRecorder.java','VideoTimeline.java','YuvFrames.java','VideoCodecs.java']:
                 shutil.copyfile(SRC/name,p/'ru/doublejoy/asylumhelper'/name)
-            subprocess.run([javac,'-d',d]+[str(f) for f in p.rglob('*.java')],check=True,capture_output=True)
+            build=subprocess.run([javac,'-encoding','UTF-8','-d',d]+[str(f) for f in p.rglob('*.java')],capture_output=True,text=True)
+            self.assertEqual(build.returncode,0,build.stdout+build.stderr)
             out=p/'files';out.mkdir()
             result=subprocess.run([runjava,'-cp',d,'ru.doublejoy.asylumhelper.VideoTest',str(out)],check=True,capture_output=True,text=True)
             print(result.stdout)
@@ -120,6 +160,40 @@ class VideoRecordingTests(unittest.TestCase):
         self.assertIn('VideoTimeline.belongs(video, owner, recording)',s)
         self.assertIn('video = null; // queued pumps',s)
         self.assertNotIn('устройство потеряло',s)
+    def test_yuv_and_attempt_order(self):
+        java = os.environ.get('JAVA_HOME', '/tmp/helper-env')
+        javac = str(Path(java)/'bin/javac') if (Path(java)/'bin/javac').exists() else shutil.which('javac')
+        runjava = str(Path(java)/'bin/java') if (Path(java)/'bin/java').exists() else shutil.which('java')
+        test = '''package ru.doublejoy.asylumhelper;
+import java.util.*;import java.nio.ByteBuffer;
+public class YuvTest { static void ok(boolean b,String m){if(!b)throw new AssertionError(m);}
+ public static void main(String[] a){
+  YuvFrames f=new YuvFrames(4,2);ByteBuffer b=ByteBuffer.allocate(2*20);
+  int[][] px={{255,0,0},{255,0,0},{0,0,255},{0,0,255},{255,0,0},{255,0,0},{0,0,255},{0,0,255}};
+  for(int i=0;i<8;i++){int o=(i/4)*20+(i%4)*4;b.put(o,(byte)px[i][0]);b.put(o+1,(byte)px[i][1]);b.put(o+2,(byte)px[i][2]);}
+  f.fromRgba(b,20,4);
+  ok((f.y[0]&255)==82&&(f.y[2]&255)==41,"BT.601 luma red/blue "+(f.y[0]&255)+" "+(f.y[2]&255));
+  ok((f.u[0]&255)==90&&(f.v[0]&255)==240&&(f.u[1]&255)==240&&(f.v[1]&255)==110,"chroma "+(f.u[0]&255)+","+(f.v[0]&255)+" "+(f.u[1]&255)+","+(f.v[1]&255));
+  ByteBuffer nv=ByteBuffer.allocate(12);ok(f.writeContiguous(nv,YuvFrames.NV12)==12&&nv.get(8)==f.u[0]&&nv.get(9)==f.v[0],"NV12 interleave");
+  ByteBuffer i420=ByteBuffer.allocate(12);f.writeContiguous(i420,YuvFrames.I420);ok(i420.get(8)==f.u[0]&&i420.get(10)==f.v[0],"I420 planes");
+  ok(YuvFrames.pickColorFormat(new int[]{21,19})==19&&YuvFrames.pickColorFormat(new int[]{21})==21&&YuvFrames.pickColorFormat(new int[]{0x7F000789})==0,"color pick");
+  List<String> enc=Arrays.asList("OMX.google.h264.encoder","c2.android.avc.encoder","OMX.qcom.video.encoder.avc");
+  List<String> at=VideoCodecs.attempts(enc,enc,null);
+  ok(at.get(0).equals("OMX.qcom.video.encoder.avc|surface")&&at.get(2).equals("OMX.google.h264.encoder|surface")&&at.get(3).equals("OMX.qcom.video.encoder.avc|buffer")&&at.size()==6,"order "+at);
+  at=VideoCodecs.attempts(Arrays.asList("OMX.google.h264.encoder"),Arrays.asList("OMX.google.h264.encoder"),new HashSet<>(Arrays.asList("OMX.google.h264.encoder|surface")));
+  ok(at.equals(Arrays.asList("OMX.google.h264.encoder|buffer","OMX.google.h264.encoder|surface")),"silent last "+at);
+  ok(VideoCodecs.attempts(new ArrayList<>(),new ArrayList<>(),null).equals(Arrays.asList("|surface"))&&VideoCodecs.codec("|surface")==null,"system default");
+  ok(VideoCodecs.buffer("x|buffer")&&!VideoCodecs.buffer("x|surface")&&VideoCodecs.codec("x|buffer").equals("x"),"parse");
+  System.out.println("PASS YUV BT.601, NV12/I420, colour pick, attempt order");
+ }}'''
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'ru/doublejoy/asylumhelper';p.mkdir(parents=True)
+            for name in ['YuvFrames.java','VideoCodecs.java']: shutil.copyfile(SRC/name,p/name)
+            (p/'YuvTest.java').write_text(test)
+            build=subprocess.run([javac,'-encoding','UTF-8','-d',d]+[str(f) for f in p.glob('*.java')],capture_output=True,text=True)
+            self.assertEqual(build.returncode,0,build.stdout+build.stderr)
+            r=subprocess.run([runjava,'-cp',d,'ru.doublejoy.asylumhelper.YuvTest'],capture_output=True,text=True)
+            self.assertEqual(r.returncode,0,r.stdout+r.stderr); print(r.stdout)
     def test_diagnostics_exported(self):
         self.assertIn('VideoDiagnostics.read(context)',(SRC/'CrashDiagnostics.java').read_text())
         self.assertIn('old.length() - 119',(SRC/'VideoDiagnostics.java').read_text())

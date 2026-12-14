@@ -61,6 +61,13 @@ public class CaptureService extends Service {
     private final java.util.List<File> savedParts = new java.util.ArrayList<>();
     private static volatile long videoStartedElapsed;
     private String videoCategory = "scan";
+    /** Попытки «кодер|режим» этой записи и текущий номер (смена молчащего кодера, 14.12). */
+    private java.util.List<String> videoCodecs = new java.util.ArrayList<>();
+    private int videoCodecIndex;
+    /** Режим буфера: последний кадр экрана в YUV, время последней подачи и начало отсчёта PTS. */
+    private YuvFrames videoYuv;
+    private boolean videoYuvReady;
+    private long videoFeedMs, videoFeedOrigin;
     private int videoW, videoH;
     private static volatile boolean recording;
     private static volatile long videoStartedMs;
@@ -610,9 +617,23 @@ public class CaptureService extends Service {
         if (dir == null) { toast("Хранилище недоступно"); OverlayService.refresh(); return; }
         videoMode = true;
         savedParts.clear(); videoPart = 1;
+        java.util.List<String> surfaceEnc = new java.util.ArrayList<>(), bufferEnc = new java.util.ArrayList<>();
+        avcEncoders(surfaceEnc, bufferEnc);
+        videoCodecs = VideoCodecs.attempts(surfaceEnc, bufferEnc, silentCodecs());
+        videoCodecIndex = 0;
+        VideoDiagnostics.event(this, "start", "encoders", videoCodecs.toString());
+        videoStartedMs = System.currentTimeMillis();
+        videoStartedElapsed = SystemClock.elapsedRealtime();
+        startRecorder(dir);
+    }
+    /** Запуск кодера номер videoCodecIndex на виртуальном экране. Не вышло создать — следующий; кончились — стоп. */
+    private void startRecorder(File dir) {
+        String attempt = videoCodecIndex < videoCodecs.size() ? videoCodecs.get(videoCodecIndex) : "|" + VideoCodecs.SURFACE;
+        String name = VideoCodecs.codec(attempt);
+        boolean buffer = VideoCodecs.buffer(attempt);
         try {
             final SurfaceVideoRecorder current = new SurfaceVideoRecorder(this, dir, videoCategory,
-                    videoW, videoH, maxParts(), (file, part) -> {
+                    videoW, videoH, maxParts(), name, buffer, (file, part) -> {
                 savedParts.add(file); videoPart = part;
                 final String cat = videoCategory;
                 main.post(() -> { MainActivity a = MainActivity.get();
@@ -622,24 +643,95 @@ public class CaptureService extends Service {
                 worker.post(() -> { if (VideoTimeline.belongs(video, owner, recording)) checkPartForPlate(file); });
             });
             video = current;
-            if (videoW != width || videoH != height) display.resize(videoW, videoH, density);
-            display.setSurface(current.surface());
+            if (buffer) {
+                // Экран остаётся на ImageReader: снимки/миниатюры во время записи и так запрещены (recording).
+                if (videoW != width || videoH != height) display.resize(width, height, density);
+                display.setSurface(reader.getSurface());
+                if (videoYuv == null || videoYuv.w != videoW || videoYuv.h != videoH) videoYuv = new YuvFrames(videoW, videoH);
+                videoYuvReady = false; videoFeedMs = 0; videoFeedOrigin = SystemClock.elapsedRealtime();
+            } else {
+                if (videoW != width || videoH != height) display.resize(videoW, videoH, density);
+                display.setSurface(current.surface());
+            }
             current.start();
-            videoStartedMs = System.currentTimeMillis();
-            videoStartedElapsed = SystemClock.elapsedRealtime();
+            boolean first = !recording; // смена молчащего кодера идёт при recording=true — без повторного тоста
             recording = true;
             scheduleVideoPump(current);
-            if (recording) toast("Видео: непрерывная запись. В конце нажми «Стоп».");
+            if (first && recording) toast("Видео: непрерывная запись. В конце нажми «Стоп».");
         } catch (Exception e) {
-            VideoDiagnostics.event(this, "start", "start_failed", e.toString());
+            VideoDiagnostics.event(this, "start", "start_failed", attempt + " " + e);
+            SurfaceVideoRecorder broken = video; video = null;
+            if (broken != null) broken.abandon("start_failed");
+            if (VideoCodecs.hasNext(videoCodecs, videoCodecIndex)) { videoCodecIndex++; startRecorder(dir); return; }
             endVideo(false);
             toast("Не удалось начать запись: " + e.getMessage());
         } finally { OverlayService.refresh(); }
+    }
+    /** Кодер молчит с самого начала: запомнить его как плохой для этого устройства и перейти к следующему. */
+    private void switchSilentCodec(SurfaceVideoRecorder owner) {
+        String bad = videoCodecs.get(videoCodecIndex);
+        markSilentCodec(bad);
+        try { display.setSurface(null); } catch (Exception ignored) { }
+        owner.abandon("silent " + VideoCodecs.FIRST_OUTPUT_MS + " ms → next");
+        video = null;
+        videoCodecIndex++;
+        File dir = getExternalFilesDir("scan");
+        if (dir == null) { endVideo(false); toast("Хранилище недоступно"); return; }
+        toast("Видео: " + bad + " не выдаёт кадры — пробую " + videoCodecs.get(videoCodecIndex));
+        startRecorder(dir);
+    }
+    private static final String CODEC_PREFS = "video_codecs_v1";
+    private java.util.Set<String> silentCodecs() {
+        return new java.util.HashSet<>(getSharedPreferences(CODEC_PREFS, 0).getStringSet("silent", new java.util.HashSet<>()));
+    }
+    private void markSilentCodec(String name) {
+        if (name == null || name.isEmpty()) return;
+        java.util.Set<String> set = silentCodecs(); set.add(name);
+        getSharedPreferences(CODEC_PREFS, 0).edit().putStringSet("silent", set).apply();
+        VideoDiagnostics.event(this, "start", "codec_silent", name);
+    }
+    /** Кодеры H.264: surface — умеют вход с поверхности; buffer — принимают YUV 4:2:0 буферами. */
+    private static void avcEncoders(java.util.List<String> surface, java.util.List<String> buffer) {
+        try {
+            for (android.media.MediaCodecInfo info : new android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                if (!info.isEncoder()) continue;
+                boolean avc = false;
+                for (String t : info.getSupportedTypes()) if ("video/avc".equalsIgnoreCase(t)) avc = true;
+                if (!avc) continue;
+                try {
+                    int[] formats = info.getCapabilitiesForType("video/avc").colorFormats;
+                    for (int f : formats)
+                        if (f == android.media.MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface) { surface.add(info.getName()); break; }
+                    if (YuvFrames.pickColorFormat(formats) != 0) buffer.add(info.getName());
+                } catch (Exception ignored) { }
+            }
+        } catch (Exception ignored) { }
+    }
+    /** Режим буфера: каждые 1000/BUFFER_FPS мс — новый кадр из ImageReader или повтор последнего (статичный экран). */
+    private void feedBufferFrame(SurfaceVideoRecorder owner) {
+        long now = SystemClock.elapsedRealtime();
+        if (videoFeedMs != 0 && now - videoFeedMs < 1000 / VideoCodecs.BUFFER_FPS) return;
+        Image img = null;
+        try {
+            img = reader == null ? null : reader.acquireLatestImage();
+            if (img != null) {
+                Image.Plane p = img.getPlanes()[0];
+                if (img.getWidth() >= videoYuv.w && img.getHeight() >= videoYuv.h) {
+                    videoYuv.fromRgba(p.getBuffer(), p.getRowStride(), p.getPixelStride());
+                    videoYuvReady = true;
+                }
+            }
+        } finally { if (img != null) img.close(); }
+        if (videoYuvReady && owner.queueFrame(videoYuv, (now - videoFeedOrigin) * 1000L)) videoFeedMs = now;
     }
     private void scheduleVideoPump(final SurfaceVideoRecorder owner) {
         if (!worker.postDelayed(() -> {
             if (!VideoTimeline.belongs(video, owner, recording)) return;
             try {
+                if (owner.silentSinceStart(SystemClock.elapsedRealtime()) && VideoCodecs.hasNext(videoCodecs, videoCodecIndex)) {
+                    switchSilentCodec(owner); return; // следующая попытка сама планирует свой pump или завершает запись
+                }
+                if (owner.buffered()) feedBufferFrame(owner);
                 owner.pump();
                 videoPart = owner.part();
                 scheduleVideoPump(owner);
