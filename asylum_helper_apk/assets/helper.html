@@ -128,6 +128,13 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 .plate-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .plate-name{font-size:15px;font-weight:900;color:#f8fbff;text-shadow:0 1.5px 0 #101820}
 .plate-sub{font-size:11.5px;color:#bdd0e4;margin-top:2px}
+.acc-bm-line{display:flex;align-items:baseline;gap:8px;white-space:nowrap;margin-left:auto}
+.acc-bm-k{font-size:10.5px;color:#b8cce0;font-weight:700}
+.acc-bm-line .bm-gold{font-size:20px}
+@media (max-width:380px){
+  .acc-bm-line{gap:6px}.acc-bm-k{font-size:9.5px}.acc-bm-line .bm-gold{font-size:17px}
+  .plate-kpi{padding:5px 3px}.plate-kpi .v{font-size:12px;white-space:nowrap}
+}
 .acc-badge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:9px;vertical-align:2px;
   font-size:11.5px;font-weight:900;color:#3a2200;text-shadow:none;
   background:linear-gradient(180deg,#ffe28a 0%,#f2b632 100%);border:1px solid #fff1bd;box-shadow:0 1px 0 #7a4b06}
@@ -608,9 +615,9 @@ nav button.on span{color:#3c556e;opacity:1}
           <div class="plate-name" id="acc-name">Мой аккаунт</div>
           <div class="plate-sub" id="acc-fresh-line">Данные аккаунта не считаны</div>
         </div>
-        <div style="text-align:right">
-          <div style="font-size:10.5px;color:#b8cce0;font-weight:700">ОБЩАЯ БМ АККАУНТА</div>
-          <div class="bm-gold" id="acc-bm" style="font-size:20px">Не считано</div>
+        <div class="acc-bm-line">
+          <span class="acc-bm-k">ОБЩАЯ БМ АККАУНТА</span>
+          <span class="bm-gold" id="acc-bm">Не считано</span>
         </div>
       </div>
       <div id="cnn-scan-summary" class="plate-sub" style="margin-top:6px;color:#bbf7d0;display:none"></div>
