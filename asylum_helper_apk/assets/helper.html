@@ -152,7 +152,7 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 .plate-kpi.tap{cursor:pointer;user-select:none}
 .plate-kpi.tap:hover,.plate-kpi.tap:active{border-color:#f2c14e}
 /* Модальное окно разбивки мощи — как окно «Подробности мощи» в игре */
-.la-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(6,12,20,.62)}
+.la-modal{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(6,12,20,.62)}
 .la-modal[hidden]{display:none}
 .la-modal-box{width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;margin:0;padding:0;overflow:hidden}
 .la-modal-box .la-sheet-hdr{margin:0;border-radius:11px 11px 0 0;font-size:15px}
@@ -335,14 +335,16 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
   color:#1d2f42;font:inherit
 }
 .sq-tile{
-  display:block;position:relative;aspect-ratio:1/1;width:64px;max-width:100%;margin:0 auto;border-radius:8px;overflow:hidden;
+  display:block;position:relative;width:64px;max-width:100%;margin:0 auto;border-radius:8px;overflow:hidden;
   background:linear-gradient(180deg,#ffd77a 0%,#f2a33a 55%,#d9741f 100%);
   border:2px solid #fff0bf;box-shadow:0 0 0 1.5px #a5561a,0 2px 4px rgba(0,0,0,.3)
 }
 .sq-hero.ssr .sq-tile{background:linear-gradient(180deg,#d9b6ff 0%,#a970ec 55%,#7a3fcf 100%);border-color:#f0e2ff;box-shadow:0 0 0 1.5px #5b2aa0,0 2px 4px rgba(0,0,0,.3)}
 .sq-hero.sr .sq-tile{background:linear-gradient(180deg,#a9d8ff 0%,#5aa8ef 55%,#2f74c8 100%);border-color:#e1f1ff;box-shadow:0 0 0 1.5px #1f4f8f,0 2px 4px rgba(0,0,0,.3)}
-.sq-tile .sq-ico{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.sq-tile .sq-ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+/* Квадрат без aspect-ratio/inset: их нет в WebView старше Chrome 87–88, плитка схлопывалась в полоску. */
+.sq-tile::before{content:'';display:block;padding-top:100%}
+.sq-tile .sq-ico{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;display:block}
+.sq-tile .sq-ini{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(0,0,0,.45)}
 .sq-tile .sq-cls{
   position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;color:#fff;
@@ -598,6 +600,7 @@ nav{
   display:flex;align-items:stretch;gap:5px;
   background:linear-gradient(180deg,rgba(26,37,49,.95) 0%,#151f2a 100%);
   border-top:2.5px solid #526982;
+  padding:6px 8px;
   padding:6px 8px max(6px,env(safe-area-inset-bottom));
   box-shadow:0 -5px 16px rgba(0,0,0,.52)
 }
@@ -612,8 +615,8 @@ nav button{
   text-shadow:0 1.5px 0 rgba(12,20,28,.75);
   box-shadow:inset 0 1.5px 0 rgba(224,240,255,.24)
 }
-nav button b{display:block;font-size:clamp(10px,2.8vw,13px);font-weight:900;line-height:1.2;overflow-wrap:break-word}
-nav button span{display:block;font-size:clamp(8px,2.2vw,10px);opacity:.88;margin-top:1px}
+nav button b{display:block;font-size:12px;font-size:clamp(10px,2.8vw,13px);font-weight:900;line-height:1.2;overflow-wrap:break-word}
+nav button span{display:block;font-size:9px;font-size:clamp(8px,2.2vw,10px);opacity:.88;margin-top:1px}
 nav button.on{
   background:linear-gradient(180deg,#f1f6fb 0%,#d7e3ef 64%,#c3d3e3 100%);
   border-color:#ffffff;border-bottom-color:#a5bbd0;

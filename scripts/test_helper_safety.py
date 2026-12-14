@@ -829,6 +829,22 @@ t.box.checked=false;t.box.onchange();assert.equal(t.box.checked,true);
         self.assertIn("AppUpdater.start(OverlayService.this", overlay)
 
     @unittest.skipUnless(importlib.util.find_spec("javalang"), "javalang не установлен: разбор Java пропущен")
+    def test_css_works_in_old_webview(self):
+        """minSdk 24: WebView на устройстве может быть старше Chrome 88. aspect-ratio и inset там не работают —
+        плитки отрядов схлопывались в полоску без портретов (скрин игрока, 1.0.64)."""
+        html = HTML.read_text()
+        css = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", html, re.S))
+        css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+        self.assertTrue(css)
+        for bad in ("aspect-ratio", "inset:"):
+            self.assertFalse(bad in css, "в CSS есть " + bad)
+        # Новые функции CSS — только после обычного значения того же свойства (запасной вариант).
+        for decl in re.finditer(r"([a-z-]+):([^;{}]*\b(?:clamp|min|max)\()", css):
+            prop = decl.group(1)
+            before = css[:decl.start()]
+            self.assertRegex(before[before.rfind("{"):], prop + r":(?![^;]*\b(?:clamp|min|max)\()", prop)
+        self.assertIn(".sq-tile::before{content:'';display:block;padding-top:100%}", css)
+
     def test_java_syntax(self):
         import javalang
         for java_file in sorted(SRC.glob("*.java")):
