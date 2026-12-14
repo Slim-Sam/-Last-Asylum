@@ -1,21 +1,60 @@
 #!/usr/bin/env python3
-"""Read-only Android-free UI preview. Serves only helper HTML; never opens a device/DB."""
+"""Read-only Android-free UI preview. Serves only helper HTML; never opens a device/DB.
+
+С данными игрока: сначала `python3 scripts/build_preview_profile.py` (берёт «Журналы Помощника» из origin/master и
+выгружает их настоящим ProfileDb) — тогда предпросмотр показывает героев, отряды и портреты как в приложении.
+Без файла .cache/preview/verified_heroes.json или с --empty — пустая база, как раньше.
+"""
 import argparse
+import base64
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-ASSETS = Path(__file__).resolve().parents[1] / 'asylum_helper_apk' / 'assets'
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / 'asylum_helper_apk' / 'assets'
+PROFILE = ROOT / '.cache' / 'preview' / 'verified_heroes.json'
+SOURCES = ROOT / '.cache' / 'preview' / 'sources.json'
+USE_PROFILE = True
+
+
+def preview_profile():
+    """(JSON для getVerifiedHeroes, подпись для плашки) — из выгрузки ProfileDb или пустая база."""
+    if USE_PROFILE and PROFILE.exists():
+        try:
+            ui = json.loads(PROFILE.read_text(encoding='utf-8'))
+            last = ''
+            if SOURCES.exists():
+                m = json.loads(SOURCES.read_text(encoding='utf-8')).get('last_log', '')
+                # log_YYYYMMDD_HHMMSS_xxx.json -> DD.MM HH:MM
+                if len(m) >= 19:
+                    last = f'{m[10:12]}.{m[8:10]} {m[13:15]}:{m[15:17]}'
+            note = 'данные профиля из журналов Помощника' + (' (последний ' + last + ')' if last else '') + f' · героев: {ui.get("total_count", 0)}'
+            return json.dumps(ui, ensure_ascii=True), note
+        except Exception:
+            pass
+    return json.dumps({'ok': True, 'heroes': []}), 'пустая база'
+
+
+def hero_icons():
+    folder = ASSETS / 'hero_icons'
+    if not folder.is_dir():
+        return {}
+    return {p.stem: 'data:image/webp;base64,' + base64.b64encode(p.read_bytes()).decode('ascii')
+            for p in sorted(folder.glob('*.webp'))}
 
 
 def preview_html():
     html = (ASSETS / 'helper.html').read_text(encoding='utf-8')
     data = json.dumps(json.loads((ASSETS / 'helper_data.json').read_text(encoding='utf-8')), ensure_ascii=True)
+    heroes, note = preview_profile()
+    icons = json.dumps(hero_icons())
     # Inline data avoids weakening the production connect-src CSP for a preview.
     bridge = '''<script>
 window.AndroidHost = {
- loadData: () => JSON.stringify(DATA),
- getVerifiedHeroes: () => JSON.stringify({ok:true,heroes:[]}),
+ loadData: () => JSON.stringify(@@DATA@@),
+ getVerifiedHeroes: () => JSON.stringify(@@HEROES@@),
+ heroIcon: key => (@@ICONS@@[key] || ''),
  getScans: () => '[]', reportSessions: () => JSON.stringify({ok:true,sessions:[]}),
  loadProfile: () => localStorage.previewProfile || '',
  saveProfile: value => { localStorage.previewProfile = value; return true; },
@@ -31,10 +70,10 @@ window.AndroidHost = {
  testEquipmentStorage: () => 'Предпросмотр: хранилище устройства недоступно.'
 };
 </script>
-'''.replace('DATA', data.replace('</', '<\\/'))
+'''.replace('@@ICONS@@', icons).replace('@@HEROES@@', heroes.replace('</', '<\\/')).replace('@@DATA@@', data.replace('</', '<\\/'))
     html = html.replace('<script>\n/* Безопасный мост:', bridge + '<script>\n/* Безопасный мост:', 1)
     banner = ('<div style="background:#573c13;color:#fff3d9;padding:8px 12px;font:12px/1.4 sans-serif" '
-              'role="note">Предпросмотр интерфейса · пустая база · без подключения к игре. '
+              'role="note">Предпросмотр интерфейса · ' + note + ' · без подключения к игре. '
               'Изменения настроек и заметок остаются только в этом браузере.</div>')
     return html.replace('<body>', '<body>' + banner, 1).encode('utf-8')
 
@@ -56,6 +95,8 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8080)
+    parser.add_argument('--empty', action='store_true', help='пустая база, без данных профиля')
     args = parser.parse_args()
+    USE_PROFILE = not args.empty
     print(f'Helper UI preview on 0.0.0.0:{args.port}; no game or account connection', flush=True)
     ThreadingHTTPServer(('0.0.0.0', args.port), Handler).serve_forever()
