@@ -122,6 +122,20 @@ final class HeroInspectorRunner {
         heroSegment.clear();
     }
 
+    /** Находка 43 (14.12): шаг, подтверждённый следующим кадром, но принадлежащий герою, который ещё не
+     * записан (текущий сегмент), не удаляется: при стопе на этом герое должны остаться все его кадры
+     * (на Шэдоу стоп оставил все снимки, кроме вкладки «Звёзды»). Он удаляется вместе с сегментом, если
+     * герой будет записан. */
+    private boolean heldByUnfinishedHero(PendingCleanup item) {
+        return "expected_next_step_observed".equals(item.reason) && heroSegment.contains(item);
+    }
+
+    private int failedRetries(List<PendingCleanup> retry) {
+        int n = 0;
+        for (PendingCleanup item : retry) if (!heldByUnfinishedHero(item)) n++;
+        return n;
+    }
+
     /** Report JPEGs of one accepted candidate (a WAIT candidate has only a mini). Idempotent. */
     private static void pruneReportImages(DecisionReportStore store, PendingCleanup item) throws IOException {
         if (item.miniOnly()) return; // Wait frame: no report step, only its mini.
@@ -141,6 +155,7 @@ final class HeroInspectorRunner {
         int done = 0;
         String hero = null;
         for (PendingCleanup item : acceptedCleanup) {
+            if (heldByUnfinishedHero(item)) { retry.add(item); continue; } // not a failure: waits for its hero
             try {
                 pruneReportImages(reportStore, item);
                 if (item.mini != null) minis.add(item.mini);
@@ -166,7 +181,7 @@ final class HeroInspectorRunner {
         }
         if (done > 0) journal("Очистка по ходу обхода: удалены снимки " + done + " успешных шагов"
             + (hero == null ? "" : " (последний записанный герой «" + hero + "»)")
-            + (retry.isEmpty() ? "" : "; повтор в конце обхода: " + retry.size()));
+            + (failedRetries(retry) == 0 ? "" : "; повтор в конце обхода: " + failedRetries(retry)));
     }
 
     private volatile boolean stopped = false;
@@ -263,7 +278,8 @@ final class HeroInspectorRunner {
             return false;
         }
         try {
-            ProfileDb.get(ctx).addChange("Нейрообход CNN запущен; авторазрешение 96x128 → 144x192 → 192x256 при неуверенности");
+            ProfileDb.get(ctx).addChange("Нейрообход CNN запущен; авторазрешение 96x128 → 144x192 → 192x256 при неуверенности; "
+                + (cleanupSuccessfulScreens ? "снимки записанных героев удаляются по ходу обхода" : "очистка снимков выключена — сохраняются все снимки"));
         } catch (RuntimeException e) {
             // Verified heroes could not be saved either: refuse before the first gesture.
             stopInternal(false, "Профиль Помощника не сохраняется (" + e.getMessage()
@@ -1135,6 +1151,7 @@ final class HeroInspectorRunner {
                 final java.util.concurrent.atomic.AtomicInteger cleanupFailures = new java.util.concurrent.atomic.AtomicInteger();
                 if (closingStore != null && cleanupSuccessfulScreens) {
                     for (final PendingCleanup item : acceptedCleanup) {
+                        if (heldByUnfinishedHero(item)) continue; // the stopped hero keeps all its frames
                         try {
                             pruneReportImages(closingStore, item);
                             if (item.mini != null) minisToDelete.add(item.mini);

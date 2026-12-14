@@ -67,6 +67,9 @@ public class PostRunCleanupTest {
         set("currentFrameReused",false);HeroInspectorEngine.PlannedAction plan=new HeroInspectorEngine.PlannedAction();plan.kind="tap";
         Bitmap b=new Bitmap(720,1280);call("cleanupPreviousSuccessfulStep",new Class<?>[]{Bitmap.class,HeroInspectorEngine.PlannedAction.class},b,plan);b.recycle();
     }
+    /** Finding 43: a next-frame-confirmed step is deleted only once it no longer belongs to the unfinished current
+     * hero (the hero was saved or the walk moved on). Storage-failure cases below test the cleanup path itself. */
+    @SuppressWarnings("unchecked") static void heroSegmentLeft()throws Exception { ((List<Object>)get("heroSegment")).clear(); }
     static void heroComplete()throws Exception {
         engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="tap";engine.next.targetLabel="Стрелка следующего героя «>»";
         engine.next.completedHeroRecord=new JSONObject().put("name","A").put("inspection_complete",true);
@@ -128,6 +131,12 @@ public class PostRunCleanupTest {
         // A confirmed visual transition isn't proof that the hero's stats were right.
         init(true);int incomplete=confirmed(true,"cnn_step_300_1.jpg");stopAndDrain();
         ok(!store.steps(session).getJSONObject(incomplete-1).optBoolean("images_pruned")&&store.image(session,incomplete,false).length>0&&CaptureService.deletedMinis.isEmpty(),"incomplete hero retains evidence");
+        // Finding 43 (14.12, Шэдоу): an ordinary step confirmed by the next frame inside the hero the walk stopped on stays too.
+        init(true);int heldStars=confirmed(false,"cnn_step_305_1.jpg");independentNext();
+        ok(((List<?>)get("acceptedCleanup")).size()==1,"finding 43: the step really was confirmed by the next frame");
+        stopAndDrain();
+        ok(!store.steps(session).getJSONObject(heldStars-1).optBoolean("images_pruned")&&store.image(session,heldStars,false).length>0
+            &&CaptureService.deletedMinis.isEmpty()&&!finishMessage.contains("Не удалось"),"finding 43: confirmed step of the stopped unfinished hero retained, no error");
 
         // Rejected hero then next successful hero must not inherit prior evidence.
         init(true);int rejected=confirmed(true,"cnn_step_400_1.jpg");engine.statDiagnostic=new JSONObject().put("name","bad").put("reason","sum mismatch");
@@ -286,7 +295,7 @@ public class PostRunCleanupTest {
         ok(finishMessage.contains("Не удалось очистить часть снимков"),"cleanup failure is visible in final status");
 
         // The actual async mini deletion callback reports filesystem failures.
-        init(true);int miniFail=confirmed(false,"cnn_step_480_1.jpg");independentNext();
+        init(true);int miniFail=confirmed(false,"cnn_step_480_1.jpg");independentNext();heroComplete(); // finding 43: only a saved hero's steps are deleted
         CaptureService.miniFail="cnn_step_480_1.jpg";finishAndDrain(true);
         ok(store.steps(session).getJSONObject(miniFail-1).getBoolean("images_pruned"),"report images pruned only with confirmed proof");
         ok(!CaptureService.deletedMinis.contains("cnn_step_480_1.jpg"),"failed mini remains on disk");
@@ -319,7 +328,7 @@ public class PostRunCleanupTest {
 
         // The actual capacity guard fails BEFORE dispatch: prior confirmed evidence
         // remains leased and is cleaned only after the regular stop barrier.
-        init(true);int beforeFull=confirmed(false,"cnn_step_600_1.jpg");independentNext();
+        init(true);int beforeFull=confirmed(false,"cnn_step_600_1.jpg");independentNext();heroSegmentLeft();
         File full=new File((File)getRoot(),"capacity-test.bin");
         try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(full,"rw")){r.setLength(256L*1024*1024);}forgetStoreSizeEstimate();
         engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="tap";engine.next.targetLabel="test";
@@ -337,7 +346,7 @@ public class PostRunCleanupTest {
 
         // The same capacity failure AFTER an action: never plan/dispatch a next
         // action, never delete the unresolved action, keep earlier proven cleanup.
-        init(true);int earlier=confirmed(false,"cnn_step_700_1.jpg");independentNext();
+        init(true);int earlier=confirmed(false,"cnn_step_700_1.jpg");independentNext();heroSegmentLeft();
         int unresolved=store.begin(session,JPEG,720,1280,"s","d","tap","target");
         set("currentSessionSteps",unresolved);set("inFlightStepNum",unresolved);set("inFlightMiniName","cnn_step_700_2.jpg");
         HeroInspectorEngine.ScreenshotExpectation exp=new HeroInspectorEngine.ScreenshotExpectation();set("inFlightExpectation",exp);

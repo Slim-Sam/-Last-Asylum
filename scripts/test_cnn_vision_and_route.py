@@ -1773,16 +1773,35 @@ public class RouteE2ETestMain {
             SceneUiCnn.SceneResult low=new SceneUiCnn.SceneResult(realAwaken.sceneIdx,realAwaken.scene,
                 confidence,realAwaken.runnerUpConfidence,realAwaken.sceneProbs,realAwaken.flagProbs,
                 realAwaken.errorPlateDetected,realAwaken.helperOverlayDetected,realAwaken.boxesByClass);
-            for(int attempt=0;attempt<3;attempt++) {
+            // Finding 43: this real Arthur frame carries the structural awaken proof (4th tab active + «Lv.0»).
+            // Re-reading ONE capture is never a second observation: bounded waits, then STOP, nothing recorded.
+            for(int attempt=0;attempt<5;attempt++) {
                 HeroInspectorEngine.PlannedAction action=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,
                     lowEngine,arthurAwaken,low,"low-confidence");
-                check((attempt<2 ? HeroInspectorEngine.ACT_WAIT : HeroInspectorEngine.ACT_STOP).equals(action.kind),
-                    "Low-confidence expected scene must wait twice then STOP without tapping");
+                check((attempt<4 ? HeroInspectorEngine.ACT_WAIT : HeroInspectorEngine.ACT_STOP).equals(action.kind),
+                    "Low-confidence expected scene from one capture must wait (bounded) then STOP without tapping");
                 check(action.decisionReason.contains(Float.toString(confidence)) && action.decisionReason.contains("0.75"),
                     "Diagnostic must preserve exact confidence and threshold");
                 check(action.completedHeroRecord==null && !lowEngine.currentPartialHeroRecord().has("awaken_level"),
                     "Unconfirmed tab must not record awakening or complete hero");
             }
+            // Two independent captures with the same structural proof confirm the tab; the model's low
+            // confidence is recorded verbatim and the 0.75 threshold is unchanged.
+            HeroInspectorEngine twoEngine=new HeroInspectorEngine(scene,hero,ocr,eqStore,eqCache);
+            tabObs.set(twoEngine,new JSONObject()); tabName.set(twoEngine,"Артур"); tabPending.setInt(twoEngine,3);
+            HeroInspectorEngine.PlannedAction first=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,
+                twoEngine,arthurAwaken,low,"capture-a");
+            check(HeroInspectorEngine.ACT_WAIT.equals(first.kind)&&first.decisionReason.contains("(1/2)")
+                &&first.decisionReason.contains(Float.toString(confidence)),"First structural awaken proof waits: "+first.decisionReason);
+            HeroInspectorEngine.PlannedAction second=(HeroInspectorEngine.PlannedAction)invokeTab(tabHandler,
+                twoEngine,arthurAwaken,low,"capture-b");
+            JSONObject twoRec=twoEngine.currentPartialHeroRecord();
+            check("tap".equals(second.kind)&&String.valueOf(second.targetLabel).contains("Характеристики"),
+                "Second independent structural proof proceeds to stats: "+second.kind+" "+second.decisionReason);
+            check(twoRec.getInt("awaken_level")==0&&twoRec.getJSONObject("awaken_tab_confirmation").getInt("matching_observations")==2
+                &&Math.abs(twoRec.getJSONObject("awaken_tab_confirmation").getDouble("scene_confidence")-confidence)<1e-6
+                &&twoRec.getJSONObject("awaken_tab_confirmation").getDouble("scene_threshold")==0.75,
+                "Structural awaken confirmation records Lv0 and the real low model confidence");
         }
 
         // Structural completeness, cached-sum policy and actual chart acceptance share the explicit <=4 rounding rule.

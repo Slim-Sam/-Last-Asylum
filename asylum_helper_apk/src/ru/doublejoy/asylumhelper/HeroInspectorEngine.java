@@ -221,6 +221,11 @@ final class HeroInspectorEngine {
     private int skillEvidenceAttempts = 0;
     private String previousSkillEvidence = null;
     private final Set<String> skillEvidenceSources = new HashSet<String>();
+    // Находка 43: независимое подтверждение вкладки «Пробуждение» (две разные съёмки).
+    private int awakenEvidenceFrames = 0;
+    private int awakenEvidenceAttempts = 0;
+    private String previousAwakenEvidence = null;
+    private final Set<String> awakenEvidenceSources = new HashSet<String>();
     private int settleRetries = 0;
     private int nextHeroRetries = 0;
     private final Set<String> visitedHeroCodes = new HashSet<String>();
@@ -2417,6 +2422,34 @@ final class HeroInspectorEngine {
         return evidence==null ? null : curHeroNameRu+":"+evidence;
     }
 
+    private void resetAwakenEvidence() {
+        awakenEvidenceFrames=0;awakenEvidenceAttempts=0;previousAwakenEvidence=null;
+    }
+
+    /** Находка 43 (14.12, 1.0.63, 16:9): вкладка «Пробуждение» героя, который ещё не пробуждён (Шэдоу:
+     * «Lv.0», «Требуется герой 10★», слоты под замками), модели сцен не встречалась — все кадры читались как
+     * HERO_CARD_STATS p .64–.71 без согласия масштабов, и обход останавливался на каждом прогоне. Открытая
+     * вкладка доказывается не нейросетью, а двумя пиксельными признаками сразу: подсвечена именно 4-я нижняя
+     * кнопка из четырёх, и в панели пробуждения читается «Lv.N». На вкладках «Характеристики»/«Звёзды»/«Навык»
+     * панели нет (чтение -1), а активна другая кнопка. Только путаница с карточкой героя (STATS/AWAKEN), без
+     * перекрытий; ошибка, диалог, UNKNOWN и прочие сцены по-прежнему останавливают обход. */
+    private String corroboratedAwakenTab(Bitmap bm, SceneUiCnn.SceneResult sr) {
+        if(pendingHeroTab!=3 || !("HERO_CARD_STATS".equals(sr.scene) || "HERO_CARD_AWAKEN".equals(sr.scene))
+                || sr.sceneConfidence<0f || sr.hasBlockingErrorModal() || sr.helperOverlayDetected
+                || sr.flag("overlay_system_or_helper")>=.55f || sr.flag("overlay_top_banner")>=.55f
+                || RuTextOcrCnn.hasScrollingTopBanner(bm) || curHeroNameRu==null || curHeroNameRu.isEmpty())return null;
+        int[][] tabs=HeroScreen.tabs(bm);
+        if(tabs==null || tabs.length!=4 || HeroScreen.active(bm,tabs)!=3)return null;
+        int lv=EquipmentTable.readHeroAwakenLevel(bm);
+        return lv<0 ? null : curHeroNameRu+":awaken_lv"+lv;
+    }
+
+    /** The model's own verdict is kept verbatim (exact float and the unchanged 0.75 threshold) — the structural
+     * proof never pretends the network was confident. */
+    private static String awakenModelNote(SceneUiCnn.SceneResult sr) {
+        return " (модель: "+sr.scene+" p="+Float.toString(sr.sceneConfidence)+", порог 0.75 не снижен)";
+    }
+
     private PlannedAction handleHeroSubTabs(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         boolean opticalBanner=RuTextOcrCnn.hasScrollingTopBanner(bm);
         long overlayWait=subTabOverlayBudget(sr,opticalBanner);
@@ -2427,7 +2460,7 @@ final class HeroInspectorEngine {
                 +", system_helper_cnn="+Float.toString(sr.flag("overlay_system_or_helper"))
                 +", top_banner_cnn="+Float.toString(sr.flag("overlay_top_banner"))
                 +", scrolling_banner_pixels="+opticalBanner+"]";
-            skillEvidenceFrames=0;previousSkillEvidence=null;
+            skillEvidenceFrames=0;previousSkillEvidence=null;awakenEvidenceFrames=0;previousAwakenEvidence=null;
             if(overlayWait>0)return PlannedAction.waitFor(seen,
                 "Шаг 9: вкладку перекрывает баннер/системная панель — "+subTabOverlayProgress(overlayWait)+overlayEvidence,overlayWait);
             return PlannedAction.stop(seen,"Шаг 9: перекрытие не исчезло — вкладку и данные не принимаю"+overlayEvidence);
@@ -2437,7 +2470,8 @@ final class HeroInspectorEngine {
                 || ("HERO_CARD_LOCKED".equals(sr.scene) && corroboratedSkillTab(bm,sr)!=null))) {
             return PlannedAction.stop(seen, "Неожиданная сцена при обходе нижних вкладок героя: " + sr.scene + " — стоп");
         }
-        boolean independentSkill=false;
+        boolean independentSkill=false, independentAwaken=false;
+        String awakenEvidence=null;
         // A dispatched gesture is NOT proof of arrival. Keep the cursor until the expected tab is observed.
         if (pendingHeroTab >= 0) {
             if(pendingHeroTab==2)ensureSkillDiagnostic(bm,sr);
@@ -2461,7 +2495,25 @@ final class HeroInspectorEngine {
                     "Шаг 9: вкладка «Навык» подтверждена рамкой значка и описанием; жду повторного кадра (1/2)");
                 independentSkill=true;
             } else skillEvidenceFrames=0;
-            if ((!expected.equals(sr.scene) || sr.sceneConfidence < 0.75f) && !independentSkill) {
+            awakenEvidence=(!expected.equals(sr.scene) || sr.sceneConfidence<.75f) ? corroboratedAwakenTab(bm,sr) : null;
+            if(awakenEvidence!=null) {
+                if(++awakenEvidenceAttempts>4)return PlannedAction.stop(seen,
+                    "Шаг 9: не получены два совпадающих подтверждения вкладки «Пробуждение» за ограниченное число кадров — стоп без отметки полноты"
+                    +awakenModelNote(sr));
+                // A re-read of the same capture is not a second observation.
+                if(skillFrameSource==null || skillFrameSource.trim().isEmpty()
+                        || !awakenEvidenceSources.add(skillFrameSource)) {
+                    awakenEvidenceFrames=0; previousAwakenEvidence=null;
+                    return PlannedAction.waitSettle(seen,"Шаг 9: нужен новый независимый кадр вкладки «Пробуждение»"+awakenModelNote(sr));
+                }
+                awakenEvidenceFrames=awakenEvidence.equals(previousAwakenEvidence) ? awakenEvidenceFrames+1 : 1;
+                previousAwakenEvidence=awakenEvidence;
+                if(awakenEvidenceFrames<2)return PlannedAction.waitSettle(seen,
+                    "Шаг 9: вкладка «Пробуждение» подтверждена активной кнопкой и панелью «Lv.N»; жду повторного кадра (1/2)"
+                    +awakenModelNote(sr));
+                independentAwaken=true;
+            } else awakenEvidenceFrames=0;
+            if ((!expected.equals(sr.scene) || sr.sceneConfidence < 0.75f) && !independentSkill && !independentAwaken) {
                 String confirmationIssue = !expected.equals(sr.scene)
                     ? "ожидалась сцена " + expected + ", получена " + sr.scene
                     : "уверенность p=" + Float.toString(sr.sceneConfidence) + " ниже порога 0.75";
@@ -2486,8 +2538,16 @@ final class HeroInspectorEngine {
                     .put("scene_confidence",sr.sceneConfidence).put("scene_threshold",.75f)
                     .put("matching_observations",skillEvidenceFrames).put("evidence",evidence));
             } catch(JSONException ignored) {}
+            if(independentAwaken && curHeroObs!=null)try {
+                curHeroObs.put("awaken_tab_confirmation",new JSONObject()
+                    .put("method","two_frames_active_fourth_tab_and_awaken_level_panel")
+                    .put("observed_scene",sr.scene).put("confirmed_tab","HERO_CARD_AWAKEN")
+                    .put("scene_confidence",sr.sceneConfidence).put("scene_threshold",.75f)
+                    .put("matching_observations",awakenEvidenceFrames).put("evidence",awakenEvidence));
+            } catch(JSONException ignored) {}
             skillEvidenceFrames=0;
             skillEvidenceAttempts=0;
+            resetAwakenEvidence();
             int arrived = pendingHeroTab;
             pendingHeroTab = -1;
             subTabWaitRetries = subTabTapRetries = 0;
@@ -2507,7 +2567,7 @@ final class HeroInspectorEngine {
             // and read its level from its own description.
             if(curHeroObs!=null)try {curHeroObs.put("skill_read_audit",EquipmentTable.skillReadAudit(bm,ocrCnn,curHeroNameRu));}catch(JSONException ignored) {}
             return startSkillWalk(bm,sr,seen,skillFrameSource);
-        } else if ("HERO_CARD_AWAKEN".equals(sr.scene)) {
+        } else if ("HERO_CARD_AWAKEN".equals(sr.scene) || independentAwaken) {
             recordSubTabLines(bm, "awaken");
             recordHeroAwakenTab(bm);
         }
@@ -2682,6 +2742,7 @@ final class HeroInspectorEngine {
         skillEvidenceFrames=0;
         previousSkillEvidence=null;
         skillEvidenceAttempts=0; skillEvidenceSources.clear();
+        resetAwakenEvidence(); awakenEvidenceSources.clear();
         subPhase = HeroSubPhase.SUMMARY_AND_ID;
         curHeroCode = null;
         curHeroId = 0;
