@@ -150,9 +150,27 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 .plate-kpi .v{display:block;font-size:13px;color:#f5f9ff;font-weight:900;margin-top:1px}
 .plate-kpis.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .plate-kpi.tap{cursor:pointer;user-select:none}
-.plate-kpi.tap.on{border-color:#f2c14e;background:rgba(48,40,14,.55)}
-.acc-kpi-detail{margin-top:7px;border-radius:8px;background:#eef3f8;padding:4px 10px;display:none}
-.acc-kpi-detail.on{display:block}
+.plate-kpi.tap:hover,.plate-kpi.tap:active{border-color:#f2c14e}
+/* Модальное окно разбивки мощи — как окно «Подробности мощи» в игре */
+.la-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(6,12,20,.62)}
+.la-modal[hidden]{display:none}
+.la-modal-box{width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;margin:0;padding:0;overflow:hidden}
+.la-modal-box .la-sheet-hdr{margin:0;border-radius:11px 11px 0 0;font-size:15px}
+.la-modal-x{flex:none;width:30px;height:30px;border-radius:8px;border:1.5px solid #1b467a;color:#fff;font-size:17px;font-weight:900;line-height:1;cursor:pointer;
+  background:linear-gradient(180deg,#6eb8fc 0%,#3c85dc 58%,#2c6ec0 100%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 2px 0 #194173}
+.la-modal-body{overflow:auto;padding:10px 12px 12px}
+.pw-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pw-total .bm-gold{font-size:22px}
+.pw-about{font-size:12px;color:#3c546d;margin-bottom:8px}
+.pw-item{background:var(--sheet-card);border:1px solid #8ea7c0;border-radius:8px;padding:7px 9px;margin-bottom:6px}
+.pw-item-top{display:flex;justify-content:space-between;gap:8px;font-weight:900;color:#16283a;font-size:13px}
+.pw-item-top .pw-k{color:#31465c}
+.pw-bar{height:5px;border-radius:3px;background:#d3dfeb;margin:5px 0 4px;overflow:hidden}
+.pw-bar i{display:block;height:100%;background:linear-gradient(90deg,#f6c445,#e08f1f)}
+.pw-why{font-size:11.5px;color:#4a6078;line-height:1.35}
+.pw-v{white-space:nowrap;flex:none}
+.pw-share{font-size:10.5px;color:#7a8ea4;font-weight:700;margin-left:6px}
+.pw-where{font-size:11px;color:#6a8098;margin-top:4px}
 
 /* Светлый серебристо-ледяной лист Last Asylum (как окно «Характеристики героя») */
 .la-sheet{
@@ -628,7 +646,13 @@ nav button.on span{color:#3c556e;opacity:1}
         <div class="plate-kpi"><span class="k">Технология</span><span class="v">Не считано</span></div>
         <div class="plate-kpi"><span class="k">Ворон</span><span class="v">Не считано</span></div>
       </div>
-      <div class="acc-kpi-detail" id="acc-kpi-detail"></div>
+    </div>
+
+    <div class="la-modal" id="acc-modal" hidden role="dialog" aria-modal="true" aria-labelledby="acc-modal-title">
+      <div class="la-sheet la-modal-box">
+        <div class="la-sheet-hdr"><span id="acc-modal-title">Подробности мощи</span><button type="button" class="la-modal-x" id="acc-modal-x" aria-label="Закрыть">✕</button></div>
+        <div class="la-modal-body" id="acc-modal-body"></div>
+      </div>
     </div>
 
     <!-- Назначения отрядов из обхода -->
@@ -919,6 +943,36 @@ function readAccountObservations(){
     return o;
   } catch(e) { return null; }
 }
+// Числа вида «1 360 000» не разрываются переносом строки.
+function nbNum(t){ return String(t).replace(/(\d|Ур\.) (?=\d)/g, '$1\u00a0'); }
+function closePowerModal(){
+  const m = document.getElementById('acc-modal');
+  if (m) m.hidden = true;
+}
+function openPowerModal(k, where){
+  const m = document.getElementById('acc-modal');
+  const body = document.getElementById('acc-modal-body');
+  if (!m || !body || !k) return;
+  const total = parseDigits(k.v);
+  document.getElementById('acc-modal-title').textContent = accObsText(k.k, 40);
+  const rows = Array.isArray(k.rows) ? k.rows.slice(0, 20).filter(r => r && typeof r === 'object') : [];
+  body.innerHTML = '<div class="pw-total"><span class="pw-k">Всего</span><span class="bm-gold">' + esc(accObsText(k.v, 40)) + '</span></div>' +
+    (accObsText(k.about, 300) ? '<div class="pw-about">' + esc(accObsText(k.about, 300)) + '</div>' : '') +
+    rows.map(function(r){
+      const v = parseDigits(r.v);
+      const pct = total && v ? Math.max(1, Math.min(100, Math.round(v * 1000 / total) / 10)) : 0;
+      return '<div class="pw-item"><div class="pw-item-top"><span class="pw-k">' + esc(accObsText(r.k, 80)) + '</span><span class="pw-v">' + esc(accObsText(r.v, 40)) +
+        (rows.length > 1 && pct ? '<span class="pw-share">' + String(pct).replace('.', ',') + '%</span>' : '') + '</span></div>' +
+        (rows.length > 1 && pct ? '<div class="pw-bar"><i style="width:' + pct + '%"></i></div>' : '') +
+        (accObsText(r.why, 400) ? '<div class="pw-why">' + esc(nbNum(accObsText(r.why, 400))) + '</div>' : '') + '</div>';
+    }).join('') +
+    (where ? '<div class="pw-where">' + esc(where) + '</div>' : '');
+  m.hidden = false;
+  const x = document.getElementById('acc-modal-x');
+  if (x) { x.onclick = closePowerModal; x.focus(); }
+  m.onclick = function(e){ if (e.target === m) closePowerModal(); };
+}
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePowerModal(); });
 function renderAccountObservations(){
   const o = readAccountObservations();
   if (!o) return false;
@@ -951,22 +1005,10 @@ function renderAccountObservations(){
       return '<div class="plate-kpi' + (tap ? ' tap' : '') + '" data-kpi="' + i + '"><span class="k">' + esc(accObsText(k.k, 40)) + '</span><span class="v">' +
         esc(accObsText(k.v, 40) || 'Не считано') + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</div>';
     }).join('');
-    // Нажатие на плашку раскрывает её строки, как окно «Подробности мощи» в игре.
-    const detail = document.getElementById('acc-kpi-detail');
+    // Нажатие на плашку открывает окно с разбивкой: каждый пункт, его доля и откуда он берётся.
+    const where = accObsText(hd.kpis_where, 160);
     kpis.querySelectorAll('.plate-kpi.tap').forEach(function(el){
-      el.onclick = function(){
-        const k = list[parseInt(el.getAttribute('data-kpi'), 10)];
-        const was = el.classList.contains('on');
-        kpis.querySelectorAll('.plate-kpi').forEach(x => x.classList.remove('on'));
-        if (!detail) return;
-        if (was) { detail.classList.remove('on'); detail.innerHTML = ''; return; }
-        el.classList.add('on');
-        detail.innerHTML = k.rows.slice(0, 20).map(function(r){
-          return r && typeof r === 'object' ? '<div class="la-row"><span class="rk">' + esc(accObsText(r.k, 80)) +
-            '</span><span class="rv">' + esc(accObsText(r.v, 40)) + '</span></div>' : '';
-        }).join('');
-        detail.classList.add('on');
-      };
+      el.onclick = function(){ openPowerModal(list[parseInt(el.getAttribute('data-kpi'), 10)], where); };
     });
   }
   const host = document.getElementById('acc-boosters');

@@ -42,9 +42,18 @@ ok(r.d.getElementById('acc-name').textContent===A.header.title+A.header.badge&&r
 ok(r.d.getElementById('acc-fresh-line').style.display==='none','пустая строка под ником скрыта');
 ok([...r.d.querySelectorAll('#acc-kpis .plate-kpi .s')].length===A.header.kpis.filter(k=>k.sub).length,'подписи под плашками');
 ok(r.d.querySelectorAll('#acc-kpis .plate-kpi').length===5&&r.d.getElementById('acc-kpis').classList.contains('n5'),'5 частей мощи, как в игре');
-{const k0=r.d.querySelector('#acc-kpis .plate-kpi.tap');k0.click();const det=r.d.getElementById('acc-kpi-detail');
- ok(det.classList.contains('on')&&det.querySelectorAll('.la-row').length===A.header.kpis[0].rows.length,'нажатие на плашку раскрывает её строки');
- k0.click();ok(!det.classList.contains('on'),'повторное нажатие сворачивает');}
+ok(A.header.kpis.every(k=>k.rows.reduce((t,x)=>t+Number(x.v.replace(/\D/g,'')),0)===Number(k.v.replace(/\D/g,''))),'пункты каждой плашки в сумме дают её мощь');
+{const m=r.d.getElementById('acc-modal');ok(m.hidden,'окно разбивки закрыто по умолчанию');
+ const all=[...r.d.querySelectorAll('#acc-kpis .plate-kpi.tap')];ok(all.length===5,'все 5 плашек нажимаются');
+ all.forEach((el,i)=>{el.click();const K=A.header.kpis[i];
+   ok(!m.hidden&&r.d.getElementById('acc-modal-title').textContent===K.k&&m.querySelectorAll('.pw-item').length===K.rows.length
+     &&[...m.querySelectorAll('.pw-why')].length===K.rows.length,'окно «'+K.k+'»: '+K.rows.length+' пункт(ов) с пояснением');
+   r.d.getElementById('acc-modal-x').click();ok(m.hidden,'закрывается крестиком');});
+ all[0].click();m.dispatchEvent(new r.w.MouseEvent('click',{bubbles:true}));ok(m.hidden,'закрывается нажатием мимо окна');
+ all[0].click();r.d.dispatchEvent(new r.w.KeyboardEvent('keydown',{key:'Escape'}));ok(m.hidden,'закрывается по Esc');
+ const ev=JSON.parse(acc);ev.header.kpis[0].rows[0].why='<img src=x onerror="window.__y=1">';
+ const r2=run({getAccountObservations:()=>JSON.stringify(ev)});r2.d.querySelector('#acc-kpis .plate-kpi.tap').click();
+ ok(!r2.d.querySelector('#acc-modal img')&&r2.w.__y===undefined,'пояснения экранируются');}
 const secs=[...r.d.querySelectorAll('#acc-boosters [data-acc-obs]')];
 ok(secs.length===A.sections.length,'разделов '+secs.length);
 const rows=[...r.d.querySelectorAll('#acc-boosters .la-row')];
