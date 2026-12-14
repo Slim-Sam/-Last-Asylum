@@ -133,7 +133,17 @@ public class VideoTest {
   ok(!buf.queueFrame(y,500_000),"no input after finish");
  }
  MediaCodec.useImage=false;
- System.out.println("PASS: PTS, stall, keyframe rotation, single encoder, stale owner, stop, finalize failure, part limit, silent codec, buffer input");
+ // 15.12 BlueStacks: кадры только по концу потока. Кусок не считается молчащим и не падает по «6 с без кадров»;
+ // по концу потока все кадры попадают в часть.
+ List<File> segSaved=new ArrayList<>();
+ SurfaceVideoRecorder seg=new SurfaceVideoRecorder(new Context(),dir,"seg",720,1280,24,"OMX.google.h264.encoder",false,(f,p)->segSaved.add(f));
+ seg.segmentMode();seg.start();MediaCodec sc=MediaCodec.last;ok(seg.segmented(),"segment flag");
+ for(int i=0;i<8;i++){SystemClock.now+=1000;seg.pump();}
+ ok(!seg.silentSinceStart(SystemClock.now)&&seg.frames()==0&&sc.sync==0,"segment: silence is normal, no sync spam");
+ sc.sample(100,0,1);for(int i=1;i<50;i++)sc.sample(100,i*100_000L,0);
+ ok(seg.finish("segment")&&segSaved.size()==1&&seg.frames()==50,"segment flushes all frames at EOS "+seg.frames());
+ ok(VideoCodecs.SEGMENT_DRAIN_MS>=SurfaceVideoRecorder.EOS_DRAIN_MS&&SurfaceVideoRecorder.EOS_DRAIN_MS>=4000,"EOS drain long enough for OMX.google (1.47 s seen)");
+ System.out.println("PASS: PTS, stall, keyframe rotation, single encoder, stale owner, stop, finalize failure, part limit, silent codec, buffer input, EOS-only segments");
  }}'''
 }
 class VideoRecordingTests(unittest.TestCase):
@@ -179,9 +189,13 @@ public class YuvTest { static void ok(boolean b,String m){if(!b)throw new Assert
   ok(YuvFrames.pickColorFormat(new int[]{21,19})==19&&YuvFrames.pickColorFormat(new int[]{21})==21&&YuvFrames.pickColorFormat(new int[]{0x7F000789})==0,"color pick");
   List<String> enc=Arrays.asList("OMX.google.h264.encoder","c2.android.avc.encoder","OMX.qcom.video.encoder.avc");
   List<String> at=VideoCodecs.attempts(enc,enc,null);
-  ok(at.get(0).equals("OMX.qcom.video.encoder.avc|surface")&&at.get(2).equals("OMX.google.h264.encoder|surface")&&at.get(3).equals("OMX.qcom.video.encoder.avc|buffer")&&at.size()==6,"order "+at);
+  ok(at.get(0).equals("OMX.qcom.video.encoder.avc|surface")&&at.get(2).equals("OMX.google.h264.encoder|surface")&&at.get(3).equals("OMX.qcom.video.encoder.avc|segment")&&at.get(6).equals("OMX.qcom.video.encoder.avc|buffer")&&at.size()==9,"order "+at);
   at=VideoCodecs.attempts(Arrays.asList("OMX.google.h264.encoder"),Arrays.asList("OMX.google.h264.encoder"),new HashSet<>(Arrays.asList("OMX.google.h264.encoder|surface")));
-  ok(at.equals(Arrays.asList("OMX.google.h264.encoder|buffer","OMX.google.h264.encoder|surface")),"silent last "+at);
+  ok(at.equals(Arrays.asList("OMX.google.h264.encoder|segment","OMX.google.h264.encoder|buffer","OMX.google.h264.encoder|surface")),"silent last "+at);
+  // BlueStacks после 1.0.66: молчали и поверхность, и буфер → следующая запись сразу кусками.
+  at=VideoCodecs.attempts(Arrays.asList("OMX.google.h264.encoder"),Arrays.asList("OMX.google.h264.encoder"),new HashSet<>(Arrays.asList("OMX.google.h264.encoder|surface","OMX.google.h264.encoder|buffer")));
+  ok(at.get(0).equals("OMX.google.h264.encoder|segment")&&at.size()==3,"bluestacks starts with segments "+at);
+  ok(VideoCodecs.segment("x|segment")&&!VideoCodecs.buffer("x|segment")&&VideoCodecs.codec("x|segment").equals("x"),"segment parse");
   ok(VideoCodecs.attempts(new ArrayList<>(),new ArrayList<>(),null).equals(Arrays.asList("|surface"))&&VideoCodecs.codec("|surface")==null,"system default");
   ok(VideoCodecs.buffer("x|buffer")&&!VideoCodecs.buffer("x|surface")&&VideoCodecs.codec("x|buffer").equals("x"),"parse");
   System.out.println("PASS YUV BT.601, NV12/I420, colour pick, attempt order");

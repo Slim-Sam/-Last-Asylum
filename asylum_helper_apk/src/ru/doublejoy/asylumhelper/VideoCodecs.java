@@ -30,7 +30,18 @@ final class VideoCodecs {
 
     /** Частота подачи кадров в режиме буфера (кадр из ImageReader каждые 100 мс, статичный экран — повтор). */
     static final int BUFFER_FPS = 10;
-    static final String SURFACE = "surface", BUFFER = "buffer";
+    static final String SURFACE = "surface", BUFFER = "buffer", SEGMENT = "segment";
+
+    /**
+     * Режим коротких кусков (журнал BlueStacks 15.12, 1.0.66): OMX.google.h264.encoder и с поверхностью, и с буферами
+     * не отдаёт НИ ОДНОГО кадра, пока не получит конец потока, — а по концу потока отдаёт все (53 кадра за 6 с).
+     * Поэтому кодер перезапускается каждые SEGMENT_MS: новый кодер получает экран, старый — конец потока и
+     * сливается до SEGMENT_DRAIN_MS. Каждый кусок — отдельная часть MP4.
+     */
+    static final long SEGMENT_MS = 5000;
+    static final long SEGMENT_DRAIN_MS = 6000;
+    /** Сколько пустых кусков подряд — и режим коротких кусков считается молчащим. */
+    static final int SEGMENT_EMPTY_LIMIT = 2;
 
     /** Кандидаты одного режима по порядку попыток. */
     static List<String> order(Collection<String> encoders, Collection<String> silent) {
@@ -47,13 +58,15 @@ final class VideoCodecs {
     }
 
     /**
-     * Попытки «кодер|режим»: сначала поверхность (дёшево), затем буфер (надёжно на эмуляторах).
+     * Попытки «кодер|режим»: сначала поверхность (дёшево), затем короткие куски с поверхностью, затем буфер.
      * silent — попытки, которые уже молчали на этом устройстве: они в самом конце, так что после первого
      * провала следующая запись сразу начинается с рабочего варианта. Пустые списки — «|surface» (выбор системы).
      */
     static List<String> attempts(Collection<String> surfaceEncoders, Collection<String> bufferEncoders, Collection<String> silent) {
         List<String> good = new ArrayList<>(), bad = new ArrayList<>();
         for (String e : order(surfaceEncoders, null)) add(e + "|" + SURFACE, silent, good, bad);
+        // Короткие куски — раньше буфера: на BlueStacks буфер ещё и давал чёрный экран игры (15.12).
+        for (String e : order(surfaceEncoders, null)) add(e + "|" + SEGMENT, silent, good, bad);
         for (String e : order(bufferEncoders, null)) add(e + "|" + BUFFER, silent, good, bad);
         if (good.isEmpty() && bad.isEmpty()) good.add("|" + SURFACE);
         good.addAll(bad);
@@ -65,6 +78,7 @@ final class VideoCodecs {
     }
     static String codec(String attempt) { int i = attempt.indexOf('|'); String n = i < 0 ? attempt : attempt.substring(0, i); return n.isEmpty() ? null : n; }
     static boolean buffer(String attempt) { return attempt.endsWith("|" + BUFFER); }
+    static boolean segment(String attempt) { return attempt.endsWith("|" + SEGMENT); }
 
     /** Есть ли куда переключиться после кандидата index. */
     static boolean hasNext(List<String> order, int index) { return index + 1 < order.size(); }

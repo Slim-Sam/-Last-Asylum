@@ -68,6 +68,8 @@ public class CaptureService extends Service {
     private YuvFrames videoYuv;
     private boolean videoYuvReady;
     private long videoFeedMs, videoFeedOrigin;
+    /** Режим коротких кусков: сколько кусков подряд закрылись пустыми. */
+    private int videoEmptySegments;
     private int videoW, videoH;
     private static volatile boolean recording;
     private static volatile long videoStartedMs;
@@ -631,22 +633,21 @@ public class CaptureService extends Service {
         String attempt = videoCodecIndex < videoCodecs.size() ? videoCodecs.get(videoCodecIndex) : "|" + VideoCodecs.SURFACE;
         String name = VideoCodecs.codec(attempt);
         boolean buffer = VideoCodecs.buffer(attempt);
+        boolean segment = VideoCodecs.segment(attempt);
         try {
-            final SurfaceVideoRecorder current = new SurfaceVideoRecorder(this, dir, videoCategory,
-                    videoW, videoH, maxParts(), name, buffer, (file, part) -> {
-                savedParts.add(file); videoPart = part;
-                final String cat = videoCategory;
-                main.post(() -> { MainActivity a = MainActivity.get();
-                    if (a != null) a.notifyScanDone(cat, file.getName()); });
-                // Decoder work is not done inside codec's output-buffer loop.
-                final SurfaceVideoRecorder owner = video;
-                worker.post(() -> { if (VideoTimeline.belongs(video, owner, recording)) checkPartForPlate(file); });
-            });
+            final SurfaceVideoRecorder current = newRecorder(dir, name, buffer);
+            if (segment) current.segmentMode();
             video = current;
+            videoEmptySegments = 0;
             if (buffer) {
                 // Экран остаётся на ImageReader: снимки/миниатюры во время записи и так запрещены (recording).
-                if (videoW != width || videoH != height) display.resize(width, height, density);
-                display.setSurface(reader.getSurface());
+                // После попытки с поверхностью — новый ImageReader: на BlueStacks повторно подключённый
+                // старый давал чёрный экран игры (видео 15.12), а свежий — как при первом снимке.
+                if (videoCodecIndex > 0) attachFreshReader();
+                else {
+                    if (videoW != width || videoH != height) display.resize(width, height, density);
+                    display.setSurface(reader.getSurface());
+                }
                 if (videoYuv == null || videoYuv.w != videoW || videoYuv.h != videoH) videoYuv = new YuvFrames(videoW, videoH);
                 videoYuvReady = false; videoFeedMs = 0; videoFeedOrigin = SystemClock.elapsedRealtime();
             } else {
@@ -666,6 +667,76 @@ public class CaptureService extends Service {
             endVideo(false);
             toast("Не удалось начать запись: " + e.getMessage());
         } finally { OverlayService.refresh(); }
+    }
+    /** Кодер записи; часть MP4 сразу попадает в savedParts (и в режиме коротких кусков — каждый кусок). */
+    private SurfaceVideoRecorder newRecorder(File dir, String name, boolean buffer) throws Exception {
+        return new SurfaceVideoRecorder(this, dir, videoCategory,
+                videoW, videoH, maxParts(), name, buffer, (file, part) -> {
+            savedParts.add(file); videoPart = Math.max(part, savedParts.size());
+            final String cat = videoCategory;
+            main.post(() -> { MainActivity a = MainActivity.get();
+                if (a != null) a.notifyScanDone(cat, file.getName()); });
+            // Decoder work is not done inside codec's output-buffer loop.
+            final SurfaceVideoRecorder owner = video;
+            worker.post(() -> { if (VideoTimeline.belongs(video, owner, recording)) checkPartForPlate(file); });
+        });
+    }
+    /**
+     * Короткие куски (BlueStacks, 15.12): новый кодер того же имени сразу получает экран, старый получает конец
+     * потока и сливается — только тогда OMX.google отдаёт кадры. Два пустых куска подряд — режим молчит:
+     * следующая попытка (буфер) или стоп. Предел частей — как у обычной записи.
+     */
+    private void rotateSegment(SurfaceVideoRecorder owner) {
+        File dir = getExternalFilesDir("scan");
+        if (dir == null) { endVideo(false); toast("Хранилище недоступно"); return; }
+        String name = owner.codecName();
+        SurfaceVideoRecorder next = null;
+        try {
+            next = newRecorder(dir, name.isEmpty() ? null : name, false);
+            next.segmentMode();
+            display.setSurface(next.surface());
+            next.start();
+        } catch (Exception e) {
+            if (next != null) next.abandon("segment_start_failed");
+            next = null;
+            owner.event("segment_overlap_failed", e.toString());
+        }
+        int before = savedParts.size();
+        video = next; // старый кусок больше не владеет записью: его поздние pump'ы ничего не делают
+        owner.finish("segment");
+        if (next == null) {
+            // Два кодера сразу не поднялись — без перекрытия: старый уже слит, теперь новый.
+            try {
+                next = newRecorder(dir, name.isEmpty() ? null : name, false);
+                next.segmentMode();
+                display.setSurface(next.surface());
+                next.start();
+                video = next;
+            } catch (Exception e) {
+                if (next != null) next.abandon("segment_start_failed");
+                VideoDiagnostics.event(this, "start", "segment_start_failed", e.toString());
+                video = owner; // endVideo закрывает уже закрытый кусок без повторного слива
+                endVideo(false);
+                toast("Запись остановлена: не удалось запустить следующий кусок. Готовые части сохранены.");
+                return;
+            }
+        }
+        videoEmptySegments = savedParts.size() > before ? 0 : videoEmptySegments + 1;
+        if (videoEmptySegments >= VideoCodecs.SEGMENT_EMPTY_LIMIT && savedParts.isEmpty()) {
+            if (VideoCodecs.hasNext(videoCodecs, videoCodecIndex)) { switchSilentCodec(next); return; }
+            endVideo(false);
+            toast("Запись остановлена: кодер не выдаёт кадры даже по кускам. Диагностика добавлена в отчёт.");
+            return;
+        }
+        // Кусок — 5 с, обычная часть — до 10 МБ: кусков разрешаем вчетверо больше (видео 24 → 96 = 8 мин).
+        int limit = maxParts() * 4;
+        if (savedParts.size() >= limit) {
+            endVideo(false);
+            toast("Запись остановлена: достигнут предел частей (" + limit + "). Всё снятое сохранено.");
+            return;
+        }
+        videoPart = savedParts.size() + 1;
+        scheduleVideoPump(next);
     }
     /** Кодер молчит с самого начала: запомнить его как плохой для этого устройства и перейти к следующему. */
     private void switchSilentCodec(SurfaceVideoRecorder owner) {
@@ -731,9 +802,12 @@ public class CaptureService extends Service {
                 if (owner.silentSinceStart(SystemClock.elapsedRealtime()) && VideoCodecs.hasNext(videoCodecs, videoCodecIndex)) {
                     switchSilentCodec(owner); return; // следующая попытка сама планирует свой pump или завершает запись
                 }
+                if (owner.segmented() && SystemClock.elapsedRealtime() - owner.startedAtMs() >= VideoCodecs.SEGMENT_MS) {
+                    rotateSegment(owner); return; // следующий кусок сам планирует свой pump или завершает запись
+                }
                 if (owner.buffered()) feedBufferFrame(owner);
                 owner.pump();
-                videoPart = owner.part();
+                videoPart = owner.segmented() ? savedParts.size() + 1 : owner.part();
                 scheduleVideoPump(owner);
             } catch (Exception e) {
                 owner.event("error", e.toString());
@@ -750,10 +824,25 @@ public class CaptureService extends Service {
     /** Возвращает виртуальный экран на ImageReader только по завершении всей записи. */
     private void restoreReaderSurface() {
         if (display == null || reader == null) return;
+        try { attachFreshReader(); }
+        catch (Exception e) { toast("Не удалось вернуть режим снимков: " + e.getMessage()); }
+    }
+    /** Экран — на НОВЫЙ ImageReader того же размера (старый закрывается). BlueStacks 15.12: повторно подключённый
+     *  после кодера старый ImageReader получал только оверлей, игра — чёрная. Не вышло создать — старый. */
+    private void attachFreshReader() {
+        if (videoW != width || videoH != height) display.resize(width, height, density);
+        ImageReader next = null;
         try {
-            if (videoW != width || videoH != height) display.resize(width, height, density);
+            next = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
+            display.setSurface(next.getSurface());
+            ImageReader old = reader;
+            reader = next;
+            next = null;
+            if (old != null) old.close();
+        } catch (Exception e) {
+            if (next != null) next.close();
             display.setSurface(reader.getSurface());
-        } catch (Exception e) { toast("Не удалось вернуть режим снимков: " + e.getMessage()); }
+        }
     }
     public static long recordingElapsedSeconds() {
         return Math.max(0, (SystemClock.elapsedRealtime() - videoStartedElapsed) / 1000);
@@ -761,6 +850,7 @@ public class CaptureService extends Service {
     public static String videoStatus() {
         CaptureService s = instance;
         SurfaceVideoRecorder current = s == null ? null : s.video;
+        if (current != null && current.segmented()) return s.savedParts.isEmpty() ? "запуск" : "запись";
         return current == null || current.frames() == 0 ? "запуск"
                 : current.waitingForFrames() ? "ожидание кадров" : "запись";
     }

@@ -16,6 +16,7 @@ import java.util.UUID;
  * Called exclusively by CaptureService's worker. No timers/restarts or game actions here. */
 final class SurfaceVideoRecorder {
     interface Listener { void saved(File file, int part); }
+    static final long EOS_DRAIN_MS = 4000;
     private final Context context;
     private final File dir;
     private final String category, session = UUID.randomUUID().toString();
@@ -37,6 +38,8 @@ final class SurfaceVideoRecorder {
     private int width, height;
     private long lastInputUs = -1;
     private int inputFrames;
+    /** Кусок записи коротких кусков: молчание до конца потока — норма, проверки «нет кадров» не действуют. */
+    private boolean segmented;
 
     SurfaceVideoRecorder(Context c, File dir, String category, int w, int h, int maxParts, Listener l) throws Exception {
         this(c, dir, category, w, h, maxParts, null, false, l);
@@ -73,6 +76,10 @@ final class SurfaceVideoRecorder {
         } catch (Exception e) { release(); throw e; }
     }
     boolean buffered() { return bufferColor != 0; }
+    /** Включить режим куска (до start): кодер отдаёт кадры только по концу потока (BlueStacks, 15.12). */
+    void segmentMode() { segmented = true; }
+    boolean segmented() { return segmented; }
+    long startedAtMs() { return startedAtMs; }
     int inputFrames() { return inputFrames; }
     /** Подать один кадр в режиме буфера. false — у кодера нет свободного входного буфера (кадр пропущен). */
     boolean queueFrame(YuvFrames f, long ptsUs) {
@@ -104,7 +111,7 @@ final class SurfaceVideoRecorder {
     String codecName() { try { return codec == null ? "" : codec.getName(); } catch (Exception e) { return ""; } }
     /** Кодер работает ≥ FIRST_OUTPUT_MS и не отдал ни одного кадра — молчит (BlueStacks, OMX.google 08.12). */
     boolean silentSinceStart(long nowMs) {
-        return started && !closed && part == 0 && timeline.frames == 0 && nowMs - startedAtMs >= VideoCodecs.FIRST_OUTPUT_MS;
+        return started && !closed && !segmented && part == 0 && timeline.frames == 0 && nowMs - startedAtMs >= VideoCodecs.FIRST_OUTPUT_MS;
     }
     /** Бросить молчащий кодер без слива: частей нет, сохранять нечего; поверхность и кодер освобождаются. */
     void abandon(String reason) {
@@ -124,6 +131,10 @@ final class SurfaceVideoRecorder {
         drain(false);
         long now = SystemClock.elapsedRealtime();
         if (eos) throw new IllegalStateException("Кодер неожиданно завершил поток");
+        if (segmented) {
+            if (now - lastProgressMs >= 5000) { event("progress", "segment frames=" + timeline.frames + " bytes=" + bytes); lastProgressMs = now; }
+            return;
+        }
         if (timeline.stalled(now)) throw new IllegalStateException("Нет выходных видеокадров 6 секунд");
         if (part == 0 && now - startedAtMs >= VideoTimeline.STALL_MS)
             throw new IllegalStateException("Нет первого ключевого кадра 6 секунд");
@@ -212,9 +223,11 @@ final class SurfaceVideoRecorder {
                     if (index >= 0) codec.queueInputBuffer(index, 0, 0, lastInputUs + 1, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                     else event("eos_no_input", "нет входного буфера для конца потока");
                 } else codec.signalEndOfInputStream();
-                long deadline = SystemClock.elapsedRealtime() + 1500;
+                // BlueStacks 15.12: OMX.google начал отдавать кадры через 1,47 с после конца потока — 1,5 с мало.
+                long wait = segmented ? VideoCodecs.SEGMENT_DRAIN_MS : EOS_DRAIN_MS;
+                long deadline = SystemClock.elapsedRealtime() + wait;
                 while (!eos && SystemClock.elapsedRealtime() < deadline) drain(true);
-                if (!eos) event("eos_timeout", "1.5 seconds; finalizing received samples");
+                if (!eos) event("eos_timeout", (wait / 1000.0) + " seconds; finalizing received samples");
             }
         } catch (Exception e) { finishedOk = false; event("drain_failed", e.toString()); }
         finally {

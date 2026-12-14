@@ -13,7 +13,8 @@ import java.util.*;import java.io.*;import android.os.SystemClock;
 class CaptureService {
  Handler worker=new Handler(),main=new Handler();SurfaceVideoRecorder video;boolean recording,closing,capturing,videoMode;int videoPart,stops,width=720,height=1280,videoW,videoH,density=320;long videoStartedMs,videoStartedElapsed;
  String videoCategory;List<File> savedParts=new ArrayList<>();Reader reader=new Reader();Display display=new Display();List<String> messages=new ArrayList<>();
- List<String> videoCodecs=new ArrayList<>();int videoCodecIndex;YuvFrames videoYuv;boolean videoYuvReady;long videoFeedMs,videoFeedOrigin;Prefs prefs=new Prefs();
+ List<String> videoCodecs=new ArrayList<>();int videoCodecIndex;YuvFrames videoYuv;boolean videoYuvReady;long videoFeedMs,videoFeedOrigin;Prefs prefs=new Prefs();int videoEmptySegments,freshReaders;
+ void attachFreshReader(){reader=new Reader();display.setSurface(reader.getSurface());freshReaders++;}
  Prefs getSharedPreferences(String n,int m){return prefs;}
  void endVideo(boolean unused){stops++;recording=false;videoMode=false;video=null;}void toast(String m){messages.add(m);}
  File getExternalFilesDir(String key){return new File(".");}int maxParts(){return 2;}void checkPartForPlate(File f){}
@@ -30,9 +31,12 @@ class VideoDiagnostics {static void event(CaptureService c,String s,String event
 class OverlayService {static boolean otherHide;static void restore(){otherHide=false;}static void refresh(){}}
 class MainActivity {static MainActivity get(){return null;}void notifyScanDone(String s,String n){}}
 class SurfaceVideoRecorder {interface Part {void accept(File file,int part);}static List<SurfaceVideoRecorder> made=new ArrayList<>();
- int pumps,events,queued;boolean fail,silent,abandoned,buffer;String name;List<Long> pts=new ArrayList<>();Object surface=new Object();
- SurfaceVideoRecorder(){}SurfaceVideoRecorder(CaptureService c,File dir,String key,int w,int h,int count,String name,boolean buffer,Part p){this.name=name;this.buffer=buffer;made.add(this);}
- Object surface(){return buffer?null:surface;}void start(){}void pump() throws Exception {pumps++;if(fail)throw new Exception("fake codec error");}int part(){return 1;}void event(String a,String b){events++;}
+ int pumps,events,queued,finishes;boolean fail,silent,abandoned,buffer,segmented,started;String name;List<Long> pts=new ArrayList<>();Object surface=new Object();Part part;
+ static int framesPerSegment=1;long startedAt;
+ SurfaceVideoRecorder(){}SurfaceVideoRecorder(CaptureService c,File dir,String key,int w,int h,int count,String name,boolean buffer,Part p){this.name=name;this.buffer=buffer;this.part=p;made.add(this);}
+ void segmentMode(){segmented=true;}boolean segmented(){return segmented;}long startedAtMs(){return startedAt;}
+ boolean finish(String why){finishes++;if(segmented&&framesPerSegment>0&&part!=null)part.accept(new File("seg"+made.indexOf(this)+".mp4"),1);return true;}
+ Object surface(){return buffer?null:surface;}void start(){started=true;startedAt=SystemClock.elapsedRealtime();}void pump() throws Exception {pumps++;if(fail)throw new Exception("fake codec error");}int part(){return 1;}void event(String a,String b){events++;}
  boolean silentSinceStart(long now){return silent;}void abandon(String r){abandoned=true;}boolean buffered(){return buffer;}String codecName(){return name;}
  boolean queueFrame(YuvFrames f,long p){queued++;pts.add(p);return true;}}
 class VideoPumpHandoffTest {
@@ -55,8 +59,9 @@ class VideoPumpHandoffTest {
   ok(!c.recording&&c.stops==1&&a.events==1,"pump failure still stops and logs");
   // 14.12: молчащий кодер с поверхностью → тот же кодер через буферы, попытка запоминается на устройстве.
   android.media.MediaCodecList.names=new String[]{"OMX.google.h264.encoder"};
-  SystemClock.now=1000;c=new CaptureService();c.display=new Display();begin.invoke(c,"lesson_power");
-  ok(c.recording&&c.videoCodecs.equals(Arrays.asList("OMX.google.h264.encoder|surface","OMX.google.h264.encoder|buffer")),"attempts "+c.videoCodecs);
+  // (куски уже молчали на этом устройстве → они в конце, путь «поверхность → буфер»)
+  SystemClock.now=1000;c=new CaptureService();c.display=new Display();c.prefs.silent.add("OMX.google.h264.encoder|segment");begin.invoke(c,"lesson_power");
+  ok(c.recording&&c.videoCodecs.equals(Arrays.asList("OMX.google.h264.encoder|surface","OMX.google.h264.encoder|buffer","OMX.google.h264.encoder|segment")),"attempts "+c.videoCodecs);
   SurfaceVideoRecorder first=c.video;ok(first.name.equals("OMX.google.h264.encoder")&&!first.buffer&&c.display.surface==first.surface,"surface first");
   first.silent=true;c.worker.one();
   SurfaceVideoRecorder second=c.video;ok(first.abandoned&&second!=first&&second.buffer&&c.recording&&c.stops==0,"silent surface switches to buffer");
@@ -71,7 +76,25 @@ class VideoPumpHandoffTest {
   CaptureService again=new CaptureService();again.display=new Display();again.prefs=c.prefs;begin.invoke(again,"heroes");
   ok(again.video.buffer&&again.videoCodecs.get(0).endsWith("|buffer"),"next recording starts with the working attempt");
   second.silent=false;
-  System.out.println("PASS actual video pump scheduling: initial/recurrent queue rejection, stale owner, codec failure, silent codec → buffer");
+  // 15.12 BlueStacks: свежий ImageReader при переходе на буфер после поверхности.
+  ok(c.freshReaders>=1,"buffer after surface uses a fresh ImageReader");
+  // Порядок попыток: поверхность → куски → буфер. Куски: каждые SEGMENT_MS новый кодер получает экран, старый сливается.
+  CaptureService sc=new CaptureService();sc.display=new Display();SystemClock.now=10_000;begin.invoke(sc,"heroes");
+  ok(sc.videoCodecs.equals(Arrays.asList("OMX.google.h264.encoder|surface","OMX.google.h264.encoder|segment","OMX.google.h264.encoder|buffer")),"attempts "+sc.videoCodecs);
+  sc.video.silent=true;sc.worker.one();SurfaceVideoRecorder s1=sc.video;
+  ok(s1.segmented&&!s1.buffer&&sc.display.surface==s1.surface&&sc.recording,"silent surface → segments");
+  SystemClock.now+=1000;sc.worker.one();ok(sc.video==s1&&s1.finishes==0,"no rotation before SEGMENT_MS");
+  SystemClock.now+=VideoCodecs.SEGMENT_MS;sc.worker.one();SurfaceVideoRecorder s2=sc.video;
+  ok(s2!=s1&&s2.segmented&&s2.started&&s1.finishes==1&&sc.display.surface==s2.surface,"rotation: next gets the screen, old drained");
+  ok(sc.savedParts.size()==1&&sc.videoPart==2&&sc.recording,"segment saved as part "+sc.savedParts+" part="+sc.videoPart);
+  SystemClock.now+=VideoCodecs.SEGMENT_MS;sc.worker.one();/* проверка плашки по готовой части */sc.worker.one();ok(sc.savedParts.size()==2&&sc.video!=s2&&s2.finishes==1,"second segment");
+  // Пустые куски с самого начала → режим молчит → буфер.
+  SurfaceVideoRecorder.framesPerSegment=0;CaptureService ec=new CaptureService();ec.display=new Display();ec.prefs=new Prefs();SystemClock.now=50_000;begin.invoke(ec,"heroes");
+  ec.video.silent=true;ec.worker.one();
+  for(int i=0;i<VideoCodecs.SEGMENT_EMPTY_LIMIT;i++){SystemClock.now+=VideoCodecs.SEGMENT_MS;ec.worker.one();}
+  ok(ec.video.buffer&&ec.recording&&ec.prefs.silent.contains("OMX.google.h264.encoder|segment"),"empty segments → buffer, remembered");
+  SurfaceVideoRecorder.framesPerSegment=1;
+  System.out.println("PASS actual video pump scheduling: initial/recurrent queue rejection, stale owner, codec failure, silent codec → segments → buffer");
  }
 }
 '''
