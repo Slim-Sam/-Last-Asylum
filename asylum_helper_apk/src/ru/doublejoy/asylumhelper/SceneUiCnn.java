@@ -588,10 +588,31 @@ final class SceneUiCnn {
 
     /** Bottom-right destination icon only (house = WORLD, folded map = CITY); no other HUD checks. */
     private static String destinationIconScene(Bitmap bm) {
+        float[] m=destinationIconMatch(bm);
+        if(m==null) return "UNKNOWN";
+        return m[0]==0?"WORLD_MAP":"CITY";
+    }
+
+    /**
+     * Centre of the destination button («Территория» on the map, «Мир» in the city) in bitmap pixels,
+     * using the layout (20:9 or 16:9 shift) that actually matched; null when the icon is not confirmed.
+     * Scripts (14.12) tap it to change scene; same MAE/margin thresholds as the scene check.
+     */
+    static float[] destinationTapPoint(Bitmap bm) {
+        if (bm == null) return null;
+        float[] m=destinationIconMatch(bm);
+        if(m==null) return null;
+        int w=bm.getWidth(), h=bm.getHeight();
+        return new float[]{.895f*w, h+(-.15f+m[1])*w};
+    }
+
+    /** {template index (0 WORLD, 1 CITY), layout dy} or null when ambiguous/too far. */
+    private static float[] destinationIconMatch(Bitmap bm) {
         int w=bm.getWidth(), h=bm.getHeight();
         int x0=Math.round(.80f*w),y0=Math.max(0,Math.round(h-.24f*w)),bw=w-x0,bh=h-y0;
         int[] pixels=new int[bw*bh];bm.getPixels(pixels,0,bw,x0,y0,bw,bh);
         float[] errors={Float.MAX_VALUE,Float.MAX_VALUE};
+        float[] layouts={0f,0f};
         // Finding 27: templates come from 720x1552 (20:9) frames; on 16:9 (720x1280, the current phone)
         // the same button sits 0.034*w lower, so the match always failed there (MAE ~55-60) and the route
         // could never confirm the return to the world. Real 16:9 frames with the shift: WORLD 13.7 vs 58.7,
@@ -612,11 +633,12 @@ final class SceneUiCnn {
                 error+=Math.abs(g/9f-DESTINATION_ICON_RGB[t][at+1]);
                 error+=Math.abs(b/9f-DESTINATION_ICON_RGB[t][at+2]);
             }
-            errors[t]=Math.min(errors[t],error/(12*12*3));
+            float mae=error/(12*12*3);
+            if(mae<errors[t]){errors[t]=mae;layouts[t]=layoutDy;}
         }
         int best=errors[0]<errors[1]?0:1;
-        if(errors[best]>25f || errors[1-best]-errors[best]<6f) return "UNKNOWN";
-        return best==0?"WORLD_MAP":"CITY";
+        if(errors[best]>25f || errors[1-best]-errors[best]<6f) return null;
+        return new float[]{best,layouts[best]};
     }
 
     /**

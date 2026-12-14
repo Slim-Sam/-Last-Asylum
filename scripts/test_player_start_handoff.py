@@ -14,7 +14,7 @@ class AutoTapService {static boolean enabled(){return true;}}
 class CaptureService {static boolean isReady(){return true;}static boolean isRecording(){return false;}}
 class AutoRoute {static boolean accept=true;static boolean autoSend(Object c){return false;}static class Player {interface Listener{void changed();void ended(String message,int shots);}Listener listener;Player(Object c,org.json.JSONArray a,Listener l){listener=l;}boolean start(){return accept;}void end(){listener.ended("stop",0);}}}
 class ProfileUploader {interface Callback{void progress(int sent,int total,String s);void done(boolean ok,String s);}static boolean hasToken(Object c){return false;}static boolean start(Object c,Callback cb){return false;}}
-class OverlayService {static OverlayService instance;AutoRoute.Player player;Object teacher,heroSweep,cnnInspector;int menu,armDelete;int renders;Object getApplicationContext(){return this;}void render(){renders++;}boolean start(org.json.JSONArray routes,Duty.Done hook){return play(routes,hook,true);}
+class OverlayService {static OverlayService instance;AutoRoute.Player player;Object teacher,heroSweep,cnnInspector,scriptRunner;int menu,armDelete;int renders;Object getApplicationContext(){return this;}void render(){renders++;}boolean start(org.json.JSONArray routes,Duty.Done hook){return play(routes,hook,true);}
 ''' + play + '''
 }
 class PlayerStartHandoffTest {static void ok(boolean b,String m){if(!b)throw new AssertionError(m);}public static void main(String[]args){

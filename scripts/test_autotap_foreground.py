@@ -7,10 +7,11 @@ files={
 'android/content/Intent.java':'package android.content; public class Intent {}',
 'android/graphics/Path.java':'package android.graphics; public class Path {public void moveTo(float x,float y){} public void lineTo(float x,float y){}}',
 'android/os/Looper.java':'package android.os; public class Looper {public static Looper getMainLooper(){return new Looper();}}',
+'android/os/Build.java':'package android.os; public class Build {public static class VERSION {public static final int SDK_INT=34;}}',
 'android/os/Handler.java':'package android.os; public class Handler {public Handler(Looper l){} public boolean post(Runnable r){r.run();return true;}}',
 'android/view/accessibility/AccessibilityEvent.java':'package android.view.accessibility; public class AccessibilityEvent {public static final int TYPE_WINDOW_STATE_CHANGED=32;private final String p;public AccessibilityEvent(String p){this.p=p;}public int getEventType(){return TYPE_WINDOW_STATE_CHANGED;}public CharSequence getPackageName(){return p;}}',
 'android/view/accessibility/AccessibilityNodeInfo.java':'package android.view.accessibility;public class AccessibilityNodeInfo {private final String p;public AccessibilityNodeInfo(String p){this.p=p;}public CharSequence getPackageName(){return p;}public void recycle(){}}',
-'android/accessibilityservice/GestureDescription.java':'package android.accessibilityservice;import android.graphics.Path;public class GestureDescription {public static class StrokeDescription {public StrokeDescription(Path p,long s,long d){}} public static class Builder {public Builder addStroke(StrokeDescription s){return this;}public GestureDescription build(){return new GestureDescription();}}}',
+'android/accessibilityservice/GestureDescription.java':'package android.accessibilityservice;import android.graphics.Path;public class GestureDescription {public static class StrokeDescription {public StrokeDescription(Path p,long s,long d){} public StrokeDescription(Path p,long s,long d,boolean c){} public StrokeDescription continueStroke(Path p,long s,long d,boolean c){return this;}} public static class Builder {public Builder addStroke(StrokeDescription s){return this;}public GestureDescription build(){return new GestureDescription();}}}',
 'android/accessibilityservice/AccessibilityService.java':'''package android.accessibilityservice;
 import android.content.Intent;import android.view.accessibility.*;public class AccessibilityService {
  public static AccessibilityNodeInfo root;public static final int GLOBAL_ACTION_BACK=1;
@@ -37,6 +38,11 @@ public class ForegroundTest {
   for(float[] c:new float[][]{{Float.NaN,10,10,10},{10,Float.POSITIVE_INFINITY,10,10},{-1,10,-1,10},{10,10,10,-0.5f}})
    if(AutoTapService.gesture(c[0],c[1],c[2],c[3],60,none))throw new AssertionError("non-finite/negative gesture must be rejected, not clamped to the screen edge: "+java.util.Arrays.toString(c));
   if(!AutoTapService.gesture(0,0,10,20,60,none))throw new AssertionError("valid gesture accepted");
+  if(AutoTapService.pinch(new float[]{10,10,Float.NaN,10},new float[]{20,20,15,15},600,none))throw new AssertionError("pinch with NaN rejected");
+  if(AutoTapService.pinch(new float[]{10,10,12},new float[]{20,20,15,15},600,none))throw new AssertionError("pinch with a short stroke rejected");
+  if(!AutoTapService.pinch(new float[]{100,100,300,300},new float[]{500,500,320,320},600,none))throw new AssertionError("valid pinch accepted");
+  if(AutoTapService.swipeHold(10,10,-5,10,600,150,none))throw new AssertionError("swipeHold with negative coordinate rejected");
+  boolean[] held={false};if(!AutoTapService.swipeHold(100,500,400,500,600,150,ok->held[0]=ok))throw new AssertionError("valid swipeHold accepted");
   System.out.println("PASS actual foreground: own/system windows and reconnect invalidate stale game; active root and fresh game event preserved");
  }
 }'''

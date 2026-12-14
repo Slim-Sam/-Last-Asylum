@@ -81,6 +81,7 @@ public class OverlayService extends Service {
     private AutoRoute.Player player;
     private AutoRoute.HeroSweep heroSweep;
     private HeroInspectorRunner cnnInspector;
+    private ScriptRunner scriptRunner;
     private int armDelete=-1;
     private boolean reportCaptureBusy;
     private Object reportHideOwner;
@@ -187,6 +188,21 @@ public class OverlayService extends Service {
             pill.setPadding(dp(10),0,dp(10),0);pill.setBackground(bg(0xf27c3aed,0xffc4b5fd,18));
             root.addView(pill,new LinearLayout.LayoutParams(-2,dp(36)));
             attachDrag(pill,false,()->{if(heroSweep!=null)heroSweep.stop("Остановлен тобой");});
+            try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
+            return;
+        }
+        if(scriptRunner!=null&&scriptRunner.running()){
+            root.setPadding(0,0,0,0);root.setBackground(null);
+            String st=scriptRunner.status();if(st!=null&&st.length()>44)st=st.substring(0,44)+"…";
+            LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setPadding(dp(10),dp(4),dp(6),dp(4));bar.setBackground(bg(0xf4364a3a,0xff86c49b,12));
+            TextView lbl=text(st==null?"скрипт…":st,11,0xfff1fcf4);lbl.setTypeface(null,Typeface.BOLD);
+            bar.addView(lbl,new LinearLayout.LayoutParams(-2,dp(28)));
+            Button stopBtn=button("■ Стоп",0xffb83228,0xfffca5a5);
+            add(bar,stopBtn,dp(64),28);
+            stopBtn.setOnClickListener(v->{if(scriptRunner!=null)scriptRunner.stopByUser();});
+            attachDrag(lbl,false,()->{if(scriptRunner!=null)scriptRunner.stopByUser();});
+            root.addView(bar,new LinearLayout.LayoutParams(-2,-2));
             try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
             return;
         }
@@ -422,6 +438,7 @@ public class OverlayService extends Service {
             if(!AutoTapService.enabled()){Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return;}
             if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
             if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
+            if(scriptRunner!=null||cnnInspector!=null||player!=null){Toast.makeText(this,"Другой режим автопрохода уже запущен",Toast.LENGTH_LONG).show();return;}
             menu=0;String name=path.length()>60?path.substring(0,60):path;
             startTeaching(name);
         });
@@ -437,6 +454,7 @@ public class OverlayService extends Service {
             sweep.setOnClickListener(v->startOrStopCnnSweep());
             repBtn.setOnClickListener(v->captureReport());
         }
+        scriptsMenu(box);
         if(duty!=null){
             LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp1=new LinearLayout.LayoutParams(-1,dp(34));dp1.topMargin=dp(4);box.addView(drow,dp1);
             boolean don=duty.isOn();Button dbtn=button(don?"Дежурство: ВКЛ":"Дежурство: выкл",don?0xff7c3aed:0xff334155,don?0xffc4b5fd:0xff94a3b8),rbtn=button("Отчёт сейчас",0xff1e3a8a,0xff60a5fa);
@@ -469,7 +487,7 @@ public class OverlayService extends Service {
     }
     /** hook — кому сообщить итог (дежурство); loud — показывать подсказки о причинах отказа. */
     private boolean play(org.json.JSONArray routes,Duty.Done hook,boolean loud){
-        if(player!=null||teacher!=null||heroSweep!=null||cnnInspector!=null)return false;
+        if(player!=null||teacher!=null||heroSweep!=null||cnnInspector!=null||scriptRunner!=null)return false;
         if(!AutoTapService.enabled()){if(loud)Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return false;}
         if(!CaptureService.isReady()){if(loud)Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return false;}
         if(CaptureService.isRecording()){if(loud)Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return false;}
@@ -562,7 +580,7 @@ public class OverlayService extends Service {
             else Toast.makeText(this,"Предыдущий обход ещё завершает отчёт и очистку. Дождись сообщения о завершении; если оно долго не появляется, перезапусти Помощник.",Toast.LENGTH_LONG).show();
             return;
         }
-        if(player!=null||teacher!=null){Toast.makeText(this,"Другой режим автопрохода уже запущен",Toast.LENGTH_LONG).show();return;}
+        if(player!=null||teacher!=null||scriptRunner!=null){Toast.makeText(this,"Другой режим автопрохода уже запущен",Toast.LENGTH_LONG).show();return;}
         if(!AutoTapService.enabled()){Toast.makeText(this,"Сначала включи службу автопрохода (Ещё ▼ → Включить службу)",Toast.LENGTH_LONG).show();return;}
         if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
         if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
@@ -587,6 +605,74 @@ public class OverlayService extends Service {
         // start() also completes asynchronously on failure. Keep ownership until
         // onFinished so its error message is not discarded as an old callback.
         cnnInspector.start();
+    }
+    /** Меню «Авто» → скрипты (14.12): встроенные и загруженные из GitHub; «⬇ Скрипты» — загрузить без нового APK. */
+    private void scriptsMenu(LinearLayout box){
+        java.util.List<HelperScript> scripts=RemoteScripts.available(this);
+        boolean busy=RemoteScripts.isRunning();
+        for(int i=0;i<scripts.size()&&i<4;i++){
+            final HelperScript sc=scripts.get(i);
+            LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(34));rp.topMargin=dp(4);box.addView(row,rp);
+            boolean mine=scriptRunner!=null&&scriptRunner.running()&&sc.title.equals(scriptRunner.title());
+            Button run=button(mine?"■ Остановить: "+sc.title:"▶ "+sc.title+" · v"+sc.version,mine?0xff7f1d1d:0xff166534,mine?0xfff87171:0xff86efac);
+            addWeighted(row,run,1.3f);
+            run.setOnClickListener(v->startOrStopScript(sc));
+            if(i==0){
+                Button dl=button(busy?"⏳ Загрузка…":"⬇ Скрипты",0xff334155,0xff94a3b8);
+                addWeighted(row,dl,0.7f);
+                dl.setOnClickListener(v->fetchScripts());
+            }
+        }
+        if(scripts.isEmpty()){
+            LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(34));rp.topMargin=dp(4);box.addView(row,rp);
+            Button dl=button(busy?"⏳ Загрузка…":"⬇ Скрипты из GitHub",0xff334155,0xff94a3b8);
+            row.addView(dl,new LinearLayout.LayoutParams(-1,-1));
+            dl.setOnClickListener(v->fetchScripts());
+        }
+    }
+    private void fetchScripts(){
+        if(!ProfileUploader.hasToken(this)){Toast.makeText(this,"Нет токена GitHub — открой настройки отправки",Toast.LENGTH_LONG).show();return;}
+        boolean started=RemoteScripts.fetch(this,(ok,msg)->{
+            Toast.makeText(getApplicationContext(),(ok?"✓ ":"✗ ")+msg,Toast.LENGTH_LONG).show();
+            if(instance==OverlayService.this&&root!=null)render();
+        });
+        if(!started)Toast.makeText(this,"Загрузка уже идёт",Toast.LENGTH_SHORT).show();
+        render();
+    }
+    private void startOrStopScript(HelperScript sc){
+        if(scriptRunner!=null){
+            if(scriptRunner.running())scriptRunner.stopByUser();
+            else Toast.makeText(this,"Предыдущий скрипт ещё сохраняет снимки",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if(player!=null||teacher!=null||heroSweep!=null||cnnInspector!=null){Toast.makeText(this,"Другой режим автопрохода уже запущен",Toast.LENGTH_LONG).show();return;}
+        if(!AutoTapService.enabled()){Toast.makeText(this,"Сначала включи службу автопрохода",Toast.LENGTH_LONG).show();return;}
+        if(!CaptureService.isReady()){Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();return;}
+        if(CaptureService.isRecording()){Toast.makeText(this,"Сначала останови видео",Toast.LENGTH_LONG).show();return;}
+        menu=0;collapsed=true;
+        final ScriptRunner[] owner=new ScriptRunner[1];
+        owner[0]=new ScriptRunner(this,sc,new ScriptRunner.Callback(){
+            public boolean onOverlayHide(Object hideOwner){return instance==OverlayService.this&&scriptRunner==owner[0]&&hideForCapture(hideOwner);}
+            public void onOverlayRestore(Object hideOwner){restore(hideOwner);}
+            public void onStatusChanged(String status){if(instance==OverlayService.this&&root!=null&&root.getVisibility()==View.VISIBLE)render();}
+            public void onFinished(boolean clean,String msg,int shots){
+                if(scriptRunner!=owner[0])return;
+                scriptRunner=null;
+                if(instance!=OverlayService.this)return;
+                if(root!=null)render();
+                Toast.makeText(OverlayService.this,(clean?"✓ ":"⏹ ")+msg+" · снимков: "+shots,Toast.LENGTH_LONG).show();
+                if(shots>0&&AutoRoute.autoSend(OverlayService.this)&&ProfileUploader.hasToken(OverlayService.this)){
+                    boolean started=ProfileUploader.start(OverlayService.this,new ProfileUploader.Callback(){
+                        public void progress(int sent,int total,String status){}
+                        public void done(boolean success,String text){Toast.makeText(getApplicationContext(),(success?"✓ Отправлено ассистенту. ":"")+text,Toast.LENGTH_LONG).show();if(instance!=null)render();}
+                    });
+                    Toast.makeText(OverlayService.this,started?"Отправляю снимки ассистенту…":"Отправка уже идёт",Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        scriptRunner=owner[0];
+        render();
+        scriptRunner.start(); // a startup failure is reported through onFinished
     }
     private String captureKey(){
         if("heroes".equals(selected)&&hero!=null)return "heroes_"+translit(hero)+"_"+heroCat;
@@ -711,7 +797,7 @@ public class OverlayService extends Service {
     }
     @Override public void onDestroy(){
         if(reportHideOwner!=null){releaseReportHide(reportHideOwner);reportCaptureBusy=false;}
-        if(duty!=null)duty.destroy();if(cnnInspector!=null)cnnInspector.stopByUser();if(player!=null)player.stop("Плавающее окно закрыто");if(teacher!=null)teacher.finish(false);if(heroSweep!=null)heroSweep.stop("Плавающее окно закрыто");
+        if(duty!=null)duty.destroy();if(cnnInspector!=null)cnnInspector.stopByUser();if(scriptRunner!=null)scriptRunner.stopByUser();if(player!=null)player.stop("Плавающее окно закрыто");if(teacher!=null)teacher.finish(false);if(heroSweep!=null)heroSweep.stop("Плавающее окно закрыто");
         boolean currentOrNone=instance==this||instance==null;
         if(instance==this){running=false;instance=null;}
         if(root!=null)root.removeCallbacks(tick);

@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Скрипты Помощника (14.12): обход города и загрузка скриптов из GitHub без нового APK.
+
+JVM-проверка HelperScript (разбор, отказы, геометрия щипка/проведений, змейка, git-sha) и точки кнопки
+«Мир/Территория» SceneUiCnn.destinationTapPoint на настоящих кадрах 20:9 и 16:9. Сдвиг города и шум —
+синтетические варианты настоящего кадра территории (помечены как таковые). Плюс статические проверки:
+OverlayService не запускает скрипт параллельно другим режимам, ScriptRunner проверяет среду перед жестами,
+загрузчик берёт только приватный репозиторий и сверяет sha. Без телефона и без сборки APK.
+"""
+import ast
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from test_cnn_vision_and_route import write_raw_rgb
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / 'asylum_helper_apk/src/ru/doublejoy/asylumhelper'
+JAR = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/helper-env/json.jar')
+
+
+def static_checks():
+    runner = (SRC / 'ScriptRunner.java').read_text(encoding='utf-8')
+    overlay = (SRC / 'OverlayService.java').read_text(encoding='utf-8')
+    remote = (SRC / 'RemoteScripts.java').read_text(encoding='utf-8')
+    tap = (SRC / 'AutoTapService.java').read_text(encoding='utf-8')
+    # every gesture goes through the guarded path that re-checks the environment right before sending
+    assert runner.count('AutoTapService.swipeHold(') == 1 and runner.count('AutoTapService.pinch(') == 1, 'gestures only via gestureGuarded'
+    guarded = runner[runner.index('private void gestureGuarded'):runner.index('private void endTouch')]
+    assert guarded.count('safe()') >= 2 and 'passTouches(true' in guarded, 'environment re-checked before and at the gesture'
+    assert 'AutoRoute.GAME.equals(fg)' in runner and 'isVideoMode()' in runner, 'game foreground + no recording'
+    assert 'AutoTapService.gesture(' not in runner and 'Runtime.getRuntime' not in runner and 'exec(' not in runner
+    # mutual exclusion with the other automation modes
+    assert 'cnnInspector!=null||scriptRunner!=null)return false;' in overlay, 'play() refuses while a script runs'
+    assert 'if(player!=null||teacher!=null||scriptRunner!=null)' in overlay, 'CNN sweep refuses while a script runs'
+    assert 'if(player!=null||teacher!=null||heroSweep!=null||cnnInspector!=null){' in overlay, 'script refuses while others run'
+    assert 'if(scriptRunner!=null)scriptRunner.stopByUser();' in overlay, 'onDestroy stops the script'
+    # loader: private repo check, sha, schema validation; no raw.githubusercontent / arbitrary URLs
+    assert 'ProfileUploader.checkPrivate(token)' in remote
+    assert 'HelperScript.gitBlobSha(data)' in remote and 'HelperScript.parse(text' in remote
+    assert 'raw.githubusercontent' not in remote and 'optString("download_url")' not in remote
+    assert re.search(r'"https://api\.github\.com/repos/" \+ ProfileUploader\.REPO', remote)
+    # two-finger pinch is a single gesture with two strokes
+    pinch = tap[tap.index('public static boolean pinch'):tap.index('public static boolean swipeHold')]
+    assert pinch.count('.addStroke(') == 2
+    print('OK  static checks')
+
+
+def main():
+    static_checks()
+    wanted = {'android/graphics/Bitmap.java', 'android/content/res/AssetManager.java', 'android/content/Context.java', 'android/util/AtomicFile.java'}
+    stubs = {}
+    for n in ast.walk(ast.parse((ROOT / 'scripts/test_cnn_vision_and_route.py').read_text())):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == 'write_text' and n.args:
+            dest = n.func.value
+            if isinstance(dest, ast.BinOp) and isinstance(dest.right, ast.Constant) and dest.right.value in wanted:
+                stubs[dest.right.value] = ast.literal_eval(n.args[0])
+    assert set(stubs) == wanted
+    with tempfile.TemporaryDirectory(prefix='helper-scripts-') as temp:
+        work = Path(temp)
+        for name, text in stubs.items():
+            p = work / name; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text)
+        fx = ROOT / 'scripts/fixtures'
+        for name, path in (('territory', fx / 'return_to_world/territory.png'), ('world', fx / 'return_to_world/world.png'),
+                           ('roster', fx / 'return_to_world/roster.png'),
+                           ('city_clean_1208', fx / 'live59_banner/city_clean_1208.jpg'),
+                           ('world_clean_1211', fx / 'live59_banner/world_clean_1211.jpg')):
+            write_raw_rgb(Image.open(path).convert('RGB'), work / f'{name}.raw')
+        # Synthetic (labelled): camera moved by half a screen; same view with sensor noise + a small animation.
+        city = np.asarray(Image.open(fx / 'return_to_world/territory.png').convert('RGB')).astype(np.int16)
+        h, w = city.shape[:2]
+        moved = np.roll(city, -w // 2, axis=1)
+        write_raw_rgb(Image.fromarray(moved.astype(np.uint8)), work / 'territory_moved.raw')
+        rng = np.random.default_rng(14)
+        noise = city + rng.normal(0, 6, city.shape).round().astype(np.int16)
+        noise[int(.40 * h):int(.44 * h), int(.30 * w):int(.36 * w)] = 255  # a snow puff / walking survivor
+        write_raw_rgb(Image.fromarray(np.clip(noise, 0, 255).astype(np.uint8)), work / 'territory_noise.raw')
+        sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
+        classes = work / 'classes'; classes.mkdir()
+        files = [str(p) for p in work.rglob('*.java')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript')]
+        files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
+        subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
+        subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',
+                        str(ROOT / 'asylum_helper_apk/assets'), str(work), str(ROOT / 'helper_scripts'),
+                        str(ROOT / 'asylum_helper_apk/assets/scripts'), sha], check=True)
+
+
+if __name__ == '__main__':
+    main()

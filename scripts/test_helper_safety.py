@@ -167,8 +167,14 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         for need in ("AutoTapService.enabled()", "GAME.equals(fg)", "same(want, got)", "VERIFY_TRIES"):
             self.assertIn(need, verify)
         self.assertLess(verify.index("GAME.equals(fg)"), verify.index("act(st)"))
-        # жесты только из AutoRoute (координаты из маршрута), других вызовов dispatchGesture нет
-        self.assertEqual(tap.count("dispatchGesture("), 1)
+        # жесты: касание/проведение (маршруты, нейрообход) + щипок и проведение с остановкой (скрипты 14.12,
+        # только из ScriptRunner с проверкой среды; проведение с остановкой — два диспетчера: ход и удержание)
+        self.assertEqual(tap.count("dispatchGesture("), 4)
+        for src in SRC.glob("*.java"):
+            if src.name not in ("AutoTapService.java", "ScriptRunner.java"):
+                text = src.read_text()
+                self.assertNotIn("AutoTapService.pinch(", text, src.name)
+                self.assertNotIn("AutoTapService.swipeHold(", text, src.name)
         self.assertNotIn("AutoTapService.gesture(", overlay)
         self.assertIn("player.stop(", overlay)
         self.assertIn("ProfileUploader.start(OverlayService.this", overlay)

@@ -1,0 +1,136 @@
+package ru.doublejoy.asylumhelper;
+
+import android.graphics.Bitmap;
+import org.json.JSONObject;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+/**
+ * Скрипты Помощника (14.12): разбор/проверка JSON, геометрия щипка и проведений, змейка, разница кадров,
+ * git-sha загрузки и точка кнопки «Мир/Территория» на настоящих кадрах (20:9 и 16:9). JVM, без телефона.
+ * args: assetsDir rawDir repoScriptsDir assetScriptsDir
+ */
+public class HelperScriptTest {
+    static int n;
+    static void ok(boolean b, String why) { if (!b) throw new AssertionError(why); n++; System.out.println("OK  " + why); }
+    static Bitmap load(File f) throws Exception {
+        try (DataInputStream in = new DataInputStream(new FileInputStream(f))) {
+            int w = in.readInt(), h = in.readInt(); int[] p = new int[w * h];
+            for (int i = 0; i < p.length; i++) p[i] = 0xff000000 | in.readUnsignedByte() << 16 | in.readUnsignedByte() << 8 | in.readUnsignedByte();
+            return new Bitmap(w, h, p);
+        }
+    }
+    static int[] pixels(Bitmap b) { int[] p = new int[b.getWidth() * b.getHeight()]; b.getPixels(p, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight()); return p; }
+    static String read(File f) throws IOException { return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); }
+    static boolean rejects(String json, String expectPart) {
+        try { HelperScript.parse(json, "test"); return false; }
+        catch (IllegalArgumentException e) { System.out.println("    отказ: " + e.getMessage()); return expectPart == null || e.getMessage().contains(expectPart); }
+    }
+    static String wrap(String steps) { return "{\"schema\":1,\"id\":\"t\",\"title\":\"Тест\",\"version\":1,\"steps\":[" + steps + "]}"; }
+
+    public static void main(String[] a) throws Exception {
+        File raw = new File(a[1]), repoDir = new File(a[2]), assetDir = new File(a[3]);
+
+        // --- скрипты в репозитории и встроенные ---
+        File[] repo = repoDir.listFiles((d, name) -> name.endsWith(".json"));
+        File[] assets = assetDir.listFiles((d, name) -> name.endsWith(".json"));
+        ok(repo != null && repo.length > 0 && assets != null && assets.length > 0, "есть скрипты в helper_scripts/ и assets/scripts/");
+        java.util.Map<String, Integer> repoVersions = new java.util.HashMap<>();
+        for (File f : repo) {
+            ok(HelperScript.validFileName(f.getName()), "имя файла допустимо: " + f.getName());
+            HelperScript s = HelperScript.parse(read(f), "repo");
+            ok(f.getName().equals(s.id + ".json"), "имя файла = id: " + f.getName());
+            repoVersions.put(s.id, s.version);
+        }
+        for (File f : assets) {
+            HelperScript s = HelperScript.parse(read(f), "asset");
+            ok(repoVersions.containsKey(s.id) && repoVersions.get(s.id) >= s.version, "встроенный " + s.id + " v" + s.version + " не новее GitHub-версии");
+        }
+        HelperScript city = HelperScript.parse(read(new File(repoDir, "city_sweep.json")), "repo");
+        ok("scene".equals(city.steps.getJSONObject(0).getString("op")) && "CITY".equals(city.steps.getJSONObject(0).getString("want")), "обход города начинается с определения сцены → город");
+        boolean pinchOut = false, sweep = false;
+        for (int i = 0; i < city.steps.length(); i++) {
+            JSONObject st = city.steps.getJSONObject(i);
+            if ("pinch".equals(st.getString("op")) && "out".equals(st.getString("zoom")) && st.optBoolean("until_static")) pinchOut = true;
+            if ("sweep".equals(st.getString("op")) && st.optBoolean("until_edge")) sweep = pinchOut;
+        }
+        ok(pinchOut && sweep, "отдаление до упора идёт до обхода змейкой с поиском краёв");
+
+        // --- отказы ---
+        ok(rejects("{\"schema\":2,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
+        ok(rejects(wrap("{\"op\":\"exec\",\"cmd\":\"rm\"}"), "неизвестный шаг"), "неизвестный шаг — отказ целиком");
+        ok(rejects(wrap("{\"op\":\"tap\",\"x\":1.5,\"y\":0.5}"), "x вне"), "координата вне экрана — отказ");
+        ok(rejects(wrap("{\"op\":\"tap\",\"x\":0.01,\"y\":0.5}"), "x вне"), "касание у самого края (стрелка «назад») — отказ");
+        ok(rejects(wrap("{\"op\":\"tap\",\"x\":\"0.5\",\"y\":0.5}"), "числом"), "строка вместо числа — отказ");
+        ok(rejects(wrap("{\"op\":\"shot\",\"key\":\"../x\"}"), "key"), "опасное имя снимка — отказ");
+        ok(rejects(wrap("{\"op\":\"pinch\",\"zoom\":\"out\",\"span_from\":0.1,\"span_to\":0.3}"), "сходиться"), "щипок out с расходящимися пальцами — отказ");
+        ok(rejects(wrap("{\"op\":\"scene\",\"want\":\"HEROES\"}"), "CITY"), "неизвестная сцена — отказ");
+        ok(rejects(wrap("{\"op\":\"sweep\",\"key\":\"c\",\"step_x\":0.9}"), "step_x"), "шаг обхода, уводящий палец к кнопкам, — отказ");
+        StringBuilder many = new StringBuilder();
+        for (int i = 0; i < 61; i++) many.append(i == 0 ? "" : ",").append("{\"op\":\"wait\",\"ms\":1}");
+        ok(rejects(wrap(many.toString()), "шагов больше"), "больше 60 шагов — отказ");
+        StringBuilder big = new StringBuilder();
+        for (int i = 0; i < 4; i++) big.append(i == 0 ? "" : ",").append("{\"op\":\"sweep\",\"key\":\"c\",\"cols\":12,\"rows\":15}");
+        ok(rejects(wrap(big.toString()), "слишком много действий"), "бюджет действий ограничивает бесконечный обход");
+        ok(rejects("[1,2]", "не JSON"), "не объект — отказ");
+        ok(rejects(wrap("{\"op\":\"wait\"}"), "ms"), "wait без ms — отказ");
+
+        // --- git sha загрузки ---
+        byte[] hello = "hello\n".getBytes(StandardCharsets.UTF_8);
+        ok("ce013625030ba8dba906f756967f9e9ca394464a".equals(HelperScript.gitBlobSha(hello)), "git blob sha как у GitHub (hello)");
+        ok(a.length > 4 && a[4].equals(HelperScript.gitBlobSha(Files.readAllBytes(new File(repoDir, "city_sweep.json").toPath()))), "sha city_sweep.json = git hash-object");
+
+        // --- геометрия ---
+        float w = 720, h = 1280;
+        float[][] p = HelperScript.pinchStrokes(w, h, 0.34, 0.06);
+        double startGap = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]), endGap = Math.hypot(p[0][2] - p[1][2], p[0][3] - p[1][3]);
+        ok(endGap < startGap / 3, "щипок out: пальцы сходятся (" + Math.round(startGap) + " → " + Math.round(endGap) + " px)");
+        for (float[] s : p) for (int i = 0; i < 4; i += 2) ok(s[i] > 0.1f * w && s[i] < 0.9f * w && s[i + 1] > 0.25f * h && s[i + 1] < 0.75f * h, "палец щипка в центре экрана, не на кнопках: " + s[i] + "," + s[i + 1]);
+        ok(Math.abs((p[0][0] + p[1][0]) / 2 - w / 2) < 1 && Math.abs((p[0][3] + p[1][3]) / 2 - h / 2) < 1, "щипок симметричен относительно центра");
+        for (String d : new String[]{"right", "left", "down", "up", "up_left"}) {
+            float[] g = HelperScript.viewDrag(d, w, h, 0.6, 0.5);
+            ok(g[0] >= 0.2f * w - 0.5f && g[2] <= 0.8f * w + 0.5f && g[0] <= 0.8f * w + 0.5f && g[2] >= 0.2f * w - 0.5f
+                && Math.min(g[1], g[3]) >= 0.25f * h - 0.5f && Math.max(g[1], g[3]) <= 0.75f * h + 0.5f, "проведение " + d + " при максимальном шаге — в безопасной зоне");
+        }
+        float[] r = HelperScript.viewDrag("right", w, h, 0.5, 0.35);
+        ok(r[2] < r[0], "чтобы увидеть правее, палец идёт справа налево");
+        float[] dn = HelperScript.viewDrag("down", w, h, 0.5, 0.35);
+        ok(dn[3] < dn[1], "чтобы увидеть ниже, палец идёт снизу вверх");
+        float[] ul = HelperScript.viewDrag("up_left", w, h, 0.5, 0.35);
+        ok(ul[2] > ul[0] && ul[3] > ul[1], "в левый верхний угол — палец вниз-вправо");
+        ok(String.join(",", HelperScript.snakeMoves(3, 2)).equals("right,right,down,left,left"), "змейка 3×2");
+        ok(HelperScript.snakeMoves(1, 1).length == 0, "одна клетка — без ходов");
+        String key = HelperScript.cellKey("city", 1, 2, 23.4, "_edge");
+        ok(key.equals("city_r02_c03_d23_edge") && key.matches("[a-z0-9_]{1,60}"), "имя снимка клетки: " + key);
+
+        // --- настоящие кадры: сцена, кнопка назначения, разница кадров ---
+        String[][] frames = {{"territory", "CITY"}, {"world", "WORLD_MAP"}, {"city_clean_1208", "CITY"}, {"world_clean_1211", "WORLD_MAP"}};
+        for (String[] f : frames) {
+            Bitmap b = load(new File(raw, f[0] + ".raw"));
+            int bw = b.getWidth(), bh = b.getHeight();
+            ok(f[1].equals(SceneUiCnn.confirmedMainHudScene(b)), f[0] + ": сцена " + f[1]);
+            float[] t = SceneUiCnn.destinationTapPoint(b);
+            ok(t != null, f[0] + ": кнопка «Мир/Территория» найдена");
+            boolean tall = bh / (float) bw > 2.0f;
+            float expectY = bh - (tall ? 0.15f : 0.116f) * bw;
+            ok(Math.abs(t[1] - expectY) < 0.01f * bw && t[0] > 0.85f * bw && t[0] < 0.94f * bw,
+                f[0] + ": касание по иконке кнопки (" + Math.round(t[0]) + "," + Math.round(t[1]) + "), раскладка " + (tall ? "20:9" : "16:9"));
+            ok(t[1] < bh - 0.02f * bw, f[0] + ": касание не уходит за низ экрана");
+        }
+        Bitmap roster = load(new File(raw, "roster.raw"));
+        ok(SceneUiCnn.destinationTapPoint(roster) == null && "UNKNOWN".equals(SceneUiCnn.confirmedMainHudScene(roster)), "список героев: не город и не карта → «Назад»");
+
+        Bitmap city0 = load(new File(raw, "territory.raw"));
+        Bitmap moved = load(new File(raw, "territory_moved.raw"));
+        Bitmap noise = load(new File(raw, "territory_noise.raw"));
+        int[] g0 = HelperScript.lumaGrid(pixels(city0), city0.getWidth(), city0.getHeight());
+        double dMoved = HelperScript.gridDiff(g0, HelperScript.lumaGrid(pixels(moved), moved.getWidth(), moved.getHeight()));
+        double dNoise = HelperScript.gridDiff(g0, HelperScript.lumaGrid(pixels(noise), noise.getWidth(), noise.getHeight()));
+        System.out.println("    diff moved=" + dMoved + " noise=" + dNoise);
+        ok(dMoved > 7, "сдвиг города на полэкрана — разница " + Math.round(dMoved) + " > порога 7");
+        ok(dNoise < 4, "тот же вид с шумом/анимацией — разница " + Math.round(dNoise * 10) / 10.0 + " < 4 (край/упор)");
+        System.out.println("HelperScriptTest PASS (" + n + ")");
+    }
+}

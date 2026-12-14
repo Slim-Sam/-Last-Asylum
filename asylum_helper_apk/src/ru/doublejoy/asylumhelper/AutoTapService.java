@@ -70,6 +70,57 @@ public class AutoTapService extends AccessibilityService {
             }, null);
         } catch (Exception e) { return false; }
     }
+    /**
+     * Щипок (скрипты, 14.12): два пальца одновременно, штрихи {x0,y0,x1,y1} в пикселях экрана.
+     * Пальцы сходятся — карта отдаляется; расходятся — приближается.
+     */
+    public static boolean pinch(float[] a, float[] b, long ms, Done done) {
+        AutoTapService s = instance;
+        if (s == null || done == null || a == null || b == null || a.length != 4 || b.length != 4) return false;
+        for (int i = 0; i < 4; i++) if (!validCoordinate(a[i]) || !validCoordinate(b[i])) return false;
+        try {
+            long d = Math.max(100, Math.min(3000, ms));
+            Path pa = new Path(); pa.moveTo(a[0], a[1]); pa.lineTo(a[2], a[3]);
+            Path pb = new Path(); pb.moveTo(b[0], b[1]); pb.lineTo(b[2], b[3]);
+            GestureDescription g = new GestureDescription.Builder()
+                    .addStroke(new GestureDescription.StrokeDescription(pa, 0, d))
+                    .addStroke(new GestureDescription.StrokeDescription(pb, 0, d)).build();
+            return s.dispatchGesture(g, new GestureResultCallback() {
+                @Override public void onCompleted(GestureDescription x) { s.main.post(() -> done.done(true)); }
+                @Override public void onCancelled(GestureDescription x) { s.main.post(() -> done.done(false)); }
+            }, null);
+        } catch (Exception e) { return false; }
+    }
+    /**
+     * Проведение с остановкой пальца в конце на hold мс (Android 8+): игра не получает скорость отпускания
+     * и не «докручивает» карту по инерции — шаг обхода предсказуем. На Android 7 или hold=0 — обычное проведение.
+     */
+    public static boolean swipeHold(float x0, float y0, float x1, float y1, long ms, long hold, Done done) {
+        AutoTapService s = instance;
+        if (s == null || done == null) return false;
+        if (hold <= 0 || android.os.Build.VERSION.SDK_INT < 26) return gesture(x0, y0, x1, y1, ms, done);
+        if (!validCoordinate(x0) || !validCoordinate(y0) || !validCoordinate(x1) || !validCoordinate(y1)) return false;
+        try {
+            Path path = new Path(); path.moveTo(x0, y0); path.lineTo(x1, y1);
+            final GestureDescription.StrokeDescription move =
+                    new GestureDescription.StrokeDescription(path, 0, Math.max(40, Math.min(3000, ms)), true);
+            return s.dispatchGesture(new GestureDescription.Builder().addStroke(move).build(), new GestureResultCallback() {
+                @Override public void onCompleted(GestureDescription d) {
+                    boolean sent = false;
+                    try {
+                        Path still = new Path(); still.moveTo(x1, y1);
+                        GestureDescription.StrokeDescription rest = move.continueStroke(still, 0, Math.min(1000, hold), false);
+                        sent = s.dispatchGesture(new GestureDescription.Builder().addStroke(rest).build(), new GestureResultCallback() {
+                            @Override public void onCompleted(GestureDescription x) { s.main.post(() -> done.done(true)); }
+                            @Override public void onCancelled(GestureDescription x) { s.main.post(() -> done.done(false)); }
+                        }, null);
+                    } catch (Exception ignored) {}
+                    if (!sent) s.main.post(() -> done.done(false));
+                }
+                @Override public void onCancelled(GestureDescription d) { s.main.post(() -> done.done(false)); }
+            }, null);
+        } catch (Exception e) { return false; }
+    }
     static boolean validCoordinate(float v) { return !Float.isNaN(v) && !Float.isInfinite(v) && v >= 0f; }
     public static boolean back() {
         AutoTapService s = instance;

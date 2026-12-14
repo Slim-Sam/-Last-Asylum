@@ -26,7 +26,7 @@ class BaseService {public void onDestroy(){}}
 class CaptureService {}
 class Sweep {void stop(String s){}}class Duty {void destroy(){}}class Inspector {void stopByUser(){}}class Player {void stop(String s){}}class Teacher {void finish(boolean b){}}
 class Root {void removeCallbacks(Runnable r){}}class WM {void removeView(Root r){}}
-class OverlayService extends BaseService {static boolean running;static OverlayService instance;boolean preserveCaptureOnDestroy,stopped,captureStopped,reportCaptureBusy;Object reportHideOwner;Sweep heroSweep;Duty duty;Inspector cnnInspector;Player player;Teacher teacher;Root root;WM wm;Runnable tick=()->{};
+class OverlayService extends BaseService {static boolean running;static OverlayService instance;boolean preserveCaptureOnDestroy,stopped,captureStopped,reportCaptureBusy;Object reportHideOwner;Sweep heroSweep;Duty duty;Inspector cnnInspector,scriptRunner;Player player;Teacher teacher;Root root;WM wm;Runnable tick=()->{};
  void releaseReportHide(Object o){CaptureVisibilityGuard.end(o);reportHideOwner=null;}void stopSelf(){stopped=true;}void stopService(Intent i){captureStopped=true;}boolean attempt(){return deferOverlayDuringCapture();}
 ''' + defer + destroy + '''
 }

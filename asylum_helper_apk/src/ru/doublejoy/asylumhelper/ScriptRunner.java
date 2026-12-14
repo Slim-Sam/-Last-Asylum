@@ -1,0 +1,439 @@
+package ru.doublejoy.asylumhelper;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.util.DisplayMetrics;
+import android.view.WindowManager;
+
+import org.json.JSONObject;
+
+import java.util.Locale;
+
+/**
+ * Исполнитель декларативных скриптов {@link HelperScript} (запрос 14.12: обход города).
+ *
+ * Принципы как у нейрообхода: перед каждым жестом — служба включена, захват готов, нет записи видео,
+ * на переднем плане игра; кадр снимается со скрытым окном Помощника; на время касания окно пропускает
+ * пальцы. Сцена определяется по главному HUD (кнопка «Герой» + иконка назначения). Если после перехода
+ * экран не тот, что ожидает скрипт, — диагностический снимок и стоп, а не «жму дальше вслепую».
+ */
+final class ScriptRunner {
+    interface Callback {
+        boolean onOverlayHide(Object owner);
+        void onOverlayRestore(Object owner);
+        void onStatusChanged(String status);
+        void onFinished(boolean clean, String message, int shots);
+    }
+
+    private static final long HIDE_DELAY_MS = 240L;
+    private static final long RUN_TIMEOUT_MS = 20L * 60 * 1000;
+    private static final long SCENE_TAP_SETTLE_MS = 2600L, BACK_SETTLE_MS = 1600L;
+    private static final int MAX_BACKS = 4;
+
+    private final Context ctx;
+    private final Callback cb;
+    private final HelperScript script;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final WindowManager wm;
+    private HandlerThread workerThread;
+    private Handler worker;
+
+    private volatile boolean stopped;
+    private boolean finishing;
+    private int stepIndex = -1, shots, pendingSaves, saveFailures, gestures, backs;
+    private String expectScene = "";
+    private String status = "Запуск…";
+    private long startedAt;
+    private final StringBuilder log = new StringBuilder();
+
+    ScriptRunner(Context ctx, HelperScript script, Callback cb) {
+        this.ctx = ctx.getApplicationContext();
+        this.cb = cb;
+        this.script = script;
+        this.wm = (WindowManager) this.ctx.getSystemService(Context.WINDOW_SERVICE);
+    }
+
+    String status() { return status; }
+    boolean running() { return !stopped; }
+    String title() { return script.title; }
+
+    boolean start() {
+        workerThread = new HandlerThread("helper-script-worker");
+        workerThread.start();
+        worker = new Handler(workerThread.getLooper());
+        startedAt = System.currentTimeMillis();
+        note("start " + script.id + " v" + script.version + " (" + script.source + ")");
+        setStatus("Запуск: " + script.title);
+        if (!main.postDelayed(this::nextStep, 600)) { stop(false, "Не удалось запланировать скрипт"); return false; }
+        return true;
+    }
+
+    void stopByUser() { stop(false, "Скрипт остановлен тобой"); }
+
+    // ---------- шаги ----------
+
+    private void nextStep() {
+        if (stopped) return;
+        if (System.currentTimeMillis() - startedAt > RUN_TIMEOUT_MS) { stop(false, "Скрипт идёт дольше 20 минут — остановлен"); return; }
+        stepIndex++;
+        if (stepIndex >= script.steps.length()) { stop(true, "«" + script.title + "» выполнен"); return; }
+        final JSONObject st = script.steps.optJSONObject(stepIndex);
+        String op = st.optString("op");
+        switch (op) {
+            case "scene": sceneStep(st, 0); break;
+            case "wait": after(st.optLong("ms", 0)); break;
+            case "tap": {
+                float[] px = frac(st.optDouble("x"), st.optDouble("y"));
+                touch(px[0], px[1], px[0], px[1], 60, 0, () -> after(st.optLong("wait", 1200)));
+                break;
+            }
+            case "swipe": {
+                float[] a = frac(st.optDouble("x0"), st.optDouble("y0")), b = frac(st.optDouble("x1"), st.optDouble("y1"));
+                touch(a[0], a[1], b[0], b[1], st.optLong("ms", 600), st.optLong("hold", 0), () -> after(st.optLong("wait", 1000)));
+                break;
+            }
+            case "back":
+                back(() -> after(st.optLong("wait", BACK_SETTLE_MS)));
+                break;
+            case "pinch": pinchStep(st, 0, null); break;
+            case "shot":
+                setStatus("Снимок " + st.optString("key"));
+                frame(bm -> analyze(bm, a -> {
+                    if (!sceneAllowed(a, bm, st.optString("key"))) return;
+                    save(bm, st.optString("key"));
+                    bm.recycle();
+                    after(st.optLong("wait", 300));
+                }));
+                break;
+            case "sweep": new Sweep(st).begin(); break;
+            default: stop(false, "Неизвестный шаг «" + op + "»"); // parse() already refuses these
+        }
+    }
+
+    private void after(long waitMs) { post(this::nextStep, Math.max(0, waitMs)); }
+
+    /** Сам понимает, где он: город / карта мира / окно поверх. Переходит кнопкой назначения или «Назад». */
+    private void sceneStep(final JSONObject st, final int attempt) {
+        final String want = st.optString("want");
+        final int tries = st.optInt("tries", 5);
+        setStatus("Где я? " + sceneName(want) + " · попытка " + (attempt + 1));
+        frame(bm -> analyze(bm, a -> {
+            note("scene#" + attempt + "=" + a.scene);
+            if (want.equals(a.scene)) {
+                bm.recycle();
+                expectScene = want;
+                after(st.optLong("wait", 500));
+                return;
+            }
+            if (attempt + 1 >= tries) {
+                save(bm, script.id + "_scene_fail");
+                bm.recycle();
+                stop(false, "Не удалось перейти: " + sceneName(want) + " (вижу: " + sceneName(a.scene) + ")");
+                return;
+            }
+            boolean onMainHud = "CITY".equals(a.scene) || "WORLD_MAP".equals(a.scene);
+            if (onMainHud && a.destination != null) {
+                float fx = a.destination[0] / bm.getWidth(), fy = a.destination[1] / bm.getHeight();
+                bm.recycle();
+                float[] px = frac(fx, fy);
+                setStatus("Перехожу: " + sceneName(want));
+                touch(px[0], px[1], px[0], px[1], 60, 0, () -> post(() -> sceneStep(st, attempt + 1), SCENE_TAP_SETTLE_MS));
+            } else {
+                bm.recycle();
+                if (++backs > MAX_BACKS) { stop(false, "Не узнаю экран после нескольких «Назад» — остановлено"); return; }
+                setStatus("Закрываю окно («Назад»)");
+                back(() -> post(() -> sceneStep(st, attempt + 1), BACK_SETTLE_MS));
+            }
+        }));
+    }
+
+    /** Щипок; until_static — повторять, пока карта ещё меняется (упор масштаба). */
+    private void pinchStep(final JSONObject st, final int done, final int[] prev) {
+        if (stopped) return;
+        final boolean untilStatic = st.optBoolean("until_static", false);
+        final int times = st.optInt("times", 4);
+        final String zoom = st.optString("zoom");
+        if (untilStatic && prev == null) { // baseline before the first pinch
+            frame(bm -> analyze(bm, a -> { boolean ok = sceneAllowed(a, bm, script.id + "_pinch"); bm.recycle(); if (ok) pinchStep(st, done, a.grid); }));
+            return;
+        }
+        if (done >= times) { note("pinch=" + done + " (limit)"); after(st.optLong("wait", 600)); return; }
+        setStatus((("out".equals(zoom)) ? "Отдаляю" : "Приближаю") + " · " + (done + 1) + "/" + times);
+        DisplayMetrics dm = metrics();
+        boolean out = "out".equals(zoom);
+        float[][] s = HelperScript.pinchStrokes(dm.widthPixels, dm.heightPixels,
+            st.optDouble("span_from", out ? 0.34 : 0.06), st.optDouble("span_to", out ? 0.06 : 0.34));
+        pinchGesture(s, st.optLong("ms", 700), () -> post(() -> {
+            if (!untilStatic) { pinchStep(st, done + 1, null); return; }
+            frame(bm -> analyze(bm, a -> {
+                boolean ok = sceneAllowed(a, bm, script.id + "_pinch");
+                bm.recycle();
+                if (!ok) return;
+                double d = HelperScript.gridDiff(prev, a.grid);
+                note("pinch" + (done + 1) + "=" + Math.round(d));
+                if (d < st.optDouble("static_diff", 4)) { after(200); return; } // scale limit reached
+                pinchStep(st, done + 1, a.grid);
+            }));
+        }, st.optLong("wait", 800)));
+    }
+
+    /**
+     * Обход змейкой: в угол (вверх-влево) до упора, затем ряды вправо/влево со снимком каждой клетки,
+     * между рядами — вниз. until_edge: край ряда/низ города определяется тем, что картинка не сдвинулась.
+     */
+    private final class Sweep {
+        final JSONObject st; final String key; final int cols, rows, corner; final boolean untilEdge, saveEdges;
+        final double stepX, stepY, edge; final long ms, hold, wait;
+        int row, col, moved, cornerDone, dir = 1; int[] last;
+        Sweep(JSONObject st) {
+            this.st = st; key = st.optString("key"); cols = st.optInt("cols", 4); rows = st.optInt("rows", 4);
+            corner = st.optInt("corner_swipes", 6); untilEdge = st.optBoolean("until_edge", true); saveEdges = st.optBoolean("save_edges", false);
+            stepX = st.optDouble("step_x", 0.5); stepY = st.optDouble("step_y", 0.35); edge = st.optDouble("edge_diff", 7);
+            ms = st.optLong("ms", 900); hold = st.optLong("hold", 120); wait = st.optLong("wait", 1000);
+        }
+        void begin() {
+            frame(bm -> analyze(bm, a -> {
+                boolean ok = sceneAllowed(a, bm, key + "_start"); bm.recycle(); if (!ok) return;
+                last = a.grid;
+                cornerMove();
+            }));
+        }
+        private void cornerMove() {
+            if (cornerDone >= corner) { firstCell(); return; }
+            setStatus("В угол города · " + (cornerDone + 1) + "/" + corner);
+            move("up_left", (bm, a, d) -> {
+                note("corner" + (cornerDone + 1) + "=" + Math.round(d));
+                bm.recycle();
+                cornerDone++;
+                boolean stuck = d < edge;
+                last = a.grid;
+                if (stuck) cornerDone = corner;
+                cornerMove();
+            });
+        }
+        private void firstCell() {
+            frame(bm -> analyze(bm, a -> {
+                if (!sceneAllowed(a, bm, key + "_cell")) return;
+                last = a.grid;
+                save(bm, HelperScript.cellKey(key, row, col, 0, null)); bm.recycle();
+                nextMove();
+            }));
+        }
+        private void nextMove() {
+            if (stopped) return;
+            if (moved < cols - 1) {
+                final String d = dir > 0 ? "right" : "left";
+                setStatus("Город: ряд " + (row + 1) + ", клетка " + (col + 1 + dir) + " · снимков " + shots);
+                move(d, (bm, a, diff) -> {
+                    if (untilEdge && diff < edge) {
+                        note("edge r" + (row + 1) + " " + d + "=" + Math.round(diff));
+                        if (saveEdges) save(bm, HelperScript.cellKey(key, row, col + dir, diff, "_edge"));
+                        bm.recycle();
+                        last = a.grid;
+                        rowDown();
+                        return;
+                    }
+                    col += dir; moved++;
+                    save(bm, HelperScript.cellKey(key, row, col, diff, null)); bm.recycle();
+                    last = a.grid;
+                    nextMove();
+                });
+                return;
+            }
+            rowDown();
+        }
+        private void rowDown() {
+            if (row + 1 >= rows) { note("rows limit"); after(wait); return; }
+            setStatus("Город: следующий ряд " + (row + 2) + " · снимков " + shots);
+            move("down", (bm, a, diff) -> {
+                if (untilEdge && diff < edge) {
+                    note("bottom r" + (row + 1) + "=" + Math.round(diff));
+                    if (saveEdges) save(bm, HelperScript.cellKey(key, row + 1, col, diff, "_edge"));
+                    bm.recycle();
+                    after(wait);
+                    return;
+                }
+                row++; moved = 0; dir = -dir;
+                save(bm, HelperScript.cellKey(key, row, col, diff, null)); bm.recycle();
+                last = a.grid;
+                nextMove();
+            });
+        }
+        /** Проведение → пауза → кадр → проверка сцены → разница с предыдущим кадром. */
+        private void move(String dir, MoveDone done) {
+            DisplayMetrics dm = metrics();
+            float[] g = HelperScript.viewDrag(dir, dm.widthPixels, dm.heightPixels, stepX, stepY);
+            touch(g[0], g[1], g[2], g[3], ms, hold, () -> post(() -> frame(bm -> analyze(bm, a -> {
+                if (!sceneAllowed(a, bm, key + "_lost")) return;
+                done.moved(bm, a, HelperScript.gridDiff(last, a.grid));
+            })), wait));
+        }
+    }
+    private interface MoveDone { void moved(Bitmap bm, Analysis a, double diff); }
+
+    /** После шага scene: кадр обязан оставаться той же сценой. Иначе — диагностический снимок и стоп. */
+    private boolean sceneAllowed(Analysis a, Bitmap bm, String what) {
+        if (stopped) { bm.recycle(); return false; }
+        if (expectScene.isEmpty() || expectScene.equals(a.scene)) return true;
+        note("lost " + what + " scene=" + a.scene);
+        save(bm, script.id + "_unexpected");
+        bm.recycle();
+        stop(false, "Экран сменился (" + sceneName(a.scene) + " вместо «" + sceneName(expectScene) + "») — остановлено, снимок сохранён");
+        return false;
+    }
+
+    // ---------- кадр и анализ ----------
+
+    private static final class Analysis { String scene = "UNKNOWN"; float[] destination; int[] grid; }
+    private interface FrameDone { void got(Bitmap bm); }
+    private interface AnalysisDone { void got(Analysis a); }
+
+    private final Object hideLock = new Object();
+    private Object activeHide;
+
+    private void frame(final FrameDone done) {
+        if (!safe()) return;
+        final Object owner;
+        synchronized (hideLock) {
+            if (stopped || activeHide != null) { stop(false, "Не удалось скрыть окно для снимка"); return; }
+            Object o = new Object();
+            if (!cb.onOverlayHide(o)) { stop(false, "Не удалось скрыть окно для снимка"); return; }
+            activeHide = o; owner = o;
+        }
+        post(() -> grab(0, owner, done), HIDE_DELAY_MS);
+    }
+    private void endHide(Object owner) {
+        synchronized (hideLock) { if (activeHide == owner) activeHide = null; cb.onOverlayRestore(owner); }
+    }
+    private void grab(final int attempt, final Object owner, final FrameDone done) {
+        if (stopped) { endHide(owner); return; }
+        boolean asked = CaptureService.grabTimedFrame((bm, at) -> {
+            if (stopped) { if (bm != null) bm.recycle(); endHide(owner); return; }
+            if (bm == null || HeroInspectorRunner.unusableFrame(bm)) {
+                if (bm != null) bm.recycle();
+                if (attempt < 3 && CaptureService.isReady() && !CaptureService.isVideoMode()) { post(() -> grab(attempt + 1, owner, done), 220); return; }
+                endHide(owner); stop(false, "Кадр экрана не получен — остановлено"); return;
+            }
+            endHide(owner);
+            done.got(bm);
+        });
+        if (!asked) { endHide(owner); stop(false, "Служба захвата экрана недоступна — остановлено"); }
+    }
+    /** Сцена + сетка яркости в рабочем потоке; результат и тот же кадр — снова в главном. */
+    private void analyze(final Bitmap bm, final AnalysisDone done) {
+        Handler w = worker;
+        boolean posted = w != null && w.post(() -> {
+            final Analysis a = new Analysis();
+            try {
+                a.scene = SceneUiCnn.confirmedMainHudScene(bm);
+                a.destination = SceneUiCnn.destinationTapPoint(bm);
+                int bw = bm.getWidth(), bh = bm.getHeight();
+                int[] px = new int[bw * bh];
+                bm.getPixels(px, 0, bw, 0, 0, bw, bh);
+                a.grid = HelperScript.lumaGrid(px, bw, bh);
+            } catch (Throwable e) { a.scene = "UNKNOWN"; }
+            if (!main.post(() -> { if (stopped) { bm.recycle(); return; } done.got(a); })) bm.recycle();
+        });
+        if (!posted) { bm.recycle(); stop(false, "Рабочий поток скрипта остановлен"); }
+    }
+    private void save(Bitmap bm, String key) {
+        pendingSaves++;
+        boolean queued = CaptureService.saveVerifiedFrame(bm, key, saved -> {
+            pendingSaves--;
+            if (saved) shots++; else saveFailures++;
+            maybeFinish();
+        });
+        if (!queued) { pendingSaves--; saveFailures++; }
+    }
+
+    // ---------- жесты ----------
+
+    private final Object touchLock = new Object();
+    private Object activeTouch;
+
+    private void touch(final float x0, final float y0, final float x1, final float y1, final long ms, final long hold, final Runnable then) {
+        gestureGuarded(done -> AutoTapService.swipeHold(x0, y0, x1, y1, ms, hold, done), then);
+    }
+    private void pinchGesture(final float[][] s, final long ms, final Runnable then) {
+        gestureGuarded(done -> AutoTapService.pinch(s[0], s[1], ms, done), then);
+    }
+    private interface Sender { boolean send(AutoTapService.Done done); }
+    private void gestureGuarded(final Sender sender, final Runnable then) {
+        if (!safe()) return;
+        final Object owner = new Object();
+        synchronized (touchLock) { if (stopped) return; activeTouch = owner; OverlayService.passTouches(true, owner); }
+        post(() -> {
+            if (stopped || !safe()) { endTouch(owner); return; }
+            gestures++;
+            boolean sent = sender.send(ok -> {
+                endTouch(owner);
+                if (stopped) return;
+                if (!ok) { stop(false, "Жест отменён системой — остановлено"); return; }
+                then.run();
+            });
+            if (!sent) { endTouch(owner); stop(false, "Не удалось отправить жест в игру"); }
+        }, 60);
+    }
+    private void endTouch(Object owner) {
+        synchronized (touchLock) { if (activeTouch == owner) activeTouch = null; OverlayService.passTouches(false, owner); }
+    }
+    private void back(final Runnable then) {
+        if (!safe()) return;
+        gestures++;
+        if (!AutoTapService.back()) { stop(false, "Не удалось нажать «Назад»"); return; }
+        then.run();
+    }
+
+    // ---------- служебное ----------
+
+    private boolean safe() {
+        if (stopped) return false;
+        if (!AutoTapService.enabled()) { stop(false, "Служба спецвозможностей выключена — остановлено"); return false; }
+        if (!CaptureService.isReady() || CaptureService.isVideoMode()) { stop(false, "Захват экрана недоступен или идёт запись видео — остановлено"); return false; }
+        String fg = AutoTapService.foreground();
+        if (fg == null || fg.isEmpty()) { stop(false, "Не понятно, какое приложение на экране — остановлено без действий"); return false; }
+        if (!AutoRoute.GAME.equals(fg)) { stop(false, "Игра ушла с экрана (" + fg + ") — остановлено"); return false; }
+        return true;
+    }
+    private DisplayMetrics metrics() { DisplayMetrics dm = new DisplayMetrics(); wm.getDefaultDisplay().getRealMetrics(dm); return dm; }
+    private float[] frac(double fx, double fy) { DisplayMetrics dm = metrics(); return new float[]{(float) (fx * dm.widthPixels), (float) (fy * dm.heightPixels)}; }
+    private void post(Runnable r, long delay) { if (!stopped && !main.postDelayed(r, delay)) stop(false, "Не удалось запланировать шаг скрипта"); }
+    private void setStatus(String s) { status = s; main.post(() -> cb.onStatusChanged(s)); }
+    private void note(String s) { if (log.length() < 1500) log.append(log.length() == 0 ? "" : "; ").append(s); }
+    static String sceneName(String scene) {
+        if ("CITY".equals(scene)) return "город";
+        if ("WORLD_MAP".equals(scene)) return "карта мира";
+        return "окно игры";
+    }
+
+    private boolean finalClean; private String finalMessage;
+    private void stop(boolean clean, String msg) {
+        synchronized (hideLock) {
+            if (stopped) return;
+            stopped = true;
+            Object owner = activeHide; activeHide = null;
+            if (owner != null) cb.onOverlayRestore(owner);
+        }
+        synchronized (touchLock) { Object o = activeTouch; activeTouch = null; if (o != null) OverlayService.passTouches(false, o); }
+        status = msg; finalClean = clean; finalMessage = msg; finishing = true;
+        main.post(() -> cb.onStatusChanged(msg));
+        // Give queued JPEG writes a moment so the reported count and auto-send include them.
+        main.postDelayed(() -> { pendingSaves = 0; maybeFinish(); }, 4000);
+        maybeFinish();
+    }
+    private boolean delivered;
+    private void maybeFinish() {
+        if (!finishing || delivered || pendingSaves > 0) return;
+        delivered = true;
+        HandlerThread wt = workerThread; worker = null; workerThread = null;
+        if (wt != null) wt.quitSafely();
+        String summary = String.format(Locale.ROOT, "Скрипт %s v%d (%s): %s; снимков %d%s, жестов %d; %s",
+            script.id, script.version, script.source, finalMessage, shots, saveFailures == 0 ? "" : ", не сохранено " + saveFailures, gestures, log);
+        try { ProfileDb.get(ctx).addChange(summary); } catch (RuntimeException ignored) { }
+        final String msg = finalMessage + (saveFailures == 0 ? "" : " · не сохранено снимков: " + saveFailures);
+        main.post(() -> cb.onFinished(finalClean && saveFailures == 0, msg, shots));
+    }
+}

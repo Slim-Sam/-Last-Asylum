@@ -1,0 +1,226 @@
+package ru.doublejoy.asylumhelper;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Locale;
+
+/**
+ * Декларативный скрипт автопрохода (запрос 14.12: обход города; скрипты из GitHub без нового APK).
+ *
+ * Скрипт — ТОЛЬКО данные (JSON), не код: Помощник выполняет фиксированный набор безопасных шагов
+ * (scene / wait / tap / swipe / pinch / shot / back / sweep), каждый с проверкой диапазонов.
+ * Неизвестный шаг, поле вне диапазона, лишняя версия схемы или превышение бюджета жестов — отказ
+ * целиком, а не «выполню, что понял». Класс чистый (только org.json), проверяется на JVM.
+ */
+final class HelperScript {
+    static final int SCHEMA = 1;
+    static final int MAX_BYTES = 64 * 1024;
+    static final int MAX_STEPS = 60;
+    /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
+    static final int MAX_ACTIONS = 400;
+    static final String KEY_RE = "[a-z0-9_]{1,40}";
+    static final String ID_RE = "[a-z0-9_]{1,40}";
+
+    final String id, title, source;
+    final int version;
+    final JSONArray steps;
+    final String json;
+
+    private HelperScript(String id, String title, int version, JSONArray steps, String source, String json) {
+        this.id = id; this.title = title; this.version = version; this.steps = steps; this.source = source; this.json = json;
+    }
+
+    /** Разбор и полная проверка; IllegalArgumentException с понятной причиной по-русски. */
+    static HelperScript parse(String text, String source) {
+        if (text == null) throw new IllegalArgumentException("пустой скрипт");
+        if (text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) throw new IllegalArgumentException("скрипт больше 64 КБ");
+        final JSONObject o;
+        try { o = new JSONObject(text); } catch (Exception e) { throw new IllegalArgumentException("не JSON: " + e.getMessage()); }
+        if (o.optInt("schema", -1) != SCHEMA) throw new IllegalArgumentException("версия схемы " + o.opt("schema") + ", нужна " + SCHEMA + " — обнови APK");
+        String id = o.optString("id", "");
+        if (!id.matches(ID_RE)) throw new IllegalArgumentException("id должен быть [a-z0-9_]");
+        String title = o.optString("title", "").trim();
+        if (title.isEmpty() || title.length() > 60) throw new IllegalArgumentException("нет названия (до 60 символов)");
+        int version = o.optInt("version", 0);
+        if (version < 1 || version > 100000) throw new IllegalArgumentException("version должен быть 1..100000");
+        JSONArray steps = o.optJSONArray("steps");
+        if (steps == null || steps.length() == 0) throw new IllegalArgumentException("нет шагов");
+        if (steps.length() > MAX_STEPS) throw new IllegalArgumentException("шагов больше " + MAX_STEPS);
+        int actions = 0;
+        for (int i = 0; i < steps.length(); i++) {
+            JSONObject st = steps.optJSONObject(i);
+            if (st == null) throw new IllegalArgumentException("шаг " + (i + 1) + " не объект");
+            try { actions += validateStep(st); }
+            catch (IllegalArgumentException e) { throw new IllegalArgumentException("шаг " + (i + 1) + ": " + e.getMessage()); }
+        }
+        if (actions > MAX_ACTIONS) throw new IllegalArgumentException("слишком много действий (" + actions + " > " + MAX_ACTIONS + ")");
+        return new HelperScript(id, title, version, steps, source == null ? "" : source, text);
+    }
+
+    /** Возвращает верхнюю оценку числа жестов/снимков шага. */
+    static int validateStep(JSONObject st) {
+        String op = st.optString("op", "");
+        num(st, "wait", 0, 15000, 0);
+        switch (op) {
+            case "scene": {
+                String want = st.optString("want", "");
+                if (!"CITY".equals(want) && !"WORLD_MAP".equals(want)) throw new IllegalArgumentException("scene.want: CITY или WORLD_MAP");
+                return 2 * (int) num(st, "tries", 1, 8, 5);
+            }
+            case "wait":
+                if (!st.has("ms")) throw new IllegalArgumentException("wait.ms обязателен");
+                num(st, "ms", 0, 15000, 0);
+                return 0;
+            case "tap":
+                frac(st, "x", true); frac(st, "y", true);
+                return 1;
+            case "swipe":
+                frac(st, "x0", true); frac(st, "y0", true); frac(st, "x1", true); frac(st, "y1", true);
+                num(st, "ms", 100, 3000, 600); num(st, "hold", 0, 1000, 0);
+                return 1;
+            case "pinch": {
+                String zoom = st.optString("zoom", "");
+                if (!"out".equals(zoom) && !"in".equals(zoom)) throw new IllegalArgumentException("pinch.zoom: out (отдалить) или in (приблизить)");
+                int times = (int) num(st, "times", 1, 20, 4);
+                num(st, "ms", 200, 2500, 700);
+                double from = num(st, "span_from", 0.05, 0.45, "out".equals(zoom) ? 0.34 : 0.06);
+                double to = num(st, "span_to", 0.05, 0.45, "out".equals(zoom) ? 0.06 : 0.34);
+                if ("out".equals(zoom) ? !(from > to + 0.05) : !(to > from + 0.05)) throw new IllegalArgumentException("pinch: пальцы должны сходиться (out) или расходиться (in)");
+                bool(st, "until_static"); num(st, "static_diff", 0.5, 60, 4);
+                return times * 2 + 1;
+            }
+            case "shot":
+                key(st, true);
+                return 1;
+            case "back":
+                return 1;
+            case "sweep": {
+                key(st, true);
+                int cols = (int) num(st, "cols", 1, 12, 4), rows = (int) num(st, "rows", 1, 15, 4);
+                int corner = (int) num(st, "corner_swipes", 0, 15, 6);
+                num(st, "step_x", 0.15, 0.6, 0.5); num(st, "step_y", 0.1, 0.5, 0.35);
+                num(st, "ms", 200, 3000, 900); num(st, "hold", 0, 1000, 120);
+                num(st, "edge_diff", 0.5, 60, 7);
+                bool(st, "until_edge"); bool(st, "save_edges");
+                // Each cell: one move + one frame (+ an edge frame); the corner phase likewise.
+                return (corner + 1) * 2 + cols * rows * 3;
+            }
+            default:
+                throw new IllegalArgumentException("неизвестный шаг «" + op + "»");
+        }
+    }
+
+    private static double num(JSONObject st, String k, double lo, double hi, double def) {
+        if (!st.has(k)) return def;
+        Object v = st.opt(k);
+        if (!(v instanceof Number)) throw new IllegalArgumentException(k + " должно быть числом");
+        double d = ((Number) v).doubleValue();
+        if (Double.isNaN(d) || d < lo || d > hi) throw new IllegalArgumentException(k + " вне " + fmt(lo) + "…" + fmt(hi));
+        return d;
+    }
+    private static void frac(JSONObject st, String k, boolean required) {
+        if (!st.has(k)) { if (required) throw new IllegalArgumentException(k + " обязателен"); return; }
+        num(st, k, 0.02, 0.98, 0);
+    }
+    private static void bool(JSONObject st, String k) {
+        if (st.has(k) && !(st.opt(k) instanceof Boolean)) throw new IllegalArgumentException(k + " должно быть true/false");
+    }
+    private static void key(JSONObject st, boolean required) {
+        String k = st.optString("key", "");
+        if (!k.matches(KEY_RE)) throw new IllegalArgumentException("key: [a-z0-9_], до 40 символов");
+    }
+    private static String fmt(double d) { return d == Math.rint(d) ? String.valueOf((long) d) : String.valueOf(d); }
+
+    // ---------- геометрия (доли экрана → пиксели), чистые функции ----------
+
+    /**
+     * Два штриха щипка {x0,y0,x1,y1} в пикселях: пальцы по диагонали через центр экрана.
+     * span — расстояние пальца от центра в долях ширины. zoom=out: пальцы сходятся (отдалить карту).
+     */
+    static float[][] pinchStrokes(float w, float h, double spanFrom, double spanTo) {
+        float cx = w / 2f, cy = h / 2f;
+        float d0 = (float) (spanFrom * w * 0.7071), d1 = (float) (spanTo * w * 0.7071);
+        return new float[][]{
+            {cx - d0, cy - d0, cx - d1, cy - d1},
+            {cx + d0, cy + d0, cx + d1, cy + d1},
+        };
+    }
+
+    /**
+     * Проведение пальцем, чтобы ВИД сдвинулся в сторону dir (right/left/down/up/up_left):
+     * чтобы увидеть то, что правее, палец ведём справа налево. Отрезок центрирован по экрану
+     * и не доходит до боковых кнопок интерфейса (x 0,2–0,8, y 0,25–0,75 при допустимых шагах).
+     */
+    static float[] viewDrag(String dir, float w, float h, double stepX, double stepY) {
+        float cx = w / 2f, cy = h / 2f, hx = (float) (stepX * w / 2), hy = (float) (stepY * h / 2);
+        switch (dir) {
+            case "right": return new float[]{cx + hx, cy, cx - hx, cy};
+            case "left": return new float[]{cx - hx, cy, cx + hx, cy};
+            case "down": return new float[]{cx, cy + hy, cx, cy - hy};
+            case "up": return new float[]{cx, cy - hy, cx, cy + hy};
+            case "up_left": return new float[]{cx - hx, cy - hy, cx + hx, cy + hy};
+            default: throw new IllegalArgumentException(dir);
+        }
+    }
+
+    /** Порядок обхода без проверки краёв: змейка cols×rows, ходы между снимками. */
+    static String[] snakeMoves(int cols, int rows) {
+        String[] out = new String[Math.max(0, cols * rows - 1)];
+        int n = 0;
+        for (int r = 0; r < rows; r++) {
+            for (int c = 1; c < cols; c++) out[n++] = (r % 2 == 0) ? "right" : "left";
+            if (r + 1 < rows) out[n++] = "down";
+        }
+        return out;
+    }
+
+    /** Сетка средней яркости центральной области (без HUD по краям): GRID_W×GRID_H, 0..255. */
+    static final int GRID_W = 24, GRID_H = 32;
+    static int[] lumaGrid(int[] argb, int w, int h) {
+        int x0 = Math.round(w * 0.18f), x1 = Math.round(w * 0.82f), y0 = Math.round(h * 0.22f), y1 = Math.round(h * 0.78f);
+        long[] sum = new long[GRID_W * GRID_H]; int[] cnt = new int[GRID_W * GRID_H];
+        for (int y = y0; y < y1; y += 2) {
+            int gy = Math.min(GRID_H - 1, (y - y0) * GRID_H / Math.max(1, y1 - y0));
+            for (int x = x0; x < x1; x += 2) {
+                int gx = Math.min(GRID_W - 1, (x - x0) * GRID_W / Math.max(1, x1 - x0));
+                int c = argb[y * w + x];
+                sum[gy * GRID_W + gx] += (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000;
+                cnt[gy * GRID_W + gx]++;
+            }
+        }
+        int[] g = new int[GRID_W * GRID_H];
+        for (int i = 0; i < g.length; i++) g[i] = cnt[i] == 0 ? 0 : (int) (sum[i] / cnt[i]);
+        return g;
+    }
+    /** Средняя разница сеток: камера сдвинулась — десятки; не сдвинулась (край/предел масштаба) — единицы. */
+    static double gridDiff(int[] a, int[] b) {
+        if (a == null || b == null || a.length != b.length || a.length == 0) return 255;
+        long s = 0;
+        for (int i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
+        return s / (double) a.length;
+    }
+
+    /** Имя снимка клетки: city_r02_c03_d18 (d — разница с предыдущим кадром, для настройки порога). */
+    static String cellKey(String key, int row, int col, double diff, String suffix) {
+        String k = String.format(Locale.ROOT, "%s_r%02d_c%02d_d%d%s", key, row + 1, col + 1, (int) Math.round(Math.min(diff, 255)), suffix == null ? "" : suffix);
+        return k.length() > 60 ? k.substring(0, 60) : k;
+    }
+
+    /** Git blob SHA-1 (как поле sha в GitHub contents API): защита от подмены/порчи при загрузке. */
+    static String gitBlobSha(byte[] data) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-1");
+            md.update(("blob " + data.length + "\0").getBytes(StandardCharsets.US_ASCII));
+            md.update(data);
+            StringBuilder b = new StringBuilder();
+            for (byte x : md.digest()) b.append(String.format(Locale.ROOT, "%02x", x & 255));
+            return b.toString();
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+
+    /** Имя файла скрипта в репозитории: только [a-z0-9_].json. */
+    static boolean validFileName(String name) { return name != null && name.matches("[a-z0-9_]{1,40}\\.json"); }
+}
