@@ -15,6 +15,9 @@ public class PostRunCleanupTest {
     static HeroInspectorRunner runner; static HeroInspectorEngine engine; static DecisionReportStore store;
     static Looper work,main=Looper.getMainLooper(); static String session; static int finished; static String finishMessage; static boolean finishClean;
     static void ok(boolean v,String s){if(!v)throw new AssertionError(s);}
+    /** Finding 42: a filler written behind the store's back stands for bytes that existed when the process measured
+     * the folder; the store only re-walks the tree on its first write or at the quota. */
+    static void forgetStoreSizeEstimate()throws Exception{java.lang.reflect.Field f=DecisionReportStore.class.getDeclaredField("SIZE_ESTIMATE");f.setAccessible(true);((java.util.Map<?,?>)f.get(null)).clear();}
     static void set(String name,Object x)throws Exception{Field f=HeroInspectorRunner.class.getDeclaredField(name);f.setAccessible(true);f.set(runner,x);}
     static Object get(String name)throws Exception{Field f=HeroInspectorRunner.class.getDeclaredField(name);f.setAccessible(true);return f.get(runner);}
     static Object call(String name,Class<?>[] types,Object... args)throws Exception{Method m=HeroInspectorRunner.class.getDeclaredMethod(name,types);m.setAccessible(true);return m.invoke(runner,args);}
@@ -318,7 +321,7 @@ public class PostRunCleanupTest {
         // remains leased and is cleaned only after the regular stop barrier.
         init(true);int beforeFull=confirmed(false,"cnn_step_600_1.jpg");independentNext();
         File full=new File((File)getRoot(),"capacity-test.bin");
-        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(full,"rw")){r.setLength(256L*1024*1024);}
+        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(full,"rw")){r.setLength(256L*1024*1024);}forgetStoreSizeEstimate();
         engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="tap";engine.next.targetLabel="test";
         Bitmap attempt=new Bitmap(720,1280);
         call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},attempt,30L,1000L,false);
@@ -339,7 +342,7 @@ public class PostRunCleanupTest {
         set("currentSessionSteps",unresolved);set("inFlightStepNum",unresolved);set("inFlightMiniName","cnn_step_700_2.jpg");
         HeroInspectorEngine.ScreenshotExpectation exp=new HeroInspectorEngine.ScreenshotExpectation();set("inFlightExpectation",exp);
         File fullAfter=new File((File)getRoot(),"capacity-test.bin");
-        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(fullAfter,"rw")){r.setLength(256L*1024*1024);}
+        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(fullAfter,"rw")){r.setLength(256L*1024*1024);}forgetStoreSizeEstimate();
         CaptureService.next=new Bitmap(720,1280);HeroInspectorEngine.PlannedAction plan=new HeroInspectorEngine.PlannedAction();plan.kind="tap";plan.targetLabel="Вкладка «Пробуждение»";
         call("confirmAfterFrame",new Class<?>[]{int.class,HeroInspectorEngine.PlannedAction.class},unresolved,plan);
         main.one();main.one();work.one();
@@ -359,7 +362,7 @@ public class PostRunCleanupTest {
         // No opt-in cleanup on storage failure either.
         init(false);int disabledFull=confirmed(false,"cnn_step_800_1.jpg");independentNext();
         File offFull=new File((File)getRoot(),"capacity-test.bin");
-        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(offFull,"rw")){r.setLength(256L*1024*1024);}
+        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(offFull,"rw")){r.setLength(256L*1024*1024);}forgetStoreSizeEstimate();
         engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="tap";
         call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),40L,1000L,false);
         main.one();while(!work.tasks.isEmpty())work.one();CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;
@@ -368,7 +371,7 @@ public class PostRunCleanupTest {
 
         // A full storage at the final step cannot be reported as clean completion.
         init(true);File terminalFull=new File((File)getRoot(),"capacity-test.bin");
-        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(terminalFull,"rw")){r.setLength(256L*1024*1024);}
+        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(terminalFull,"rw")){r.setLength(256L*1024*1024);}forgetStoreSizeEstimate();
         engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="finish";engine.next.decisionReason="finished";
         call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),41L,1000L,false);
         main.one();while(!work.tasks.isEmpty())work.one();CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;
@@ -378,7 +381,7 @@ public class PostRunCleanupTest {
         // Disk full: the report AND the profile journal fail. Journal writes in failure
         // handlers and in stopInternal must not throw (main-thread crash, lost step log).
         init(true);File bothFull=new File((File)getRoot(),"capacity-test2.bin");
-        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(bothFull,"rw")){r.setLength(256L*1024*1024);}
+        try(java.io.RandomAccessFile r=new java.io.RandomAccessFile(bothFull,"rw")){r.setLength(256L*1024*1024);}forgetStoreSizeEstimate();
         ProfileDb.rejectChanges=true;
         engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="finish";engine.next.decisionReason="finished";
         call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),42L,1000L,false);

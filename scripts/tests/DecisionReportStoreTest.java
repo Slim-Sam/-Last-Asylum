@@ -9,6 +9,7 @@ public class DecisionReportStoreTest {
     interface Call { void run() throws Exception; }
     static void fail(Call c) throws Exception {try {c.run();throw new AssertionError("Expected IOException");}catch(java.io.IOException expected){}}
     static void ok(boolean b,String msg){if(!b)throw new AssertionError(msg);}
+    static long treeBytes(File f){if(!f.isDirectory())return f.length();long t=0;for(File c:f.listFiles())t+=treeBytes(c);return t;}
     public static void main(String[] args)throws Exception {
         File files=new File(args[0]); DecisionReportStore r=new DecisionReportStore(files);
         // Storage validates JPEG signature and hash; the source must supply an actual bitmap.
@@ -233,6 +234,42 @@ public class DecisionReportStoreTest {
         ok(r.uploadableSessions().contains(symlink),"restored report available for verification and upload");
         JSONObject oldReceipts=new JSONObject();for(int part=1;part<=leftovers.parts;part++)oldReceipts.put(leftovers.receipt(part),new String(new char[64]).replace('\0','a'));
         ok(r.removeUploaded(leftovers,oldReceipts),"intact restored report can be deleted only after receipts rechecked");
+        // Finding 42: the store no longer walks the whole report tree for every write. Its size estimate must
+        // track own writes and image deletions exactly, and an over-estimate is re-measured before refusing.
+        {
+            File sizeFiles=Files.createTempDirectory("report-size").toFile();
+            DecisionReportStore sz=new DecisionReportStore(sizeFiles);
+            java.lang.reflect.Field estField=DecisionReportStore.class.getDeclaredField("SIZE_ESTIMATE");estField.setAccessible(true);
+            @SuppressWarnings("unchecked") java.util.Map<String,Long> est=(java.util.Map<String,Long>)estField.get(null);
+            String key=new File(sizeFiles.getCanonicalFile(),"decision_reports").getPath();
+            String sid=sz.createActiveSession();
+            int last=0;
+            for(int i=0;i<30;i++) {
+                last=sz.begin(sid,before,720,1280,"сцена","решение","tap","цель "+i);
+                sz.finish(sid,last,"executed",after,"confirmed","цель подтверждена");
+            }
+            ok(est.get(key)==treeBytes(new File(sizeFiles,"decision_reports")),"estimate equals real size after own writes: "+est.get(key));
+            sz.pruneConfirmedImages(sid,3,"HERO_CARD_STATS");
+            sz.pruneCompletedHeroSegment(sid,4,"Марлена");
+            ok(est.get(key)==treeBytes(new File(sizeFiles,"decision_reports")),"estimate follows image deletion: "+est.get(key));
+            // A stale over-estimate (e.g. after deletions it did not see) must not refuse a write that fits.
+            est.put(key,256L*1024*1024);
+            int more=sz.begin(sid,before,720,1280,"сцена","решение","none","нет");
+            ok(more==last+1&&est.get(key)==treeBytes(new File(sizeFiles,"decision_reports")),"over-estimate re-measured exactly at the limit");
+            sz.finish(sid,more,"none",null,"not_applicable","стоп");
+            // The real quota still refuses (filler accounted for by an exact measurement).
+            File filler=new File(sizeFiles,"decision_reports/filler.bin");
+            try(java.io.RandomAccessFile f=new java.io.RandomAccessFile(filler,"rw")){f.setLength(256L*1024*1024);}
+            // No full tree walk per write: a file written behind the store's back is not re-counted ...
+            int unseen=sz.begin(sid,before,720,1280,"сцена","решение","none","нет");
+            ok(unseen==more+1,"ordinary write does not re-walk the report tree");
+            sz.finish(sid,unseen,"none",null,"not_applicable","стоп");
+            // ... but an exact measurement (process start / quota edge) refuses as before.
+            est.remove(key);
+            fail(()->sz.begin(sid,before,720,1280,"сцена","решение","none","нет"));
+            ok(filler.delete(),"filler removed");est.remove(key);
+            ok(sz.begin(sid,before,720,1280,"сцена","решение","none","нет")==unseen+1,"step numbering continues after a refused write");
+        }
         System.out.println("OK full raw archive multipart, all-acks delete, partial/no ack preserve, active guard, same-size race, symlink boundary, cleanup restart");
         System.out.println("OK opt-in cleanup, durable audit, retry, compact ZIP, terminal/failed/pending preservation");
         System.out.println("OK persistent reports; pending before dispatch; no action; verified/unverified outcome; corruption; fail closed (JVM)");

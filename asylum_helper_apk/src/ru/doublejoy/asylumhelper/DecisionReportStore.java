@@ -25,6 +25,12 @@ final class DecisionReportStore {
     private static final int MAX_SESSIONS = 500, MAX_STEPS = 1000;
     private final File root;
     private static final java.util.Set<String> ACTIVE = new java.util.HashSet<>();
+    /** Находка 42: оценка занятого места по каталогу отчётов (ключ — путь каталога), под LOCK. Раньше каждая
+     * запись шага обходила ВСЁ дерево отчётов (3 раза на шаг): к концу длинного обхода это тысячи обращений к
+     * диску на шаг (1.0.62: запись шага 0.35 → 1.8 с, эмулятор подвисал). Теперь точный обход один раз, дальше
+     * прибавляются байты своих записей. Все записи в каталог идут через writeNew, поэтому оценка не меньше
+     * настоящего размера; перед отказом «нет места» размер всегда пересчитывается точно. */
+    private static final java.util.Map<String, Long> SIZE_ESTIMATE = new java.util.HashMap<>();
 
     DecisionReportStore(File filesDir) throws IOException {
         if (filesDir == null || !filesDir.isDirectory()) throw new IOException("Хранилище приложения недоступно");
@@ -144,6 +150,7 @@ final class DecisionReportStore {
             java.util.Map<String,JSONObject> expected=new java.util.HashMap<>();
             try {for(int i=0;i<checked.files.length();i++) {JSONObject f=checked.files.getJSONObject(i);expected.put(f.getString("path"),f);}}
             catch(JSONException e){throw new IOException("Не удалось проверить состав отчёта",e);}
+            SIZE_ESTIMATE.remove(root.getPath()); // large deletion: re-measure once on the next write
             deleteUploadedTree(tombstone,tombstone,expected);return true;
         }
     }
@@ -226,9 +233,9 @@ final class DecisionReportStore {
             File dir = sessionDir(session); verifyJpeg(before);
             if (width <= 0 || height <= 0 || width > 10000 || height > 10000) throw new IOException("Неверный размер кадра");
             requireText(seen); requireText(decision); requireText(action); requireText(target);
-            List<Integer> numbers = stepNumbers(dir);
-            if (!numbers.isEmpty()) {
-                File previous = new File(dir, String.format(Locale.ROOT, "%06d", numbers.get(numbers.size()-1)));
+            int last = lastStepNumber(dir);
+            if (last > 0) {
+                File previous = new File(dir, String.format(Locale.ROOT, "%06d", last));
                 File previousOutcome = new File(previous, "outcome/outcome.json");
                 if (!previousOutcome.isFile()) throw new IOException("Предыдущий шаг не завершён; продолжение запрещено");
                 JSONObject outcome = readJson(previousOutcome);
@@ -241,7 +248,7 @@ final class DecisionReportStore {
                             && new File(previous,"outcome/after.jpg").isFile());
                 if (!safeToContinue) throw new IOException("Предыдущий переход не подтверждён; продолжение запрещено");
             }
-            int number = numbers.isEmpty() ? 1 : numbers.get(numbers.size()-1) + 1;
+            int number = last + 1;
             if (number > MAX_STEPS) throw new IOException("Достигнут предел шагов; старые не удалены");
             capacity(before.length + MAX_JSON);
             String step = String.format(Locale.ROOT, "%06d", number);
@@ -347,8 +354,11 @@ final class DecisionReportStore {
             File after = new File(afterDir, "after.jpg");
             if (before.exists()) verifyImage(dir, "before.jpg", info.optString("before_sha256"));
             if (after.exists()) verifyImage(afterDir, "after.jpg", out.optString("after_sha256"));
+            long removedBytes = (before.exists() ? before.length() : 0L) + (after.exists() ? after.length() : 0L);
             deleteImage(before);
             deleteImage(after);
+            Long est = SIZE_ESTIMATE.get(root.getPath());
+            if (est != null) SIZE_ESTIMATE.put(root.getPath(), Math.max(0L, est - removedBytes));
         }
     }
     /** Only an executed gesture with a saved after-frame. A next-frame proof needs "confirmed";
@@ -551,6 +561,15 @@ final class DecisionReportStore {
         File dir = new File(sessionDir(id),String.format(Locale.ROOT,"%06d",n));
         if (!dir.isDirectory()) throw new IOException("Шаг не найден"); return dir;
     }
+    /** Highest step number with one directory listing (no stat per step); falls back to the full scan. */
+    private int lastStepNumber(File dir) throws IOException {
+        String[] names=dir.list(); if(names==null)throw new IOException("Шаги недоступны");
+        int best=0; for(String n:names) if(n.length()==6 && n.matches("[0-9]{6}")) best=Math.max(best,Integer.parseInt(n));
+        if(best>0 && !new File(dir,String.format(Locale.ROOT,"%06d",best)).isDirectory()) {
+            List<Integer> ns=stepNumbers(dir); return ns.isEmpty()?0:ns.get(ns.size()-1);
+        }
+        return best;
+    }
     private List<Integer> stepNumbers(File dir) throws IOException {
         String[] names=dir.list(); if(names==null)throw new IOException("Шаги недоступны");
         List<Integer> ns=new ArrayList<>(); for(String n:names) if(n.matches("[0-9]{6}") && new File(dir,n).isDirectory()) ns.add(Integer.parseInt(n));
@@ -568,7 +587,20 @@ final class DecisionReportStore {
     private static void verifyJpeg(byte[] b) throws IOException { if(b==null || b.length<4 || b.length>MAX_IMAGE || (b[0]&255)!=255 || (b[1]&255)!=216 || (b[2]&255)!=255) throw new IOException("Недопустимый кадр JPEG"); }
     private static boolean validId(String s) { return s!=null && s.matches("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"); }
     private void capacity(long additional) throws IOException {
-        if (size(root) + additional > MAX_STORE || root.getUsableSpace() < RESERVE + additional) throw new IOException("Недостаточно места для отчёта; предыдущие не удалены");
+        synchronized (LOCK) {
+            String key = root.getPath();
+            Long est = SIZE_ESTIMATE.get(key);
+            // Exact walk only for the first write of the process or at the limit (the estimate may be high).
+            if (est == null || est + additional > MAX_STORE) { est = size(root); SIZE_ESTIMATE.put(key, est); }
+            if (est + additional > MAX_STORE || root.getUsableSpace() < RESERVE + additional) throw new IOException("Недостаточно места для отчёта; предыдущие не удалены");
+        }
+    }
+    /** Counted BEFORE the write: a failed partial file can only make the estimate higher, never lower. */
+    private void noteWrite(long bytes) {
+        synchronized (LOCK) {
+            Long est = SIZE_ESTIMATE.get(root.getPath());
+            if (est != null) SIZE_ESTIMATE.put(root.getPath(), est + bytes);
+        }
     }
     private static long size(File f) throws IOException {
         if (!f.isDirectory()) return f.length(); File[] list=f.listFiles(); if(list==null)throw new IOException("Нет доступа к отчётам");
@@ -581,8 +613,9 @@ final class DecisionReportStore {
         try { byte[] d=MessageDigest.getInstance("SHA-256").digest(b); StringBuilder s=new StringBuilder(); for(byte x:d)s.append(String.format(Locale.ROOT,"%02x",x&255)); return s.toString(); }
         catch(Exception e) { throw new IOException("SHA-256 недоступен",e); }
     }
-    private static void writeNew(File f,byte[] data) throws IOException {
+    private void writeNew(File f,byte[] data) throws IOException {
         if(!f.createNewFile())throw new IOException("Файл уже существует");
+        noteWrite(data.length);
         try(FileOutputStream out=new FileOutputStream(f)) { out.write(data); out.flush(); out.getFD().sync(); }
     }
     private static byte[] read(File f,int limit) throws IOException {

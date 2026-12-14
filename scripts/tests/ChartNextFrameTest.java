@@ -117,6 +117,7 @@ public class ChartNextFrameTest {
   Field rootField=DecisionReportStore.class.getDeclaredField("root");rootField.setAccessible(true);
   java.io.File filler=new java.io.File((java.io.File)rootField.get(store),"capacity-test.bin");
   try(java.io.RandomAccessFile f=new java.io.RandomAccessFile(filler,"rw")){f.setLength(256L*1024*1024);}
+  {java.lang.reflect.Field est=DecisionReportStore.class.getDeclaredField("SIZE_ESTIMATE");est.setAccessible(true);((java.util.Map<?,?>)est.get(null)).clear();} // finding 42: filler bypasses the store
   frame=new Bitmap(720,1280);deliver(frame);
   ok(engine.calls==0 && AutoTapService.gestures==1 && frame.recycles==1,"real capacity failure prevents next decision or gesture");
   ok(ProfileDb.steps.get(ProfileDb.steps.size()-1).getString("tap").startsWith("СТОП"),"diagnostic preserved when outcome cannot be saved");
