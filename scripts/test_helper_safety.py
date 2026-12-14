@@ -774,6 +774,18 @@ t.box.checked=false;t.box.onchange();assert.equal(t.box.checked,true);
         self.assertIn("CaptureService.deleteConfirmedCnnMinis(minisToDelete",runner)
         capture = runner[runner.index("private void processCapturedFrame("):runner.index("private void dispatchActionOnMain(")]
         self.assertGreater(capture.index("if (stepNum > 0) cleanupPreviousSuccessfulStep"), capture.index("beginReportStep("))
+        # Finding 41: live cleanup only after a NEW hero is confirmed and after the current frame is durable.
+        self.assertGreater(capture.rindex("if (nextHeroConfirmed) pruneAcceptedDuringRun();"), capture.index("if (stepNum > 0) cleanupPreviousSuccessfulStep"))
+        stop_branch = capture[capture.index("if (HeroInspectorEngine.ACT_STOP.equals(plan.kind)) {"):capture.index("if (HeroInspectorEngine.ACT_WAIT.equals(plan.kind)) {")]
+        self.assertNotIn("pruneAcceptedDuringRun", stop_branch)
+        live = runner[runner.index("private void pruneAcceptedDuringRun()"):runner.index("private volatile boolean stopped")]
+        self.assertIn("!cleanupSuccessfulScreens || stopped", live)
+        self.assertIn("acceptedCleanup.addAll(retry)", live)
+        self.assertNotIn("closeSession", live)
+        engine = (SRC / "HeroInspectorEngine.java").read_text()
+        ident = engine[engine.index("Повтор уже осмотренного героя"):engine.index("ocrCnn.readCardStats(bm)")]
+        self.assertIn("heroIdentityConfirmations++", ident)
+        self.assertLess(engine.index("code.equals(lastFinishedHeroCode)"), engine.index("heroIdentityConfirmations++"))
         self.assertIn("if (step.images_pruned)", html)
         self.assertIn("if(o.after_sha256 && !step.images_pruned)", html)
         cap = (SRC / "CaptureService.java").read_text()

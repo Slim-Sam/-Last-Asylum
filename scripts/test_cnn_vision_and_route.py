@@ -1266,6 +1266,8 @@ public class RouteE2ETestMain {
         checkSafeTap(s10, scene.analyze(fMarlena));
         check(s10.completedHeroRecord != null, "Completed hero record must be emitted on Step 10");
         check(HeroInspectorEngine.ACT_TAP.equals(s10.kind),"Catalog count cannot finish an owned hero");
+        // Finding 41: live cleanup trigger fires once per NEW hero, not on every return to its stats card.
+        check(eng.heroIdentityConfirmations()==1,"Marlena identity confirmed exactly once: "+eng.heroIdentityConfirmations());
         countSet.clear();countSet.add("H01");
         JSONObject hRec = s10.completedHeroRecord;
         check("H01".equals(hRec.getString("hero_code")) && "Марлена".equals(hRec.getString("name")),

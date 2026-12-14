@@ -80,6 +80,10 @@ final class HeroInspectorRunner {
     private final List<PendingCleanup> heroSegment = new ArrayList<>();
     private String lastQueuedMiniName;
     private final List<String> runReportSessions = new ArrayList<>();
+    /** Находка 41: очистка по ходу обхода. Счётчик подтверждений новых героев, уже увиденный исполнителем,
+     * и ошибки удаления мини-снимков по ходу (добавляются к итоговому сообщению). */
+    private int seenHeroIdentityConfirmations = 0;
+    private final java.util.concurrent.atomic.AtomicInteger liveCleanupFailures = new java.util.concurrent.atomic.AtomicInteger();
 
     private static final class PendingCleanup {
         final String session, mini;
@@ -116,6 +120,53 @@ final class HeroInspectorRunner {
             else acceptCleanup(item, item.verified ? "completed_hero_verified" : "completed_hero_segment", hero);
         }
         heroSegment.clear();
+    }
+
+    /** Report JPEGs of one accepted candidate (a WAIT candidate has only a mini). Idempotent. */
+    private static void pruneReportImages(DecisionReportStore store, PendingCleanup item) throws IOException {
+        if (item.miniOnly()) return; // Wait frame: no report step, only its mini.
+        if ("completed_hero_segment".equals(item.reason)) store.pruneCompletedHeroSegment(item.session, item.step, item.hero);
+        else store.pruneConfirmedImages(item.session, item.step, item.expected.scene, item.reason, item.hero);
+    }
+
+    /** Находка 41: снимки удаляются по ходу обхода, как только на карточке подтверждён следующий новый
+     * герой (портрет/имя, не повтор). К этому моменту предыдущий герой записан в базу и переход к
+     * следующему состоялся. Только worker-поток (как запись отчёта); сессии отчёта остаются арендованы
+     * до конца обхода, поэтому выгрузка не может застать отчёт посреди очистки. Неудачный кандидат
+     * остаётся в списке и повторяется в конце обхода; ошибка удаления мини учитывается в итоге. */
+    private void pruneAcceptedDuringRun() {
+        if (!cleanupSuccessfulScreens || stopped || reportStore == null || acceptedCleanup.isEmpty()) return;
+        final List<String> minis = new ArrayList<>();
+        final List<PendingCleanup> retry = new ArrayList<>();
+        int done = 0;
+        String hero = null;
+        for (PendingCleanup item : acceptedCleanup) {
+            try {
+                pruneReportImages(reportStore, item);
+                if (item.mini != null) minis.add(item.mini);
+                done++;
+                if (item.hero != null) hero = item.hero;
+            } catch (Exception e) {
+                retry.add(item); // finalizeRun retries it and counts a persistent failure
+            }
+        }
+        acceptedCleanup.clear();
+        acceptedCleanup.addAll(retry);
+        if (!minis.isEmpty()) {
+            boolean queued = CaptureService.deleteConfirmedCnnMinis(minis,
+                name -> ProfileDb.get(ctx).markCnnScreenPruned(name),
+                name -> {
+                    liveCleanupFailures.incrementAndGet();
+                    logCleanupProblem("Не удалось удалить мини-снимок: " + name);
+                }, () -> { });
+            if (!queued) {
+                liveCleanupFailures.incrementAndGet();
+                logCleanupProblem("Мини-снимки успешных шагов не удалены по ходу обхода: служба захвата недоступна");
+            }
+        }
+        if (done > 0) journal("Очистка по ходу обхода: удалены снимки " + done + " успешных шагов"
+            + (hero == null ? "" : " (последний записанный герой «" + hero + "»)")
+            + (retry.isEmpty() ? "" : "; повтор в конце обхода: " + retry.size()));
     }
 
     private volatile boolean stopped = false;
@@ -390,6 +441,10 @@ final class HeroInspectorRunner {
             if (plan.completedHeroRecord != null) {
                 saveVerifiedHeroToProfile(plan.completedHeroRecord);
             }
+            // Находка 41: the engine has just confirmed a NEW (not repeated) hero on its card.
+            final int identityConfirmations = engine.heroIdentityConfirmations();
+            final boolean nextHeroConfirmed = identityConfirmations != seenHeroIdentityConfirmations;
+            seenHeroIdentityConfirmations = identityConfirmations;
 
             if (HeroInspectorEngine.ACT_STOP.equals(plan.kind)) {
                 int sNum = recordTerminalStep(beforeJpeg, w, h, plan.seenSummary, plan.decisionReason);
@@ -432,6 +487,7 @@ final class HeroInspectorRunner {
                 // A wait inside a hero that is later completed is part of that success; a stat-error frame is not.
                 if (cleanupSuccessfulScreens && statErrorStep <= 0 && lastQueuedMiniName != null && !stopped)
                     heroSegment.add(PendingCleanup.miniOnly(lastQueuedMiniName));
+                if (nextHeroConfirmed) pruneAcceptedDuringRun();
                 main.post(new Runnable() {
                     @Override
                     public void run() {
@@ -467,6 +523,8 @@ final class HeroInspectorRunner {
                 // Skipped after an error or a repeated transition: nothing here is proven by a saved hero.
                 heroSegment.clear();
             }
+            // The current frame is durable as this step's before.jpg; only now delete earlier evidence.
+            if (nextHeroConfirmed) pruneAcceptedDuringRun();
 
             main.post(new Runnable() {
                 @Override
@@ -840,7 +898,7 @@ final class HeroInspectorRunner {
         // eligible only after this SAME hero is fully verified and saved.
         if (previous.expected.retainEvidence) return;
         if (!engine.screenshotExpectationObserved(previous.expected, current, next)) return;
-        acceptCleanup(previous, "expected_next_step_observed", null); // deletion is deferred until the run stops
+        acceptCleanup(previous, "expected_next_step_observed", null); // deleted at the next confirmed new hero or at stop (finding 41)
     }
 
     private synchronized boolean ensureReportSession() throws IOException {
@@ -1078,14 +1136,7 @@ final class HeroInspectorRunner {
                 if (closingStore != null && cleanupSuccessfulScreens) {
                     for (final PendingCleanup item : acceptedCleanup) {
                         try {
-                            if (item.miniOnly()) {
-                                // Wait frame: no report step, only its mini.
-                            } else if ("completed_hero_segment".equals(item.reason)) {
-                                closingStore.pruneCompletedHeroSegment(item.session, item.step, item.hero);
-                            } else {
-                                closingStore.pruneConfirmedImages(item.session, item.step, item.expected.scene,
-                                    item.reason, item.hero);
-                            }
+                            pruneReportImages(closingStore, item);
                             if (item.mini != null) minisToDelete.add(item.mini);
                         } catch (Exception e) {
                             cleanupFailures.incrementAndGet();
@@ -1103,7 +1154,7 @@ final class HeroInspectorRunner {
                         }
                         main.post(new Runnable() {
                             @Override public void run() {
-                                int errors = cleanupFailures.get();
+                                int errors = cleanupFailures.get() + liveCleanupFailures.get();
                                 cb.onFinished(clean && errors == 0, msg + (errors == 0 ? "" :
                                     ". Не удалось очистить часть снимков или закрыть отчёт (ошибок: " + errors + "); проверь журнал"), heroesSaved);
                             }

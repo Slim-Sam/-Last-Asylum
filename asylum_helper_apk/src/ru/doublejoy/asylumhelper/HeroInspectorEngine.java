@@ -225,6 +225,9 @@ final class HeroInspectorEngine {
     private int nextHeroRetries = 0;
     private final Set<String> visitedHeroCodes = new HashSet<String>();
     private String lastFinishedHeroCode = null;
+    private int heroIdentityConfirmations = 0;
+    /** Сколько раз на карточке подтверждена личность нового, ещё не осмотренного героя. */
+    int heroIdentityConfirmations() { return heroIdentityConfirmations; }
 
     // Текущий осматриваемый герой
     private HeroSubPhase subPhase = HeroSubPhase.SUMMARY_AND_ID;
@@ -1355,6 +1358,9 @@ final class HeroInspectorEngine {
             return PlannedAction.stop(seen, "Повтор уже осмотренного героя «" + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "» — граница закрытых героев не подтверждена");
         }
         nextHeroRetries = 0;
+        // Находка 41: новый (не повторный) герой подтверждён на своей карточке — переход от
+        // предыдущего завершён; исполнитель может сразу очистить уже принятые снимки.
+        heroIdentityConfirmations++;
 
         RuTextOcrCnn.CardStatsRead stats = ocrCnn.readCardStats(bm);
         RuTextOcrCnn.SquadRead squadRead = ocrCnn.observeCardSquad(bm);

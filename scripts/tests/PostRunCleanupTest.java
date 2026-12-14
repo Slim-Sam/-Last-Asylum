@@ -70,6 +70,12 @@ public class PostRunCleanupTest {
         call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),10L,1000L,false);
         ok(ProfileDb.heroWrites==1,"completed hero written before evidence promotion");main.tasks.clear(); // no actual game dispatch
     }
+    /** The right-arrow step of heroComplete() gets its after-frame (it opens the next hero's segment). */
+    static int finishArrow()throws Exception {
+        int n=(Integer)get("inFlightStepNum");set("inFlightMiniName",null);set("inFlightExpectation",null);
+        ok((Boolean)call("finishReportCaptured",new Class<?>[]{int.class,byte[].class,boolean.class,String.class},n,JPEG,false,"стрелка"),"arrow step finished");
+        return n;
+    }
     static void stopAndDrain()throws Exception { finishAndDrain(false); }
     static void finishAndDrain(boolean clean)throws Exception {
         if(clean)call("stopInternal",new Class<?>[]{boolean.class,String.class},true,"успех");
@@ -187,6 +193,56 @@ public class PostRunCleanupTest {
             &&CaptureService.deletedMinis.contains("cnn_step_365_1.jpg")&&CaptureService.deletedMinis.contains(savedWait),"hero saved at stop is cleaned");
         ok(!store.steps(session).getJSONObject(stopStep-1).optBoolean("images_pruned")&&store.image(session,stopStep,false).length>0
             &&!CaptureService.deletedMinis.contains(stopMini),"stop frame and its mini retained");
+
+        // Finding 41: deletion DURING the run, as soon as the next NEW hero is confirmed on its card.
+        init(true);int liveA=confirmed(true,"cnn_step_700_1.jpg");int liveCap=captured("cnn_step_700_2.jpg");String liveWait=waitFrame(70L);
+        heroComplete();int liveArrow=finishArrow();
+        ok(!store.steps(session).getJSONObject(liveA-1).optBoolean("images_pruned")&&store.image(session,liveA,false).length>0
+            &&CaptureService.pendingMiniBarrier==null,"nothing deleted before the next hero is confirmed");
+        engine.identity++;engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="tap";engine.next.targetLabel="Кнопка диаграммы параметров";
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),71L,1000L,false);
+        main.tasks.clear(); // no actual game dispatch
+        int liveCurrent=(Integer)get("currentSessionSteps");
+        ok(runner.running()&&finished==0,"live cleanup happens while the run continues");
+        ok(store.steps(session).getJSONObject(liveA-1).getBoolean("images_pruned")&&pruneReason(liveA).equals("completed_hero_verified")
+            &&store.steps(session).getJSONObject(liveCap-1).getBoolean("images_pruned")&&pruneReason(liveCap).equals("completed_hero_segment"),
+            "previous hero report images deleted during the run");
+        ok(!store.uploadableSessions().contains(session),"report stays leased (not uploadable) during live cleanup");
+        ok(CaptureService.pendingMiniBarrier!=null&&CaptureService.deletedMinis.isEmpty(),"minis deleted on the capture worker queue");
+        CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;
+        ok(CaptureService.deletedMinis.containsAll(Arrays.asList("cnn_step_700_1.jpg","cnn_step_700_2.jpg",liveWait)),"previous hero minis deleted during the run");
+        ok(((List<?>)get("acceptedCleanup")).isEmpty(),"live-cleaned candidates are not cleaned twice at stop");
+        boolean liveJournal=false;for(String c:ProfileDb.changes)liveJournal|=c.startsWith("Очистка по ходу обхода: удалены снимки 3 успешных шагов");
+        ok(liveJournal,"live cleanup is journaled");
+        CaptureService.deletedMinis.clear();stopAndDrain();
+        ok(!store.steps(session).getJSONObject(liveCurrent-1).optBoolean("images_pruned")&&store.image(session,liveCurrent,false).length>0,"new hero's first step retained");
+        ok(!store.steps(session).getJSONObject(liveArrow-1).optBoolean("images_pruned")&&store.image(session,liveArrow,true).length>0,"transition into the unfinished new hero retained");
+        ok(CaptureService.deletedMinis.isEmpty()&&!finishMessage.contains("Не удалось"),"stop after live cleanup: nothing more, no errors");
+
+        // Finding 41: a repeated/unconfirmed next hero does not trigger live cleanup; stop still cleans as before.
+        init(true);int repeatA=confirmed(false,"cnn_step_710_1.jpg");heroComplete();finishArrow();
+        engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="wait";
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),72L,1000L,false);main.tasks.clear();
+        ok(!store.steps(session).getJSONObject(repeatA-1).optBoolean("images_pruned")&&CaptureService.pendingMiniBarrier==null,"no live cleanup without a newly confirmed hero");
+        stopAndDrain();
+        ok(store.steps(session).getJSONObject(repeatA-1).getBoolean("images_pruned")&&CaptureService.deletedMinis.contains("cnn_step_710_1.jpg"),"cleaned at stop instead");
+
+        // Finding 41: setting off - a confirmed next hero deletes nothing, during the run or at stop.
+        init(false);int offLive=confirmed(true,"cnn_step_720_1.jpg");heroComplete();finishArrow();
+        engine.identity++;engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="wait";
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),73L,1000L,false);main.tasks.clear();
+        ok(CaptureService.pendingMiniBarrier==null,"disabled setting: no live mini deletion queued");
+        stopAndDrain();
+        ok(!store.steps(session).getJSONObject(offLive-1).optBoolean("images_pruned")&&store.image(session,offLive,false).length>0&&CaptureService.deletedMinis.isEmpty(),
+            "disabled setting keeps everything with live cleanup too");
+
+        // Finding 41: a live mini deletion failure is reported in the final message.
+        init(true);confirmed(false,"cnn_step_730_1.jpg");heroComplete();finishArrow();CaptureService.miniFail="cnn_step_730_1.jpg";
+        engine.identity++;engine.next=new HeroInspectorEngine.PlannedAction();engine.next.kind="wait";
+        call("processCapturedFrame",new Class<?>[]{Bitmap.class,long.class,long.class,boolean.class},new Bitmap(720,1280),74L,1000L,false);main.tasks.clear();
+        CaptureService.pendingMiniBarrier.run();CaptureService.pendingMiniBarrier=null;
+        stopAndDrain();
+        ok(finishMessage.contains("ошибок: 1")&&!finishClean,"live mini failure counted once in the final message");
 
         // Unchecked steps of a hero that was never completed stay, even though nothing failed explicitly.
         init(true);int openFirst=captured("cnn_step_370_1.jpg");String w=waitFrame(26L);stopAndDrain();
