@@ -279,7 +279,7 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 
 /* Плитки 5 героев отряда */
 .sq-grid{
-  display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:9px
+  display:grid;grid-template-columns:repeat(5,minmax(0,92px));gap:6px;justify-content:start;margin-bottom:9px
 }
 @media (max-width:460px){
   .plate-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -294,7 +294,7 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
   color:#1d2f42;font:inherit
 }
 .sq-tile{
-  display:block;position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;
+  display:block;position:relative;aspect-ratio:1/1;width:64px;max-width:100%;margin:0 auto;border-radius:8px;overflow:hidden;
   background:linear-gradient(180deg,#ffd77a 0%,#f2a33a 55%,#d9741f 100%);
   border:2px solid #fff0bf;box-shadow:0 0 0 1.5px #a5561a,0 2px 4px rgba(0,0,0,.3)
 }
