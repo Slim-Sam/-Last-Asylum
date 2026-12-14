@@ -138,6 +138,11 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 }
 .plate-kpi .k{display:block;font-size:10.5px;color:#a9c0d8;font-weight:700}
 .plate-kpi .v{display:block;font-size:13px;color:#f5f9ff;font-weight:900;margin-top:1px}
+.plate-kpis.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.plate-kpi.tap{cursor:pointer;user-select:none}
+.plate-kpi.tap.on{border-color:#f2c14e;background:rgba(48,40,14,.55)}
+.acc-kpi-detail{margin-top:7px;border-radius:8px;background:#eef3f8;padding:4px 10px;display:none}
+.acc-kpi-detail.on{display:block}
 
 /* Светлый серебристо-ледяной лист Last Asylum (как окно «Характеристики героя») */
 .la-sheet{
@@ -278,6 +283,9 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 }
 @media (max-width:460px){
   .plate-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plate-kpis.n5{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .plate-kpis.n5 .plate-kpi{grid-column:span 2}
+  .plate-kpis.n5 .plate-kpi:nth-child(n+4){grid-column:span 3}
   .sq-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 }
 /* Как на экране «Настроить оборону города»: квадратный портрет на фоне цвета редкости, Lv снизу, класс слева сверху */
@@ -603,12 +611,14 @@ nav button.on span{color:#3c556e;opacity:1}
         </div>
       </div>
       <div id="cnn-scan-summary" class="plate-sub" style="margin-top:6px;color:#bbf7d0;display:none"></div>
-      <div class="plate-kpis" id="acc-kpis">
+      <div class="plate-kpis n5" id="acc-kpis">
+        <div class="plate-kpi"><span class="k">Герой</span><span class="v">Не считано</span></div>
+        <div class="plate-kpi"><span class="k">Солдат</span><span class="v">Не считано</span></div>
+        <div class="plate-kpi"><span class="k">Здание</span><span class="v">Не считано</span></div>
+        <div class="plate-kpi"><span class="k">Технология</span><span class="v">Не считано</span></div>
         <div class="plate-kpi"><span class="k">Ворон</span><span class="v">Не считано</span></div>
-        <div class="plate-kpi"><span class="k">Лаборатория</span><span class="v">Не считано</span></div>
-        <div class="plate-kpi"><span class="k">Клиника</span><span class="v">Не считано</span></div>
-        <div class="plate-kpi"><span class="k">Зал чести</span><span class="v">Не считано</span></div>
       </div>
+      <div class="acc-kpi-detail" id="acc-kpi-detail"></div>
     </div>
 
     <!-- Назначения отрядов из обхода -->
@@ -911,11 +921,31 @@ function renderAccountObservations(){
   if (bm && hd.total_bm && accObsText(hd.total_bm.value)) bm.textContent = accObsText(hd.total_bm.value, 40);
   const kpis = document.getElementById('acc-kpis');
   if (kpis && Array.isArray(hd.kpis) && hd.kpis.length) {
-    kpis.innerHTML = hd.kpis.slice(0, 6).map(function(k){
-      const sub = accObsText(k && k.sub, 60);
-      return '<div class="plate-kpi"><span class="k">' + esc(accObsText(k && k.k, 40)) + '</span><span class="v">' +
-        esc(accObsText(k && k.v, 40) || 'Не считано') + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</div>';
+    const list = hd.kpis.slice(0, 6).filter(k => k && typeof k === 'object');
+    kpis.className = 'plate-kpis' + (list.length === 5 ? ' n5' : '');
+    kpis.innerHTML = list.map(function(k, i){
+      const sub = accObsText(k.sub, 60);
+      const tap = Array.isArray(k.rows) && k.rows.length;
+      return '<div class="plate-kpi' + (tap ? ' tap' : '') + '" data-kpi="' + i + '"><span class="k">' + esc(accObsText(k.k, 40)) + '</span><span class="v">' +
+        esc(accObsText(k.v, 40) || 'Не считано') + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</div>';
     }).join('');
+    // Нажатие на плашку раскрывает её строки, как окно «Подробности мощи» в игре.
+    const detail = document.getElementById('acc-kpi-detail');
+    kpis.querySelectorAll('.plate-kpi.tap').forEach(function(el){
+      el.onclick = function(){
+        const k = list[parseInt(el.getAttribute('data-kpi'), 10)];
+        const was = el.classList.contains('on');
+        kpis.querySelectorAll('.plate-kpi').forEach(x => x.classList.remove('on'));
+        if (!detail) return;
+        if (was) { detail.classList.remove('on'); detail.innerHTML = ''; return; }
+        el.classList.add('on');
+        detail.innerHTML = k.rows.slice(0, 20).map(function(r){
+          return r && typeof r === 'object' ? '<div class="la-row"><span class="rk">' + esc(accObsText(r.k, 80)) +
+            '</span><span class="rv">' + esc(accObsText(r.v, 40)) + '</span></div>' : '';
+        }).join('');
+        detail.classList.add('on');
+      };
+    });
   }
   const host = document.getElementById('acc-boosters');
   if (host) {
