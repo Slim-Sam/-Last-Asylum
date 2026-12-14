@@ -280,39 +280,60 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
   .plate-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sq-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 }
+/* Как на экране «Настроить оборону города»: квадратный портрет на фоне цвета редкости, Lv снизу, класс слева сверху */
 .sq-hero{
-  background:linear-gradient(180deg,#2a3b4e 0%,#1d2a38 100%);
-  border:2px solid #eab02e;
-  border-radius:9px;padding:5px 3px;text-align:center;min-width:0;overflow-wrap:anywhere;
-  cursor:pointer;position:relative;
-  box-shadow:inset 0 1px 0 rgba(255,244,200,.35),0 2px 4px rgba(0,0,0,.28)
+  background:none;border:none;padding:0;margin:0;text-align:center;min-width:0;cursor:pointer;
+  color:#1d2f42;font:inherit
 }
-.sq-hero.ssr{border-color:#a66cff}
-.sq-hero.sr{border-color:#4aa3e8}
-.sq-hero .sq-ico{
-  display:block;width:44px;height:44px;margin:0 auto 3px;border-radius:50%;
-  border:2px solid rgba(255,255,255,.35);background:#141d27;object-fit:cover
+.sq-tile{
+  display:block;position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;
+  background:linear-gradient(180deg,#ffd77a 0%,#f2a33a 55%,#d9741f 100%);
+  border:2px solid #fff0bf;box-shadow:0 0 0 1.5px #a5561a,0 2px 4px rgba(0,0,0,.3)
 }
-.sq-hero.ssr .sq-ico{border-color:#c4a1ff}
-.sq-hero.sr .sq-ico{border-color:#93c5fd}
-@media (max-width:460px){.sq-hero .sq-ico{width:38px;height:38px}.sq-hero .sq-nm{font-size:10.5px}.sq-hero .sq-bm{font-size:9.5px}}
-.sq-hero .sq-cls{
-  display:inline-block;font-size:9.5px;font-weight:800;
-  padding:1px 4px;border-radius:4px;margin-bottom:2px;color:#fff
+.sq-hero.ssr .sq-tile{background:linear-gradient(180deg,#d9b6ff 0%,#a970ec 55%,#7a3fcf 100%);border-color:#f0e2ff;box-shadow:0 0 0 1.5px #5b2aa0,0 2px 4px rgba(0,0,0,.3)}
+.sq-hero.sr .sq-tile{background:linear-gradient(180deg,#a9d8ff 0%,#5aa8ef 55%,#2f74c8 100%);border-color:#e1f1ff;box-shadow:0 0 0 1.5px #1f4f8f,0 2px 4px rgba(0,0,0,.3)}
+.sq-tile .sq-ico{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.sq-tile .sq-ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.sq-tile .sq-cls{
+  position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;color:#fff;
+  box-shadow:0 1px 2px rgba(0,0,0,.45)
 }
 .cls-w{background:#b8332a;border:1px solid #f59e96}
 .cls-r{background:#2563ae;border:1px solid #93c5fd}
 .cls-m{background:#247a4d;border:1px solid #86efac}
-.sq-hero{color:#f8fbff}
+.sq-tile .sq-lv{
+  position:absolute;left:0;right:0;bottom:0;padding:1px 3px 2px;font-size:10px;font-weight:900;color:#fff;
+  text-align:left;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.62));text-shadow:0 1px 1px #000
+}
 .sq-hero .sq-nm{
-  display:block;font-size:12px;font-weight:900;color:#ffffff;text-shadow:0 1px 0 #0b121a;
+  display:block;margin-top:4px;font-size:12px;font-weight:900;color:#1d2f42;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
-.sq-hero .sq-st{display:block;font-size:9.5px;color:#fcd34d;font-weight:800}
-.sq-hero .sq-bm{
-  display:block;font-size:11px;font-weight:900;color:#ffd666;margin-top:2px;
-  text-shadow:0 1px 0 #3d2005
+.sq-hero .sq-bm{display:block;font-size:11px;font-weight:900;color:#a85f00;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:460px){.sq-hero .sq-nm{font-size:10.5px}.sq-hero .sq-bm{font-size:10px}.sq-hero .sq-bm-k{display:none}.sq-tile .sq-cls{width:15px;height:15px;font-size:9px}}
+@media (max-width:360px){.sq-hero .sq-bm{font-size:9px}.sq-hero .sq-nm{font-size:10px}}
+
+/* Мощь отряда — золотые цифры со скрещёнными мечами, состав раскрывается */
+.sq-power{margin-top:4px}
+.sq-power .la-acc-hdr{background:linear-gradient(180deg,#f4f8fc 0%,#dfe8f1 100%)}
+.sq-pw-ico{
+  flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:#fff;background:radial-gradient(circle at 35% 30%,#ffe7a1,#e0a526 60%,#9a6510);
+  border:1.5px solid #5b7fa6;box-shadow:0 1px 2px rgba(0,0,0,.3)
 }
+.sq-power .la-acc-val{
+  font-size:17px;font-weight:900;color:#ffc531;letter-spacing:.3px;
+  text-shadow:0 1.5px 0 #6b3d00,1px 0 0 #6b3d00,-1px 0 0 #6b3d00,0 -1px 0 #6b3d00
+}
+.sq-power .la-acc-val.nr{font-size:12px;color:#5b7189;text-shadow:none}
+
+/* Сворачиваемый лист */
+.la-fold .la-sheet-hdr{cursor:pointer;user-select:none}
+.la-fold-r{display:flex;align-items:center;gap:7px}
+.la-fold .la-sheet-hdr .la-tri{flex:none}
+.la-fold.collapsed > :not(.la-sheet-hdr){display:none}
+.la-fold.collapsed .la-sheet-hdr{margin-bottom:-10px;border-radius:10px;border-bottom:none}
 
 /* Слоты эпиграфов и доспехов (MR красный / UR золотой / SSR фиолетовый / SR синий) */
 .slot-grid{
@@ -591,10 +612,10 @@ nav button.on span{color:#3c556e;opacity:1}
     </div>
 
     <!-- Назначения отрядов из обхода -->
-    <div class="la-sheet">
-      <div class="la-sheet-hdr">
+    <div class="la-sheet la-fold" id="squad-sheet">
+      <div class="la-sheet-hdr" id="squad-sheet-hdr" role="button" aria-expanded="true">
         <span>Боевые отряды</span>
-        <small id="sq-hdr-badge">Отряды 1–4</small>
+        <span class="la-fold-r"><small id="sq-hdr-badge">Отряды 1–4</small><span class="la-tri" id="squad-sheet-tri">▲</span></span>
       </div>
 
       <div class="la-seg" id="squad-tabs">
@@ -1163,6 +1184,21 @@ function jumpToHero(name){
 }
 
 // Только чтение базы: назначения меняет исключительно нейрообход.
+// Мощь отряда = БМ героев + солдаты (сумма лидерства × БМ солдата) + Ворон + эпиграф чертежа.
+// Всё, кроме героев, приходит только из моста getAccountObservations().squad_power; нет данных — «не считано».
+let SQ_POWER_OPEN = false;
+function squadPowerConfig(){
+  const o = (typeof readAccountObservations === 'function') ? readAccountObservations() : null;
+  const sp = o && o.squad_power;
+  if (!sp || typeof sp !== 'object') return null;
+  const num = v => (typeof v === 'number' && isFinite(v) && v >= 0) ? Math.round(v) : 0;
+  return {
+    tier: String(sp.soldier_tier || '').slice(0, 8),
+    soldier: num(sp.soldier_bm),
+    crow: num(sp.crow_bm),
+    epigraphs: Array.isArray(sp.epigraphs) ? sp.epigraphs.filter(e => e && typeof e === 'object') : []
+  };
+}
 function renderSquadView(){
   const host = document.getElementById('squad-view');
   if (!host) return;
@@ -1175,20 +1211,67 @@ function renderSquadView(){
     h.squad_observation && h.squad_observation.status === 'unknown').length;
   const sum = heroes.reduce((total,h) => total + parseDigits(h.bm), 0);
   const missingBm = heroes.some(h => !parseDigits(h.bm));
+  const lead = heroes.reduce((total,h) => total + parseDigits(h.leadership), 0);
+  const missingLead = heroes.some(h => !parseDigits(h.leadership));
   const loadErr = !VERIFIED_DB.ok ? 'Не удалось загрузить данные профиля.' :
     (VERIFIED_DB_LOAD_ERROR ? 'Не удалось обновить профиль; показаны последние загруженные данные.' : '');
   const warn = loadErr + (uncertain ? (loadErr ? ' ' : '') + 'Последнее чтение неуверенное у ' + uncertain + ' героев — прежние назначения сохранены.' : '');
+
+  let powerHtml = '';
+  if (heroes.length) {
+    const cfg = squadPowerConfig();
+    const ep = cfg ? cfg.epigraphs.find(e => String(e.squad) === String(ACTIVE_SQUAD)) : null;
+    const epBm = ep && typeof ep.bm === 'number' && ep.bm > 0 ? Math.round(ep.bm) : 0;
+    const soldiersOk = !!(cfg && cfg.soldier && !missingLead);
+    const soldiersBm = soldiersOk ? lead * cfg.soldier : 0;
+    const total = (!missingBm && soldiersOk && cfg.crow) ? sum + soldiersBm + cfg.crow + epBm : 0;
+    const row = (k, v, zero) => '<div class="la-row' + (zero ? ' zero' : '') + '"><span class="rk">' + k + '</span><span class="rv">' + v + '</span></div>';
+    powerHtml = '<div class="la-acc sq-power' + (SQ_POWER_OPEN ? ' open' : '') + '" id="sq-power"><div class="la-acc-hdr">' +
+      '<span class="sq-pw-ico" aria-hidden="true">⚔</span><span class="la-acc-title">Мощь отряда</span>' +
+      '<span class="la-acc-val' + (total ? '' : ' nr') + '">' + (total ? fmtInt(total) : 'не считано') + '</span>' +
+      '<span class="la-tri">' + (SQ_POWER_OPEN ? '▲' : '▼') + '</span></div><div class="la-acc-body">' +
+      row('Герои (' + heroes.length + ')', missingBm ? 'Не все БМ считаны' : fmtInt(sum)) +
+      row('Солдаты' + (soldiersOk ? ' ' + esc(cfg.tier) + ' × ' + fmtInt(lead) : ''), soldiersOk ? fmtInt(soldiersBm) : 'не считано', !soldiersOk) +
+      row('Ворон', cfg && cfg.crow ? fmtInt(cfg.crow) : 'не считано', !(cfg && cfg.crow)) +
+      row('Эпиграф' + (epBm ? ' · ' + esc(String(ep.name || '').slice(0, 40)) : ''), epBm ? fmtInt(epBm) : (cfg ? 'нет' : 'не считано'), !epBm) +
+      '</div></div>';
+  }
+
   host.innerHTML = (warn ? '<div class="muted">' + warn + '</div>' : '') +
-    (heroes.length ? '<div class="sq-grid">' + heroes.map(h =>
-      '<button class="sq-hero' + (heroRarityOf(h) === 'SSR' ? ' ssr' : (heroRarityOf(h) === 'SR' ? ' sr' : '')) +
-      '" data-jump-hero="' + esc(h.name) + '">' + heroIconHtml(h, 'sq-ico') + '<span class="sq-nm">' + esc(h.name) +
-      '</span><span class="sq-bm">БМ ' + (parseDigits(h.bm) ? fmtInt(parseDigits(h.bm)) : 'не считано') + '</span></button>'
-    ).join('') + '</div><div class="la-row"><span>БМ героев отряда</span><b>' + (missingBm ? 'Не все БМ считаны' : fmtInt(sum)) + '</b></div>' :
+    (heroes.length ? '<div class="sq-grid">' + heroes.map(h => {
+      const cls = heroClassOf(h.name, h.chart_sections);
+      const icon = heroIconHtml(h, 'sq-ico');
+      const lv = parseDigits(h.level);
+      return '<button class="sq-hero' + (heroRarityOf(h) === 'SSR' ? ' ssr' : (heroRarityOf(h) === 'SR' ? ' sr' : '')) +
+        '" data-jump-hero="' + esc(h.name) + '"><span class="sq-tile">' +
+        (icon || '<span class="sq-ini">' + esc(String(h.name || '?').slice(0, 1)) + '</span>') +
+        '<span class="sq-cls ' + clsBadgeClass(cls) + '" title="' + esc(cls) + '">' + (cls === 'Рейнджер' ? '➶' : (cls === 'Колдун' ? '✦' : '⚔')) + '</span>' +
+        (lv ? '<span class="sq-lv">Lv.' + lv + '</span>' : '') +
+        '</span><span class="sq-nm">' + esc(h.name) +
+        '</span><span class="sq-bm"><span class="sq-bm-k">БМ </span>' + (parseDigits(h.bm) ? fmtInt(parseDigits(h.bm)) : 'не считано') + '</span></button>';
+    }).join('') + '</div>' + powerHtml :
       '<p class="muted">В этом отряде пока нет героев.</p>');
   host.querySelectorAll('[data-jump-hero]').forEach(el => {
     el.onclick = () => jumpToHero(el.getAttribute('data-jump-hero'));
   });
+  const pw = document.getElementById('sq-power');
+  if (pw) pw.querySelector('.la-acc-hdr').onclick = function(){
+    SQ_POWER_OPEN = pw.classList.toggle('open');
+    pw.querySelector('.la-tri').textContent = SQ_POWER_OPEN ? '▲' : '▼';
+  };
 }
+
+(function(){
+  const sheet = document.getElementById('squad-sheet');
+  const hdr = document.getElementById('squad-sheet-hdr');
+  if (!sheet || !hdr) return;
+  hdr.onclick = function(){
+    const collapsed = sheet.classList.toggle('collapsed');
+    hdr.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    const tri = document.getElementById('squad-sheet-tri');
+    if (tri) tri.textContent = collapsed ? '▼' : '▲';
+  };
+})();
 
 document.querySelectorAll('#squad-tabs button').forEach(function(btn){
   btn.onclick = function(){

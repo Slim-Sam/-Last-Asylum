@@ -52,6 +52,23 @@ ok(r.errors.length===0,'предпросмотр: без ошибок JS');
 const evil=JSON.parse(acc);evil.sections[0].rows[0].v='<img src=x onerror="window.__x=1">';evil.header.title='<b id="inj">x</b>';
 r=run({getAccountObservations:()=>JSON.stringify(evil)});
 ok(!r.d.querySelector('#acc-boosters img')&&!r.d.getElementById('inj')&&r.w.__x===undefined,'HTML из данных экранируется');
+// 5. Мощь отряда: БМ героев + солдаты (лидерство × БМ солдата) + Ворон + эпиграф; без моста — «не считано».
+const H=JSON.stringify({ok:true,heroes:[
+  {name:'Марлена',rarity:'UR',bm:'4498908',leadership:'454',level:'150',squad:'1',squad_source:'hero_inspector'},
+  {name:'Даскал',rarity:'UR',bm:'4315331',leadership:'454',level:'150',squad:'1',squad_source:'hero_inspector'}]});
+r=run({getVerifiedHeroes:()=>H,getAccountObservations:()=>acc});
+r.w.refreshVerifiedHeroes();
+const sp=A.squad_power, ep=sp.epigraphs.find(e=>e.squad===1);
+const want=4498908+4315331+908*sp.soldier_bm+sp.crow_bm+ep.bm;
+const pv=r.d.querySelector('#sq-power .la-acc-val');
+ok(pv&&pv.textContent.replace(/\D/g,'')===String(want),'мощь отряда = герои + солдаты + Ворон + эпиграф ('+want+')');
+ok(r.d.querySelectorAll('#sq-power .la-row').length===4,'состав мощи: 4 строки');
+ok(!r.d.getElementById('sq-power').classList.contains('open'),'состав мощи свёрнут');
+r.d.querySelector('#sq-power .la-acc-hdr').click();ok(r.d.getElementById('sq-power').classList.contains('open'),'состав мощи раскрывается');
+r.d.getElementById('squad-sheet-hdr').click();ok(r.d.getElementById('squad-sheet').classList.contains('collapsed'),'блок отрядов сворачивается');
+ok(r.errors.length===0,'отряды: без ошибок JS');
+r=run({getVerifiedHeroes:()=>H});r.w.refreshVerifiedHeroes();
+ok(r.d.querySelector('#sq-power .la-acc-val').textContent==='не считано'&&r.d.getElementById('sq-power').textContent.includes('8 814 239'),'APK: мощь отряда «не считано», герои посчитаны');
 process.exit(0);
 '''
 
