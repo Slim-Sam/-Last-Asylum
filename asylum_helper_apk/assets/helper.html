@@ -239,6 +239,13 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
   font-size:12.5px;color:#24374b
 }
 .la-row:last-child{border-bottom:none}
+.la-row .rk small{display:block;font-weight:500;color:#5b7189;font-size:10.5px;margin-top:1px}
+.obs-date{display:inline-block;margin-left:5px;padding:0 5px;border-radius:7px;background:#e3ebf4;color:#4b6580;font-size:10px;font-weight:700;white-space:nowrap;vertical-align:1px;text-shadow:none;-webkit-text-stroke:0;letter-spacing:0}
+.bm-gold .obs-date{font-size:11px;background:rgba(255,255,255,.12);color:#cfe0f2;vertical-align:4px}
+.la-acc-hdr .obs-date{background:rgba(255,255,255,.14);color:#cfe0f2}
+.plate-kpi .obs-date{display:block;margin:2px 0 0;padding:0;background:none;color:#8fa9c4;font-weight:600}
+.acc-src{font-size:10.5px;color:#6a8098;padding:3px 0 1px}
+.acc-manual-note{font-size:11.5px;color:#7a5a1c;background:#fff6df;border:1px solid #f1d58f;border-radius:8px;padding:6px 8px;margin:6px 0 8px}
 .la-row .rk{color:#31465c;font-weight:600;min-width:0;overflow-wrap:anywhere}
 .la-row .rv{color:#16283a;font-weight:800;max-width:100%;min-width:0;white-space:normal;text-align:right;overflow-wrap:anywhere}
 .la-row.zero .rk,.la-row.zero .rv{color:#7c91a6;font-weight:600}
@@ -571,16 +578,16 @@ nav button.on span{color:#3c556e;opacity:1}
     <div class="la-hero-plate">
       <div class="plate-top">
         <div>
-          <div class="plate-name">Аккаунт · имя, сервер и альянс не считаны</div>
+          <div class="plate-name" id="acc-name">Аккаунт · имя, сервер и альянс не считаны</div>
           <div class="plate-sub" id="acc-fresh-line">Данные аккаунта не считаны</div>
         </div>
         <div style="text-align:right">
           <div style="font-size:10.5px;color:#b8cce0;font-weight:700">ОБЩАЯ БМ АККАУНТА</div>
-          <div class="bm-gold" style="font-size:20px">Не считано</div>
+          <div class="bm-gold" id="acc-bm" style="font-size:20px">Не считано</div>
         </div>
       </div>
       <div id="cnn-scan-summary" class="plate-sub" style="margin-top:6px;color:#bbf7d0;display:none"></div>
-      <div class="plate-kpis">
+      <div class="plate-kpis" id="acc-kpis">
         <div class="plate-kpi"><span class="k">Ворон</span><span class="v">Не считано</span></div>
         <div class="plate-kpi"><span class="k">Лаборатория</span><span class="v">Не считано</span></div>
         <div class="plate-kpi"><span class="k">Клиника</span><span class="v">Не считано</span></div>
@@ -642,7 +649,7 @@ nav button.on span{color:#3c556e;opacity:1}
         <small>действуют на всех героев</small>
       </div>
 
-      <div class="muted">Ворон, лаборатория, реликвии, здания, статуи, зал чести, клиника, VIP и выжившие: не считано. Автоматическое чтение этих разделов ещё не реализовано. Старые снимки аккаунта не подставляются. Источники характеристик конкретного героя показаны только по сохранённым результатам обхода.</div>
+      <div class="muted" id="acc-boosters">Ворон, лаборатория, реликвии, здания, статуи, зал чести, клиника, VIP и выжившие: не считано. Автоматическое чтение этих разделов ещё не реализовано. Старые снимки аккаунта не подставляются. Источники характеристик конкретного героя показаны только по сохранённым результатам обхода.</div>
     </div>
 
     <!-- Свежесть разделов аккаунта -->
@@ -653,7 +660,7 @@ nav button.on span{color:#3c556e;opacity:1}
       </div>
       <div class="la-row"><span class="rk">Герои (карточка + 4 всплывашки + все % характеристики + доспехи)</span><span class="rv"><span class="badge ok" id="fresh-heroes-badge">Автообход CNN</span></span></div>
       <div class="la-row"><span class="rk">Отряды 1–4</span><span class="rv">Последние назначения из обхода героев; полнота состава не подтверждена</span></div>
-      <div class="la-row"><span class="rk">Ворон, чертежи, лаборатория, реликвии, здания и другие системы</span><span class="rv">Не считано · автоматическое чтение ещё не реализовано</span></div>
+      <div class="la-row" id="acc-fresh-systems"><span class="rk">Ворон, чертежи, лаборатория, реликвии, здания и другие системы</span><span class="rv">Не считано · автоматическое чтение ещё не реализовано</span></div>
     </div>
 
     <!-- Подбор контр-класса на Короля Демонов + календарь + заметки профиля -->
@@ -873,6 +880,82 @@ document.querySelectorAll('[data-static-acc]').forEach(function(acc){
     if (tri) tri.textContent = open ? '▲' : '▼';
   };
 });
+
+/* ---------- Разделы аккаунта из ручных снимков ----------
+   Источник — только мост getAccountObservations(): в APK его пока нет, и страница показывает «Не считано».
+   Браузерный предпросмотр отдаёт значения, разобранные со снимков игрока, с датой у каждого значения.
+   Никаких значений по умолчанию: не пришло — не показываем. */
+function accObsText(v, max){
+  return (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, max || 160) : '';
+}
+function accObsDate(d){
+  const t = accObsText(d, 16);
+  return t ? '<span class="obs-date">снимок ' + esc(t) + '</span>' : '';
+}
+function readAccountObservations(){
+  try {
+    if (typeof AH.getAccountObservations !== 'function') return null;
+    const o = JSON.parse(AH.getAccountObservations() || 'null');
+    if (!o || typeof o !== 'object' || o.schema !== 1 || !Array.isArray(o.sections)) return null;
+    return o;
+  } catch(e) { return null; }
+}
+function renderAccountObservations(){
+  const o = readAccountObservations();
+  if (!o) return false;
+  const hd = (o.header && typeof o.header === 'object') ? o.header : {};
+  const name = document.getElementById('acc-name');
+  if (name && accObsText(hd.title)) name.textContent = accObsText(hd.title);
+  const bm = document.getElementById('acc-bm');
+  if (bm && hd.total_bm && accObsText(hd.total_bm.value)) bm.innerHTML = esc(accObsText(hd.total_bm.value, 40)) + accObsDate(hd.total_bm.date);
+  const kpis = document.getElementById('acc-kpis');
+  if (kpis && Array.isArray(hd.kpis) && hd.kpis.length) {
+    kpis.innerHTML = hd.kpis.slice(0, 6).map(function(k){
+      return '<div class="plate-kpi"><span class="k">' + esc(accObsText(k && k.k, 40)) + '</span><span class="v">' +
+        esc(accObsText(k && k.v, 40) || 'Не считано') + '</span>' + accObsDate(k && k.date) + '</div>';
+    }).join('');
+  }
+  const host = document.getElementById('acc-boosters');
+  if (host) {
+    const note = accObsText(hd.subtitle, 200);
+    let html = '<div class="acc-manual-note">Разобрано вручную со снимков игрока' + (note ? ' · ' + esc(note) : '') +
+      '. Это не чтение Помощника: у каждого значения указана дата снимка.</div>';
+    o.sections.slice(0, 20).forEach(function(sec, i){
+      if (!sec || typeof sec !== 'object') return;
+      const rows = Array.isArray(sec.rows) ? sec.rows.slice(0, 40) : [];
+      html += '<div class="la-acc' + (sec.open ? ' open' : '') + '" data-acc-obs="1"><div class="la-acc-hdr">' +
+        '<span class="la-num"><i>' + (i + 1) + '</i></span>' +
+        '<span class="la-acc-title">' + esc(accObsText(sec.title, 80)) + accObsDate(sec.date) + '</span>' +
+        '<span class="la-acc-val">' + esc(accObsText(sec.value, 40)) + '</span>' +
+        '<span class="la-tri">' + (sec.open ? '▲' : '▼') + '</span></div><div class="la-acc-body">' +
+        rows.map(function(r){
+          if (!r || typeof r !== 'object') return '';
+          const hint = accObsText(r.hint, 200);
+          return '<div class="la-row"><span class="rk">' + esc(accObsText(r.k, 120)) + (hint ? '<small>' + esc(hint) + '</small>' : '') +
+            '</span><span class="rv">' + esc(accObsText(r.v, 200)) + accObsDate(r.date) + '</span></div>';
+        }).join('') +
+        (accObsText(sec.source, 300) ? '<div class="acc-src">Источник: ' + esc(accObsText(sec.source, 300)) + '</div>' : '') +
+        '</div></div>';
+    });
+    host.className = '';
+    host.innerHTML = html;
+    host.querySelectorAll('[data-acc-obs]').forEach(function(acc){
+      const hdr = acc.querySelector('.la-acc-hdr');
+      hdr.onclick = function(){
+        const open = acc.classList.toggle('open');
+        hdr.querySelector('.la-tri').textContent = open ? '▲' : '▼';
+      };
+    });
+  }
+  const fresh = document.getElementById('acc-fresh-systems');
+  if (fresh && Array.isArray(o.freshness) && o.freshness.length) {
+    fresh.outerHTML = o.freshness.slice(0, 10).map(function(f){
+      return '<div class="la-row"><span class="rk">' + esc(accObsText(f && f.k, 120)) + '</span><span class="rv">' + esc(accObsText(f && f.v, 120)) + '</span></div>';
+    }).join('');
+  }
+  return true;
+}
+try { renderAccountObservations(); } catch(e) {}
 
 function testEquipmentStorage(){
   const out=document.getElementById('equipment-test-result');

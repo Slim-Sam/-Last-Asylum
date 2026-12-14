@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'asylum_helper_apk' / 'assets'
 PROFILE = ROOT / '.cache' / 'preview' / 'verified_heroes.json'
 SOURCES = ROOT / '.cache' / 'preview' / 'sources.json'
+# Разделы аккаунта, разобранные вручную со снимков игрока (в APK не попадают).
+ACCOUNT = ROOT / 'scripts' / 'preview_data' / 'account_from_screens.json'
 USE_PROFILE = True
 
 
@@ -36,6 +38,15 @@ def preview_profile():
     return json.dumps({'ok': True, 'heroes': []}), 'пустая база'
 
 
+def account_observations():
+    if USE_PROFILE and ACCOUNT.exists():
+        try:
+            return json.dumps(json.loads(ACCOUNT.read_text(encoding='utf-8')), ensure_ascii=True)
+        except Exception:
+            pass
+    return 'null'
+
+
 def hero_icons():
     folder = ASSETS / 'hero_icons'
     if not folder.is_dir():
@@ -49,12 +60,16 @@ def preview_html():
     data = json.dumps(json.loads((ASSETS / 'helper_data.json').read_text(encoding='utf-8')), ensure_ascii=True)
     heroes, note = preview_profile()
     icons = json.dumps(hero_icons())
+    account = account_observations()
+    if account != 'null':
+        note += ' · Ворон, лаборатория, реликвии и др. — с ручных снимков 02–13.12'
     # Inline data avoids weakening the production connect-src CSP for a preview.
     bridge = '''<script>
 window.AndroidHost = {
  loadData: () => JSON.stringify(@@DATA@@),
  getVerifiedHeroes: () => JSON.stringify(@@HEROES@@),
  heroIcon: key => (@@ICONS@@[key] || ''),
+ getAccountObservations: () => JSON.stringify(@@ACCOUNT@@),
  getScans: () => '[]', reportSessions: () => JSON.stringify({ok:true,sessions:[]}),
  loadProfile: () => localStorage.previewProfile || '',
  saveProfile: value => { localStorage.previewProfile = value; return true; },
@@ -70,7 +85,7 @@ window.AndroidHost = {
  testEquipmentStorage: () => 'Предпросмотр: хранилище устройства недоступно.'
 };
 </script>
-'''.replace('@@ICONS@@', icons).replace('@@HEROES@@', heroes.replace('</', '<\\/')).replace('@@DATA@@', data.replace('</', '<\\/'))
+'''.replace('@@ICONS@@', icons).replace('@@ACCOUNT@@', account.replace('</', '<\\/')).replace('@@HEROES@@', heroes.replace('</', '<\\/')).replace('@@DATA@@', data.replace('</', '<\\/'))
     html = html.replace('<script>\n/* Безопасный мост:', bridge + '<script>\n/* Безопасный мост:', 1)
     banner = ('<div style="background:#573c13;color:#fff3d9;padding:8px 12px;font:12px/1.4 sans-serif" '
               'role="note">Предпросмотр интерфейса · ' + note + ' · без подключения к игре. '
