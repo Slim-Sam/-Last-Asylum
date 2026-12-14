@@ -254,6 +254,47 @@ final class VerifiedEquipmentCache {
             String[] currentBadgeLevels,
             boolean currentHasExclWeapon,
             float[] currentExclWeaponSig) {
+        return maySkipHero(heroCode, currentBm, currentEquipped, currentSlotSigs, currentBadgeLevels,
+            currentHasExclWeapon, currentExclWeaponSig, -1, false);
+    }
+
+    /** Число нижних вкладок в сохранённом осмотре: 4, если у героя была вкладка «Пробуждение»
+     * (новые записи — awaken_tab.present, старые — прочитанный awaken_level), иначе 3. */
+    static int savedHeroTabCount(JSONObject snapshot) {
+        if (snapshot == null) return 3;
+        JSONObject awk = snapshot.optJSONObject("awaken_tab");
+        if (awk != null) return awk.optBoolean("present", false) ? 4 : 3;
+        return snapshot.has("awaken_level") ? 4 : 3;
+    }
+
+    /**
+     * UR-герой (urHero): вкладка «Пробуждение» и слот эксклюзивного оружия рано или поздно появятся у всех.
+     * Слот уже сравнивается ниже; вкладка — здесь: если в прошлый раз вкладок было 3, а сейчас не ровно 3
+     * (появилась 4-я или панель не прочитана) — героя не пропускаем, его осмотрят полностью. Вкладка была,
+     * но уровень не прочитан — тоже полный осмотр. 4 вкладки не исчезают, поэтому при сохранённых 4
+     * нечитаемая панель пропуску не мешает.
+     */
+    synchronized boolean maySkipHero(
+            String heroCode,
+            String currentBm,
+            boolean[] currentEquipped,
+            float[][] currentSlotSigs,
+            String[] currentBadgeLevels,
+            boolean currentHasExclWeapon,
+            float[] currentExclWeaponSig,
+            int currentTabCount,
+            boolean urHero) {
+        if (urHero) {
+            JSONObject heroesRoot = rootJson.optJSONObject("heroes");
+            JSONObject saved = heroesRoot == null ? null : heroesRoot.optJSONObject(heroCode == null ? "" : heroCode);
+            JSONObject snap = saved == null ? null : saved.optJSONObject("hero_snapshot");
+            if (snap == null) return false;
+            int savedTabs = savedHeroTabCount(snap);
+            if (savedTabs < 4 && currentTabCount != savedTabs) return false;
+            JSONObject awk = snap.optJSONObject("awaken_tab");
+            if (savedTabs == 4 && !snap.has("awaken_level")) return false;
+            if (awk != null && !awk.optBoolean("level_read", true)) return false;
+        }
         if (heroCode == null || heroCode.isEmpty() || currentBm == null || currentBm.trim().isEmpty()) {
             return false;
         }

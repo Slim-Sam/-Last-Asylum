@@ -263,6 +263,10 @@ final class HeroInspectorEngine {
     private String[] curHeroSlotBadgeLevels = null;
     private boolean curHeroHasExclWeapon = false;
     private float[] curHeroExclWeaponSig = null;
+    /** UR-герои: число нижних вкладок (3 или 4 с «Пробуждением»), прочитанное на карточке этого героя; -1 — не прочитано. */
+    private int curHeroTabCount = -1;
+    private boolean curHeroAwakenTabVisited = false;
+    private int exclSlotRecheckWaits = 0;
     private boolean curHeroAllEquipSlotsVerified = false;
 
     private int statPopupIndex = 0;
@@ -1137,7 +1141,26 @@ final class HeroInspectorEngine {
                 chartCloseRetries = 0;
                 unexpectedPopupDismissRetries = 0;
                 float[] excl = locateExclusiveWeaponSlot(bm);
+                if ("UR".equals(curHeroRarity) && excl == null && curHeroHasExclWeapon) {
+                    // Слот был виден при входе на карточку, а сейчас нет: его закрывает уведомление
+                    // («Получен сундук…» поверх слота Даскала) или анимация. Отсутствие не записываю.
+                    if (++exclSlotRecheckWaits <= 2) return PlannedAction.waitSettle(seen,
+                        "Шаг 7: слот эксклюзивного оружия был на карточке, сейчас не виден (перекрыт?) — жду новый кадр ("
+                            + exclSlotRecheckWaits + "/2)");
+                    return PlannedAction.stop(seen,
+                        "Шаг 7: слот эксклюзивного оружия виден не на всех кадрах карточки — стоп без записи героя");
+                }
+                exclSlotRecheckWaits = 0;
+                if ("UR".equals(curHeroRarity) && excl == null) {
+                    // Отсутствие подтверждено двумя разными снимками: при входе на карточку и сейчас.
+                    putExclusiveWeaponStatus(false, "two_card_captures_no_slot");
+                }
                 if (excl != null && "UR".equals(curHeroRarity)) {
+                    if (!curHeroHasExclWeapon) {
+                        // На первом кадре слот был закрыт, теперь виден: оружие есть (важно для 5-го навыка и кэша).
+                        curHeroHasExclWeapon = true;
+                        curHeroExclWeaponSig = VerifiedEquipmentCache.computeSlotIconSignature(bm, excl[0], excl[1], excl[2], excl[3]);
+                    }
                     exclWeaponOpenWaitRetries = 0;
                     subPhase = HeroSubPhase.EXCL_WEAPON_READ_CLOSE;
                     float tx = 0.5f * (excl[0] + excl[2]);
@@ -1159,6 +1182,7 @@ final class HeroInspectorEngine {
                 }
                 exclWeaponOpenWaitRetries = 0;
                 readDialogLinesInto(bm, "exclusive_weapon_lines", 0.42f, 0.72f, 4);
+                putExclusiveWeaponStatus(true, "dialog_read");
                 SceneUiCnn.UiBox closeX = sr.box("dialog_close_x", 0.25f);
                 if (closeX == null) {
                     return PlannedAction.stop(seen, "Не найдена кнопка «✕» окна эксклюзивного оружия — стоп");
@@ -1426,6 +1450,8 @@ final class HeroInspectorEngine {
             curHeroSlotBadgeLevels[i] = badgeLv;
             curHeroSlotEquipped[i] = ir.definitelyEmpty ? false : isSlotEquipped(bm, box, badgeLv);
         }
+        int[][] cardTabs = HeroScreen.tabs(bm);
+        curHeroTabCount = cardTabs != null && (cardTabs.length == 3 || cardTabs.length == 4) ? cardTabs.length : -1;
         float[] exclBox = locateExclusiveWeaponSlot(bm);
         curHeroHasExclWeapon = (exclBox != null);
         curHeroExclWeaponSig = exclBox != null
@@ -1443,7 +1469,8 @@ final class HeroInspectorEngine {
             && hasVerifiedStatSums(cachedSnapCandidate);
         if (hasCachedChartSections && cardStatsMatchSnapshot(stats, cachedSnapCandidate) && verifiedEquipCache.maySkipHero(
                 curHeroCode, stats.bm, curHeroSlotEquipped, curHeroSlotSigs,
-                curHeroSlotBadgeLevels, curHeroHasExclWeapon, curHeroExclWeaponSig)) {
+                curHeroSlotBadgeLevels, curHeroHasExclWeapon, curHeroExclWeaponSig,
+                curHeroTabCount, "UR".equals(curHeroRarity))) {
             JSONObject fastHero = cachedSnapCandidate;
             try {
                 JSONObject cachedPopups = fastHero.optJSONObject("stat_popups");
@@ -2312,8 +2339,11 @@ final class HeroInspectorEngine {
         }catch(JSONException e){return abortSkillWalk(seen,"ошибка сохранения");}
         if(!hasCompleteSkills(curHeroObs))return abortSkillWalk(seen,"неполные навыки");
         skillWalkActive=false;heroSkillsObserved=true;
-        int[][] tabs=HeroScreen.tabs(bm);int target=tabs!=null && tabs.length>3?3:0;
-        subTabCursor=3;pendingHeroTab=target;pendingTabX=tabCenterNormX(bm,tabs,target);subTabWaitRetries=subTabTapRetries=0;
+        int[][] tabs=HeroScreen.tabs(bm);int tabCount=heroTabCount(tabs,true);
+        if(tabCount<0)return PlannedAction.stop(seen,"Шаг 9: у UR-героя «"+curHeroNameRu
+            +"» не прочитано число нижних вкладок — не могу проверить «Пробуждение»; стоп без записи");
+        int target=tabCount>3?3:0;
+        subTabCursor=3;pendingHeroTab=target;pendingTabX=tabCenterNormX(bm,tabs,target,tabCount);subTabWaitRetries=subTabTapRetries=0;
         return safeTap(sr,pendingTabX,.968f,seen,"Шаг 9: уровни всех навыков прочитаны из описаний "+skills.optJSONArray("levels")
             +"; переключаюсь на «"+heroTabLabel(target)+"»","Вкладка «"+heroTabLabel(target)+"»");
     }
@@ -2549,6 +2579,7 @@ final class HeroInspectorEngine {
             skillEvidenceAttempts=0;
             resetAwakenEvidence();
             int arrived = pendingHeroTab;
+            if (arrived == 3) curHeroAwakenTabVisited = true;
             pendingHeroTab = -1;
             subTabWaitRetries = subTabTapRetries = 0;
             if (arrived == 0) {
@@ -2573,10 +2604,13 @@ final class HeroInspectorEngine {
         }
 
         int[][] tabs = HeroScreen.tabs(bm);
-        int tabCount = tabs != null ? tabs.length : 3;
+        // «Звёзды»/«Навык» выбираются одинаково при 3 и 4 вкладках; число решает только после «Навыка».
+        int tabCount = heroTabCount(tabs, subTabCursor >= 3);
+        if (tabCount < 0) return PlannedAction.stop(seen, "Шаг 9: у UR-героя «" + curHeroNameRu
+            + "» не прочитано число нижних вкладок — не могу проверить «Пробуждение»; стоп без записи");
         int target = subTabCursor < tabCount ? subTabCursor : 0;
         pendingHeroTab = target;
-        pendingTabX = tabCenterNormX(bm, tabs, target);
+        pendingTabX = tabCenterNormX(bm, tabs, target, tabCount);
         subTabWaitRetries = subTabTapRetries = 0;
         return safeTap(sr, pendingTabX, 0.968f, seen,
             "Шаг 9: переключаюсь на нижнюю вкладку «" + heroTabLabel(target) + "» героя «" + curHeroNameRu + "»",
@@ -2601,6 +2635,7 @@ final class HeroInspectorEngine {
             } catch (JSONException ignored) {
             }
         }
+        putUrAwakenStatus();
         persistCompletedHeroInCache();
 
         JSONObject finishedHero = curHeroObs;
@@ -2756,6 +2791,9 @@ final class HeroInspectorEngine {
         curHeroSlotBadgeLevels = null;
         curHeroHasExclWeapon = false;
         curHeroExclWeaponSig = null;
+        curHeroTabCount = -1;
+        curHeroAwakenTabVisited = false;
+        exclSlotRecheckWaits = 0;
         curHeroAllEquipSlotsVerified = false;
         statPopupIndex = 0;
         java.util.Arrays.fill(statPopupDone, false);
@@ -4689,6 +4727,43 @@ final class HeroInspectorEngine {
         }
     }
 
+    /** Число нижних вкладок для выбора следующей. Текущий кадр важнее; если панель вкладок не читается
+     * (размытие, ледяная рамка на 720x1560), берётся число с карточки этого же героя. Только у UR-героя
+     * неизвестное число там, где от него зависит, открывать ли «Пробуждение» (decisive), — стоп (-1): раньше
+     * считалось «3», и вкладка молча пропускалась. Для «Звёзд»/«Навыка» — прежнее значение 3. */
+    private int heroTabCount(int[][] tabs, boolean decisive) {
+        if (tabs != null && (tabs.length == 3 || tabs.length == 4)) {
+            if (curHeroTabCount < 0 || "UR".equals(curHeroRarity)) curHeroTabCount = tabs.length;
+            return tabs.length;
+        }
+        if (curHeroTabCount > 0) return curHeroTabCount;
+        return decisive && "UR".equals(curHeroRarity) ? -1 : (tabs != null ? tabs.length : 3);
+    }
+
+    /** Все UR-герои: в записи явно указано, есть ли эксклюзивное оружие (не только когда оно есть). */
+    private void putExclusiveWeaponStatus(boolean present, String method) {
+        if (curHeroObs == null) return;
+        try {
+            curHeroObs.put("exclusive_weapon", new JSONObject().put("present", present).put("method", method));
+        } catch (JSONException ignored) {}
+    }
+
+    /** Все UR-герои: в записи явно указано, есть ли вкладка «Пробуждение», открыта ли она и какой уровень.
+     * Нет вкладки — «present:false», чтобы при её появлении кэш не пропустил героя (VerifiedEquipmentCache). */
+    private void putUrAwakenStatus() {
+        if (curHeroObs == null || !"UR".equals(curHeroRarity)) return;
+        try {
+            boolean present = curHeroTabCount == 4 || curHeroAwakenTabVisited || curHeroObs.has("awaken_level");
+            JSONObject st = new JSONObject().put("present", present).put("tab_count", curHeroTabCount)
+                .put("visited", curHeroAwakenTabVisited);
+            if (curHeroObs.has("awaken_level")) st.put("level", curHeroObs.optInt("awaken_level"));
+            st.put("level_read", !present || curHeroObs.has("awaken_level"));
+            curHeroObs.put("awaken_tab", st);
+            if (!curHeroObs.has("exclusive_weapon"))
+                putExclusiveWeaponStatus(curHeroHasExclWeapon, curHeroHasExclWeapon ? "card_slot" : "card_no_slot_single_capture");
+        } catch (JSONException ignored) {}
+    }
+
     private void recordHeroAwakenTab(Bitmap bm) {
         if (curHeroObs == null) return;
         int awkLv = EquipmentTable.readHeroAwakenLevel(bm);
@@ -4903,6 +4978,16 @@ final class HeroInspectorEngine {
         }
         float[] fallback3 = {0.18f, 0.50f, 0.82f};
         return fallback3[Math.min(idx, 2)];
+    }
+
+    /** Панель вкладок на этом кадре не читается, но у героя их 4 (прочитано на его карточке): центры кнопок
+     * 4-вкладочной панели (Шэдоу 14.12: 0.148/0.383/0.617/0.849). */
+    private float tabCenterNormX(Bitmap bm, int[][] tabs, int idx, int knownCount) {
+        if (tabs == null && knownCount == 4) {
+            float[] fallback4 = {0.15f, 0.383f, 0.617f, 0.85f};
+            return fallback4[Math.max(0, Math.min(idx, 3))];
+        }
+        return tabCenterNormX(bm, tabs, idx);
     }
 
     private static boolean isAllTabBright(Bitmap bm, SceneUiCnn.UiBox tabBox) {

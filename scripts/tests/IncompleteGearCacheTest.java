@@ -48,6 +48,24 @@ public class IncompleteGearCacheTest {
             boolean canSkip=cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null);
             check(canSkip==(kind==3),"invalid slot details authorized whole-hero skip, or valid blocked: kind="+kind);
             if(kind==3) {
+                // UR heroes: the «Пробуждение» tab will appear on every one of them; a new 4th tab must not be
+                // hidden behind an unchanged BM/equipment skip. Old snapshots: awaken_level present = 4 tabs.
+                check(cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null,3,true),"UR: 3 tabs as saved may skip");
+                check(!cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null,4,true),"UR: a new «Пробуждение» tab forces full inspection");
+                check(!cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null,-1,true),"UR: unreadable tab bar with 3 saved tabs is not a skip");
+                check(cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null,4,false),"non-UR rule unchanged");
+                JSONObject awakened=new JSONObject(snapshot.toString()).put("awaken_level",23);
+                cache.putVerifiedHero("TEST","123","1",equipped,sigs,levels,false,null,awakened);
+                check(cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null,4,true)
+                    &&cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null,-1,true),"UR: old snapshot with awaken_level = 4 tabs; 4 tabs never disappear");
+                JSONObject unread=new JSONObject(snapshot.toString()).put("awaken_tab",new JSONObject().put("present",true).put("level_read",false));
+                cache.putVerifiedHero("TEST","123","1",equipped,sigs,levels,false,null,unread);
+                check(!cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null,4,true),"UR: tab present but level unread -> inspect again");
+                JSONObject absent=new JSONObject(snapshot.toString()).put("awaken_tab",new JSONObject().put("present",false).put("level_read",true));
+                cache.putVerifiedHero("TEST","123","1",equipped,sigs,levels,false,null,absent);
+                check(VerifiedEquipmentCache.savedHeroTabCount(absent)==3&&cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null,3,true)
+                    &&!cache.maySkipHero("TEST","123",equipped,sigs,levels,false,null,4,true),"UR: explicit absent tab, then it appears");
+                cache.putVerifiedHero("TEST","123","1",equipped,sigs,levels,false,null,snapshot);
                 int empty=(selected+1)%4;
                 float[][] bad=sigs.clone();bad[empty]=sigs[empty].clone();bad[empty][0]=Float.NaN;
                 check(!cache.maySkipHero("TEST","123",equipped,bad,levels,false,null),"NaN empty signature authorized skip");

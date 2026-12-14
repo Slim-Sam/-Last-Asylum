@@ -1,0 +1,49 @@
+{
+ "note": "UR heroes: awakening tab and exclusive weapon slot are searched on every UR hero. Real report JPEGs; restored to 720 px width in the test. Shadow 4-tab card is reused from live64_awaken.",
+ "samples": [
+  {
+   "image": "scripts/fixtures/live65_ur_slots/marlena_frost_1560_card.jpg",
+   "sha256": "2826ebfe5cf0ab59ef7d9fe77d4312f0b8f670e08abac69d9d1c982acddda978",
+   "source": "report_17513d2b-16a3-45e9-8e0d-be30f3c5cdf5",
+   "step": 3,
+   "frame": "before.jpg",
+   "size": [
+    720,
+    1560
+   ]
+  },
+  {
+   "image": "scripts/fixtures/live65_ur_slots/zoya_card_no_weapon.jpg",
+   "sha256": "ca469f5723177b2576653efd49ac10ca50c62597f7121d27dfee2ab79f943acf",
+   "source": "report_1c9b4313-3462-455f-90e6-e8e117cc3e5b",
+   "step": 66,
+   "frame": "before.jpg",
+   "size": [
+    640,
+    1138
+   ]
+  },
+  {
+   "image": "scripts/fixtures/live65_ur_slots/daskal_card_banner_over_slot.jpg",
+   "sha256": "dafb96f65c07e02e0aaa9e73276108a399a9c5ec8cdc1891a4c70e8350fe3222",
+   "source": "report_a950c3ec-b78e-4b5f-93e7-a2e2432bf7b8",
+   "step": 16,
+   "frame": "before.jpg",
+   "size": [
+    640,
+    1138
+   ]
+  },
+  {
+   "image": "scripts/fixtures/live65_ur_slots/daskal_card_clean.jpg",
+   "sha256": "d4e11685ba8794877d6efe125ee8eeaa48ffbe8179b4e7bb3921a22ef2a4433f",
+   "source": "report_f8048a36-52b1-44c4-ac8d-2b18c0fa1952",
+   "step": 46,
+   "frame": "before.jpg",
+   "size": [
+    640,
+    1138
+   ]
+  }
+ ]
+}

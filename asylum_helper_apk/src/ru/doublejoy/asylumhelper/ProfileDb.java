@@ -1055,6 +1055,11 @@ final class ProfileDb {
                         int awkLv = cv.optInt("awaken_level", -1);
                         if (awkLv >= 0) card.put("awaken_level", awkLv);
                     }
+                    // UR-герои: явное «есть / нет» для вкладки «Пробуждение» и эксклюзивного оружия.
+                    JSONObject awkTab = cv.optJSONObject("awaken_tab");
+                    if (awkTab != null) card.put("awaken_tab", awkTab);
+                    JSONObject exWeapon = cv.optJSONObject("exclusive_weapon");
+                    if (exWeapon != null) card.put("exclusive_weapon", exWeapon);
                     JSONObject eqObj = cv.optJSONObject("equipment_slots");
                     JSONArray slotsArr = new JSONArray();
                     if (eqObj != null) {
