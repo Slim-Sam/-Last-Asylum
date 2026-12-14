@@ -38,7 +38,8 @@ for (const bad of [()=>'не json',()=>'{"schema":2,"sections":[]}',()=>{throw E
 // 3. Предпросмотр: данные со снимков с датами.
 r=run({getAccountObservations:()=>acc});
 ok(r.d.getElementById('acc-bm').textContent.trim()===A.header.total_bm.value,'общая БМ без служебных пометок');
-ok(r.d.getElementById('acc-name').textContent===A.header.title&&r.d.getElementById('acc-fresh-line').textContent===A.header.subtitle,'шапка аккаунта из данных');
+ok(r.d.getElementById('acc-name').textContent===A.header.title+A.header.badge&&r.d.querySelector('#acc-name .acc-badge').textContent===A.header.badge,'шапка: ник и значок VIP из данных');
+ok(r.d.getElementById('acc-fresh-line').style.display==='none','пустая строка под ником скрыта');
 ok([...r.d.querySelectorAll('#acc-kpis .plate-kpi .s')].length===A.header.kpis.filter(k=>k.sub).length,'подписи под плашками');
 ok(r.d.querySelectorAll('#acc-kpis .plate-kpi').length===5&&r.d.getElementById('acc-kpis').classList.contains('n5'),'5 частей мощи, как в игре');
 {const k0=r.d.querySelector('#acc-kpis .plate-kpi.tap');k0.click();const det=r.d.getElementById('acc-kpi-detail');

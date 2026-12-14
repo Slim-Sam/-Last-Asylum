@@ -128,6 +128,9 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
 .plate-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .plate-name{font-size:15px;font-weight:900;color:#f8fbff;text-shadow:0 1.5px 0 #101820}
 .plate-sub{font-size:11.5px;color:#bdd0e4;margin-top:2px}
+.acc-badge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:9px;vertical-align:2px;
+  font-size:11.5px;font-weight:900;color:#3a2200;text-shadow:none;
+  background:linear-gradient(180deg,#ffe28a 0%,#f2b632 100%);border:1px solid #fff1bd;box-shadow:0 1px 0 #7a4b06}
 .plate-kpis{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px
 }
@@ -914,9 +917,21 @@ function renderAccountObservations(){
   if (!o) return false;
   const hd = (o.header && typeof o.header === 'object') ? o.header : {};
   const name = document.getElementById('acc-name');
-  if (name && accObsText(hd.title)) name.textContent = accObsText(hd.title, 80);
+  if (name && accObsText(hd.title)) {
+    name.textContent = accObsText(hd.title, 60);
+    const badge = accObsText(hd.badge, 20);
+    if (badge) {
+      const b = document.createElement('span');
+      b.className = 'acc-badge';
+      b.textContent = badge;
+      name.appendChild(b);
+    }
+  }
   const line = document.getElementById('acc-fresh-line');
-  if (line) line.textContent = accObsText(hd.subtitle, 160);
+  if (line) {
+    line.textContent = accObsText(hd.subtitle, 160);
+    line.style.display = line.textContent ? '' : 'none';
+  }
   const bm = document.getElementById('acc-bm');
   if (bm && hd.total_bm && accObsText(hd.total_bm.value)) bm.textContent = accObsText(hd.total_bm.value, 40);
   const kpis = document.getElementById('acc-kpis');
