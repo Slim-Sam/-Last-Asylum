@@ -154,6 +154,25 @@ public class MainActivity extends Activity {
                 .putBoolean("heroes_cleanup_success", enabled).commit();
         }
 
+        /** Портрет героя как data:-URI (CSP страницы разрешает только img-src data:). "" — нет файла. */
+        @JavascriptInterface
+        public String heroIcon(String key) {
+            String path = HeroIcons.assetPath(key);
+            if (path == null) return "";
+            try (InputStream in = getAssets().open(path)) {
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    bo.write(buf, 0, n);
+                    if (bo.size() > HeroIcons.MAX_BYTES) return "";
+                }
+                byte[] bytes = bo.toByteArray();
+                if (!HeroIcons.isSafeWebp(bytes)) return "";
+                return "data:image/webp;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+            } catch (Exception e) { return ""; }
+        }
+
         @JavascriptInterface
         public String loadData() {
             try {

@@ -81,6 +81,51 @@ final class HeroScreen {
         return blue>=px.length*.95f && hi[0]-lo[0]<=80 && hi[1]-lo[1]<=80 && hi[2]-lo[2]<=80;
     }
 
+    /** Цвет буквы редкости: 0 = UR (золото), 1 = SSR (малиновый), 2 = SR (голубой), -1 = другое. */
+    static int rarityLetterClass(int c) {
+        int r=(c>>16)&255,g=(c>>8)&255,b=c&255;
+        int mx=Math.max(r,Math.max(g,b)),mn=Math.min(r,Math.min(g,b)),d=mx-mn;
+        if(mx<140 || d*100<mx*45)return -1;
+        float h;
+        if(mx==r){h=60f*(g-b)/d;if(h<0)h+=360f;}
+        else if(mx==g)h=60f*(b-r)/d+120f;
+        else h=60f*(r-g)/d+240f;
+        if(h>=35f&&h<=60f)return 0;
+        if(h>=285f&&h<=335f)return 1;
+        if(h>=180f&&h<=205f)return 2;
+        return -1;
+    }
+
+    /** Надпись редкости «UR / SSR / SR» в левом верхнем углу карточки героя.
+     * Только для показа (иконка после возвышения); правила обхода по-прежнему берут
+     * редкость из HeroIdCnn. Вызывать только на уже опознанной карточке:
+     * на списке героев золотая рамка первой плитки тоже даёт «UR». null — не уверены. */
+    static String cardRarityBadge(Bitmap bm) {
+        if(bm==null||bm.getWidth()<100||bm.getHeight()<200)return null;
+        int w=bm.getWidth(),h=bm.getHeight();
+        int x0=Math.round(.02f*w),x1=Math.round(.21f*w),y0=Math.round(.08f*h),y1=Math.round(.24f*h);
+        int W=x1-x0,H=y1-y0;
+        if(W<=0||H<=0)return null;
+        int[] px=new int[W*H];bm.getPixels(px,0,W,x0,y0,W,H);
+        int[][] rows=new int[H][3];
+        for(int y=0;y<H;y++)for(int x=0;x<W;x++){int k=rarityLetterClass(px[y*W+x]);if(k>=0)rows[y][k]++;}
+        int thr=Math.max(2,Math.round(.02f*w));
+        int bestN=-1,bestK=-1,bestS=0,bestE=0,bestO=0;
+        for(int k=0;k<3;k++){
+            int y=0;
+            while(y<H){
+                if(rows[y][k]<thr){y++;continue;}
+                int s=y,n=0,o=0;
+                while(y<H&&rows[y][k]>=thr){n+=rows[y][k];for(int j=0;j<3;j++)if(j!=k)o+=rows[y][j];y++;}
+                if(n>bestN){bestN=n;bestK=k;bestS=s;bestE=y;bestO=o;}
+            }
+        }
+        if(bestK<0)return null;
+        float bandH=(bestE-bestS)/(float)w;
+        if((long)bestN*1000L<4L*w*w||bestN<4*bestO||bandH<.035f||bandH>.11f)return null;
+        return bestK==0?"UR":(bestK==1?"SSR":"SR");
+    }
+
     static float[] nextButton(Bitmap bm) {
             int W = bm.getWidth(), H = bm.getHeight();
             int X0 = Math.round(0.900f * W), X1 = Math.round(0.960f * W);

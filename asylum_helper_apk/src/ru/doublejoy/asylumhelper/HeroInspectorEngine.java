@@ -240,6 +240,8 @@ final class HeroInspectorEngine {
     private int curHeroId = 0;
     private String curHeroNameRu = null;
     private String curHeroRarity = null;
+    /** Надпись редкости на карточке (только для показа иконки, правила обхода её не используют). */
+    private String curHeroCardRarity = null;
     private String curHeroBm = null;
     private String curHeroLevel = null;
     private JSONObject curHeroObs = null;
@@ -1452,6 +1454,9 @@ final class HeroInspectorEngine {
         }
         int[][] cardTabs = HeroScreen.tabs(bm);
         curHeroTabCount = cardTabs != null && (cardTabs.length == 3 || cardTabs.length == 4) ? cardTabs.length : -1;
+        // Надпись редкости — только для иконки (облик после возвышения). Редкость в игре только растёт:
+        // надпись ниже табличной — ошибка чтения, отбрасывается.
+        curHeroCardRarity = acceptCardRarity(HeroScreen.cardRarityBadge(bm), curHeroRarity);
         float[] exclBox = locateExclusiveWeaponSlot(bm);
         curHeroHasExclWeapon = (exclBox != null);
         curHeroExclWeaponSig = exclBox != null
@@ -1479,6 +1484,7 @@ final class HeroInspectorEngine {
                 fastHero.put("hero_id", curHeroId);
                 fastHero.put("name", curHeroNameRu);
                 fastHero.put("rarity", curHeroRarity);
+                if (curHeroCardRarity != null) fastHero.put("card_rarity", curHeroCardRarity);
                 fastHero.put("bm", stats.bm);
                 fastHero.put("level", stats.level);
                 // Old snapshot is never evidence of a NEW assignment.
@@ -1538,6 +1544,7 @@ final class HeroInspectorEngine {
             curHeroObs.put("hero_id", curHeroId);
             curHeroObs.put("name", curHeroNameRu);
             curHeroObs.put("rarity", curHeroRarity);
+            if (curHeroCardRarity != null) curHeroObs.put("card_rarity", curHeroCardRarity);
             curHeroObs.put("portrait_conf", Math.round(pm.confidence * 10000.0) / 10000.0);
             curHeroObs.put("name_ocr", nr.matchedHeroRu == null ? "" : nr.matchedHeroRu);
             curHeroObs.put("banner_occluded", nr.occludedByBanner);
@@ -2783,6 +2790,7 @@ final class HeroInspectorEngine {
         curHeroId = 0;
         curHeroNameRu = null;
         curHeroRarity = null;
+        curHeroCardRarity = null;
         curHeroBm = null;
         curHeroLevel = null;
         curHeroObs = null;
@@ -4966,6 +4974,21 @@ final class HeroInspectorEngine {
         }
         if (Math.abs(bestAsym) < 35f || bestY < 0) return null;
         return new float[]{0.72f, bestY / (float) h, bestAsym < 0f ? 1f : 0f};
+    }
+
+    static int rarityRank(String r) {
+        if ("UR".equals(r)) return 3;
+        if ("SSR".equals(r)) return 2;
+        if ("SR".equals(r)) return 1;
+        return 0;
+    }
+
+    /** Надпись с карточки принимается, только если она не ниже табличной редкости героя. */
+    static String acceptCardRarity(String badge, String tableRarity) {
+        int b = rarityRank(badge);
+        if (b == 0) return null;
+        int t = rarityRank(tableRarity);
+        return (t == 0 || b >= t) ? badge : null;
     }
 
     private static float[][] resolveFourEquipSlots(Bitmap bm, SceneUiCnn.SceneResult sr) {

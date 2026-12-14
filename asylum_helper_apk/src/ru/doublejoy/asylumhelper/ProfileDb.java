@@ -641,6 +641,9 @@ final class ProfileDb {
                     if (verifiedExtra.has("awaken_level")) {
                         prevCnn.put("awaken_level", verifiedExtra.optInt("awaken_level", 0));
                     }
+                    if (verifiedExtra.has("card_rarity")) {
+                        prevCnn.put("card_rarity", verifiedExtra.optString("card_rarity", ""));
+                    }
                 }
             }
             reconcileHeroFromCnn(target);
@@ -1009,6 +1012,11 @@ final class ProfileDb {
                 card.put("name", name);
                 card.put("hero_code", cv != null ? cv.optString("hero_code", h.optString("hero_code", "")) : h.optString("hero_code", ""));
                 card.put("rarity", hasCnn ? cv.optString("rarity", "") : "");
+                // Надпись редкости с карточки — для иконки после возвышения (Клэр, Эш); правила обхода её не читают.
+                String cardRarity = hasCnn ? cv.optString("card_rarity", "") : "";
+                if ("UR".equals(cardRarity) || "SSR".equals(cardRarity) || "SR".equals(cardRarity)) card.put("card_rarity", cardRarity);
+                int heroIdForIcon = hasCnn ? cv.optInt("hero_id", h.optInt("hero_id", 0)) : h.optInt("hero_id", 0);
+                if (heroIdForIcon > 0) card.put("hero_id", heroIdForIcon);
                 card.put("squad", h.optString("squad", ""));
                 card.put("squad_source", h.optString("squad_source", ""));
                 card.put("squad_updated", h.optString("squad_updated", ""));

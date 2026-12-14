@@ -286,6 +286,14 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
   box-shadow:inset 0 1px 0 rgba(255,244,200,.35),0 2px 4px rgba(0,0,0,.28)
 }
 .sq-hero.ssr{border-color:#a66cff}
+.sq-hero.sr{border-color:#4aa3e8}
+.sq-hero .sq-ico{
+  display:block;width:44px;height:44px;margin:0 auto 3px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.35);background:#141d27;object-fit:cover
+}
+.sq-hero.ssr .sq-ico{border-color:#c4a1ff}
+.sq-hero.sr .sq-ico{border-color:#93c5fd}
+@media (max-width:460px){.sq-hero .sq-ico{width:38px;height:38px}}
 .sq-hero .sq-cls{
   display:inline-block;font-size:9.5px;font-weight:800;
   padding:1px 4px;border-radius:4px;margin-bottom:2px;color:#fff
@@ -354,6 +362,9 @@ button.act:disabled{opacity:.65;cursor:default;transform:none}
   background:rgba(12,20,30,.55);border:1px solid rgba(172,198,224,.35);
   border-radius:5px;padding:1px 5px
 }
+.h-ico{width:34px;height:34px;border-radius:50%;flex:0 0 auto;border:2px solid rgba(255,255,255,.35);background:#141d27;object-fit:cover}
+.hcard.ur .h-ico{border-color:#eab02e}
+.hcard.ssr .h-ico{border-color:#a66cff}
 .h-name{min-width:0;overflow-wrap:anywhere;font-size:14.5px;font-weight:900;color:#fff;text-shadow:0 1.5px 0 #111922}
 .h-bm-right{margin-left:auto;display:flex;align-items:center;gap:6px}
 .hcard-row2{
@@ -1004,6 +1015,70 @@ function clsGenitive(cls){
   return cls==='Рейнджер' ? 'рейнджера' : (cls==='Колдун' ? 'колдуна' : 'воина');
 }
 
+
+/* ---------- Портреты героев (pic_card4_NN из игры) ---------- */
+// id героя -> номер портрета игры (HeroInfo.heroIcon из кэша игры; сверено с кадрами отчётов, ЗНАНИЯ/41).
+// Номер портрета НЕ равен номеру класса HeroIdCnn (H01 — Марлена, а её портрет 10).
+const HERO_ICON_NO = {
+  40001:'01', 40002:'02', 10006:'03', 30003:'04', 30001:'05', 10005:'06', 10008:'07', 20009:'08',
+  10007:'09', 30006:'10', 30011:'11', 20006:'12', 20005:'13', 40010:'14', 30010:'15', 30007:'16',
+  30005:'17', 30004:'18', 50004:'19', 50006:'20', 50011:'21', 50012:'22', 50002:'23', 50001:'24',
+  50007:'25', 50010:'26', 50003:'27', 50005:'28', 50008:'29', 50009:'30', 50013:'31'
+};
+const HERO_ICON_ID_BY_NAME = {
+  'Дюран':40001, 'Уильям':40002, 'Селия':10006, 'Клэр':30003, 'Белла':30001, 'Кессо':10005,
+  'Люциус':10008, 'Сивир':20009, 'Артур':10007, 'Марлена':30006, 'Робин':30011, 'Гриффит':20006,
+  'Стеллар':20005, 'Эш':40010, 'Кафа':30010, 'Хастар':30007, 'Бестар':30005, 'Гренвальд':30004,
+  'Шэдоу':50004, 'Синтия':50006, 'Анни':50011, 'Джокер':50012, 'Харпер':50002, 'Даскал':50001,
+  'Красная Леди':50007, 'Ульфрид':50010, 'Зоя':50003, 'Луи':50005, 'Белл':50008, 'Билли':50009,
+  'Николь':50013
+};
+// HeroAwakenShow: у этих шестерых портрет меняется на 40-м уровне пробуждения (рамка — раньше).
+const HERO_ICON_AWAKEN_JX = {'09':1, '10':1, '19':1, '20':1, '21':1, '22':1};
+const HERO_ICON_AWAKEN_LEVEL = 40;
+// Облик после возвышения до UR: Клэр (04) и Эш (14).
+const HERO_ICON_ELEVATED_SJ = {'04':1, '14':1};
+const HERO_ICON_CACHE = {};
+
+function heroAwakenLevelOf(h){
+  if (!h) return -1;
+  const direct = parseInt(h.awaken_level, 10);
+  if (!isNaN(direct) && direct >= 0) return direct;
+  const tab = h.awaken_tab;
+  if (tab && tab.level_read !== false) {
+    const lv = parseInt(tab.level, 10);
+    if (!isNaN(lv) && lv >= 0) return lv;
+  }
+  return -1;
+}
+function heroIconKey(h){
+  if (!h) return '';
+  const id = parseInt(h.hero_id, 10) || HERO_ICON_ID_BY_NAME[String(h.name || '').trim()] || 0;
+  const no = HERO_ICON_NO[id];
+  if (!no) return '';
+  if (HERO_ICON_AWAKEN_JX[no] && heroAwakenLevelOf(h) >= HERO_ICON_AWAKEN_LEVEL) return no + '_jx';
+  // Надпись с карточки важнее табличной редкости: возвышение видно только на экране.
+  const rar = String(h.card_rarity || h.rarity || '').toUpperCase();
+  if (HERO_ICON_ELEVATED_SJ[no] && rar === 'UR') return no + '_sj';
+  return no;
+}
+function heroIconUri(key){
+  if (!key) return '';
+  if (Object.prototype.hasOwnProperty.call(HERO_ICON_CACHE, key)) return HERO_ICON_CACHE[key];
+  let uri = '';
+  try { if (typeof AH.heroIcon === 'function') uri = String(AH.heroIcon(key) || ''); } catch(e) { uri = ''; }
+  if (!/^data:image\/webp;base64,[A-Za-z0-9+\/=]+$/.test(uri)) uri = '';
+  HERO_ICON_CACHE[key] = uri;
+  return uri;
+}
+function heroIconHtml(h, cls){
+  const uri = heroIconUri(heroIconKey(h));
+  return uri ? '<img class="' + cls + '" alt="" src="' + uri + '">' : '';
+}
+function heroRarityOf(h){
+  return String((h && (h.card_rarity || h.rarity)) || '').toUpperCase();
+}
+
 /* ---------- Отряды только по наблюдениям обхода ---------- */
 let ACTIVE_SQUAD = 1;
 let ACTIVE_HERO_CLS = 'all';
@@ -1052,7 +1127,8 @@ function renderSquadView(){
     (unknown ? 'Без подтверждённого назначения: ' + unknown + '. ' : '') +
     (uncertain ? 'Последнее чтение неуверенное у ' + uncertain + ' героев — прежние назначения сохранены.' : '') + '</div>' +
     (heroes.length ? '<div class="sq-grid">' + heroes.map(h =>
-      '<button class="sq-hero" data-jump-hero="' + esc(h.name) + '"><b>' + esc(h.name) +
+      '<button class="sq-hero' + (heroRarityOf(h) === 'SSR' ? ' ssr' : (heroRarityOf(h) === 'SR' ? ' sr' : '')) +
+      '" data-jump-hero="' + esc(h.name) + '">' + heroIconHtml(h, 'sq-ico') + '<b>' + esc(h.name) +
       '</b><div>БМ ' + (parseDigits(h.bm) ? fmtInt(parseDigits(h.bm)) : 'не считано') + '</div><small>' + esc(h.squad_updated || '') + '</small></button>'
     ).join('') + '</div><div class="la-row"><span>Личная БМ подтверждённых героев</span><b>' + (missingBm ? 'Не все БМ считаны' : fmtInt(sum)) + '</b></div>' :
       '<p>Нет подтверждённых скриптом героев этого отряда. Запусти обход героев.</p>') +
@@ -1810,7 +1886,7 @@ window.refreshVerifiedHeroes = function(){
   }
 
   filtered.forEach(function(h, idx){
-    const rar = (h.rarity||'').toUpperCase();
+    const rar = String(h.card_rarity || h.rarity || '').toUpperCase();
     const rarCls = rar === 'UR' ? 'ur' : (rar === 'SSR' ? 'ssr' : '');
     const cls = heroClassOf(h.name, h.chart_sections);
     const sqNum = squadIndexOfHero(h.name);
@@ -1830,6 +1906,15 @@ window.refreshVerifiedHeroes = function(){
     rk.className = 'h-rank';
     rk.textContent = '#' + (idx + 1);
     r1.appendChild(rk);
+
+    const icoUri = (typeof heroIconUri === 'function') ? heroIconUri(heroIconKey(h)) : '';
+    if (icoUri) {
+      const ico = document.createElement('img');
+      ico.className = 'h-ico';
+      ico.alt = '';
+      ico.src = icoUri;
+      r1.appendChild(ico);
+    }
 
     const nm = document.createElement('span');
     nm.className = 'h-name';
