@@ -131,6 +131,20 @@ public class HelperScriptTest {
         System.out.println("    diff moved=" + dMoved + " noise=" + dNoise);
         ok(dMoved > 7, "сдвиг города на полэкрана — разница " + Math.round(dMoved) + " > порога 7");
         ok(dNoise < 4, "тот же вид с шумом/анимацией — разница " + Math.round(dNoise * 10) / 10.0 + " < 4 (край/упор)");
+        // Настоящие кадры 1.0.65 (14.12): над пустым снегом камера сдвинулась на ~370 px, а разница 6.9 < 7 —
+        // v1 записал ложный край ряда. Порог скрипта с GitHub должен разделять сдвиг над снегом и настоящий упор.
+        double edgeDiff = -1, staticMax = 0, movedMin = 1e9;
+        for (int i = 0; i < city.steps.length(); i++) if ("sweep".equals(city.steps.getJSONObject(i).getString("op"))) edgeDiff = city.steps.getJSONObject(i).getDouble("edge_diff");
+        for (String line : new String(Files.readAllBytes(new File(raw, "sweep65_pairs.txt").toPath()), StandardCharsets.UTF_8).split("\n")) {
+            if (line.trim().isEmpty()) continue;
+            String[] q = line.trim().split(" ");
+            Bitmap fa = load(new File(raw, "sweep65_" + q[0] + ".raw")), fb = load(new File(raw, "sweep65_" + q[1] + ".raw"));
+            double d = HelperScript.gridDiff(HelperScript.lumaGrid(pixels(fa), fa.getWidth(), fa.getHeight()), HelperScript.lumaGrid(pixels(fb), fb.getWidth(), fb.getHeight()));
+            boolean shifted = "1".equals(q[2]);
+            if (shifted) movedMin = Math.min(movedMin, d); else staticMax = Math.max(staticMax, d);
+            ok(shifted ? d >= edgeDiff : d < edgeDiff, q[0] + " → " + q[1] + ": разница " + Math.round(d * 10) / 10.0 + (shifted ? " ≥ " : " < ") + "порога " + edgeDiff + (shifted ? " (камера сдвинулась)" : " (упор)"));
+        }
+        ok(staticMax + 1 < edgeDiff && edgeDiff + 2 < movedMin, "запас порога: упор ≤ " + Math.round(staticMax * 10) / 10.0 + ", сдвиг над снегом ≥ " + Math.round(movedMin * 10) / 10.0);
         System.out.println("HelperScriptTest PASS (" + n + ")");
     }
 }

@@ -8,6 +8,8 @@ OverlayService не запускает скрипт параллельно др�
 загрузчик берёт только приватный репозиторий и сверяет sha. Без телефона и без сборки APK.
 """
 import ast
+import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -71,6 +73,14 @@ def main():
                            ('city_clean_1208', fx / 'live59_banner/city_clean_1208.jpg'),
                            ('world_clean_1211', fx / 'live59_banner/world_clean_1211.jpg')):
             write_raw_rgb(Image.open(path).convert('RGB'), work / f'{name}.raw')
+        # Real 1.0.65 sweep pairs (14.12): moved over featureless snow vs. truly at the bottom edge.
+        man = json.loads((fx / 'city_sweep65/manifest.json').read_text())
+        for name, digest in man['sha256'].items():
+            p = fx / 'city_sweep65' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('sweep65_' + p.stem + '.raw'))
+        (work / 'sweep65_pairs.txt').write_text(''.join(
+            f"{Path(q['from']).stem} {Path(q['to']).stem} {1 if q['moved'] else 0}\n" for q in man['pairs']))
         # Synthetic (labelled): camera moved by half a screen; same view with sensor noise + a small animation.
         city = np.asarray(Image.open(fx / 'return_to_world/territory.png').convert('RGB')).astype(np.int16)
         h, w = city.shape[:2]

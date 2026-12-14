@@ -2,13 +2,13 @@
   "schema": 1,
   "id": "city_sweep",
   "title": "Обход города",
-  "version": 1,
+  "version": 2,
   "steps": [
     {"op": "scene", "want": "CITY", "tries": 5},
     {"op": "pinch", "zoom": "out", "times": 8, "until_static": true, "static_diff": 4, "ms": 700, "wait": 900},
     {"op": "shot", "key": "city_zoomed"},
     {"op": "sweep", "key": "city", "corner_swipes": 6, "cols": 6, "rows": 8,
      "step_x": 0.5, "step_y": 0.35, "ms": 900, "hold": 150, "wait": 1100,
-     "until_edge": true, "edge_diff": 7, "save_edges": true}
+     "until_edge": true, "edge_diff": 4, "save_edges": true}
   ]
 }
