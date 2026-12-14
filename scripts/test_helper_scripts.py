@@ -50,6 +50,15 @@ def static_checks():
     # two-finger pinch is a single gesture with two strokes
     pinch = tap[tap.index('public static boolean pinch'):tap.index('public static boolean swipeHold')]
     assert pinch.count('.addStroke(') == 2
+    # building recon (14.12): taps ONLY the detected building point; next tap only after the city view came back
+    probe = runner[runner.index('private final class Probe'):runner.index('// ---------- кадр и анализ ----------')]
+    assert probe.count('touch(') == 1 and 'frac(t.fx, t.fy)' in probe and 'touch(px[0], px[1], px[0], px[1], 60, 0' in probe, 'probe taps only the building point'
+    assert 'if (t.skip) skipped++; else targets.add(t);' in probe, 'buildings with an icon above are never tapped'
+    assert probe.count('tapNext();') == 3 and probe.count('d < closeDiff && strong <= 3') == 2, 'next building only when the view matches the base'
+    assert 'stop(false, "После здания вид города не вернулся' in probe, 'stuck → stop, not a blind tap'
+    assert 'sceneAllowed(a, bm, key + "_start")' in probe, 'probe starts only on the expected scene'
+    plates = (SRC / 'BuildingPlates.java').read_text(encoding='utf-8')
+    assert 'static boolean hud(' in plates and 'vividBlob(' in plates
     print('OK  static checks')
 
 
@@ -93,7 +102,7 @@ def main():
         sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
-        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates')]
         files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',

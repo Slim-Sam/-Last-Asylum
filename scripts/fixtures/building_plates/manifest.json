@@ -1,0 +1,422 @@
+{
+ "note": "Снимки обхода города 14.12 (city_sweep v1, 720x1280). targets — эталон numpy/scipy (/tmp/plates/ref.py): подпись, точка касания, skip=значок над зданием.",
+ "samples": [
+  {
+   "image": "scripts/fixtures/building_plates/c664db28_city_r01_c01.jpg",
+   "sha256": "167a7724500073bc16a9d92ae358290073bdc6cb65087a18097b4b74018f9c00",
+   "targets": []
+  },
+  {
+   "image": "scripts/fixtures/building_plates/c664db28_city_r02_c03.jpg",
+   "sha256": "afcae2bdc8ed5dfedaf027e0a3a993c321a10a1edb376767379a2a48506f2159",
+   "targets": [
+    {
+     "box": [
+      87,
+      389,
+      234,
+      420
+     ],
+     "tap": [
+      160,
+      344
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      379,
+      673,
+      523,
+      705
+     ],
+     "tap": [
+      451,
+      628
+     ],
+     "skip": true
+    },
+    {
+     "box": [
+      138,
+      775,
+      281,
+      807
+     ],
+     "tap": [
+      209,
+      730
+     ],
+     "skip": true
+    },
+    {
+     "box": [
+      257,
+      835,
+      388,
+      866
+     ],
+     "tap": [
+      322,
+      790
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      89,
+      847,
+      186,
+      878
+     ],
+     "tap": [
+      137,
+      802
+     ],
+     "skip": true
+    },
+    {
+     "box": [
+      157,
+      900,
+      301,
+      932
+     ],
+     "tap": [
+      229,
+      855
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      365,
+      918,
+      498,
+      947
+     ],
+     "tap": [
+      431,
+      873
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      268,
+      977,
+      412,
+      1009
+     ],
+     "tap": [
+      340,
+      932
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      474,
+      978,
+      595,
+      1010
+     ],
+     "tap": [
+      534,
+      933
+     ],
+     "skip": false
+    }
+   ]
+  },
+  {
+   "image": "scripts/fixtures/building_plates/c664db28_city_r02_c04.jpg",
+   "sha256": "7583e2a9b0dea320e69e1712dfed31331a82efdb31c1a30e6373dfc592cff6bc",
+   "targets": [
+    {
+     "box": [
+      369,
+      347,
+      593,
+      378
+     ],
+     "tap": [
+      481,
+      302
+     ],
+     "skip": true
+    },
+    {
+     "box": [
+      134,
+      505,
+      286,
+      549
+     ],
+     "tap": [
+      210,
+      460
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      425,
+      934,
+      547,
+      963
+     ],
+     "tap": [
+      486,
+      889
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      526,
+      1017,
+      613,
+      1039
+     ],
+     "tap": [
+      569,
+      972
+     ],
+     "skip": false
+    }
+   ]
+  },
+  {
+   "image": "scripts/fixtures/building_plates/c664db28_city_r02_c05.jpg",
+   "sha256": "361aa6f38f1571450f9f3a319f29adcf7b82927abda91b30c71b0d25f54701bd",
+   "targets": [
+    {
+     "box": [
+      93,
+      271,
+      178,
+      300
+     ],
+     "tap": [
+      135,
+      226
+     ],
+     "skip": true
+    },
+    {
+     "box": [
+      61,
+      549,
+      216,
+      585
+     ],
+     "tap": [
+      138,
+      504
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      369,
+      713,
+      508,
+      750
+     ],
+     "tap": [
+      438,
+      668
+     ],
+     "skip": true
+    },
+    {
+     "box": [
+      90,
+      893,
+      258,
+      922
+     ],
+     "tap": [
+      174,
+      848
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      268,
+      1016,
+      444,
+      1053
+     ],
+     "tap": [
+      356,
+      971
+     ],
+     "skip": false
+    }
+   ]
+  },
+  {
+   "image": "scripts/fixtures/building_plates/8a4a8d3e_city_r03_c03.jpg",
+   "sha256": "df2ad9dc35bc376344cddf76f2f20f96a7f438cd4bab504bbbd561788cdfddde",
+   "targets": [
+    {
+     "box": [
+      262,
+      273,
+      391,
+      301
+     ],
+     "tap": [
+      326,
+      228
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      96,
+      293,
+      188,
+      312
+     ],
+     "tap": [
+      142,
+      248
+     ],
+     "skip": true
+    },
+    {
+     "box": [
+      158,
+      334,
+      305,
+      366
+     ],
+     "tap": [
+      231,
+      289
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      367,
+      352,
+      497,
+      383
+     ],
+     "tap": [
+      432,
+      307
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      95,
+      402,
+      212,
+      433
+     ],
+     "tap": [
+      153,
+      357
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      271,
+      412,
+      415,
+      443
+     ],
+     "tap": [
+      343,
+      367
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      365,
+      471,
+      520,
+      502
+     ],
+     "tap": [
+      442,
+      426
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      393,
+      783,
+      568,
+      815
+     ],
+     "tap": [
+      480,
+      738
+     ],
+     "skip": false
+    }
+   ]
+  },
+  {
+   "image": "scripts/fixtures/building_plates/46704620_city_r02_c02.jpg",
+   "sha256": "63188abbaee1758b954695e5dad28d006075d4738f18b541ffaa950496e0580f",
+   "targets": [
+    {
+     "box": [
+      93,
+      416,
+      207,
+      442
+     ],
+     "tap": [
+      150,
+      371
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      179,
+      461,
+      288,
+      483
+     ],
+     "tap": [
+      233,
+      416
+     ],
+     "skip": false
+    },
+    {
+     "box": [
+      454,
+      919,
+      613,
+      952
+     ],
+     "tap": [
+      533,
+      874
+     ],
+     "skip": true
+    }
+   ]
+  },
+  {
+   "image": "scripts/fixtures/building_plates/c664db28_city_zoomed.jpg",
+   "sha256": "3fa75a1adcd7a0fd2c500f8b6ec0a740228b24f416c0431f72708056a0006079",
+   "targets": []
+  }
+ ]
+}

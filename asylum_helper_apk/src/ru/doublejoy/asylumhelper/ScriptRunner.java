@@ -10,6 +10,8 @@ import android.view.WindowManager;
 
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -43,7 +45,7 @@ final class ScriptRunner {
 
     private volatile boolean stopped;
     private boolean finishing;
-    private int stepIndex = -1, shots, pendingSaves, saveFailures, gestures, backs;
+    private int stepIndex = -1, shots, pendingSaves, saveFailures, gestures, backs, probes;
     private String expectScene = "";
     private String status = "Запуск…";
     private long startedAt;
@@ -109,6 +111,7 @@ final class ScriptRunner {
                 }));
                 break;
             case "sweep": new Sweep(st).begin(); break;
+            case "probe": new Probe(st, ++probes).begin(); break;
             default: stop(false, "Неизвестный шаг «" + op + "»"); // parse() already refuses these
         }
     }
@@ -274,6 +277,71 @@ final class ScriptRunner {
     }
     private interface MoveDone { void moved(Bitmap bm, Analysis a, double diff); }
 
+    /**
+     * Разведка зданий (14.12): на текущем виде города находит подписи зданий ({@link BuildingPlates}) и по очереди
+     * нажимает на корпус над подписью, снимает то, что открылось (кольцо кнопок или окно), и закрывает «Назад».
+     * Нажимает ТОЛЬКО по зданиям: никаких кнопок кольца и окон (правило игрока: ни «Улучшить», ни «Ускорить»,
+     * ни «Помощь», ни «Получить»). Здания со значком над крышей (сбор, бой, помощь) пропускаются.
+     * Следующее здание нажимается, только когда вид города снова совпал с исходным: кольцо закрыто, камера
+     * на месте. Не совпал после нескольких «Назад» — снимок и стоп, а не нажатие вслепую.
+     */
+    private final class Probe {
+        final JSONObject st; final String key; final int no, max, backsMax; final double closeDiff; final long wait;
+        List<BuildingPlates.Target> targets = new ArrayList<>(); int[] base; int next, tapped, skipped;
+        Probe(JSONObject st, int no) {
+            this.st = st; this.no = no; key = st.optString("key");
+            max = st.optInt("max", 6); backsMax = st.optInt("backs", 3);
+            closeDiff = st.optDouble("close_diff", 4); wait = st.optLong("wait", 1800);
+        }
+        void begin() {
+            setStatus("Ищу здания на экране");
+            frame(bm -> analyze(bm, true, a -> {
+                if (!sceneAllowed(a, bm, key + "_start")) return;
+                base = a.grid;
+                for (BuildingPlates.Target t : a.plates) { if (t.skip) skipped++; else targets.add(t); }
+                note(String.format(Locale.ROOT, "probe%d plates=%d skip=%d", no, a.plates.size(), skipped));
+                save(bm, String.format(Locale.ROOT, "%s%d_base_n%d_s%d", key, no, targets.size(), skipped)); bm.recycle();
+                tapNext();
+            }));
+        }
+        private String tag(BuildingPlates.Target t, int i) {
+            return String.format(Locale.ROOT, "%s%d_%02d_x%03d_y%03d", key, no, i + 1, Math.round(t.fx * 1000), Math.round(t.fy * 1000));
+        }
+        private void tapNext() {
+            if (stopped) return;
+            if (next >= targets.size() || tapped >= max) {
+                note(String.format(Locale.ROOT, "probe%d tapped=%d", no, tapped));
+                after(st.optLong("after", 500));
+                return;
+            }
+            final BuildingPlates.Target t = targets.get(next);
+            final String tag = tag(t, next);
+            next++; tapped++;
+            setStatus("Здание " + tapped + " из " + Math.min(max, targets.size()) + " · только смотрю");
+            float[] px = frac(t.fx, t.fy);
+            touch(px[0], px[1], px[0], px[1], 60, 0, () -> post(() -> frame(bm -> analyze(bm, false, a -> {
+                double d = HelperScript.gridDiff(base, a.grid);
+                int strong = HelperScript.gridStrongCells(base, a.grid, 35);
+                note(String.format(Locale.ROOT, "%s scene=%s d=%d s=%d", tag.substring(key.length()), a.scene, Math.round(d), strong));
+                save(bm, tag + "_tap"); bm.recycle();
+                if ("CITY".equals(a.scene) && d < closeDiff && strong <= 3) { tapNext(); return; } // nothing opened
+                close(tag, 0);
+            })), wait));
+        }
+        private void close(final String tag, final int done) {
+            setStatus("Закрываю («Назад»)");
+            back(() -> post(() -> frame(bm -> analyze(bm, false, a -> {
+                double d = HelperScript.gridDiff(base, a.grid);
+                int strong = HelperScript.gridStrongCells(base, a.grid, 35);
+                if ("CITY".equals(a.scene) && d < closeDiff && strong <= 3) { bm.recycle(); tapNext(); return; }
+                note(String.format(Locale.ROOT, "back%d scene=%s d=%d s=%d", done + 1, a.scene, Math.round(d), strong));
+                if (done + 1 < backsMax) { save(bm, tag + "_bk" + (done + 1)); bm.recycle(); close(tag, done + 1); return; }
+                save(bm, tag + "_stuck"); bm.recycle();
+                stop(false, "После здания вид города не вернулся (" + (done + 1) + " × «Назад») — остановлено, снимки сохранены");
+            })), BACK_SETTLE_MS));
+        }
+    }
+
     /** После шага scene: кадр обязан оставаться той же сценой. Иначе — диагностический снимок и стоп. */
     private boolean sceneAllowed(Analysis a, Bitmap bm, String what) {
         if (stopped) { bm.recycle(); return false; }
@@ -287,7 +355,7 @@ final class ScriptRunner {
 
     // ---------- кадр и анализ ----------
 
-    private static final class Analysis { String scene = "UNKNOWN"; float[] destination; int[] grid; }
+    private static final class Analysis { String scene = "UNKNOWN"; float[] destination; int[] grid; List<BuildingPlates.Target> plates = new ArrayList<>(); }
     private interface FrameDone { void got(Bitmap bm); }
     private interface AnalysisDone { void got(Analysis a); }
 
@@ -323,7 +391,8 @@ final class ScriptRunner {
         if (!asked) { endHide(owner); stop(false, "Служба захвата экрана недоступна — остановлено"); }
     }
     /** Сцена + сетка яркости в рабочем потоке; результат и тот же кадр — снова в главном. */
-    private void analyze(final Bitmap bm, final AnalysisDone done) {
+    private void analyze(final Bitmap bm, final AnalysisDone done) { analyze(bm, false, done); }
+    private void analyze(final Bitmap bm, final boolean plates, final AnalysisDone done) {
         Handler w = worker;
         boolean posted = w != null && w.post(() -> {
             final Analysis a = new Analysis();
@@ -334,7 +403,8 @@ final class ScriptRunner {
                 int[] px = new int[bw * bh];
                 bm.getPixels(px, 0, bw, 0, 0, bw, bh);
                 a.grid = HelperScript.lumaGrid(px, bw, bh);
-            } catch (Throwable e) { a.scene = "UNKNOWN"; }
+                if (plates) a.plates = BuildingPlates.plan(px, bw, bh);
+            } catch (Throwable e) { a.scene = "UNKNOWN"; a.plates = new ArrayList<>(); }
             if (!main.post(() -> { if (stopped) { bm.recycle(); return; } done.got(a); })) bm.recycle();
         });
         if (!posted) { bm.recycle(); stop(false, "Рабочий поток скрипта остановлен"); }

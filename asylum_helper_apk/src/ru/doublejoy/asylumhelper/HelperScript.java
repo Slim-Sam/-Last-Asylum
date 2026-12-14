@@ -11,12 +11,13 @@ import java.util.Locale;
  * Декларативный скрипт автопрохода (запрос 14.12: обход города; скрипты из GitHub без нового APK).
  *
  * Скрипт — ТОЛЬКО данные (JSON), не код: Помощник выполняет фиксированный набор безопасных шагов
- * (scene / wait / tap / swipe / pinch / shot / back / sweep), каждый с проверкой диапазонов.
+ * (scene / wait / tap / swipe / pinch / shot / back / sweep / probe), каждый с проверкой диапазонов.
  * Неизвестный шаг, поле вне диапазона, лишняя версия схемы или превышение бюджета жестов — отказ
  * целиком, а не «выполню, что понял». Класс чистый (только org.json), проверяется на JVM.
  */
 final class HelperScript {
-    static final int SCHEMA = 1;
+    /** Схема 2 (14.12) добавила шаг probe (разведка зданий); схема 1 по-прежнему читается. */
+    static final int SCHEMA = 2;
     static final int MAX_BYTES = 64 * 1024;
     static final int MAX_STEPS = 60;
     /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
@@ -39,7 +40,8 @@ final class HelperScript {
         if (text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) throw new IllegalArgumentException("скрипт больше 64 КБ");
         final JSONObject o;
         try { o = new JSONObject(text); } catch (Exception e) { throw new IllegalArgumentException("не JSON: " + e.getMessage()); }
-        if (o.optInt("schema", -1) != SCHEMA) throw new IllegalArgumentException("версия схемы " + o.opt("schema") + ", нужна " + SCHEMA + " — обнови APK");
+        int schema = o.optInt("schema", -1);
+        if (schema < 1 || schema > SCHEMA) throw new IllegalArgumentException("версия схемы " + o.opt("schema") + ", нужна 1…" + SCHEMA + " — обнови APK");
         String id = o.optString("id", "");
         if (!id.matches(ID_RE)) throw new IllegalArgumentException("id должен быть [a-z0-9_]");
         String title = o.optString("title", "").trim();
@@ -53,6 +55,7 @@ final class HelperScript {
         for (int i = 0; i < steps.length(); i++) {
             JSONObject st = steps.optJSONObject(i);
             if (st == null) throw new IllegalArgumentException("шаг " + (i + 1) + " не объект");
+            if (schema < 2 && "probe".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": probe — только в схеме 2");
             try { actions += validateStep(st); }
             catch (IllegalArgumentException e) { throw new IllegalArgumentException("шаг " + (i + 1) + ": " + e.getMessage()); }
         }
@@ -97,6 +100,14 @@ final class HelperScript {
                 return 1;
             case "back":
                 return 1;
+            case "probe": {
+                // Разведка зданий: на каждое здание касание + кадр + до backs×(«Назад» + кадр).
+                key(st, true);
+                if (st.optString("key").length() > 12) throw new IllegalArgumentException("probe.key: до 12 символов");
+                int max = (int) num(st, "max", 1, 12, 6), backs = (int) num(st, "backs", 1, 4, 3);
+                num(st, "close_diff", 0.5, 30, 4); num(st, "after", 0, 15000, 500);
+                return 1 + max * (2 + 2 * backs);
+            }
             case "sweep": {
                 key(st, true);
                 int cols = (int) num(st, "cols", 1, 12, 4), rows = (int) num(st, "rows", 1, 15, 4);
@@ -201,6 +212,14 @@ final class HelperScript {
         long s = 0;
         for (int i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
         return s / (double) a.length;
+    }
+
+    /** Сколько клеток сетки изменились сильно (≥ thr): кольцо кнопок меняет несколько клеток резко, шум — нет. */
+    static int gridStrongCells(int[] a, int[] b, int thr) {
+        if (a == null || b == null || a.length != b.length) return Integer.MAX_VALUE;
+        int n = 0;
+        for (int i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) >= thr) n++;
+        return n;
     }
 
     /** Имя снимка клетки: city_r02_c03_d18 (d — разница с предыдущим кадром, для настройки порога). */

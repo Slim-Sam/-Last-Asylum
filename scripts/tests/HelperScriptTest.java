@@ -59,7 +59,24 @@ public class HelperScriptTest {
         ok(pinchOut && sweep, "отдаление до упора идёт до обхода змейкой с поиском краёв");
 
         // --- отказы ---
-        ok(rejects("{\"schema\":2,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
+        ok(rejects("{\"schema\":3,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
+        // --- разведка зданий (схема 2, шаг probe) ---
+        String probeOk = "{\"op\":\"probe\",\"key\":\"bld\",\"max\":6}";
+        ok(rejects(wrap(probeOk), "схеме 2"), "probe в схеме 1 — отказ (старый APK такой скрипт не знает)");
+        ok(HelperScript.parse(wrap(probeOk).replace("\"schema\":1", "\"schema\":2"), "test").steps.length() == 1, "probe в схеме 2 — принят");
+        ok(HelperScript.parse(wrap("{\"op\":\"wait\",\"ms\":1}").replace("\"schema\":1", "\"schema\":2"), "test") != null, "схема 2 читает и старые шаги");
+        ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"bld\",\"max\":13}").replace("\"schema\":1", "\"schema\":2"), "max вне"), "probe: больше 12 зданий за шаг — отказ");
+        ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"bld\",\"backs\":9}").replace("\"schema\":1", "\"schema\":2"), "backs вне"), "probe: больше 4 «Назад» — отказ");
+        ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"buildings_recon_x\"}").replace("\"schema\":1", "\"schema\":2"), "до 12"), "probe: длинный ключ снимка — отказ");
+        ok(rejects(wrap("{\"op\":\"probe\"}").replace("\"schema\":1", "\"schema\":2"), "key"), "probe без ключа — отказ");
+        HelperScript recon = HelperScript.parse(read(new File(repoDir, "city_buildings_recon.json")), "repo");
+        boolean zoomed = false; int probesSeen = 0;
+        for (int i = 0; i < recon.steps.length(); i++) {
+            JSONObject st = recon.steps.getJSONObject(i);
+            if ("pinch".equals(st.getString("op")) && "out".equals(st.getString("zoom"))) zoomed = true;
+            if ("probe".equals(st.getString("op"))) { probesSeen++; ok(zoomed && st.getInt("max") <= 6 && st.getDouble("close_diff") <= 4, "разведка: probe " + probesSeen + " после отдаления (подписи видны), ≤ 6 зданий, строгий порог возврата"); }
+        }
+        ok("scene".equals(recon.steps.getJSONObject(0).getString("op")) && probesSeen == 3, "разведка: сначала «где я» → город, 3 вида по 6 зданий");
         ok(rejects(wrap("{\"op\":\"exec\",\"cmd\":\"rm\"}"), "неизвестный шаг"), "неизвестный шаг — отказ целиком");
         ok(rejects(wrap("{\"op\":\"tap\",\"x\":1.5,\"y\":0.5}"), "x вне"), "координата вне экрана — отказ");
         ok(rejects(wrap("{\"op\":\"tap\",\"x\":0.01,\"y\":0.5}"), "x вне"), "касание у самого края (стрелка «назад») — отказ");
@@ -130,6 +147,10 @@ public class HelperScriptTest {
         double dNoise = HelperScript.gridDiff(g0, HelperScript.lumaGrid(pixels(noise), noise.getWidth(), noise.getHeight()));
         System.out.println("    diff moved=" + dMoved + " noise=" + dNoise);
         ok(dMoved > 7, "сдвиг города на полэкрана — разница " + Math.round(dMoved) + " > порога 7");
+        int sMoved = HelperScript.gridStrongCells(g0, HelperScript.lumaGrid(pixels(moved), moved.getWidth(), moved.getHeight()), 35);
+        int sNoise = HelperScript.gridStrongCells(g0, HelperScript.lumaGrid(pixels(noise), noise.getWidth(), noise.getHeight()), 35);
+        // Синтетическое «облачко» 50×40 px размером с кнопку кольца — для разведки это «вид не вернулся» (осторожно).
+        ok(sNoise > 3 && sMoved > 3, "резкие клетки: облачко размером с кнопку " + sNoise + " > 3, сдвиг " + sMoved + " > 3 — следующее здание не нажимается");
         ok(dNoise < 4, "тот же вид с шумом/анимацией — разница " + Math.round(dNoise * 10) / 10.0 + " < 4 (край/упор)");
         // Настоящие кадры 1.0.65 (14.12): над пустым снегом камера сдвинулась на ~370 px, а разница 6.9 < 7 —
         // v1 записал ложный край ряда. Порог скрипта с GitHub должен разделять сдвиг над снегом и настоящий упор.
@@ -141,6 +162,8 @@ public class HelperScriptTest {
             Bitmap fa = load(new File(raw, "sweep65_" + q[0] + ".raw")), fb = load(new File(raw, "sweep65_" + q[1] + ".raw"));
             double d = HelperScript.gridDiff(HelperScript.lumaGrid(pixels(fa), fa.getWidth(), fa.getHeight()), HelperScript.lumaGrid(pixels(fb), fb.getWidth(), fb.getHeight()));
             boolean shifted = "1".equals(q[2]);
+            int strong = HelperScript.gridStrongCells(HelperScript.lumaGrid(pixels(fa), fa.getWidth(), fa.getHeight()), HelperScript.lumaGrid(pixels(fb), fb.getWidth(), fb.getHeight()), 35);
+            ok(shifted ? strong > 3 : strong <= 3, q[0] + " → " + q[1] + ": резких клеток " + strong + (shifted ? " > 3" : " ≤ 3 (вид тот же — для разведки «вернулся»)"));
             if (shifted) movedMin = Math.min(movedMin, d); else staticMax = Math.max(staticMax, d);
             ok(shifted ? d >= edgeDiff : d < edgeDiff, q[0] + " → " + q[1] + ": разница " + Math.round(d * 10) / 10.0 + (shifted ? " ≥ " : " < ") + "порога " + edgeDiff + (shifted ? " (камера сдвинулась)" : " (упор)"));
         }
