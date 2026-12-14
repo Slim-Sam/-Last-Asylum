@@ -1,5 +1,5 @@
 name: Сборка и публикация Помощника
-run-name: 'helper-1.0.63 ${{ inputs.mode }} ${{ inputs.blob }}'
+run-name: 'helper-1.0.64 ${{ inputs.mode }} ${{ inputs.blob }}'
 on:
   workflow_dispatch:
     inputs:
@@ -89,33 +89,33 @@ jobs:
           fi
           cat "$RUNNER_TEMP/build.log"
           echo "::notice::Подписанный APK собран: $(stat -c %s "$RUNNER_TEMP/asylum-helper-signed.apk") байт"
-      - name: Сверить подпись с версией 1.0.62
+      - name: Сверить подпись с версией 1.0.63
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
           "$BT/apksigner" verify --verbose "$RUNNER_TEMP/asylum-helper-signed.apk"
-          gh release download helper-v1.0.62 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
+          gh release download helper-v1.0.63 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
           NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/asylum-helper-signed.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.62; публикация отменена'; exit 1; }
-          echo "::notice::Подпись совпадает с версией 1.0.62 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.63
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.63; публикация отменена'; exit 1; }
+          echo "::notice::Подпись совпадает с версией 1.0.63 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.64
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo 'Репозиторий больше не приватен' >&2; exit 1; }
-          grep -q 'android:versionName="1.0.63"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'android:versionCode="63"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'v1.0.63' asylum_helper_apk/assets/helper.html
-          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.63.apk"
+          grep -q 'android:versionName="1.0.64"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'android:versionCode="64"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'v1.0.64' asylum_helper_apk/assets/helper.html
+          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.64.apk"
           cp "$RUNNER_TEMP/asylum-helper-signed.apk" "$FILE"
           echo "::notice::SHA-256 $(sha256sum "$FILE" | cut -d' ' -f1)"
-          gh release create helper-v1.0.63 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.63' \
-            --notes 'Помощник Last Asylum 1.0.63 (versionCode 63): обход больше не останавливается на Джокере — стрелку «>» закрывала его игральная карта, теперь стрелка находится по голубоватому цвету и форме; список героев не листается лишний раз, когда верх уже достигнут (неподвижность по пикселям); Луи в списке героев больше не путается с Анни; Кафа на экранах 16:9 больше не принимается за закрытого героя (дообучена модель сцены); запоздалый тап, открывший окно экипировки, закрывается только «✕»/«Назад»; таблица характеристик после короткого подъёма читается сверху донизу; галочка «удалять снимки» удаляет все снимки героя, записанного в базу, и делает это уже во время обхода, как только подтверждён следующий герой; к концу длинного обхода запись шагов больше не замедляется (раньше перед каждым шагом пересчитывался размер всех отчётов, и эмулятор подвисал). Локальные тесты 70/70 не заменяют проверку на устройстве: полный обход на телефоне не подтверждён.'
+          gh release create helper-v1.0.64 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.64' \
+            --notes 'Помощник Last Asylum 1.0.64 (versionCode 64): Помощник сам заполняет мощь аккаунта из своей базы — сделай снимок окна игры «Подробности мощи» (нажми на свою мощь в профиле командира; верх и, после прокрутки, низ окна), и плашки Герой, Солдат, Здание, Технология и Ворон с разбивкой по источникам появятся на карте профиля; часть записывается, только если сумма её строк точно равна заголовку, чужие окна не читаются, пока ничего не прочитано — «Не считано»; нажатие на плашку открывает разбивку с пояснениями, пункты героев раскрываются по каждому герою из профиля; шапка профиля без служебных строк, общая БМ в одну строку; отряды с компактными портретами, как в игре; иконки героев; исправлены находки 43–44 из отчётов. Локальные тесты не заменяют проверку на устройстве: чтение окна мощи проверено на снимках 01.12, на телефоне не подтверждено.'
   publish:
     if: ${{ inputs.mode == 'build' }}
     runs-on: ubuntu-latest
@@ -125,7 +125,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Расшифровать ключи, собрать и подписать APK 1.0.63
+      - name: Расшифровать ключи, собрать и подписать APK 1.0.64
         env:
           GH_TOKEN: ${{ github.token }}
           ANDROID_BUILD_TOOLS: '34.0.0'
@@ -141,13 +141,13 @@ jobs:
           PUB=$(base64 -w0 "$SEC_DIR/public.pem")
           PUB_BLOB=$(jq -n --arg c "$PUB" '{content:$c,encoding:"base64"}' | gh api -X POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
-            -f state=success -f context="helper63/public/$GITHUB_RUN_ID" -f description="$PUB_BLOB" >/dev/null
+            -f state=success -f context="helper64/public/$GITHUB_RUN_ID" -f description="$PUB_BLOB" >/dev/null
           echo "::notice::Одноразовый открытый ключ подготовлен для запуска $GITHUB_RUN_ID"
           BLOB=''
           for attempt in $(seq 1 180); do
             BLOB=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/helper-manual-build.yml/runs?branch=$GITHUB_REF_NAME&per_page=100" \
-              --jq ".workflow_runs | map(select(.head_sha == \"$GITHUB_SHA\" and (.display_title | startswith(\"helper-1.0.63 courier $GITHUB_RUN_ID-\")))) | .[0].display_title // \"\"" \
-              | sed -n "s/^helper-1.0.63 courier $GITHUB_RUN_ID-\([0-9a-f]\{40\}\)$/\1/p")
+              --jq ".workflow_runs | map(select(.head_sha == \"$GITHUB_SHA\" and (.display_title | startswith(\"helper-1.0.64 courier $GITHUB_RUN_ID-\")))) | .[0].display_title // \"\"" \
+              | sed -n "s/^helper-1.0.64 courier $GITHUB_RUN_ID-\([0-9a-f]\{40\}\)$/\1/p")
             [ -z "$BLOB" ] || break
             sleep 5
           done
@@ -172,46 +172,46 @@ jobs:
           [ "$(tar -tf "$SEC_DIR/sec.tar")" = 'release-key.jks' ]
           tar -xf "$SEC_DIR/sec.tar" -C "$SEC_DIR"
           # Always reuse the previous app credential, never a credential from the envelope.
-          gh release download helper-v1.0.62 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          gh release download helper-v1.0.63 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
           python3 -c 'import re,sys,zipfile,pathlib; d=zipfile.ZipFile(sys.argv[1]).read("classes.dex"); t=set(re.findall(rb"(?:github_pat_[A-Za-z0-9_]{50,}|ghp_[A-Za-z0-9]{30,})",d)); assert len(t)==1,"Cannot identify previous app credential"; p=pathlib.Path(sys.argv[2]); p.write_bytes(t.pop()); p.chmod(0o600)' "$RUNNER_TEMP/previous.apk" "$SEC_DIR/pat.txt"
           HELPER_PAT="$(tr -d '\r\n' < "$SEC_DIR/pat.txt")"
           echo "::add-mask::$HELPER_PAT"
           keytool -list -keystore "$SEC_DIR/release-key.jks" -storepass doublejoy2026 -alias doublejoy >/dev/null
           HELPER_GITHUB_PAT="$HELPER_PAT" \
             HELPER_KEYSTORE="$SEC_DIR/release-key.jks" \
-            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.63.apk" \
+            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.64.apk" \
             bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1 || {
               cat "$RUNNER_TEMP/build.log"
               echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
               exit 1
             }
           cat "$RUNNER_TEMP/build.log"
-          echo "::notice::Подписанный APK 1.0.63 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.63.apk") байт"
-      - name: Сверить подпись с версией 1.0.62
+          echo "::notice::Подписанный APK 1.0.64 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.64.apk") байт"
+      - name: Сверить подпись с версией 1.0.63
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          [ -f "$RUNNER_TEMP/previous.apk" ] || gh release download helper-v1.0.62 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.63.apk"
-          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.63.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='63' versionName='1.0.63'"
-          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.63.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.63.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          [ -f "$RUNNER_TEMP/previous.apk" ] || gh release download helper-v1.0.63 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.64.apk"
+          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.64.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='64' versionName='1.0.64'"
+          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.64.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.64.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
-          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.62 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.63
+          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.63 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.64
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.63.apk" | cut -d' ' -f1)
+          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.64.apk" | cut -d' ' -f1)
           echo "::notice::SHA-256 $DIGEST"
-          gh release create helper-v1.0.63 "$RUNNER_TEMP/Asylum_Helper_1.0.63.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.63' \
-            --notes 'Помощник Last Asylum 1.0.63 (versionCode 63): обход больше не останавливается на Джокере — стрелку «>» закрывала его игральная карта, теперь стрелка находится по голубоватому цвету и форме; список героев не листается лишний раз, когда верх уже достигнут (неподвижность по пикселям); Луи в списке героев больше не путается с Анни; Кафа на экранах 16:9 больше не принимается за закрытого героя (дообучена модель сцены); запоздалый тап, открывший окно экипировки, закрывается только «✕»/«Назад»; таблица характеристик после короткого подъёма читается сверху донизу; галочка «удалять снимки» удаляет все снимки героя, записанного в базу, и делает это уже во время обхода, как только подтверждён следующий герой; к концу длинного обхода запись шагов больше не замедляется (раньше перед каждым шагом пересчитывался размер всех отчётов, и эмулятор подвисал). Локальные тесты 70/70 не заменяют проверку на устройстве: полный обход на телефоне не подтверждён.'
+          gh release create helper-v1.0.64 "$RUNNER_TEMP/Asylum_Helper_1.0.64.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.64' \
+            --notes 'Помощник Last Asylum 1.0.64 (versionCode 64): Помощник сам заполняет мощь аккаунта из своей базы — сделай снимок окна игры «Подробности мощи» (нажми на свою мощь в профиле командира; верх и, после прокрутки, низ окна), и плашки Герой, Солдат, Здание, Технология и Ворон с разбивкой по источникам появятся на карте профиля; часть записывается, только если сумма её строк точно равна заголовку, чужие окна не читаются, пока ничего не прочитано — «Не считано»; нажатие на плашку открывает разбивку с пояснениями, пункты героев раскрываются по каждому герою из профиля; шапка профиля без служебных строк, общая БМ в одну строку; отряды с компактными портретами, как в игре; иконки героев; исправлены находки 43–44 из отчётов. Локальные тесты не заменяют проверку на устройстве: чтение окна мощи проверено на снимках 01.12, на телефоне не подтверждено.'
 
   courier:
     if: ${{ inputs.mode == 'courier' }}
@@ -238,7 +238,7 @@ jobs:
           RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")
           [ "$(jq -r .conclusion <<< "$RUN")" = success ]
           SHA=$(jq -r .head_sha <<< "$RUN")
-          [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/helper-v1.0.63" --jq .object.sha)" = "$SHA" ]
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/helper-v1.0.64" --jq .object.sha)" = "$SHA" ]
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
-            -f state=success -f context="helper63/public/$BUILD_RUN" \
+            -f state=success -f context="helper64/public/$BUILD_RUN" \
             -f description='Build completed and release verified' >/dev/null

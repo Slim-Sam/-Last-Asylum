@@ -578,11 +578,16 @@ public class CaptureService extends Service {
                     finishShot(shot, true);
                 }
             } finally { tmp.delete(); }
-            toast("Снимок сохранён: " + category);
+            // Ручной снимок окна «Подробности мощи» сразу пополняет профиль; другие экраны ничего не меняют.
+            final boolean powerRead = PowerDetailsReader.readAndStore(this, bitmap);
+            toast(powerRead ? "Снимок сохранён, мощь аккаунта обновлена" : "Снимок сохранён: " + category);
             final String savedCategory = category;
             main.post(() -> {
                 MainActivity a = MainActivity.get();
-                if (a != null) a.notifyScanDone(savedCategory, file.getName());
+                if (a != null) {
+                    a.notifyScanDone(savedCategory, file.getName());
+                    if (powerRead) a.notifyAccountUpdated();
+                }
             });
         } catch (OutOfMemoryError e) {
             toast("Недостаточно памяти для снимка. Уменьши разрешение экрана и повтори попытку.");

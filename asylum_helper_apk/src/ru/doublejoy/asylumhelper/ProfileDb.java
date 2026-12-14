@@ -988,6 +988,32 @@ final class ProfileDb {
      * без исторических seed-записей: только наблюдения CNN или подтверждённые назначения.
      * Существующий файл базы и составы при этом не изменяются.
      */
+    /** Правка корня базы под её блокировкой (для чтения окон аккаунта, напр. PowerDetailsReader). */
+    interface RootEdit {
+        /** @return запись в журнал изменений или null; база сохраняется, только если она изменилась. */
+        String apply(JSONObject root) throws org.json.JSONException;
+    }
+
+    public synchronized String editRoot(RootEdit edit) {
+        try {
+            String before = db.toString();
+            String change = edit.apply(db);
+            if (change != null) appendChange(change);
+            if (!before.equals(db.toString())) save();
+            return change;
+        } catch (org.json.JSONException e) { return null; }
+    }
+
+    /** Раздел account для моста getAccountObservations() или "null", пока Помощник ничего не прочитал. */
+    public synchronized String accountObservationsJson() {
+        JSONObject account = db.optJSONObject("account");
+        if (account == null || account.optInt("schema", 0) != 1) return "null";
+        JSONObject header = account.optJSONObject("header");
+        JSONArray kpis = header == null ? null : header.optJSONArray("kpis");
+        if (kpis == null || kpis.length() == 0) return "null";
+        return account.toString();
+    }
+
     public synchronized JSONObject verifiedHeroesUiJson() {
         JSONObject res = new JSONObject();
         try {

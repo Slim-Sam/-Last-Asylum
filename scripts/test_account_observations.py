@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Разделы аккаунта (Ворон, лаборатория, реликвии…) показываются только из моста getAccountObservations().
-В APK этого метода нет: страница остаётся «Не считано», значения со снимков в helper.html не зашиты.
+С 1.0.64 APK заполняет мост сам (PowerDetailsReader: окно «Подробности мощи»); пустая база — «Не считано».
+Значения со снимков в helper.html не зашиты.
 Браузерный предпросмотр отдаёт scripts/preview_data/account_from_screens.json. Даты и источники хранятся в данных,
 на странице не показываются (игрок 14.12: служебных текстов не надо).
 jsdom, без устройства и сборки APK."""
@@ -108,6 +109,24 @@ ok(r.errors.length===0,'отряды: без ошибок JS');
  ok(q.errors.length===0,'окно мощи: без ошибок JS');}
 r=run({getVerifiedHeroes:()=>H});r.w.refreshVerifiedHeroes();
 ok(r.d.querySelector('#sq-power .la-acc-val').textContent==='не считано'&&r.d.getElementById('sq-power').textContent.includes('8 814 239'),'APK: мощь отряда «не считано», герои посчитаны');
+// 7. APK 1.0.64: Помощник сам прочитал окно «Подробности мощи» (формат PowerDetailsReader): часть плашек,
+//    без разделов и общей БМ. Непрочитанное — «Не считано»; обновление по onAccountUpdated без перезагрузки.
+const APK={schema:1,sections:[],updated:1,header:{kpis_where:'Окно игры «Подробности мощи»',kpis:[
+  {k:'Герой',v:'1 000',t:1,about:'a',rows:[{k:'Уровень героя',v:'600',why:'w',split:'hero_level',split_note:'n'},{k:'Навык героя',v:'400',why:'w',split:'hero_skill',split_note:'n'}]},
+  {k:'Солдат',v:''},{k:'Здание',v:''},{k:'Технология',v:'77',t:1,about:'a',rows:[{k:'Технология',v:'77',why:'w'}]},{k:'Ворон',v:''}]}};
+let bridgeVal='null';
+r=run({getAccountObservations:()=>bridgeVal});
+const kv=()=>[...r.d.querySelectorAll('#acc-kpis .plate-kpi .v')].map(x=>x.textContent);
+ok(kv().every(t=>t==='Не считано')&&r.d.getElementById('acc-bm').textContent.trim()==='Не считано','APK, пустая база: все плашки и общая БМ «Не считано»');
+ok(typeof r.w.onAccountUpdated==='function','страница принимает onAccountUpdated');
+bridgeVal=JSON.stringify(APK);r.w.onAccountUpdated();
+ok(JSON.stringify(kv())===JSON.stringify(['1 000','Не считано','Не считано','77','Не считано']),'после чтения окна: прочитанные части с числами, остальные «Не считано»: '+kv());
+ok(r.d.getElementById('acc-bm').textContent.trim()==='Не считано','общую БМ окно мощи не даёт — «Не считано»');
+ok(/не считано/.test(r.d.getElementById('acc-boosters').textContent),'разделы не прочитаны — «не считано» остаётся');
+ok(r.d.querySelectorAll('#acc-kpis .plate-kpi.tap').length===2,'нажимаются только прочитанные плашки');
+r.d.querySelector('#acc-kpis .plate-kpi.tap').click();
+ok(!r.d.getElementById('acc-modal').hidden&&r.d.querySelectorAll('#acc-modal-body .pw-item').length===2,'окно разбивки открывается: 2 строки героя');
+ok(r.errors.length===0,'APK-формат: без ошибок JS');
 process.exit(0);
 '''
 

@@ -630,7 +630,7 @@ nav button.on span{color:#3c556e;opacity:1}
 <header>
   <div class="brand-mark" aria-hidden="true">LA</div>
   <h1>
-    Помощник Last Asylum <small id="ver">v1.0.63</small>
+    Помощник Last Asylum <small id="ver">v1.0.64</small>
   </h1>
   <button class="act" id="ovbtn">В игру</button>
 </header>
@@ -943,7 +943,8 @@ document.querySelectorAll('[data-static-acc]').forEach(function(acc){
 });
 
 /* ---------- Разделы аккаунта ----------
-   Источник — только мост getAccountObservations(): в APK его пока нет, и страница показывает «Не считано».
+   Источник — только мост getAccountObservations(): Помощник заполняет его сам, читая окна игры
+   (снимок окна «Подробности мощи» → пять частей мощи). Пока ничего не прочитано — «Не считано».
    Никаких значений по умолчанию: не пришло — не показываем. */
 function accObsText(v, max){
   return (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, max || 160) : '';
@@ -1099,7 +1100,8 @@ function renderAccountObservations(){
     });
   }
   const host = document.getElementById('acc-boosters');
-  if (host) {
+  // Разделы ещё не прочитаны (пришли только плашки мощи) — остаётся «не считано».
+  if (host && o.sections.length) {
     let html = '';
     o.sections.slice(0, 20).forEach(function(sec, i){
       if (!sec || typeof sec !== 'object') return;
@@ -1130,6 +1132,11 @@ function renderAccountObservations(){
   return true;
 }
 try { renderAccountObservations(); } catch(e) {}
+// Помощник прочитал окно игры и обновил профиль аккаунта.
+window.onAccountUpdated = function(){
+  try { renderAccountObservations(); } catch(e) {}
+  try { if (typeof renderSquadView === 'function') renderSquadView(); } catch(e) {}
+};
 
 function testEquipmentStorage(){
   const out=document.getElementById('equipment-test-result');

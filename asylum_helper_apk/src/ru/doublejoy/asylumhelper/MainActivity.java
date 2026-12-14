@@ -275,6 +275,16 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Данные аккаунта, прочитанные Помощником с экранов игры; "null" — ещё ничего не прочитано («Не считано»). */
+        @JavascriptInterface
+        public String getAccountObservations() {
+            try {
+                return ProfileDb.get(MainActivity.this).accountObservationsJson();
+            } catch (Exception e) {
+                return "null";
+            }
+        }
+
         @JavascriptInterface
         public boolean makeScan() {
             return makeScanFor("scan");
@@ -421,6 +431,13 @@ public class MainActivity extends Activity {
     }
 
     /** Колбэк из CaptureService/галереи: скрин для пункта чек-листа сохранён. */
+    /** Профиль аккаунта обновлён с экрана игры — страница перечитывает getAccountObservations(). */
+    public void notifyAccountUpdated() {
+        main.post(() -> {
+            if (web != null) web.evaluateJavascript("window.onAccountUpdated && window.onAccountUpdated();", null);
+        });
+    }
+
     public void notifyScanDone(final String key, final String fname) {
         main.post(() -> {
             if (web != null) {

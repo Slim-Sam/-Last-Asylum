@@ -22,7 +22,8 @@ public class CaptureService extends Service {
 class Service {public void onDestroy(){}}class FakeThread{void quitSafely(){}}
 class Handler {java.util.ArrayDeque<Runnable> q=new java.util.ArrayDeque<>();boolean reject;boolean post(Runnable r){if(reject)return false;q.add(r);return true;}boolean postDelayed(Runnable r,long ms){return post(r);}void one(){Runnable r=q.poll();if(r==null)throw new AssertionError("empty queue");r.run();}void drain(){int n=0;while(!q.isEmpty()){if(++n>100)throw new AssertionError("queue loop");one();}}}
 class OverlayService {static int hides,restores;static boolean invalidateOnHide,rejectHide,legacyHidden;static final java.util.Set<Object> owners=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object,Boolean>());static void restore(){restores++;legacyHidden=false;}static void refresh(){}static void restore(Object owner){restores++;owners.remove(owner);}static void hideForCapture(){hides++;}static boolean hideForCapture(Object owner){if(rejectHide)return false;hides++;owners.add(owner);if(invalidateOnHide){invalidateOnHide=false;CaptureService.instance.ready=false;}return true;}}
-class MainActivity {static MainActivity get(){return null;}void notifyScanDone(String key,String name){}}
+class MainActivity {static MainActivity get(){return null;}void notifyScanDone(String key,String name){}void notifyAccountUpdated(){}}
+class PowerDetailsReader {static int reads;static boolean readAndStore(CaptureService c,Bitmap b){reads++;return false;}}
 class Reader {Image next;Runnable onAcquire;Image acquireLatestImage(){if(onAcquire!=null){Runnable r=onAcquire;onAcquire=null;r.run();}Image x=next;next=null;return x;}void close(){}}
 class FakeDisplay{void release(){}}class FakeProjection{void unregisterCallback(Object c){}void stop(){}}
 class Image {int getWidth(){return 2;}int getHeight(){return 2;}Plane[] getPlanes(){return new Plane[]{new Plane()};}void close(){}static class Plane{int getPixelStride(){return 4;}int getRowStride(){return 8;}ByteBuffer getBuffer(){return ByteBuffer.allocate(16);}}}
@@ -84,7 +85,7 @@ class ShotCallbacksTest {
   OverlayService.rejectHide=true;c=new CaptureService(dir);got=new ArrayList<>();ok(CaptureService.takeScreenshot("x",got::add),"shot accepted before hide refusal");c.worker.one();deliver(c);OverlayService.rejectHide=false;
   ok(got.equals(Arrays.asList(false))&&!c.capturing&&c.worker.q.isEmpty(),"failed hide stops the shot and clears state");
  }
- public static void main(String[] a){File d=new File(a[0]);ok(d.mkdir(),"dir");overlap(d);rejectStates(d);noFrame(d);lifecycle(d);visibilityOwnership(d);inFlightGate(d);cancelAtPublication(d);System.out.println("PASS actual screenshot methods: overlap, owned visibility, rejection, no frame, stop and cleanup");}
+ public static void main(String[] a){File d=new File(a[0]);ok(d.mkdir(),"dir");overlap(d);rejectStates(d);noFrame(d);lifecycle(d);visibilityOwnership(d);inFlightGate(d);cancelAtPublication(d);ok(PowerDetailsReader.reads>0,"saved shot is offered to the power-details reader");System.out.println("PASS actual screenshot methods: overlap, owned visibility, rejection, no frame, stop and cleanup");}
 }'''
 }
 with tempfile.TemporaryDirectory(prefix='capture-shot-') as tmp:
