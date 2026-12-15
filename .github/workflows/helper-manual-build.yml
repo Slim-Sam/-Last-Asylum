@@ -1,5 +1,5 @@
 name: Сборка и публикация Помощника
-run-name: 'helper-1.0.66 ${{ inputs.mode }} ${{ inputs.blob }}'
+run-name: 'helper-1.0.67 ${{ inputs.mode }} ${{ inputs.blob }}'
 on:
   workflow_dispatch:
     inputs:
@@ -89,33 +89,33 @@ jobs:
           fi
           cat "$RUNNER_TEMP/build.log"
           echo "::notice::Подписанный APK собран: $(stat -c %s "$RUNNER_TEMP/asylum-helper-signed.apk") байт"
-      - name: Сверить подпись с версией 1.0.65
+      - name: Сверить подпись с версией 1.0.66
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
           "$BT/apksigner" verify --verbose "$RUNNER_TEMP/asylum-helper-signed.apk"
-          gh release download helper-v1.0.65 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
+          gh release download helper-v1.0.66 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk" || { echo '::error::Не удалось получить предыдущий APK для сверки подписи'; exit 1; }
           NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/asylum-helper-signed.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.65; публикация отменена'; exit 1; }
-          echo "::notice::Подпись совпадает с версией 1.0.65 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.66
+          [ -n "$NEW" ] && [ "$NEW" = "$OLD" ] || { echo '::error::Сертификат не совпадает с версией 1.0.66; публикация отменена'; exit 1; }
+          echo "::notice::Подпись совпадает с версией 1.0.66 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.67
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ] || { echo 'Репозиторий больше не приватен' >&2; exit 1; }
-          grep -q 'android:versionName="1.0.66"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'android:versionCode="66"' asylum_helper_apk/AndroidManifest.xml
-          grep -q 'v1.0.66' asylum_helper_apk/assets/helper.html
-          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.66.apk"
+          grep -q 'android:versionName="1.0.67"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'android:versionCode="67"' asylum_helper_apk/AndroidManifest.xml
+          grep -q 'v1.0.67' asylum_helper_apk/assets/helper.html
+          FILE="$RUNNER_TEMP/Asylum_Helper_1.0.67.apk"
           cp "$RUNNER_TEMP/asylum-helper-signed.apk" "$FILE"
           echo "::notice::SHA-256 $(sha256sum "$FILE" | cut -d' ' -f1)"
-          gh release create helper-v1.0.66 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.66' \
-            --notes 'Помощник Last Asylum 1.0.66 (versionCode 66): исправлена запись видео на BlueStacks — единственный кодер эмулятора не выдавал кадров, и через 6 секунд запись останавливалась без файла. Теперь, если кодер молчит 3 секунды, Помощник сам переходит на запасной способ: берёт кадры экрана 10 раз в секунду (на неподвижном экране повторяет последний) и подаёт их кодеру; рабочий способ запоминается, следующие записи сразу идут через него, а в отчёт пишется, какой кодер выбран. Находка 45: ложная рамка «БМ» на Бестар больше не останавливает обход навыков. Встроен обход города v2 (над снегом больше не обрывается). Новый шаг скриптов «разведка зданий» (схема 2): Помощник находит подписи зданий, нажимает здание, делает снимок и закрывает окно, ничего не тратит и значки над крышами не трогает; пока после первого здания останавливается. Локальные тесты не заменяют проверку на устройстве: запись видео и разведка на телефоне не проверялись.'
+          gh release create helper-v1.0.67 "$FILE" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.67' \
+            --notes 'Помощник Last Asylum 1.0.67 (versionCode 67). Плашка: одна кнопка «Скрипт ▼» со списком скриптов — «Обход героев» и «Обход города» (отдельные кнопки запуска убраны). «Обход города» v4 — один скрипт: разведка зданий на трёх видах города, затем обход змейкой со снимками. Разведка после запуска на телефоне: тип здания узнаётся по надписи и картинке (новая модель зданий), фермы, лесопилка, противоядия, рудник, цветник и ворота отрядов не нажимаются (нажатие собирало ресурс); окно «Выйти из игры?» закрывается одним «Назад» (= «Отмена»); кольцо кнопок вокруг здания закрывается нажатием на пустой снег, после чего камера отдаляется. Обход змейкой на телефонах 20:9 проходит город по ширине (8 колонок) и не принимает анимации за край. Видео на BlueStacks: короткие куски для кодера, который отдаёт кадры только в конце. Шаг разведки — только в схеме скриптов 3, старые версии его не загрузят. Локальные тесты не заменяют проверку на устройстве: разведка с закрытием кольца и новая плашка на телефоне не проверялись.'
   publish:
     if: ${{ inputs.mode == 'build' }}
     runs-on: ubuntu-latest
@@ -125,7 +125,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Расшифровать ключи, собрать и подписать APK 1.0.66
+      - name: Расшифровать ключи, собрать и подписать APK 1.0.67
         env:
           GH_TOKEN: ${{ github.token }}
           ANDROID_BUILD_TOOLS: '34.0.0'
@@ -141,13 +141,13 @@ jobs:
           PUB=$(base64 -w0 "$SEC_DIR/public.pem")
           PUB_BLOB=$(jq -n --arg c "$PUB" '{content:$c,encoding:"base64"}' | gh api -X POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
-            -f state=success -f context="helper66/public/$GITHUB_RUN_ID" -f description="$PUB_BLOB" >/dev/null
+            -f state=success -f context="helper67/public/$GITHUB_RUN_ID" -f description="$PUB_BLOB" >/dev/null
           echo "::notice::Одноразовый открытый ключ подготовлен для запуска $GITHUB_RUN_ID"
           BLOB=''
           for attempt in $(seq 1 180); do
             BLOB=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/helper-manual-build.yml/runs?branch=$GITHUB_REF_NAME&per_page=100" \
-              --jq ".workflow_runs | map(select(.head_sha == \"$GITHUB_SHA\" and (.display_title | startswith(\"helper-1.0.66 courier $GITHUB_RUN_ID-\")))) | .[0].display_title // \"\"" \
-              | sed -n "s/^helper-1.0.66 courier $GITHUB_RUN_ID-\([0-9a-f]\{40\}\)$/\1/p")
+              --jq ".workflow_runs | map(select(.head_sha == \"$GITHUB_SHA\" and (.display_title | startswith(\"helper-1.0.67 courier $GITHUB_RUN_ID-\")))) | .[0].display_title // \"\"" \
+              | sed -n "s/^helper-1.0.67 courier $GITHUB_RUN_ID-\([0-9a-f]\{40\}\)$/\1/p")
             [ -z "$BLOB" ] || break
             sleep 5
           done
@@ -172,46 +172,46 @@ jobs:
           [ "$(tar -tf "$SEC_DIR/sec.tar")" = 'release-key.jks' ]
           tar -xf "$SEC_DIR/sec.tar" -C "$SEC_DIR"
           # Always reuse the previous app credential, never a credential from the envelope.
-          gh release download helper-v1.0.65 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          gh release download helper-v1.0.66 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
           python3 -c 'import re,sys,zipfile,pathlib; d=zipfile.ZipFile(sys.argv[1]).read("classes.dex"); t=set(re.findall(rb"(?:github_pat_[A-Za-z0-9_]{50,}|ghp_[A-Za-z0-9]{30,})",d)); assert len(t)==1,"Cannot identify previous app credential"; p=pathlib.Path(sys.argv[2]); p.write_bytes(t.pop()); p.chmod(0o600)' "$RUNNER_TEMP/previous.apk" "$SEC_DIR/pat.txt"
           HELPER_PAT="$(tr -d '\r\n' < "$SEC_DIR/pat.txt")"
           echo "::add-mask::$HELPER_PAT"
           keytool -list -keystore "$SEC_DIR/release-key.jks" -storepass doublejoy2026 -alias doublejoy >/dev/null
           HELPER_GITHUB_PAT="$HELPER_PAT" \
             HELPER_KEYSTORE="$SEC_DIR/release-key.jks" \
-            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.66.apk" \
+            HELPER_OUTPUT_APK="$RUNNER_TEMP/Asylum_Helper_1.0.67.apk" \
             bash asylum_helper_apk/build_helper.sh > "$RUNNER_TEMP/build.log" 2>&1 || {
               cat "$RUNNER_TEMP/build.log"
               echo "::error::$(tail -c 700 "$RUNNER_TEMP/build.log" | tr '\n' ' ' | sed 's/%/%25/g')"
               exit 1
             }
           cat "$RUNNER_TEMP/build.log"
-          echo "::notice::Подписанный APK 1.0.66 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.66.apk") байт"
-      - name: Сверить подпись с версией 1.0.65
+          echo "::notice::Подписанный APK 1.0.67 собран: $(stat -c %s "$RUNNER_TEMP/Asylum_Helper_1.0.67.apk") байт"
+      - name: Сверить подпись с версией 1.0.66
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/34.0.0"
-          [ -f "$RUNNER_TEMP/previous.apk" ] || gh release download helper-v1.0.65 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
-          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.66.apk"
-          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.66.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='66' versionName='1.0.66'"
-          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.66.apk"
-          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.66.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
+          [ -f "$RUNNER_TEMP/previous.apk" ] || gh release download helper-v1.0.66 -R "$GITHUB_REPOSITORY" -p '*.apk' -O "$RUNNER_TEMP/previous.apk"
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/Asylum_Helper_1.0.67.apk"
+          "$BT/aapt" dump badging "$RUNNER_TEMP/Asylum_Helper_1.0.67.apk" | grep -E "^package: name='ru.doublejoy.asylumhelper' versionCode='67' versionName='1.0.67'"
+          "$BT/zipalign" -c -p 4 "$RUNNER_TEMP/Asylum_Helper_1.0.67.apk"
+          NEW=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/Asylum_Helper_1.0.67.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           OLD=$("$BT/apksigner" verify --print-certs "$RUNNER_TEMP/previous.apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')
           [ -n "$NEW" ] && [ "$NEW" = "$OLD" ]
-          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.65 ($NEW)"
-      - name: Опубликовать закрытый релиз 1.0.66
+          echo "::notice::Подпись v1/v2/v3 совпадает с версией 1.0.66 ($NEW)"
+      - name: Опубликовать закрытый релиз 1.0.67
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]
-          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.66.apk" | cut -d' ' -f1)
+          DIGEST=$(sha256sum "$RUNNER_TEMP/Asylum_Helper_1.0.67.apk" | cut -d' ' -f1)
           echo "::notice::SHA-256 $DIGEST"
-          gh release create helper-v1.0.66 "$RUNNER_TEMP/Asylum_Helper_1.0.66.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'Помощник Last Asylum 1.0.66' \
-            --notes 'Помощник Last Asylum 1.0.66 (versionCode 66): исправлена запись видео на BlueStacks — единственный кодер эмулятора не выдавал кадров, и через 6 секунд запись останавливалась без файла. Теперь, если кодер молчит 3 секунды, Помощник сам переходит на запасной способ: берёт кадры экрана 10 раз в секунду (на неподвижном экране повторяет последний) и подаёт их кодеру; рабочий способ запоминается, следующие записи сразу идут через него, а в отчёт пишется, какой кодер выбран. Находка 45: ложная рамка «БМ» на Бестар больше не останавливает обход навыков. Встроен обход города v2 (над снегом больше не обрывается). Новый шаг скриптов «разведка зданий» (схема 2): Помощник находит подписи зданий, нажимает здание, делает снимок и закрывает окно, ничего не тратит и значки над крышами не трогает; пока после первого здания останавливается. Локальные тесты не заменяют проверку на устройстве: запись видео и разведка на телефоне не проверялись.'
+          gh release create helper-v1.0.67 "$RUNNER_TEMP/Asylum_Helper_1.0.67.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'Помощник Last Asylum 1.0.67' \
+            --notes 'Помощник Last Asylum 1.0.67 (versionCode 67). Плашка: одна кнопка «Скрипт ▼» со списком скриптов — «Обход героев» и «Обход города» (отдельные кнопки запуска убраны). «Обход города» v4 — один скрипт: разведка зданий на трёх видах города, затем обход змейкой со снимками. Разведка после запуска на телефоне: тип здания узнаётся по надписи и картинке (новая модель зданий), фермы, лесопилка, противоядия, рудник, цветник и ворота отрядов не нажимаются (нажатие собирало ресурс); окно «Выйти из игры?» закрывается одним «Назад» (= «Отмена»); кольцо кнопок вокруг здания закрывается нажатием на пустой снег, после чего камера отдаляется. Обход змейкой на телефонах 20:9 проходит город по ширине (8 колонок) и не принимает анимации за край. Видео на BlueStacks: короткие куски для кодера, который отдаёт кадры только в конце. Шаг разведки — только в схеме скриптов 3, старые версии его не загрузят. Локальные тесты не заменяют проверку на устройстве: разведка с закрытием кольца и новая плашка на телефоне не проверялись.'
 
   courier:
     if: ${{ inputs.mode == 'courier' }}
@@ -238,7 +238,7 @@ jobs:
           RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")
           [ "$(jq -r .conclusion <<< "$RUN")" = success ]
           SHA=$(jq -r .head_sha <<< "$RUN")
-          [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/helper-v1.0.66" --jq .object.sha)" = "$SHA" ]
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/helper-v1.0.67" --jq .object.sha)" = "$SHA" ]
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
-            -f state=success -f context="helper66/public/$BUILD_RUN" \
+            -f state=success -f context="helper67/public/$BUILD_RUN" \
             -f description='Build completed and release verified' >/dev/null
