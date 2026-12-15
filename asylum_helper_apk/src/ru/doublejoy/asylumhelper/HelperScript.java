@@ -26,7 +26,7 @@ final class HelperScript {
     static final int MAX_BYTES = 64 * 1024;
     static final int MAX_STEPS = 60;
     /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
-    // 15.12: единый «Обход города» = разведка 3 видов (≤ 3 × 93) + обход змейкой (≤ 230). Верхняя оценка, не счётчик.
+    // 15.12: единый «Обход города» = разведка 3 видов (≤ 3 × 97) + обход змейкой (≤ 230). Верхняя оценка, не счётчик.
     static final int MAX_ACTIONS = 600;
     static final String KEY_RE = "[a-z0-9_]{1,40}";
     static final String ID_RE = "[a-z0-9_]{1,40}";
@@ -108,12 +108,12 @@ final class HelperScript {
                 return 1;
             case "probe": {
                 // Разведка зданий: на каждое здание касание + кадр, до 2 нажатий на пустое место (+ кадр), до backs×(«Назад»
-                // + кадр), «Назад» окна выхода (+ кадр), до 4 щипков отдаления (+ кадр) и кадр нового плана.
+                // + кадр), «Назад» окна выхода (+ кадр), до 4 щипков отдаления (+ кадр), сдвиг камеры и кадр нового плана.
                 key(st, true);
                 if (st.optString("key").length() > 12) throw new IllegalArgumentException("probe.key: до 12 символов");
                 int max = (int) num(st, "max", 1, 12, 6), backs = (int) num(st, "backs", 1, 4, 3);
                 num(st, "close_diff", 0.5, 30, 4); num(st, "after", 0, 15000, 500);
-                return 1 + max * (17 + 2 * backs);
+                return 1 + max * (18 + 2 * backs);
             }
             case "sweep": {
                 key(st, true);

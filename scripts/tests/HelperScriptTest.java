@@ -214,9 +214,18 @@ public class HelperScriptTest {
             boolean want = "1".equals(q[1]);
             ok(HelperScript.exitDialog(pixels(f), f.getWidth(), f.getHeight()) == want, q[0] + (want ? ": окно «Выйти из игры?» узнано" : ": окна выхода нет"));
         }
+        // 1.0.67 BlueStacks: окно выхода при кольце узнаётся; закрытое кольцо — город, камера сдвинута относительно плана.
+        {
+            Bitmap ex = load(new File(raw, "bs67_exit_dialog_ring.raw"));
+            ok(HelperScript.exitDialog(pixels(ex), ex.getWidth(), ex.getHeight()), "bs67: «Выйти из игры?» при кольце узнано");
+            Bitmap rb = load(new File(raw, "bs67_probe_base.raw")), rc = load(new File(raw, "bs67_ring_closed.raw"));
+            ok(!HelperScript.exitDialog(pixels(rc), rc.getWidth(), rc.getHeight()), "bs67: закрытое кольцо — не окно выхода");
+            ok(HelperScript.cameraMoved(HelperScript.lumaGrid(pixels(rb), rb.getWidth(), rb.getHeight()), HelperScript.lumaGrid(pixels(rc), rc.getWidth(), rc.getHeight()), 4, 2.5),
+                "bs67: после кольца камера стоит у здания (сдвиг виден) — нужен новый план, а не продолжение старого");
+        }
         // Пустое место для закрытия кольца (игрок 15.12: «нажать на пустое место»): ровный снег, вдали от центра,
         // вне интерфейса. Проверка окна вокруг найденной точки — независимо от детектора: светло и почти без цвета.
-        for (String name : new String[]{"phone66_ring_statue_zoomed", "phone66_probe_base_statue", "phone66_r03_c06", "sweep65_run1_r03_c01"}) {
+        for (String name : new String[]{"phone66_ring_statue_zoomed", "phone66_probe_base_statue", "phone66_r03_c06", "sweep65_run1_r03_c01", "bs67_ring_statue"}) {
             Bitmap f = load(new File(raw, name + ".raw"));
             int[] px = pixels(f); int ew = f.getWidth(), eh = f.getHeight();
             float[] sp = HelperScript.emptySpot(px, ew, eh);
@@ -231,7 +240,7 @@ public class HelperScriptTest {
             }
             ok(colored <= cnt * 0.05, "  вокруг точки снег (цветных " + colored + " из " + cnt + ")");
         }
-        for (String name : new String[]{"phone66_exit_dialog_city", "phone66_exit_dialog_ring", "phone66_win_camp", "phone66_win_rewards"}) {
+        for (String name : new String[]{"phone66_exit_dialog_city", "phone66_exit_dialog_ring", "phone66_win_camp", "phone66_win_rewards", "bs67_exit_dialog_ring"}) {
             Bitmap f = load(new File(raw, name + ".raw"));
             ok(HelperScript.emptySpot(pixels(f), f.getWidth(), f.getHeight()) == null, name + ": окно — пустого снега нет (по окну не нажимаем)");
         }

@@ -62,7 +62,10 @@ def static_checks():
     assert pinch.count('.addStroke(') == 2
     # building recon (14.12): taps ONLY the detected building point; next tap only after the city view came back
     probe = runner[runner.index('private final class Probe'):runner.index('// ---------- кадр и анализ ----------')]
-    assert probe.count('touch(') == 2 and 'touch(px[0], px[1], px[0], px[1], 60, 0' in probe, 'probe taps only a building point or an empty spot'
+    assert probe.count('touch(') == 3 and probe.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 2, 'probe taps only a building point or an empty spot'
+    nud = probe[probe.index('private void nudge()'):]
+    assert 'touch(a0[0], a0[1], a1[0], a1[1], 600, 150' in nud and 'frac(0.5f + d, 0.5f), a1 = frac(0.5f - d, 0.5f)' in nud and 'float d = (replans & 1) == 1 ? 0.08f : -0.08f;' in nud, 'nudge: a short drag through the screen centre, never a tap'
+    assert 'a.types[i] <= 0 || seenTypes.contains(a.types[i])' in probe, 'after a ring only recognised, not yet seen building types are tapped'
     assert 'float[] px = frac(t.fx, t.fy);' in probe and 'float[] px = frac(spot[0], spot[1]);' in probe
     assert 'if (t.skip) { sk++; continue; }' in probe and 'if (a.noTap[i]) { kp++; continue; }' in probe, 'icon above or production/squad type → never tapped'
     assert 'if (a.noTap == null)' in probe and 'stop(false, "Модель зданий не загрузилась' in probe, 'no building model → no taps'
@@ -133,6 +136,12 @@ def main():
             f"{Path(q['from']).stem} {Path(q['to']).stem} {1 if q['moved'] else 0}\n" for q in man['pairs']))
         (work / 'phone66_dialog.txt').write_text(''.join(f"{Path(n).stem} 1\n" for n in man['exit_dialog']['yes'])
                                                 + ''.join(f"{Path(n).stem} 0\n" for n in man['exit_dialog']['no']))
+        # Real 1.0.67 BlueStacks frames (15.12): recon ring on «Статуя лорда», exit dialog, ring closed by an empty-spot tap.
+        man = json.loads((fx / 'city_bs67/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'city_bs67' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('bs67_' + p.stem + '.raw'))
         # Synthetic (labelled): camera moved by half a screen; same view with sensor noise + a small animation.
         city = np.asarray(Image.open(fx / 'return_to_world/territory.png').convert('RGB')).astype(np.int16)
         h, w = city.shape[:2]

@@ -334,7 +334,9 @@ final class ScriptRunner {
                     BuildingPlates.Target t = a.plates.get(i);
                     if (t.skip) { sk++; continue; }
                     if (a.noTap[i]) { kp++; continue; }
-                    if (again && (Math.hypot(t.tapX * k - cx, t.tapY * k - cy) < 140 * k || (a.types[i] > 0 && seenTypes.contains(a.types[i])))) { near++; continue; }
+                    // После кольца — только узнанные и ещё не осмотренные типы: подпись того же здания после сдвига камеры
+                    // иначе не отличить (15.12, BlueStacks 1.0.67: камера встаёт к зданию, «Статуя лорда» снова в кадре).
+                    if (again && (Math.hypot(t.tapX * k - cx, t.tapY * k - cy) < 140 * k || a.types[i] <= 0 || seenTypes.contains(a.types[i]))) { near++; continue; }
                     targets.add(t); targetTypes.add(a.types[i]);
                 }
                 if (!again) { skipped = sk; kept = kp; }
@@ -442,7 +444,7 @@ final class ScriptRunner {
             if (stopped) return;
             if (done >= ZOOM_OUT_MAX || replans >= max) {
                 if (replans >= max) { note("probe" + no + " replans limit"); after(st.optLong("after", 500)); return; }
-                replans++; plan(true); return;
+                nudge(); return;
             }
             setStatus("Отдаляю город после здания · " + (done + 1));
             DisplayMetrics dm = metrics();
@@ -454,9 +456,22 @@ final class ScriptRunner {
                     return;
                 }
                 bm.recycle();
-                if (!HelperScript.cameraMoved(prev, a.grid, 4, 2.5)) { replans++; plan(true); return; } // scale limit
+                if (!HelperScript.cameraMoved(prev, a.grid, 4, 2.5)) { nudge(); return; } // scale limit
                 recover(tag, done + 1, a.grid);
             })), 900));
+        }
+        /**
+         * Подписи зданий игра показывает только после движения камеры и прячет на неподвижном виде (1.0.67, BlueStacks:
+         * после кольца план нового вида нашёл 0 подписей). Перед новым планом — короткий сдвиг камеры (палец в середине
+         * экрана, без касания зданий: это проведение, не нажатие), направление чередуется, чтобы не уезжать.
+         */
+        private void nudge() {
+            if (stopped) return;
+            replans++;
+            setStatus("Сдвигаю камеру, чтобы показались подписи");
+            float d = (replans & 1) == 1 ? 0.08f : -0.08f;
+            float[] a0 = frac(0.5f + d, 0.5f), a1 = frac(0.5f - d, 0.5f);
+            touch(a0[0], a0[1], a1[0], a1[1], 600, 150, () -> post(() -> plan(true), 1100));
         }
     }
 
