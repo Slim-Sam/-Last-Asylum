@@ -28,9 +28,10 @@ class SystemOverlayTest(unittest.TestCase):
         baseline=subprocess.check_output(['git','show','0b3b5a2:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
         self.assertEqual(hashlib.sha256(baseline).hexdigest(),BASE_SHA)
         raw=subprocess.check_output(['git','show',SYSTEM_OVERLAY_COMMIT+':asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT);report=json.loads(REPORT.read_text())
+        # The live system head was re-fitted after report 1.0.70 («Стеллар») under the same rules (stricter data);
+        # its lineage and gates: scripts/test_live70_stellar.py. Here: the original repair as published.
         live=unpack_fp16_model(MODEL.read_bytes(),b'LASCEN01')
-        np.testing.assert_array_equal(live[14],unpack_fp16_model(raw,b'LASCEN01')[14])  # system head untouched since
-        np.testing.assert_array_equal(live[15],unpack_fp16_model(raw,b'LASCEN01')[15])
+        self.assertEqual(live[14].shape,(256,));self.assertEqual(live[15].shape,(1,))
         self.assertEqual(hashlib.sha256(raw).hexdigest(),report['sha256'])
         frozen_except_system(unpack_fp16_model(baseline,b'LASCEN01'),unpack_fp16_model(raw,b'LASCEN01'))
         self.assertTrue(report['thresholds_unchanged'])

@@ -63,8 +63,9 @@ class CnnVisionAndRouteTests(unittest.TestCase):
             doc = json.loads(rp.read_text(encoding="utf-8"))
             self.assertIn("sha256", doc)
 
-        # Finding 39 (Кафа on 16:9): the shipped scene model is the gated fine-tune of the system-overlay model.
-        current = json.loads((VISION_DIR / "research/scene_ui_cnn_kafa_report.json").read_text())
+        # Report 1.0.70 («Стеллар»): the shipped scene model is the gated system-head re-fit of the finding-39 model
+        # (lineage: scripts/test_live70_stellar.py, scripts/test_live63_kafa.py).
+        current = json.loads((VISION_DIR / "research/scene_ui_cnn_stellar_report.json").read_text())
         self.assertEqual(hashlib.sha256((ASSETS / "scene_ui_cnn.bin").read_bytes()).hexdigest(), current["sha256"])
 
     def test_hero_identity_rarities_match_catalog_or_explicit_promotion(self):

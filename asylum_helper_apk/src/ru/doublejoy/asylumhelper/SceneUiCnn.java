@@ -19,7 +19,7 @@ final class SceneUiCnn {
     static final String ASSET_NAME = "scene_ui_cnn.bin";
     static final String MAGIC = "LASCEN01";
     // Update together with the packaged asset after a verified model export.
-    private static final String ASSET_SHA256 = "dac04b22049074443e83906f43c8e2f888a664f46356d52dbcd2619d0351d5c8";
+    private static final String ASSET_SHA256 = "0bd08f106f0d82be9247cc99bc3558c464cdf50ab0075a7e07bd08f6e1c2ec69";
     static final int IN_H = 128;
     static final int IN_W = 96;
     static final int GRID_H = 16;

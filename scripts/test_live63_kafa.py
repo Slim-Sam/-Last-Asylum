@@ -18,14 +18,17 @@ PREVIOUS='e711057'   # last commit with the previous scene model (2ea02dfa…250
 def check_lineage():
     sys.path.insert(0,str(ROOT/'scripts/vision_detector'))
     from cnn_ops import unpack_fp16_model
-    raw=(ROOT/'asylum_helper_apk/assets/scene_ui_cnn.bin').read_bytes()
+    # The finding-39 model as published (f7d5572); the live asset later re-fitted only the residual system/helper head
+    # 14-15 on top of it (report 1.0.70, «Стеллар», scripts/test_live70_stellar.py checks that lineage).
+    raw=subprocess.check_output(['git','show','f7d5572:asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
+    live=unpack_fp16_model((ROOT/'asylum_helper_apk/assets/scene_ui_cnn.bin').read_bytes(),b'LASCEN01')
     old=subprocess.check_output(['git','show',PREVIOUS+':asylum_helper_apk/assets/scene_ui_cnn.bin'],cwd=ROOT)
     assert hashlib.sha256(old).hexdigest()=='2ea02dfa542a6bcba6fe37a4299aec6b44a73e2f97a55ab5cec3ebe8116250cf'
     report=json.loads((ROOT/'scripts/vision_detector/research/scene_ui_cnn_kafa_report.json').read_text())
     sha=hashlib.sha256(raw).hexdigest(); assert sha==report['sha256'],'model differs from the gated report'
-    java=(SRC/'SceneUiCnn.java').read_text(); assert f'ASSET_SHA256 = "{sha}"' in java,'SceneUiCnn pin not updated'
     t=unpack_fp16_model(raw,b'LASCEN01'); o=unpack_fp16_model(old,b'LASCEN01')
-    assert len(t)==len(o)==16
+    assert len(t)==len(o)==len(live)==16
+    for i in range(14): np.testing.assert_array_equal(live[i],t[i])  # dense/head of finding 39 still live
     for i in range(16):
         if i not in (8,9,10,11): np.testing.assert_array_equal(t[i],o[i])
     keep=[k for k in range(19) if k not in (4,5)]
@@ -37,7 +40,7 @@ def check_lineage():
     assert not report['confident_scene_changes'] and not report['unreviewed_crossings']
     assert report['kafa'][1]['set']=='holdout' and report['kafa'][1]['stats_after_min']>=.90
     assert report['scan_frames']>=6589 and report['locked_boundary_frames_before']==58  # 16 report + 42 scan locked cards
-    print('OK  scene model: only dense 256->80 and head columns STATS/LOCKED differ from',PREVIOUS,'; gated report matches')
+    print('OK  scene model: finding 39 changed only dense 256->80 and head columns STATS/LOCKED vs',PREVIOUS,'; still live under the 1.0.70 system head')
 
 def main():
     check_lineage()
