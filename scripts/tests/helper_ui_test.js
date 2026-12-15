@@ -106,7 +106,8 @@ assert.strictEqual(gameCalls,1,'script entry still opens game via native bridge'
 w.switchTab('map');
 doc.querySelector('[onclick="testEquipmentStorage()"]').click();
 assert.strictEqual(doc.getElementById('equipment-test-result').textContent, 'Тест пройден');
-assert.match(doc.querySelector('#s-scripts').textContent, /Герои \(авто\)/i);
+assert.match(doc.querySelector('#s-scripts').textContent, /Скрипт ▼» → «Обход героев/i);
+assert(!/Герои \(авто\)/i.test(doc.body.textContent), 'old «Герои (авто)» button is gone from the texts');
 w.refreshDecisionReports();
 doc.querySelector('#decision-report-list button').click();
 assert.match(doc.querySelector('#decision-report-content').textContent,/Действий в игре не было/);
@@ -215,7 +216,7 @@ assert(doc.getElementById('cnn-scan-summary').textContent.includes('Не уда�
 assert(doc.getElementById('cnn-heroes-list').textContent.includes('Люциус'));
 w.AndroidHost.getVerifiedHeroes=()=>JSON.stringify({ok:true,heroes:[]});
 w.refreshVerifiedHeroes();
-assert(doc.getElementById('cnn-heroes-meta').textContent.includes('Герои (авто)'));
+assert(doc.getElementById('cnn-heroes-meta').textContent.includes('«Скрипт» → «Обход героев»'));
 assert(!doc.getElementById('acc-fresh-line').textContent.includes('26'));
 w.renderCl();
 assert(!w.isOwned('Эш'), 'manual checklist is not proof of ownership');
