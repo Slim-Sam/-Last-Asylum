@@ -8,6 +8,7 @@ import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -113,6 +114,7 @@ final class ScriptRunner {
             case "sweep": new Sweep(st).begin(); break;
             case "probe": new Probe(st, ++probes).begin(); break;
             case "profile": new Profile(st).begin(); break;
+            case "visit": new Visit(st).begin(); break;
             default: stop(false, "Неизвестный шаг «" + op + "»"); // parse() already refuses these
         }
     }
@@ -612,6 +614,256 @@ final class ScriptRunner {
     }
     private interface Looked { void got(Bitmap bm, Analysis a); }
 
+    /**
+     * Заход в здание по маршруту (16.12, схема 5; игрок после 1.0.68: «по одному снимку понять, где находится, и куда
+     * двигаться дальше»; змейка и бесцельные нажатия не нужны). Для каждого захода из open:
+     * <ol>
+     * <li>закрыть всё до города с интерфейсом (крестик / стрелка «←» / пустой снег для кольца; «Назад» — только
+     *     «Выйти из игры?», то есть «Отмена»);</li>
+     * <li>отдалить щипком до упора (эталон снят при полном отдалении);</li>
+     * <li>{@link CityLocator}: где камера; точка здания x/y карты → пиксель кадра; не в безопасной середине —
+     *     проведение к середине и снова сверка ({@link HelperScript#centerDrag}); камера не узнана — до двух сдвигов
+     *     вправо/вниз (провалы локатора — пустой снег у левого края), потом снимок и следующий заход;</li>
+     * <li>нажатие на корпус (точки выбраны ниже значков над крышами); кольцо — только кнопка ring из ровно ring_of;</li>
+     * <li>окно (крестик или стрелка, заголовок title): снимок, вкладки под заголовком, «›» (pages), прокрутки — снимок
+     *     после каждого жеста, пока картинка меняется; заголовок сверяется после каждого жеста;</li>
+     * <li>закрыть. Экран не узнан — снимок и стоп всего скрипта (правило игрока 15.12).</li>
+     * </ol>
+     */
+    private final class Visit {
+        static final int ZOOM_MAX = 6, NUDGE_MAX = 2, CENTER_MAX = 6, LOOK_RETRY = 2, CLOSE_MAX = 6;
+        static final long DRAG_SETTLE_MS = 1100, RETRY_MS = 1200, GESTURE_SETTLE_MS = 1000;
+        final JSONObject st; final String key, name; final float mapX, mapY; final long wait; final JSONArray open;
+        int entry, closes, zooms, nudges, centers, tab, scrolled, page, ok;
+        JSONObject cur; String base = "", title = ""; float[] anchor; boolean anchorCross; int[] prev, first;
+        final StringBuilder res = new StringBuilder();
+        Visit(JSONObject st) {
+            this.st = st; key = st.optString("key"); name = st.optString("name", key);
+            mapX = (float) st.optDouble("x"); mapY = (float) st.optDouble("y");
+            wait = st.optLong("wait", 2000); open = st.optJSONArray("open");
+        }
+        void begin() { nextEntry(); }
+
+        private void nextEntry() {
+            if (stopped) return;
+            if (entry >= open.length()) {
+                note("visit " + key + ": " + res);
+                after(st.optLong("after", 500));
+                return;
+            }
+            cur = open.optJSONObject(entry++);
+            base = key + "_" + cur.optString("sub", "w" + entry);
+            title = cur.optString("title", "");
+            closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null;
+            closeAll(() -> zoomOut(null));
+        }
+        private void result(String r) { res.append(res.length() == 0 ? "" : ",").append(cur.optString("sub", "w")).append('=').append(r); }
+        private void skip(Bitmap bm, String tag, String why) {
+            if (bm != null) { save(bm, base + "_" + tag); bm.recycle(); }
+            result(why);
+            closes = 0;
+            closeAll(this::nextEntry);
+        }
+
+        // ---------- к зданию ----------
+        private void zoomOut(final int[] before) {
+            if (before == null) {
+                look((bm, a) -> { if (!city(a)) { skip(bm, "nocity", "nocity"); return; } int[] g = a.grid; bm.recycle(); zoomOut(g); });
+                return;
+            }
+            setStatus(name + ": отдаляю · " + (zooms + 1));
+            DisplayMetrics dm = metrics();
+            float[][] s = HelperScript.pinchStrokes(dm.widthPixels, dm.heightPixels, 0.34, 0.06);
+            pinchGesture(s, 700, () -> post(() -> look((bm, a) -> {
+                if (!city(a)) { skip(bm, "zoom_lost", "zoom_lost"); return; }
+                double d = HelperScript.gridDiff(before, a.grid); bm.recycle();
+                if (d < 4 || ++zooms >= ZOOM_MAX) { locate(); return; }
+                zoomOut(a.grid);
+            }), 800));
+        }
+        private void locate() {
+            setStatus(name + ": где я на карте?");
+            frame(bm -> analyze(bm, false, true, true, a -> {
+                lastW = a.w; lastH = a.h;
+                if (!city(a)) { skip(bm, "nocity", "nocity"); return; }
+                if (a.fix == null || !a.fix.ok()) {
+                    note(key + " fix " + (a.fix == null ? "null" : String.format(Locale.ROOT, "%.2f", a.fix.score)));
+                    if (nudges < NUDGE_MAX) {
+                        bm.recycle();
+                        DisplayMetrics dm = metrics();
+                        float[] g = HelperScript.viewDrag(nudges++ == 0 ? "right" : "down", dm.widthPixels, dm.heightPixels, 0.3, 0.2);
+                        touch(g[0], g[1], g[2], g[3], 800, 150, () -> post(this::locate, DRAG_SETTLE_MS));
+                        return;
+                    }
+                    skip(bm, "lost", "lost");
+                    return;
+                }
+                float[] p = CityLocator.toScreen(mapX, mapY, a.fix, a.w, a.h);
+                float top = CityLocator.uiTop(a.avatarTop, a.w);
+                float[] g = HelperScript.centerDrag(p[0], p[1], a.w, a.h, top);
+                if (g != null) {
+                    if (centers++ >= CENTER_MAX) { skip(bm, "far", "far"); return; }
+                    bm.recycle();
+                    float[] s0 = frac(g[0] / a.w, g[1] / a.h), s1 = frac(g[2] / a.w, g[3] / a.h);
+                    setStatus(name + ": веду камеру к зданию");
+                    touch(s0[0], s0[1], s1[0], s1[1], 800, 150, () -> post(this::locate, DRAG_SETTLE_MS));
+                    return;
+                }
+                note(String.format(Locale.ROOT, "%s cam %.0f,%.0f s%.2f", key, a.fix.camX, a.fix.camY, a.fix.score));
+                float fx = p[0] / a.w, fy = p[1] / a.h; bm.recycle();
+                setStatus(name + ": нажимаю здание");
+                tapThen(fx, fy, () -> onTap(0), wait);
+            }));
+        }
+
+        // ---------- что открылось ----------
+        private void onTap(final int retry) {
+            look((bm, a) -> {
+                if (a.exitDialog) { bm.recycle(); note(key + " exit dialog → «Назад»"); back(() -> post(() -> skipNoShot("exit"), BACK_SETTLE_MS)); return; }
+                boolean win = !"CITY".equals(a.scene) && (a.cross != null || a.arrow != null);
+                if (cur.has("ring")) {
+                    int of = cur.optInt("ring_of"), idx = cur.optInt("ring");
+                    if (a.ringCenters.size() == of) {
+                        save(bm, base + "_ring");
+                        float[] c = a.ringCenters.get(idx);
+                        float fx = c[0] / a.w, fy = c[1] / a.h; bm.recycle();
+                        setStatus(name + ": кнопка кольца " + (idx + 1) + "/" + of);
+                        tapThen(fx, fy, () -> onWindow(0), wait);
+                        return;
+                    }
+                    if (a.ring) { note(key + " ring " + a.ringCenters.size() + "≠" + of); skip(bm, "ring_bad", "ring" + a.ringCenters.size()); return; }
+                    if (win) { skip(bm, "noring", "noring"); return; }
+                } else if (win) { bm.recycle(); onWindow(0); return; }
+                else if (a.ring) { skip(bm, "ring_unexp", "ring"); return; }
+                if (retry < LOOK_RETRY) { bm.recycle(); post(() -> onTap(retry + 1), RETRY_MS); return; }
+                if (city(a)) { skip(bm, "miss", "miss"); return; }
+                unknown(bm, "unknown");
+            });
+        }
+        private void skipNoShot(String why) { result(why); closes = 0; closeAll(this::nextEntry); }
+        private void onWindow(final int retry) {
+            look((bm, a) -> {
+                boolean win = !a.exitDialog && !"CITY".equals(a.scene) && (a.cross != null || a.arrow != null);
+                boolean right = win && (title.isEmpty() || title.equals(a.title));
+                if (!right && retry < LOOK_RETRY) { bm.recycle(); post(() -> onWindow(retry + 1), RETRY_MS); return; } // окно ещё грузится
+                if (!win) {
+                    if (city(a)) { skip(bm, "nowin", "nowin"); return; }
+                    if (a.exitDialog) { bm.recycle(); back(() -> post(() -> skipNoShot("exit"), BACK_SETTLE_MS)); return; }
+                    unknown(bm, "unknown"); return;
+                }
+                if (!right) { note(key + " title=" + a.title); skip(bm, "other", "other:" + a.title); return; }
+                anchor = a.cross != null ? a.cross : a.arrow; anchorCross = a.cross != null;
+                save(bm, base + "_1"); prev = a.grid; first = a.grid;
+                final float[] chev = a.chevron; bm.recycle();
+                ok++;
+                JSONArray tabs = cur.optJSONArray("tabs");
+                if (tabs != null) { tab = 0; nextTab(); return; }
+                if (cur.optInt("pages", 0) > 0) { page = 0; nextPage(chev); return; }
+                scrolled = 0; scroll(0, this::done);
+            });
+        }
+
+        // ---------- чтение окна ----------
+        private void nextTab() {
+            final JSONArray tabs = cur.optJSONArray("tabs");
+            if (tab >= tabs.length()) { done(); return; }
+            JSONArray xy = tabs.optJSONArray(tab);
+            final int t = tab;
+            setStatus(name + ": вкладка " + (t + 1) + "/" + tabs.length());
+            // anchor — пиксели кадра; смещение вкладки — в единицах ширины 720
+            float kk = lastW / 720f;
+            float fx = (anchor[0] + (float) xy.optDouble(0) * kk) / lastW, fy = (anchor[1] + (float) xy.optDouble(1) * kk) / lastH;
+            tapThen(fx, fy, () -> look((bm, a) -> {
+                if (!same(a)) { skip(bm, "t" + (t + 1) + "_lost", "tab_lost"); return; }
+                save(bm, base + "_t" + (t + 1)); prev = a.grid; bm.recycle();
+                scrolled = 0;
+                scroll(t, () -> { tab++; nextTab(); });
+            }), GESTURE_SETTLE_MS);
+        }
+        private void nextPage(final float[] chev) {
+            int pages = cur.optInt("pages", 0);
+            if (page >= pages || chev == null) { if (chev == null) note(key + " no ›"); done(); return; }
+            setStatus(name + ": следующая страница · " + (page + 2));
+            tapThen(chev[0] / lastW, chev[1] / lastH, () -> look((bm, a) -> {
+                if (!same(a)) { skip(bm, "p" + (page + 2) + "_lost", "page_lost"); return; }
+                double d = HelperScript.gridDiff(prev, a.grid), d0 = HelperScript.gridDiff(first, a.grid);
+                if (d < 2.5 || (page > 0 && d0 < 2.5)) { bm.recycle(); note(key + " pages end " + (page + 1)); done(); return; } // по кругу
+                page++;
+                save(bm, base + "_p" + (page + 1)); prev = a.grid;
+                float[] c = a.chevron; bm.recycle();
+                nextPage(c);
+            }), GESTURE_SETTLE_MS);
+        }
+        private int scrollsFor(int t) {
+            Object sc = cur.opt("scrolls");
+            if (sc instanceof JSONArray) return ((JSONArray) sc).optInt(t, 0);
+            return cur.optInt("scrolls", 0);
+        }
+        /** Прокрутка списка снизу вверх; снимок после каждой, пока картинка меняется. */
+        private void scroll(final int t, final Runnable then) {
+            if (scrolled >= scrollsFor(t)) { then.run(); return; }
+            float kk = lastW / 720f, yA, yB;
+            if (anchorCross) { yA = (anchor[1] + 640 * kk) / lastH; yB = (anchor[1] + 280 * kk) / lastH; }
+            else { yA = 0.74f; yB = 0.36f; }
+            if (yA > 0.95f || yB < 0.05f) { then.run(); return; }
+            float[] a0 = frac(0.5, yA), a1 = frac(0.5, yB);
+            setStatus(name + ": прокрутка · " + (scrolled + 1));
+            touch(a0[0], a0[1], a1[0], a1[1], 700, 120, () -> post(() -> look((bm, a) -> {
+                if (!same(a)) { skip(bm, "s_lost", "scroll_lost"); return; }
+                double d = HelperScript.gridDiff(prev, a.grid);
+                scrolled++;
+                if (d < 2.5) { bm.recycle(); note(key + " scroll end t" + (t + 1) + "=" + scrolled); then.run(); return; }
+                prev = a.grid;
+                save(bm, base + (cur.has("tabs") ? "_t" + (t + 1) : "") + "_s" + scrolled); bm.recycle();
+                scroll(t, then);
+            }), 900));
+        }
+        private void done() { result("ok"); closes = 0; closeAll(this::nextEntry); }
+        /** То же окно: крестик/стрелка на месте и тот же заголовок (вкладки и прокрутки окно не меняют). */
+        private boolean same(Analysis a) {
+            if (a.exitDialog || "CITY".equals(a.scene)) return false;
+            float[] p = anchorCross ? a.cross : a.arrow;
+            if (p == null) return false;
+            float k = a.w / 720f;
+            if (Math.abs(p[0] - anchor[0]) > 24 * k || Math.abs(p[1] - anchor[1]) > 24 * k) return false;
+            return title.isEmpty() || title.equals(a.title);
+        }
+
+        // ---------- закрыть ----------
+        private void closeAll(final Runnable then) {
+            look((bm, a) -> {
+                if (city(a)) { bm.recycle(); then.run(); return; }
+                if (++closes > CLOSE_MAX) { save(bm, base + "_stuck"); bm.recycle(); stop(false, name + ": окна не закрылись — остановлено, снимок сохранён"); return; }
+                if (a.exitDialog) { bm.recycle(); note(key + " exit dialog → «Назад»"); back(() -> post(() -> closeAll(then), BACK_SETTLE_MS)); return; }
+                float fx, fy; String what;
+                if (a.cross != null) { fx = a.cross[0] / a.w; fy = a.cross[1] / a.h; what = "крестиком"; }
+                else if (a.arrow != null) { fx = a.arrow[0] / a.w; fy = a.arrow[1] / a.h; what = "стрелкой «←»"; }
+                else if (a.ring && a.emptySpot != null) { fx = a.emptySpot[0]; fy = a.emptySpot[1]; what = "пустым местом (кольцо)"; }
+                else if ("CITY".equals(a.scene) && a.avatarTop < 0) { bm.recycle(); post(() -> closeAll(then), 2500); return; } // бегущая строка поверх аватара
+                else { unknown(bm, "stuck"); return; }
+                bm.recycle();
+                setStatus(name + ": закрываю " + what);
+                tapThen(fx, fy, () -> closeAll(then), BACK_SETTLE_MS);
+            });
+        }
+        private void unknown(Bitmap bm, String tag) {
+            save(bm, base + "_" + tag); bm.recycle();
+            note(key + " " + tag);
+            stop(false, name + ": экран не узнан — остановлено, снимок сохранён");
+        }
+
+        // ---------- служебное ----------
+        private int lastW = 1, lastH = 1;
+        private boolean city(Analysis a) { return "CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog; }
+        private void tapThen(float fx, float fy, final Runnable then, long settle) {
+            float[] px = frac(fx, fy);
+            touch(px[0], px[1], px[0], px[1], 60, 0, () -> post(then, settle));
+        }
+        private void look(final Looked done) {
+            frame(bm -> analyze(bm, false, true, a -> { lastW = a.w; lastH = a.h; done.got(bm, a); }));
+        }
+    }
+
     /** После шага scene: кадр обязан оставаться той же сценой. Иначе — диагностический снимок и стоп. */
     private boolean sceneAllowed(Analysis a, Bitmap bm, String what) {
         if (stopped) { bm.recycle(); return false; }
@@ -634,6 +886,9 @@ final class ScriptRunner {
         // ui (шаг profile): верх рамки аватара (-1 — интерфейса города нет), крестик окна в пикселях,
         // число уверенно прочитанных строк «Подробностей мощи» (0 — это не то окно)
         int avatarTop = -1; float[] cross, arrow; boolean ring; int powerRows;
+        // 16.12 (шаг visit): заголовок окна из HelperScript.TITLE_NAMES ("" — не узнан), белая «›» справа,
+        // центры кнопок кольца слева направо (пикселы кадра), камера на карте города (null — не искалась/нет эталона)
+        String title = ""; float[] chevron; List<float[]> ringCenters = new ArrayList<>(); CityLocator.Fix fix;
         int w = 1, h = 1; // размер кадра: cross/arrow — в пикселях кадра, emptySpot — в долях
     }
     private interface FrameDone { void got(Bitmap bm); }
@@ -673,7 +928,8 @@ final class ScriptRunner {
     /** Сцена + сетка яркости в рабочем потоке; результат и тот же кадр — снова в главном. */
     private void analyze(final Bitmap bm, final AnalysisDone done) { analyze(bm, false, done); }
     private void analyze(final Bitmap bm, final boolean plates, final AnalysisDone done) { analyze(bm, plates, false, done); }
-    private void analyze(final Bitmap bm, final boolean plates, final boolean ui, final AnalysisDone done) {
+    private void analyze(final Bitmap bm, final boolean plates, final boolean ui, final AnalysisDone done) { analyze(bm, plates, ui, false, done); }
+    private void analyze(final Bitmap bm, final boolean plates, final boolean ui, final boolean locate, final AnalysisDone done) {
         Handler w = worker;
         boolean posted = w != null && w.post(() -> {
             final Analysis a = new Analysis();
@@ -697,7 +953,13 @@ final class ScriptRunner {
                     a.avatarTop = HelperScript.avatarTop(px, bw, bh);
                     a.cross = a.exitDialog ? null : HelperScript.closeCross(px, bw, bh);
                     a.arrow = a.exitDialog || a.cross != null ? null : HelperScript.backArrow(px, bw, bh);
-                    a.ring = a.avatarTop < 0 && a.cross == null && a.arrow == null && !a.exitDialog && HelperScript.ringButtons(px, bw, bh);
+                    if (a.avatarTop < 0 && a.cross == null && a.arrow == null && !a.exitDialog) a.ringCenters = HelperScript.ringButtonCenters(px, bw, bh);
+                    a.ring = a.ringCenters.size() >= 2;
+                    a.title = HelperScript.titleName(px, bw, bh, a.arrow, a.cross);
+                    if (a.arrow != null) a.chevron = HelperScript.nextChevron(px, bw, bh);
+                    if (locate && "CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog) {
+                        try { a.fix = CityLocator.get(ctx).locate(px, bw, bh, CityLocator.uiTop(a.avatarTop, bw)); } catch (Exception e) { a.fix = null; }
+                    }
                     if (a.cross != null) {
                         // «Подробности мощи»: строки сверяются со словарём и суммой части — заодно пополняют профиль мощи
                         try {

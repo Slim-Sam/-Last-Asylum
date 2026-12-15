@@ -11,7 +11,7 @@ import java.util.Locale;
  * Декларативный скрипт автопрохода (запрос 14.12: обход города; скрипты из GitHub без нового APK).
  *
  * Скрипт — ТОЛЬКО данные (JSON), не код: Помощник выполняет фиксированный набор безопасных шагов
- * (scene / wait / tap / swipe / pinch / shot / back / sweep / probe / profile), каждый с проверкой диапазонов.
+ * (scene / wait / tap / swipe / pinch / shot / back / sweep / probe / profile / visit), каждый с проверкой диапазонов.
  * Неизвестный шаг, поле вне диапазона, лишняя версия схемы или превышение бюджета жестов — отказ
  * целиком, а не «выполню, что понял». Класс чистый (только org.json), проверяется на JVM.
  */
@@ -26,7 +26,13 @@ final class HelperScript {
      * 4 (15.12) — шаг profile: профиль командира в начале «Обхода города» (аватар → ник/альянс/сервер, общая мощь →
      * «Подробности мощи»). APK 1.0.67 знает схему 3 и такой скрипт отклонит, оставив встроенный v4.
      */
-    static final int SCHEMA = 4;
+    /**
+     * 5 (16.12) — шаг visit: заход в здание по маршруту. Помощник по одному кадру находит камеру на карте города
+     * ({@link CityLocator}), подводит здание в середину экрана, нажимает на корпус и читает окно (вкладки под
+     * заголовком, «›» следующей страницы, прокрутка), закрывает крестиком/стрелкой/пустым снегом. APK 1.0.68 знает
+     * схему 4 и такой скрипт отклонит.
+     */
+    static final int SCHEMA = 5;
     static final int MAX_BYTES = 64 * 1024;
     static final int MAX_STEPS = 60;
     /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
@@ -67,6 +73,7 @@ final class HelperScript {
             if (st == null) throw new IllegalArgumentException("шаг " + (i + 1) + " не объект");
             if (schema < 3 && "probe".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": probe — только в схеме 3 (старая разведка собирала ресурсы)");
             if (schema < 4 && "profile".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": profile — только в схеме 4");
+            if (schema < 5 && "visit".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": visit — только в схеме 5");
             try { actions += validateStep(st); }
             catch (IllegalArgumentException e) { throw new IllegalArgumentException("шаг " + (i + 1) + ": " + e.getMessage()); }
         }
@@ -142,9 +149,124 @@ final class HelperScript {
                 int c = st.optBoolean("cols_aspect", false) ? sweepCols(cols, 1, 1000) : cols;
                 return (corner + 1) * 2 + c * rows * 3;
             }
+            case "visit": return validateVisit(st);
             default:
                 throw new IllegalArgumentException("неизвестный шаг «" + op + "»");
         }
+    }
+
+    /** Известные заголовки окон маршрута (шаблоны белых ячеек, см. {@link #titleTemplate}). */
+    static final String[] TITLE_NAMES = {"temple", "hall", "survivors", "boost"};
+    static String[] titleSet(String name) {
+        switch (name) {
+            case "temple": return T_TEMPLE;
+            case "hall": return new String[]{T_HALL};
+            case "survivors": return new String[]{T_SURVIVORS};
+            case "boost": return new String[]{T_BOOST};
+            default: return null;
+        }
+    }
+    /** Какой из известных заголовков у окна: по стрелке «←» (окно на весь экран) или по крестику; "" — ни один. */
+    static String titleName(int[] argb, int w, int h, float[] arrow, float[] cross) {
+        float[] an = arrow != null ? arrowTitleAnchor(arrow, w) : cross != null ? crossTitleAnchor(cross, w) : null;
+        if (an == null) return "";
+        String best = ""; double bs = TITLE_MIN;
+        for (String n : TITLE_NAMES) for (String t : titleSet(n)) {
+            double sc = titleScore(argb, w, h, an[0], an[1], t);
+            if (sc >= bs) { bs = sc; best = n; }
+        }
+        return best;
+    }
+
+    /**
+     * Шаг visit (схема 5). Поля: key (до 12), name (для статуса), x/y — точка корпуса здания на карте BlueStacks
+     * ({@code buildings_bluestacks.json}), wait (800…15000) — пауза после нажатия, open — 1…4 захода в здание:
+     * <ul>
+     * <li>sub — суффикс снимков (до 12);</li>
+     * <li>ring + ring_of — нажатием открывается кольцо, нажать кнопку ring (слева направо) из ровно ring_of кнопок;
+     *     другое число кнопок — снимок, кольцо закрывается, кнопки не нажимаются;</li>
+     * <li>title — ожидаемый заголовок окна ({@link #TITLE_NAMES}), другое окно — снимок и закрыть;</li>
+     * <li>tabs — до 5 вкладок [dx, dy] в единицах ширины 720 от стрелки «←» или крестика окна; только полоса под
+     *     заголовком (dy 40…160), чтобы скрипт не мог нажать «Купить», «Наем», «Улучшить» и подобное;</li>
+     * <li>pages — до 8 нажатий на «›» (следующая статуя); scrolls — прокруток на вкладку (число или массив по вкладкам, до 40).</li>
+     * </ul>
+     */
+    static int validateVisit(JSONObject st) {
+        key(st, true);
+        if (st.optString("key").length() > 12) throw new IllegalArgumentException("visit.key: до 12 символов");
+        String name = st.optString("name", "");
+        if (name.length() > 30) throw new IllegalArgumentException("visit.name: до 30 символов");
+        if (!st.has("x") || !st.has("y")) throw new IllegalArgumentException("visit.x и visit.y обязательны");
+        num(st, "x", 0, 3300, 0); num(st, "y", 0, 2500, 0);
+        if (st.has("wait") && st.optDouble("wait") < 800) throw new IllegalArgumentException("wait вне 800…15000");
+        num(st, "after", 0, 15000, 500);
+        JSONArray open = st.optJSONArray("open");
+        if (open == null || open.length() < 1 || open.length() > 4) throw new IllegalArgumentException("visit.open: 1…4 захода");
+        int total = 0;
+        for (int i = 0; i < open.length(); i++) {
+            JSONObject e = open.optJSONObject(i);
+            if (e == null) throw new IllegalArgumentException("visit.open[" + i + "] не объект");
+            try { total += validateOpen(e); }
+            catch (IllegalArgumentException x) { throw new IllegalArgumentException("visit.open[" + i + "]: " + x.getMessage()); }
+        }
+        return total;
+    }
+    private static int validateOpen(JSONObject e) {
+        String sub = e.optString("sub", "w");
+        if (!sub.matches("[a-z0-9_]{1,12}")) throw new IllegalArgumentException("sub: [a-z0-9_], до 12 символов");
+        if (e.has("ring") != e.has("ring_of")) throw new IllegalArgumentException("ring и ring_of — только вместе");
+        if (e.has("ring")) {
+            int of = (int) num(e, "ring_of", 2, 6, 4);
+            num(e, "ring", 0, of - 1, 0);
+        }
+        if (e.has("title") && titleSet(e.optString("title")) == null) throw new IllegalArgumentException("title: temple, hall, survivors или boost");
+        int tabs = 0;
+        if (e.has("tabs")) {
+            JSONArray t = e.optJSONArray("tabs");
+            if (t == null || t.length() < 1 || t.length() > 5) throw new IllegalArgumentException("tabs: 1…5 вкладок");
+            for (int i = 0; i < t.length(); i++) {
+                JSONArray xy = t.optJSONArray(i);
+                if (xy == null || xy.length() != 2) throw new IllegalArgumentException("tabs[" + i + "]: [dx, dy]");
+                double dx = xy.optDouble(0, Double.NaN), dy = xy.optDouble(1, Double.NaN);
+                if (!(dx >= -700 && dx <= 700)) throw new IllegalArgumentException("tabs[" + i + "].dx вне -700…700");
+                if (!(dy >= 40 && dy <= 160)) throw new IllegalArgumentException("tabs[" + i + "].dy вне 40…160 (только полоса вкладок под заголовком)");
+            }
+            tabs = t.length();
+        }
+        int pages = (int) num(e, "pages", 0, 8, 0);
+        int scrollSum = 0;
+        Object sc = e.opt("scrolls");
+        if (sc instanceof JSONArray) {
+            JSONArray a = (JSONArray) sc;
+            if (a.length() != Math.max(1, tabs)) throw new IllegalArgumentException("scrolls: массив по числу вкладок");
+            for (int i = 0; i < a.length(); i++) {
+                double v = a.optDouble(i, Double.NaN);
+                if (!(v >= 0 && v <= 40) || v != Math.rint(v)) throw new IllegalArgumentException("scrolls[" + i + "] вне 0…40");
+                scrollSum += (int) v;
+            }
+        } else scrollSum = (int) num(e, "scrolls", 0, 40, 0) * Math.max(1, tabs);
+        // Закрыть до города (≤ 6 × 2), отдаление (≤ 6 × 2 + 1), сдвиги к зданию (≤ 6 × 2), нажатие и до 3 кадров,
+        // кнопка кольца и до 3 кадров, вкладки (жест + кадр), страницы и прокрутки (жест + кадр), закрытие (≤ 6 × 2).
+        return 12 + 13 + 12 + 4 + 4 + 1 + 2 * tabs + 2 * pages + 2 * scrollSum + 12;
+    }
+
+    /**
+     * Проведение, которое подвинет точку (px, py) кадра к середине области города; null — точка уже в безопасной
+     * зоне нажатия ({@link #tapZone}). Палец тащит карту за собой; длина за один раз ограничена 0,3 ширины и
+     * 0,22 высоты, штрих — через середину экрана (там город, а не кнопки). {x0, y0, x1, y1} в пикселях кадра.
+     */
+    static float[] centerDrag(float px, float py, int w, int h, float uiTop) {
+        if (tapZone(px, py, w, h, uiTop)) return null;
+        float cx = w * 0.5f, cy = uiTop + (h - uiTop) * 0.5f;
+        float dx = cx - px, dy = cy - py;
+        float mx = w * 0.3f, my = h * 0.22f;
+        dx = Math.max(-mx, Math.min(mx, dx)); dy = Math.max(-my, Math.min(my, dy));
+        return new float[]{cx - dx / 2, cy - dy / 2, cx + dx / 2, cy + dy / 2};
+    }
+    /** Безопасная зона нажатия по зданию: середина экрана, далеко от кнопок интерфейса (единицы ширины 720). */
+    static boolean tapZone(float px, float py, int w, int h, float uiTop) {
+        float k = w / 720f, x = px / k, yt = (py - uiTop) / k, yb = (h - py) / k;
+        return x >= 170 && x <= 550 && yt >= 330 && yb >= 420;
     }
 
     private static double num(JSONObject st, String k, double lo, double hi, double def) {
@@ -516,8 +638,16 @@ final class HelperScript {
      * друг с другом по горизонтали (50–260 px) и почти на одной высоте (≤ 50 px). Подписи под кнопками срезают низ
      * круга, поэтому высота пятна может быть меньше ширины. Столбец кнопок окна (одинаковый x) кольцом не считается.
      */
-    static boolean ringButtons(int[] argb, int w, int h) {
-        if (argb == null || w < 200 || h < w) return false;
+    static boolean ringButtons(int[] argb, int w, int h) { return ringButtonCenters(argb, w, h).size() >= 2; }
+
+    /**
+     * Центры кнопок кольца (пиксели кадра) слева направо; пусто — кольца нет. Кнопка входит в кольцо, если у неё есть
+     * соседка того же размера на 50–260 px по горизонтали и ≤ 50 px по вертикали (16.12: нужна вторая кнопка
+     * кольца Святилища — «Щит»).
+     */
+    static java.util.List<float[]> ringButtonCenters(int[] argb, int w, int h) {
+        java.util.List<float[]> out = new java.util.ArrayList<>();
+        if (argb == null || w < 200 || h < w) return out;
         float k = w / 720f;
         int y0 = Math.round(0.12f * h), y1 = Math.round(0.92f * h), rh = y1 - y0;
         boolean[] m = new boolean[w * rh];
@@ -532,15 +662,136 @@ final class HelperScript {
             if (b[4] < 0.3 * bw * bh) continue;
             circles.add(b);
         }
+        boolean[] inRing = new boolean[circles.size()];
         for (int i = 0; i < circles.size(); i++) for (int j = i + 1; j < circles.size(); j++) {
             int[] a = circles.get(i), b = circles.get(j);
             float aw = a[2] - a[0] + 1, bw = b[2] - b[0] + 1;
             float dx = Math.abs((a[0] + a[2]) - (b[0] + b[2])) / 2f, dy = Math.abs(a[1] - b[1]);
             if (Math.min(aw, bw) < 0.75f * Math.max(aw, bw)) continue;
-            if (dx >= 50 * k && dx <= 260 * k && dy <= 50 * k) return true;
+            if (dx >= 50 * k && dx <= 260 * k && dy <= 50 * k) { inRing[i] = true; inRing[j] = true; }
         }
+        for (int i = 0; i < circles.size(); i++) if (inRing[i]) {
+            int[] b = circles.get(i); int bw = b[2] - b[0] + 1;
+            out.add(new float[]{(b[0] + b[2]) / 2f, b[1] + bw / 2f}); // верх круга + радиус: подпись снизу срезает пятно
+        }
+        java.util.Collections.sort(out, (a, b) -> Float.compare(a[0], b[0]));
+        return out;
+    }
+
+    /**
+     * Белая стрелка «›» у правого края окна на весь экран (16.12: окно статуй Храма — следующая статуя). Центр в
+     * пикселях или null. Признаки: светлое пятно 20–50 × 28–64 px (при ширине 720, стрелка ≈ 40×42 с голубой
+     * тенью), не шире высоты, заполнено на 25–70 %; верх и низ пятна — слева, середина — справа (уголок вправо). Ищется на 85–99 % ширины, 35–80 % высоты.
+     */
+    static float[] nextChevron(int[] argb, int w, int h) {
+        if (argb == null || w < 200 || h < w) return null;
+        float k = w / 720f;
+        int x0 = Math.round(0.85f * w), x1 = Math.round(0.99f * w), y0 = Math.round(0.35f * h), y1 = Math.round(0.8f * h);
+        int rw = x1 - x0, rh = y1 - y0;
+        boolean[] m = new boolean[rw * rh];
+        for (int y = 0; y < rh; y++) for (int x = 0; x < rw; x++) {
+            int c = argb[(y0 + y) * w + x0 + x];
+            m[y * rw + x] = Math.min(Math.min((c >> 16) & 255, (c >> 8) & 255), c & 255) > 170;
+        }
+        float[] best = null;
+        for (int[] b : blobs(m, rw, rh, 0, 0)) {
+            int bw = b[2] - b[0] + 1, bh = b[3] - b[1] + 1;
+            if (bw < 20 * k || bw > 50 * k || bh < 28 * k || bh > 64 * k || bh < 0.85 * bw) continue;
+            double fill = b[4] / (double) (bw * bh);
+            if (fill < 0.25 || fill > 0.7) continue;
+            int top = rowRight(m, rw, b, b[1] + (int) (0.12 * bh)), mid = rowRight(m, rw, b, b[1] + bh / 2), bot = rowRight(m, rw, b, b[1] + (int) (0.88 * bh));
+            if (top < 0 || mid < 0 || bot < 0) continue;
+            if (mid - b[0] < 0.8 * bw || top - b[0] > 0.65 * bw || bot - b[0] > 0.65 * bw) continue;
+            float[] c = {x0 + (b[0] + b[2]) / 2f, y0 + (b[1] + b[3]) / 2f};
+            if (best != null) return null; // две подходящие — не уверен
+            best = c;
+        }
+        return best;
+    }
+    private static int rowRight(boolean[] m, int rw, int[] b, int y) {
+        for (int x = b[2]; x >= b[0]; x--) if (m[y * rw + x]) return x;
+        return -1;
+    }
+
+    // ---------- заголовки окон (16.12) ----------
+    // Белый текст заголовка в сетке ячеек 4×4 px (при ширине 720): доля белых пикселей ячейки. Окна с «←» —
+    // заголовок правее стрелки на её высоте; «Усиление» — по центру шапки на высоте крестика. Шаблоны сняты с
+    // видео игрока 14.12 (телефон 720x1552); интерфейс окон масштабируется по ширине, поэтому на BlueStacks тот же.
+    static final int TITLE_ROWS = 12;
+    /** Свой заголовок на кадрах видео 0,93–1,0, чужие ≤ 0,75 (две статуи между собой) и ≤ 0,60 (другие окна). */
+    static final double TITLE_MIN = 0.82;
+    /** «Статуя воина» */
+    static final String T_STATUE_W = "78:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038990000000000000000000000000000000000000000000000000000000000000000000000000196000777502773077754501713677000177730377501703730720620277300000000000000000292000286201268028623914808549000291570841922908850920920126800000000000000000292000075016689007500836507669000297850920752936750999921668900000000000000000087220075058069007500589103859000291580841922981750921925815900000000000000000037980075027867007500196008329000277740388602970750920822786700000000000000000000000000000000000000592000000000000000000000000000000000000000000000000000000000000000000000000000730000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+    /** «Статуя рейнджера» (игра сжимает длинный заголовок) */
+    static final String T_STATUE_R = "78:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000026710000000000000000000000000000000000545000000000000000000000000000000000000194215551055215532303214530005451035402215213032035511405041155205352015510000290002851026615822808365670009366281725568527075073720729280653709356012840000290000720578702700838058870009037287615567529785080720699960777409027177850000186510720846702700595027570009365284505937527075385861819182664309466283850000014510310252301300292032230009351025302503213032575592305032135209351033220000000000000000000000950000000009000000000000000000220050000000000009000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+    /** «Статуя колдуна» */
+    static final String T_STATUE_C = "78:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038990000000000000000000000000000000000000000000000000000000000000000000000000196000777502773077754501713677000170550577300677500777307304517007103772000000292000286201268028623914808549000292912923900946702927507608329119201267000000292000075016689007500836507669000299702901920915703807503829129999227587000000087220075058069007500589103859000292842923903805706727610886029119257067000000037980075027867007500197008329000290670588405303509877920693029009238765000000000000000000000000000592000000000000000000000000009200921770000000000000000000000000000000000000000730000000000000000000000000002000213610000000000000000000000000000000025575000000000000000000000000000000000000000000000000000000000";
+    /** «Зал чести» */
+    static final String T_HALL = "48:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000036530000000000000000000000000000000000000000000032680015200122210002102101331013312222021022000012670025840297920008209518566077515887075399000037850145860370720008319529569092000570075769000000290672770570720006989529322093000570077659000057880685872840720000009518765058730570079259000022210022111200210000002101221002210120022012000000000000000000000000000000000000000000000000000";
+    /** «Список выживших» */
+    static final String T_SURVIVORS = "90:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003662000000000000000000000000000000000000000000000000000000000000000000000000000000000000059552122220120121014300352002112000122200200002021020120210220122200201201202102202101200077000297792290795196506758309275000585832900009058092750753990575932905705707529904818400077000290092292685380008507509681000585922965329008797810757590575912905705707565900797000078000290092296275390008507509683000572842935929039696930777390562842905705707772900797000039873290092297075188705859209257000585842956829066092680793590585832978978707932904818400001221120021121021012200221002112000122101222112021021120220120122101222222202201202102200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+    /** «Усиление» (окно «Щит» Святилища, по крестику) */
+    static final String T_BOOST = "40:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000081360000000000000000000000000000000000005472177050650577057715225252732772000000188055007267071708472766727665666500000017303600772718070831075572865566010000003400156054252303026505225171331651000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+
+    /** Доли белого по ячейкам: cols×TITLE_ROWS, левый край left, середина по высоте cy (пиксели кадра). */
+    static float[] titleCells(int[] argb, int w, int h, float left, float cy, int cols) {
+        float k = w / 720f, cell = 4 * k;
+        float[] out = new float[cols * TITLE_ROWS];
+        float top = cy - TITLE_ROWS * cell / 2;
+        for (int r = 0; r < TITLE_ROWS; r++) for (int c = 0; c < cols; c++) {
+            int xa = Math.round(left + c * cell), ya = Math.round(top + r * cell), xb = Math.round(left + (c + 1) * cell), yb = Math.round(top + (r + 1) * cell);
+            int n = 0, white = 0;
+            for (int y = Math.max(0, ya); y < Math.min(h, yb); y++) for (int x = Math.max(0, xa); x < Math.min(w, xb); x++) {
+                int p = argb[y * w + x]; n++;
+                if (Math.min(Math.min((p >> 16) & 255, (p >> 8) & 255), p & 255) > 200) white++;
+            }
+            out[r * cols + c] = n == 0 ? 0 : white / (float) n;
+        }
+        return out;
+    }
+
+    /** Шаблон как строка: число колонок, ':' и по символу '0'…'9' на ячейку (доля белого × 9). */
+    static String titleTemplate(int[] argb, int w, int h, float left, float cy, int cols) {
+        float[] v = titleCells(argb, w, h, left, cy, cols);
+        StringBuilder sb = new StringBuilder().append(cols).append(':');
+        for (float f : v) sb.append((char) ('0' + Math.round(f * 9)));
+        return sb.toString();
+    }
+
+    static final String[] T_TEMPLE = {T_STATUE_W, T_STATUE_R, T_STATUE_C};
+
+    /** Заголовок совпал хотя бы с одним из шаблонов (порог {@link #TITLE_MIN}). */
+    static boolean titleIs(int[] argb, int w, int h, float[] anchor, String... tpls) {
+        if (anchor == null) return false;
+        for (String t : tpls) if (titleScore(argb, w, h, anchor[0], anchor[1], t) >= TITLE_MIN) return true;
         return false;
     }
+
+    /** Лучшая корреляция заголовка с шаблоном при сдвигах до ±8 px. */
+    static double titleScore(int[] argb, int w, int h, float left, float cy, String tpl) {
+        int colon = tpl.indexOf(':');
+        int cols = Integer.parseInt(tpl.substring(0, colon));
+        String cells = tpl.substring(colon + 1);
+        if (cells.length() != cols * TITLE_ROWS) throw new IllegalArgumentException("bad title template");
+        float[] t = new float[cells.length()];
+        for (int i = 0; i < t.length; i++) t[i] = (cells.charAt(i) - '0') / 9f;
+        float k = w / 720f; double best = -1;
+        for (int dy = -8; dy <= 8; dy += 2) for (int dx = -8; dx <= 8; dx += 2) {
+            float[] v = titleCells(argb, w, h, left + dx * k, cy + dy * k, cols);
+            best = Math.max(best, pearson(v, t));
+        }
+        return best;
+    }
+    private static double pearson(float[] a, float[] b) {
+        double sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0; int n = a.length;
+        for (int i = 0; i < n; i++) { sa += a[i]; sb += b[i]; saa += a[i] * a[i]; sbb += b[i] * b[i]; sab += a[i] * b[i]; }
+        double va = saa - sa * sa / n, vb = sbb - sb * sb / n;
+        return va <= 1e-9 || vb <= 1e-9 ? 0 : (sab - sa * sb / n) / Math.sqrt(va * vb);
+    }
+    /** Левый край заголовка окна со стрелкой «←» (центр стрелки arrow) и его середина по высоте. */
+    static float[] arrowTitleAnchor(float[] arrow, int w) { float k = w / 720f; return new float[]{arrow[0] + 62 * k, arrow[1]}; }
+    /** Левый край заголовка «Усиление» по крестику окна. */
+    static float[] crossTitleAnchor(float[] cross, int w) { float k = w / 720f; return new float[]{cross[0] - 380 * k, cross[1]}; }
 
     static String cellKey(String key, int row, int col, double diff, String suffix) {
         String k = String.format(Locale.ROOT, "%s_r%02d_c%02d_d%d%s", key, row + 1, col + 1, (int) Math.round(Math.min(diff, 255)), suffix == null ? "" : suffix);

@@ -86,7 +86,8 @@ def static_checks():
     assert 'recover(tag, 0, a.grid)' in dec and dec.count('recover(') == 1, 'pinch only on the city with HUD (avatar visible, ring closed)'
     assert 'if (!"CITY".equals(a.scene) || a.exitDialog) {' in rec, 'after each pinch the city must still be there'
     assert 'sceneAllowed(a, bm, key + (again ? "_replan" : "_start"))' in probe, 'probe plans only on the expected scene'
-    assert 'a.ring = a.avatarTop < 0 && a.cross == null && a.arrow == null && !a.exitDialog && HelperScript.ringButtons(px, bw, bh);' in runner
+    assert 'if (a.avatarTop < 0 && a.cross == null && a.arrow == null && !a.exitDialog) a.ringCenters = HelperScript.ringButtonCenters(px, bw, bh);' in runner
+    assert 'a.ring = a.ringCenters.size() >= 2;' in runner
     sc = runner[runner.index('private void sceneStep'):runner.index('private void pinchStep')]
     assert sc.index('a.cross != null || a.arrow != null || (a.ring && a.emptySpot != null)') < sc.index('back('), 'scene: window/ring closed by cross/arrow/empty spot before any «Назад»'
     assert 'a.exitDialog = HelperScript.exitDialog(px, bw, bh);' in runner and 'BuildingId.get(ctx).noTap(px, bw, bh, a.plates, a.types)' in runner
@@ -106,6 +107,31 @@ def static_checks():
     assert cl.index('a.exitDialog') < cl.index('a.cross != null') and 'backsUsed >= BACKS_MAX' in cl and cl.count('back(') == 2
     assert cl.index('if ("CITY".equals(a.scene) || backsUsed >= BACKS_MAX)') < cl.rindex('back('), 'no «Назад» on the bare city'
     assert 'a.cross = a.exitDialog ? null : HelperScript.closeCross(px, bw, bh);' in runner
+    # visit (16.12, schema 5): route by buildings. Taps: the building point found by the locator, ONE ring button out of
+    # exactly ring_of, tabs under the title, «›», and the close cross / «←» / empty snow. «Назад» only for «Выйти из игры?».
+    visit = runner[runner.index('private final class Visit'):runner.index('// ---------- кадр и анализ ----------')]
+    assert runner.index('private interface Looked') < runner.index('private final class Visit')
+    assert visit.count('touch(') == 4, 'visit: drags (nudge, centre, list scroll) + one tap helper'
+    assert visit.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 1 and visit.count('pinchGesture(') == 1
+    assert 'touch(a0[0], a0[1], a1[0], a1[1], 700, 120' in visit, 'list scroll is a slow drag'
+    assert visit.count('back(') == 3 and visit.count('if (a.exitDialog)') == 3, '«Назад» only inside exit-dialog branches'
+    for i in [m.start() for m in re.finditer(r'back\(', visit)]:
+        assert 'exitDialog' in visit[max(0, i - 200):i], '«Назад» only right after an exit-dialog check'
+    assert 'a.ringCenters.size() == of' in visit and 'a.ringCenters.get(idx)' in visit, 'ring button only when the count matches exactly'
+    assert 'HelperScript.centerDrag(p[0], p[1], a.w, a.h, top)' in visit and 'CityLocator.toScreen(mapX, mapY, a.fix, a.w, a.h)' in visit
+    assert 'a.fix == null || !a.fix.ok()' in visit and 'nudges < NUDGE_MAX' in visit, 'unknown camera → small drag, then skip — never a blind tap'
+    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 3, 'title re-checked after every tab/page/scroll'
+    assert 'stop(false, name + ": экран не узнан' in visit, 'unknown screen → snapshot and stop'
+    assert 'case "visit": new Visit(st).begin(); break;' in runner
+    assert 'a.fix = CityLocator.get(ctx).locate(px, bw, bh, CityLocator.uiTop(a.avatarTop, bw));' in runner
+    hs = (SRC / 'HelperScript.java').read_text(encoding='utf-8')
+    assert 'static final int SCHEMA = 5;' in hs and 'if (!(dy >= 40 && dy <= 160))' in hs, 'tabs only in the strip under the title'
+    city = json.loads((ROOT / 'helper_scripts/city_sweep.json').read_text(encoding='utf-8'))
+    ops = [st['op'] for st in city['steps']]
+    assert ops == ['scene', 'profile', 'visit', 'visit', 'visit', 'visit', 'scene'], ops
+    assert [st['key'] for st in city['steps'] if st['op'] == 'visit'] == ['temple', 'hall', 'res', 'sanct'], 'player order 15.12'
+    assert 'sweep' not in ops and 'probe' not in ops, 'no snake and no aimless recon taps (player 15.12)'
+    assert (ROOT / 'asylum_helper_apk/assets/scripts/city_sweep.json').read_bytes() == (ROOT / 'helper_scripts/city_sweep.json').read_bytes()
     plates = (SRC / 'BuildingPlates.java').read_text(encoding='utf-8')
     assert 'static boolean hud(' in plates and 'vividBlob(' in plates
     print('OK  static checks')
@@ -161,6 +187,12 @@ def main():
             p = fx / 'profile_phone14' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('prof14_' + p.stem + '.raw'))
+        # Player's video 14.12: route windows (statues, Hall of honour, survivors, «Усиление») and two city views.
+        man = json.loads((fx / 'route_phone14/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'route_phone14' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('route14_' + p.stem + '.raw'))
         # Synthetic (labelled): camera moved by half a screen; same view with sensor noise + a small animation.
         city = np.asarray(Image.open(fx / 'return_to_world/territory.png').convert('RGB')).astype(np.int16)
         h, w = city.shape[:2]
@@ -173,7 +205,7 @@ def main():
         sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
-        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator')]
         files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',

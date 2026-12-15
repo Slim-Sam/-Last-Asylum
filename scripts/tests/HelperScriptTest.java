@@ -1,11 +1,13 @@
 package ru.doublejoy.asylumhelper;
 
 import android.graphics.Bitmap;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
 
 /**
  * Скрипты Помощника (14.12): разбор/проверка JSON, геометрия щипка и проведений, змейка, разница кадров,
@@ -50,23 +52,24 @@ public class HelperScriptTest {
         }
         HelperScript city = HelperScript.parse(read(new File(repoDir, "city_sweep.json")), "repo");
         ok("scene".equals(city.steps.getJSONObject(0).getString("op")) && "CITY".equals(city.steps.getJSONObject(0).getString("want")), "обход города начинается с определения сцены → город");
-        boolean pinchOut = false, sweep = false;
+        // 16.12 (игрок после 1.0.68): маршрут по зданиям — Храм → Зал чести → Резиденция → Святилище; змейки и разведки нет.
+        StringBuilder route = new StringBuilder();
         for (int i = 0; i < city.steps.length(); i++) {
             JSONObject st = city.steps.getJSONObject(i);
-            if ("pinch".equals(st.getString("op")) && "out".equals(st.getString("zoom")) && st.optBoolean("until_static")) pinchOut = true;
-            if ("sweep".equals(st.getString("op")) && st.optBoolean("until_edge")) sweep = pinchOut;
+            ok(!"sweep".equals(st.getString("op")) && !"probe".equals(st.getString("op")), "обход города: шаг " + (i + 1) + " — не змейка и не разведка");
+            if ("visit".equals(st.getString("op"))) route.append(route.length() == 0 ? "" : ",").append(st.getString("key"));
         }
-        ok(pinchOut && sweep, "отдаление до упора идёт до обхода змейкой с поиском краёв");
+        ok("temple,hall,res,sanct".equals(route.toString()), "маршрут: Храм → Зал чести → Резиденция → Святилище (" + route + ")");
         // 15.12: «Обход города» — один большой скрипт (разведка зданий слита в него), отдельной разведки нет.
         ok(!new File(repoDir, "city_buildings_recon.json").exists(), "отдельного скрипта разведки нет — всё в «Обходе города»");
         int scriptFiles = 0;
         for (File f : repoDir.listFiles()) if (f.getName().endsWith(".json")) scriptFiles++;
         ok(scriptFiles == 1, "в helper_scripts один скрипт города (обход героев встроен в APK)");
-        ok(new JSONObject(read(new File(repoDir, "city_sweep.json"))).getInt("schema") == 4, "обход города — схема 4 (шаг profile; APK 1.0.67 его отклонит и оставит встроенный)");
+        ok(new JSONObject(read(new File(repoDir, "city_sweep.json"))).getInt("schema") == 5, "обход города — схема 5 (шаг visit; APK 1.0.68 его отклонит и оставит встроенный)");
         ok("profile".equals(city.steps.getJSONObject(1).getString("op")), "обход города: сразу после «город» — профиль (аватар → мощь → «Подробности мощи»), до отдаления");
 
         // --- отказы ---
-        ok(rejects("{\"schema\":5,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
+        ok(rejects("{\"schema\":6,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
         // --- разведка зданий (схема 2, шаг probe) ---
         String probeOk = "{\"op\":\"probe\",\"key\":\"bld\",\"max\":6}";
         ok(rejects(wrap(probeOk), "схеме 3"), "probe в схеме 1 — отказ (старый APK такой скрипт не знает)");
@@ -141,18 +144,6 @@ public class HelperScriptTest {
             Bitmap cc = load(new File(raw, "city_clean_1208.raw"));
             ok(Math.abs(HelperScript.avatarTop(pixels(cc), cc.getWidth(), cc.getHeight()) - 9) <= 2, "BlueStacks 12.08: красная точка у аватара не мешает найти рамку");
         }
-        // Разведка внутри обхода: probe — после отдаления (подписи видны), до обхода змейкой; после разведки снова «город»
-        // и отдаление (камера могла приблизиться к зданию), затем змейка.
-        boolean zoomed = false, sweepAfter = false; int probesSeen = 0, lastProbe = -1, sceneAfter = -1, pinchAfter = -1, sweepAt = -1;
-        for (int i = 0; i < city.steps.length(); i++) {
-            JSONObject st = city.steps.getJSONObject(i);
-            String op = st.getString("op");
-            if ("pinch".equals(op) && "out".equals(st.getString("zoom"))) { zoomed = true; if (lastProbe >= 0) pinchAfter = i; }
-            if ("scene".equals(op) && lastProbe >= 0 && sceneAfter < 0) sceneAfter = i;
-            if ("sweep".equals(op)) sweepAt = i;
-            if ("probe".equals(op)) { probesSeen++; lastProbe = i; ok(zoomed && sweepAt < 0 && st.getInt("max") <= 6 && st.getDouble("close_diff") <= 4, "обход: разведка " + probesSeen + " после отдаления и до змейки, ≤ 6 зданий, строгий порог возврата"); }
-        }
-        ok(probesSeen == 3 && sceneAfter > lastProbe && pinchAfter > sceneAfter && sweepAt > pinchAfter, "обход: 3 вида разведки → «город» → отдаление → змейка");
         ok("scene".equals(city.steps.getJSONObject(city.steps.length() - 1).getString("op")), "обход заканчивается проверкой «город»");
         ok(rejects(wrap("{\"op\":\"exec\",\"cmd\":\"rm\"}"), "неизвестный шаг"), "неизвестный шаг — отказ целиком");
         ok(rejects(wrap("{\"op\":\"tap\",\"x\":1.5,\"y\":0.5}"), "x вне"), "координата вне экрана — отказ");
@@ -231,8 +222,8 @@ public class HelperScriptTest {
         ok(dNoise < 4, "тот же вид с шумом/анимацией — разница " + Math.round(dNoise * 10) / 10.0 + " < 4 (край/упор)");
         // Настоящие кадры 1.0.65 (14.12): над пустым снегом камера сдвинулась на ~370 px, а разница 6.9 < 7 —
         // v1 записал ложный край ряда. Порог скрипта с GitHub должен разделять сдвиг над снегом и настоящий упор.
-        double edgeDiff = -1, staticMax = 0, movedMin = 1e9;
-        for (int i = 0; i < city.steps.length(); i++) if ("sweep".equals(city.steps.getJSONObject(i).getString("op"))) edgeDiff = city.steps.getJSONObject(i).getDouble("edge_diff");
+        // 16.12: змейки в «Обходе города» больше нет; шаг sweep остался в APK — пороги последнего обхода v5.
+        double edgeDiff = 4, staticMax = 0, movedMin = 1e9;
         for (String line : new String(Files.readAllBytes(new File(raw, "sweep65_pairs.txt").toPath()), StandardCharsets.UTF_8).split("\n")) {
             if (line.trim().isEmpty()) continue;
             String[] q = line.trim().split(" ");
@@ -247,11 +238,7 @@ public class HelperScriptTest {
         ok(staticMax + 1 < edgeDiff && edgeDiff + 2 < movedMin, "запас порога: упор ≤ " + Math.round(staticMax * 10) / 10.0 + ", сдвиг над снегом ≥ " + Math.round(movedMin * 10) / 10.0);
         // 15.12, телефон 720x1560 (1.0.66): упор внизу дал среднее 4.2 ≥ 4 — лишний ряд. Решение «камера сдвинулась»
         // теперь требует и среднее ≥ edge_diff, и медиану > edge_median (анимации меняют немного клеток).
-        double edgeMed = -1; boolean colsAspect = false;
-        for (int i = 0; i < city.steps.length(); i++) if ("sweep".equals(city.steps.getJSONObject(i).getString("op"))) {
-            edgeMed = city.steps.getJSONObject(i).optDouble("edge_median", 2.5); colsAspect = city.steps.getJSONObject(i).optBoolean("cols_aspect", false);
-        }
-        ok(colsAspect, "city_sweep: cols_aspect — колонки по форме экрана");
+        double edgeMed = 2.5;
         double medStaticMax = 0, medMovedMin = 1e9;
         for (String set : new String[]{"sweep65", "phone66"}) {
             for (String line : new String(Files.readAllBytes(new File(raw, set + "_pairs.txt").toPath()), StandardCharsets.UTF_8).split("\n")) {
@@ -312,6 +299,113 @@ public class HelperScriptTest {
         for (String name : new String[]{"sweep65_run1_r03_c01", "sweep65_run3_r04_c01_bottom", "city_clean_1208", "world_clean_1211", "territory", "world", "roster"}) {
             Bitmap f = load(new File(raw, name + ".raw"));
             ok(!HelperScript.exitDialog(pixels(f), f.getWidth(), f.getHeight()), name + ": окна выхода нет (BlueStacks/16:9)");
+        }
+        // ===== 16.12: маршрут по зданиям (шаг visit, схема 5) =====
+        {
+            String v5 = "{\"schema\":5,\"id\":\"t\",\"title\":\"Тест\",\"version\":1,\"steps\":[%s]}";
+            String vOk = "{\"op\":\"visit\",\"key\":\"sanct\",\"x\":845,\"y\":672,\"open\":[{\"sub\":\"boost\",\"ring\":1,\"ring_of\":4,\"title\":\"boost\",\"tabs\":[[-510,95],[-95,95]],\"scrolls\":[3,2]}]}";
+            ok(HelperScript.parse(String.format(v5, vOk), "test").steps.length() == 1, "visit в схеме 5 — принят");
+            ok(rejects(wrap(vOk).replace("\"schema\":1", "\"schema\":4"), "схеме 5"), "visit в схеме 4 — отказ (APK 1.0.68 его не знает)");
+            ok(rejects(String.format(v5, vOk.replace("[-95,95]", "[-95,700]")), "dy вне"), "вкладка ниже полосы под заголовком («Купить», «Наем») — отказ");
+            ok(rejects(String.format(v5, vOk.replace("\"ring\":1,", "\"ring\":4,")), "ring вне"), "кнопка кольца вне числа кнопок — отказ");
+            ok(rejects(String.format(v5, vOk.replace("\"ring_of\":4,", "")), "только вместе"), "ring без ring_of — отказ (число кнопок обязательно сверять)");
+            ok(rejects(String.format(v5, vOk.replace("\"boost\",\"tabs\"", "\"shop\",\"tabs\"")), "title:"), "неизвестный заголовок — отказ");
+            ok(rejects(String.format(v5, vOk.replace("[3,2]", "[3]")), "массив по числу вкладок"), "scrolls-массив не по числу вкладок — отказ");
+            ok(rejects(String.format(v5, vOk.replace("\"x\":845,", "")), "обязательны"), "visit без точки здания — отказ");
+            ok(rejects(String.format(v5, vOk.replace("\"y\":672", "\"y\":9000")), "y вне"), "точка вне карты — отказ");
+            ok(rejects(String.format(v5, vOk.replace("\"scrolls\":[3,2]", "\"scrolls\":[3,41]")), "вне 0…40"), "больше 40 прокруток — отказ");
+
+            // Шаблоны заголовков: свой ≥ TITLE_MIN, чужие окна — "" (по ним шаг visit не читает и закрывает).
+            JSONObject rm = new JSONObject(read(new File(repoDir.getAbsoluteFile().getParentFile(), "scripts/fixtures/route_phone14/manifest.json")));
+            JSONObject titles = rm.getJSONObject("titles");
+            for (String nm : JSONObject.getNames(titles)) {
+                String stem = nm.substring(0, nm.length() - 4);
+                Bitmap f = load(new File(raw, "route14_" + stem + ".raw")); int[] px = pixels(f);
+                String got = HelperScript.titleName(px, f.getWidth(), f.getHeight(), HelperScript.backArrow(px, f.getWidth(), f.getHeight()), HelperScript.closeCross(px, f.getWidth(), f.getHeight()));
+                ok(titles.getString(nm).equals(got), nm + ": заголовок «" + titles.getString(nm) + "» (узнан: «" + got + "»)");
+            }
+            String[][] wins = {{"prof14_arrow_statue", "temple"}, {"prof14_arrow_hall", "hall"}, {"prof14_arrow_survivors", "survivors"},
+                {"prof14_arrow_lab", ""}, {"prof14_arrow_squad", ""}, {"prof14_arrow_raven", ""}, {"phone66_win_camp", ""},
+                {"prof14_boost_top", ""}, {"prof14_profile", ""}, {"prof14_power_top", ""}, {"prof14_popup_barracks", ""}, {"bs67_exit_dialog_ring", ""}, {"phone66_exit_dialog_city", ""}};
+            for (String[] q : wins) {
+                Bitmap f = load(new File(raw, q[0] + ".raw")); int[] px = pixels(f);
+                float[] ar = HelperScript.backArrow(px, f.getWidth(), f.getHeight()), cr = HelperScript.closeCross(px, f.getWidth(), f.getHeight());
+                String got = HelperScript.titleName(px, f.getWidth(), f.getHeight(), ar, cr);
+                ok(q[1].equals(got), q[0] + ": заголовок «" + q[1] + "» (узнан: «" + got + "»)" + (q[1].isEmpty() ? " — чужое окно не читается" : ""));
+            }
+            // «Усиление!» (рейтинг SSS, игрок 15.12: не открывать) не путается с «Усилением» Святилища.
+            Bitmap bt = load(new File(raw, "prof14_boost_top.raw")); int[] btp = pixels(bt);
+            float[] bc = HelperScript.closeCross(btp, bt.getWidth(), bt.getHeight());
+            ok(HelperScript.titleScore(btp, bt.getWidth(), bt.getHeight(), HelperScript.crossTitleAnchor(bc, 720)[0], bc[1], HelperScript.T_BOOST) < HelperScript.TITLE_MIN, "«Усиление!» (рейтинг) — не окно «Щит» Святилища");
+            // Две статуи между собой похожи (0,75), но набор temple узнаёт любую.
+            for (String nm : new String[]{"prof14_arrow_statue", "route14_statue_ranger", "route14_statue_warlock"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                float[] c = HelperScript.nextChevron(px, f.getWidth(), f.getHeight());
+                ok(c != null && Math.abs(c[0] - 665) <= 10 && Math.abs(c[1] - 915) <= 12, nm + ": «›» следующей статуи (665,915)");
+            }
+            for (String nm : new String[]{"prof14_arrow_hall", "prof14_arrow_survivors", "prof14_arrow_lab", "prof14_arrow_squad", "route14_survivors_all", "route14_hall_warlock", "prof14_city", "bs67_probe_base", "phone66_win_camp"}) {
+                Bitmap f = load(new File(raw, nm + ".raw"));
+                ok(HelperScript.nextChevron(pixels(f), f.getWidth(), f.getHeight()) == null, nm + ": «›» нет — листать нечего");
+            }
+            // Кольцо Святилища: 4 кнопки слева направо (Подробнее, Щит, Облик, Выживший); Статуя лорда — 2.
+            Bitmap rs = load(new File(raw, "prof14_ring_sanctuary.raw"));
+            List<float[]> rcs = HelperScript.ringButtonCenters(pixels(rs), rs.getWidth(), rs.getHeight());
+            float[][] want = {{244, 754}, {324, 786}, {410, 786}, {490, 754}};
+            boolean rsOk = rcs.size() == 4;
+            for (int i = 0; rsOk && i < 4; i++) rsOk = Math.abs(rcs.get(i)[0] - want[i][0]) <= 10 && Math.abs(rcs.get(i)[1] - want[i][1]) <= 10;
+            ok(rsOk, "кольцо Святилища: 4 кнопки, «Щит» вторая слева (" + rcs.size() + ")");
+            for (String nm : new String[]{"bs67_ring_statue", "phone66_ring_statue_zoomed"}) {
+                Bitmap f = load(new File(raw, nm + ".raw"));
+                ok(HelperScript.ringButtonCenters(pixels(f), f.getWidth(), f.getHeight()).size() == 2, nm + ": кольцо Статуи лорда — 2 кнопки (ring_of 4 не совпадёт — ничего не нажмём)");
+            }
+
+            // Локатор камеры: настоящие кадры BlueStacks и телефона (камеры из склейки обходов и из видео игрока).
+            CityLocator loc = CityLocator.fromGzip(Files.readAllBytes(new File(a[0], CityLocator.ASSET_NAME).toPath()));
+            JSONObject cam = new JSONObject(read(new File(repoDir, "city_map/camera_phone_720x1560.json"))).getJSONObject("camera_by_cell_bs_units");
+            for (String cell : new String[]{"r02_c01", "r03_c06"}) {
+                Bitmap f = load(new File(raw, "phone66_" + cell + ".raw")); int[] px = pixels(f);
+                CityLocator.Fix fx = loc.locate(px, f.getWidth(), f.getHeight(), CityLocator.uiTop(HelperScript.avatarTop(px, f.getWidth(), f.getHeight()), f.getWidth()));
+                JSONArray c = cam.getJSONArray(cell);
+                ok(fx != null && fx.ok() && Math.abs(fx.camX - c.getDouble(0)) <= 8 && Math.abs(fx.camY - c.getDouble(1)) <= 8,
+                    "телефон " + cell + ": камера " + (fx == null ? "null" : Math.round(fx.camX) + "," + Math.round(fx.camY) + " s" + Math.round(fx.score * 100) / 100.0) + " ≈ " + c);
+            }
+            // Пустой снег у левого края — локатор честно не уверен (шаг visit сдвинет камеру, а не нажмёт наугад).
+            for (String nm : new String[]{"phone66_r03_c01", "phone66_r04_c01", "phone66_r05_c01_bottom"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                CityLocator.Fix fx = loc.locate(px, f.getWidth(), f.getHeight(), CityLocator.uiTop(HelperScript.avatarTop(px, f.getWidth(), f.getHeight()), f.getWidth()));
+                ok(fx == null || !fx.ok(), nm + ": снег у края — камера не узнана (s" + (fx == null ? "-" : String.valueOf(Math.round(fx.score * 100) / 100.0)) + ")");
+            }
+            Bitmap bp = load(new File(raw, "bs67_probe_base.raw")); int[] bpp = pixels(bp);
+            CityLocator.Fix bf = loc.locate(bpp, bp.getWidth(), bp.getHeight(), CityLocator.uiTop(HelperScript.avatarTop(bpp, bp.getWidth(), bp.getHeight()), bp.getWidth()));
+            ok(bf != null && bf.ok() && Math.abs(bf.camX - 1004) <= 8 && Math.abs(bf.camY - 56) <= 8, "BlueStacks 1.0.67: камера ≈ 1004,56");
+            // Точки зданий маршрута (city_sweep.json) на кадрах видео игрока: на корпусе, не на значке над крышей, в зоне нажатия.
+            JSONObject rc = rm.getJSONObject("city");
+            java.util.Map<String, float[]> pts = new java.util.HashMap<>();
+            for (int i = 0; i < city.steps.length(); i++) { JSONObject st = city.steps.getJSONObject(i); if ("visit".equals(st.getString("op"))) pts.put(st.getString("key"), new float[]{(float) st.getDouble("x"), (float) st.getDouble("y")}); }
+            for (String nm : JSONObject.getNames(rc)) {
+                JSONObject e = rc.getJSONObject(nm);
+                Bitmap f = load(new File(raw, "route14_" + nm.substring(0, nm.length() - 4) + ".raw")); int[] px = pixels(f);
+                CityLocator.Fix fx = loc.locate(px, f.getWidth(), f.getHeight(), CityLocator.uiTop(HelperScript.avatarTop(px, f.getWidth(), f.getHeight()), f.getWidth()));
+                JSONArray c = e.getJSONArray("camera");
+                ok(fx != null && fx.ok() && Math.abs(fx.camX - c.getDouble(0)) <= 8 && Math.abs(fx.camY - c.getDouble(1)) <= 8, nm + ": камера ≈ " + c);
+                if (fx == null) continue;
+                JSONObject b = e.getJSONObject("buildings");
+                for (String k : JSONObject.getNames(b)) {
+                    float[] sp = CityLocator.toScreen(pts.get(k)[0], pts.get(k)[1], fx, f.getWidth(), f.getHeight());
+                    JSONArray wb = b.getJSONArray(k);
+                    ok(Math.hypot(sp[0] - wb.getDouble(0), sp[1] - wb.getDouble(1)) <= 30, nm + ": точка «" + k + "» → " + (int) sp[0] + "," + (int) sp[1] + " на корпусе ≈ " + wb);
+                    JSONArray ic = e.getJSONArray("icons");
+                    double near = 1e9;
+                    for (int i = 0; i < ic.length(); i++) near = Math.min(near, Math.hypot(sp[0] - ic.getJSONArray(i).getDouble(0), sp[1] - ic.getJSONArray(i).getDouble(1)));
+                    ok(near >= 60, nm + ":   «" + k + "» в " + Math.round(near) + " px от значков над крышами (≥ 60)");
+                }
+            }
+            // Подвод здания к середине: точка в безопасной зоне — без проведения; у края — штрих через середину, не длиннее предела.
+            ok(HelperScript.centerDrag(360, 640, 720, 1280, 0) == null, "здание в середине — нажимается сразу");
+            float[] g = HelperScript.centerDrag(650, 200, 720, 1280, 0);
+            ok(g != null && g[2] < g[0] && g[3] > g[1] && Math.abs(g[2] - g[0]) <= 0.3f * 720 + 1 && Math.abs(g[3] - g[1]) <= 0.22f * 1280 + 1
+                && HelperScript.tapZone((g[0] + g[2]) / 2, (g[1] + g[3]) / 2, 720, 1280, 0), "здание справа вверху — карта тащится влево-вниз через середину");
+            ok(!HelperScript.tapZone(57, 130, 720, 1552, 75) && !HelperScript.tapZone(640, 1490, 720, 1552, 75) && !HelperScript.tapZone(660, 1180, 720, 1552, 75), "аватар, «Мир», «Альянс» — вне зоны нажатия по зданию");
         }
         System.out.println("HelperScriptTest PASS (" + n + ")");
     }
