@@ -37,7 +37,7 @@ final class HelperScript {
     static final int MAX_STEPS = 60;
     /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
     // 15.12: единый «Обход города» = профиль (≤ 39) + разведка 3 видов (≤ 3 × 97) + обход змейкой (≤ 230). Верхняя оценка, не счётчик.
-    static final int MAX_ACTIONS = 700;
+    static final int MAX_ACTIONS = 1300; // 16.12: + раскрытие строк «Усиления» (2 вкладки × 140 × 2)
     static final String KEY_RE = "[a-z0-9_]{1,40}";
     static final String ID_RE = "[a-z0-9_]{1,40}";
 
@@ -189,7 +189,9 @@ final class HelperScript {
      * <li>tabs — до 5 вкладок [dx, dy] в единицах ширины 720 от стрелки «←» или крестика окна; только полоса под
      *     заголовком (dy 40…160), чтобы скрипт не мог нажать «Купить», «Наем», «Улучшить» и подобное;</li>
      * <li>pages — до 8 нажатий на «›» (следующая статуя); scrolls — прокруток на вкладку (число или массив по вкладкам, до 40);</li>
-     * <li>tab_keys — имена вкладок для профиля (Зал чести: warrior/warlock/ranger — уровни наставников по вкладкам).</li>
+     * <li>tab_keys — имена вкладок для профиля (Зал чести: warrior/warlock/ranger — уровни наставников по вкладкам);</li>
+     * <li>expand — вкладки «Усиления» (battle/economy), где каждая строка раскрывается своей кнопкой, панель источников
+     *     читается и строка сворачивается (BoostReader); вместо scrolls — прокрутка до конца списка.</li>
      * </ul>
      */
     static int validateVisit(JSONObject st) {
@@ -239,6 +241,18 @@ final class HelperScript {
             if (tk == null || tk.length() != tabs) throw new IllegalArgumentException("tab_keys: по одному ключу на вкладку");
             for (int i = 0; i < tk.length(); i++) if (!tk.optString(i, "").matches("[a-z0-9_]{1,12}")) throw new IllegalArgumentException("tab_keys[" + i + "]: [a-z0-9_], до 12 символов");
         }
+        int expand = 0;
+        if (e.has("expand")) {
+            // раскрытие строк «Усиления»: только окно boost и вкладки battle/economy (нажимается лишь кнопка строки списка)
+            JSONArray ex = e.optJSONArray("expand"), tk = e.optJSONArray("tab_keys");
+            if (!"boost".equals(e.optString("title")) || ex == null || tk == null || ex.length() < 1 || ex.length() > 2)
+                throw new IllegalArgumentException("expand: только title boost, с tab_keys, 1…2 вкладки");
+            for (int i = 0; i < ex.length(); i++) {
+                int t = ex.optInt(i, -1);
+                if (t < 0 || t >= tabs || !tk.optString(t).matches("battle|economy")) throw new IllegalArgumentException("expand[" + i + "]: вкладка battle или economy");
+            }
+            expand = ex.length();
+        }
         int pages = (int) num(e, "pages", 0, 8, 0);
         int scrollSum = 0;
         Object sc = e.opt("scrolls");
@@ -253,7 +267,7 @@ final class HelperScript {
         } else scrollSum = (int) num(e, "scrolls", 0, 40, 0) * Math.max(1, tabs);
         // Закрыть до города (≤ 6 × 2), отдаление (≤ 6 × 2 + 1), сдвиги к зданию (≤ 6 × 2), нажатие и до 3 кадров,
         // кнопка кольца и до 3 кадров, вкладки (жест + кадр), страницы и прокрутки (жест + кадр), закрытие (≤ 6 × 2).
-        return 12 + 13 + 12 + 4 + 4 + 1 + 2 * tabs + 2 * pages + 2 * scrollSum + 12;
+        return 12 + 13 + 12 + 4 + 4 + 1 + 2 * tabs + 2 * pages + 2 * scrollSum + 12 + 2 * 140 * expand; // раскрытие: ≤ 140 действий (жест + кадр) на вкладку (BoostReader.Walk.MAX_ACTIONS)
     }
 
     /**

@@ -781,6 +781,8 @@ final class ScriptRunner {
                 }
                 save(bm, base + "_t" + (t + 1)); prev = a.grid; bm.recycle();
                 scrolled = 0;
+                String bk = expandKey(t);
+                if (bk != null) { new Expand(bk, t, () -> { tab++; nextTab(); }).step(); return; }
                 scroll(t, () -> { tab++; nextTab(); });
             }), GESTURE_SETTLE_MS);
         }
@@ -823,6 +825,64 @@ final class ScriptRunner {
             }), 900));
         }
         private void done() { result("ok"); closes = 0; closeAll(this::nextEntry); }
+
+        /** Ключ вкладки, строки которой раскрываются (open.expand + tab_keys battle/economy); null — обычная прокрутка. */
+        private String expandKey(int t) {
+            JSONArray ex = cur.optJSONArray("expand"), tk = cur.optJSONArray("tab_keys");
+            if (ex == null || tk == null || !"boost".equals(title)) return null;
+            for (int i = 0; i < ex.length(); i++) if (ex.optInt(i, -1) == t) return BoostReader.list(tk.optString(t)) == null ? null : tk.optString(t);
+            return null;
+        }
+
+        /**
+         * «Усиление» → «Битва»/«Экономика» (игрок 16.12: «заходить, раскрывать списки и прокручивать и считывать данные»).
+         * Что делать по снимку, решает BoostReader.Walk (проверен симуляцией в HelperScriptTest); здесь — только жесты.
+         * Нажимается лишь синяя кнопка строки, узнанной по списку этой вкладки; ничего другого в окне не нажимается.
+         */
+        private final class Expand {
+            final BoostReader.Walk walk; final int t; final Runnable then; int shots;
+            Expand(String key, int t, Runnable then) { walk = new BoostReader.Walk(key); this.t = t; this.then = then; }
+
+            void step() {
+                if (stopped) return;
+                boostTab = walk.key;
+                look((bm, a) -> {
+                    boostTab = null;
+                    if (!same(a)) { flush(); skip(bm, "t" + (t + 1) + "_x_lost", "expand_lost"); return; }
+                    BoostReader.Walk.Act act = walk.next(a.boost, a.w / 720f);
+                    String tag = base + "_t" + (t + 1);
+                    if (act.shot != null && shots < 12) { shots++; save(bm, tag + "_" + act.shot); }
+                    bm.recycle();
+                    float k = a.w / 720f;
+                    switch (act.kind) {
+                        case BoostReader.Walk.RETRY: post(this::step, RETRY_MS); return;
+                        case BoostReader.Walk.TAP: {
+                            float fx = (a.cross[0] + BoostReader.BTN_TAP_X * k) / a.w, fy = act.y / (float) a.h;
+                            setStatus(name + ": " + act.why);
+                            tapThen(fx, fy, this::step, GESTURE_SETTLE_MS);
+                            return;
+                        }
+                        case BoostReader.Walk.DRAG: {
+                            float x = (a.cross[0] - 330 * k) / a.w;
+                            float[] s0 = frac(x, act.y / (float) a.h), s1 = frac(x, act.y1 / (float) a.h);
+                            setStatus(name + ": прокрутка списка");
+                            touch(s0[0], s0[1], s1[0], s1[1], 900, 350, () -> post(this::step, 700)); // медленно и с задержкой — без инерции
+                            return;
+                        }
+                        default: finish();
+                    }
+                });
+            }
+            private void flush() {
+                JSONObject v = walk.result();
+                if (v != null) storeRoute("boost", walk.key, v);
+            }
+            private void finish() {
+                note(Visit.this.key + " expand " + walk.key + ": " + walk.summary());
+                flush();
+                then.run();
+            }
+        }
         /** То же окно: крестик/стрелка на месте и тот же заголовок (вкладки и прокрутки окно не меняют). */
         private boolean same(Analysis a) {
             if (a.exitDialog || "CITY".equals(a.scene)) return false;
@@ -895,6 +955,7 @@ final class ScriptRunner {
         String title = ""; float[] chevron; List<float[]> ringCenters = new ArrayList<>(); CityLocator.Fix fix;
         // 16.12 (RouteReader): уровни наставников вкладки Зала чести (пишет Visit — он знает вкладку); что записано в профиль
         Integer[] mentors; String routeStored;
+        BoostReader.Page boost; // список вкладки «Усиления» (только пока Visit раскрывает строки)
         int w = 1, h = 1; // размер кадра: cross/arrow — в пикселях кадра, emptySpot — в долях
     }
     private interface FrameDone { void got(Bitmap bm); }
@@ -966,7 +1027,7 @@ final class ScriptRunner {
                     if (locate && "CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog) {
                         try { a.fix = CityLocator.get(ctx).locate(px, bw, bh, CityLocator.uiTop(a.avatarTop, bw)); } catch (Exception e) { a.fix = null; }
                     }
-                    if (a.cross != null) {
+                    if (a.cross != null && !"boost".equals(a.title)) {
                         // «Подробности мощи»: строки сверяются со словарём и суммой части — заодно пополняют профиль мощи
                         try {
                             List<PowerDetailsReader.Item> rows = PowerDetailsReader.readPage(bm, RuTextOcrCnn.get(ctx));
@@ -994,6 +1055,7 @@ final class ScriptRunner {
             if ("temple".equals(a.title)) { v = RouteReader.statue(bm, px, a.arrow, ocr); section = "statues"; if (v != null) { sub = v.optString("statue"); v.remove("statue"); } }
             else if ("survivors".equals(a.title)) { v = RouteReader.survivors(bm, a.arrow, ocr); section = "survivors"; }
             else if ("hall".equals(a.title)) a.mentors = RouteReader.mentors(bm, a.arrow);
+            else if ("boost".equals(a.title)) { String tab = boostTab; if (tab != null) a.boost = BoostReader.page(bm, px, a.cross, ocr, tab); }
             else if (a.cross != null && a.title.isEmpty() && a.powerRows == 0) { v = RouteReader.profile(bm, px, a.cross, ocr); section = "profile"; }
             if (v != null) a.routeStored = storeRoute(section, sub, v);
         } catch (Exception e) { a.routeStored = null; }
@@ -1005,6 +1067,8 @@ final class ScriptRunner {
         return change;
     }
     private int routeReads;
+    /** Вкладка «Усиления», список которой сейчас раскрывает Visit (battle/economy); null — списки не читаются. */
+    private volatile String boostTab;
 
     private void save(Bitmap bm, String key) {
         pendingSaves++;

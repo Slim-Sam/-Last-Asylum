@@ -252,7 +252,10 @@ final class RouteReader {
             prev = s.optJSONObject(sub); s.put(sub, v);
         }
         if (prev != null && sameValues(prev, vals)) return null; // то же, что было: журнал не засоряется
-        return "Маршрут: " + section + (sub == null ? "" : "/" + sub) + " " + vals;
+        String txt = vals.toString();
+        if (txt.length() > 240 || vals.has("rows")) txt = "прочитано " + vals.optInt("read", vals.length()) + (vals.has("of") ? " из " + vals.optInt("of") : "")
+            + (vals.has("parts") ? ", раскрыто " + vals.optInt("parts") : "");
+        return "Маршрут: " + section + (sub == null ? "" : "/" + sub) + " " + txt;
     }
 
     /** Те же ключи (кроме "t") и те же значения (org.json Android без JSONObject.similar). */

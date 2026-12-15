@@ -1,0 +1,21 @@
+{
+ "about": "Видео игрока 14.12 (телефон 720×1552): Святилище → «Щит» → окно «Усиление», вкладки «Щит», «Битва», «Экономика»; две строки раскрыты (панель источников).",
+ "video_frame": {
+  "battle_top_open.jpg": "230146_03802545/videos/*.mp4 кадр 657 (38 к/с)",
+  "battle_mid.jpg": "230146_03802545/videos/*.mp4 кадр 792 (38 к/с)",
+  "battle_end.jpg": "230146_03802545/videos/*.mp4 кадр 939 (38 к/с)",
+  "economy_top.jpg": "230214_31ce4e9b/videos/*.mp4 кадр 243 (38 к/с)",
+  "economy_open.jpg": "230214_31ce4e9b/videos/*.mp4 кадр 311 (38 к/с)",
+  "economy_end.jpg": "230214_31ce4e9b/videos/*.mp4 кадр 446 (38 к/с)",
+  "shield.jpg": "230146_03802545/videos/*.mp4 кадр 548 (38 к/с)"
+ },
+ "sha256": {
+  "battle_end.jpg": "e7c7da40cae13287f8292dcd044dc0c3e320a49ac154d45f2596c628df6f0211",
+  "battle_mid.jpg": "00afa03061b4ee6bd768fc53b3d42e394d2bb78c27467706b5f26ca7674e4734",
+  "battle_top_open.jpg": "8bbaafdc7d3b67466d9f980bcb2751d2f59c3d800ee360430eaf1394bd424e80",
+  "economy_end.jpg": "883409c96cbe20adb805c3dc4db155b2ea1a711922e5abea9598674bba29910b",
+  "economy_open.jpg": "87d683c8fe33c0541cb143f808c8cc54c7a26777512d13134c6a1788a81a250b",
+  "economy_top.jpg": "3c204680a7779be70f835b5bc42b88ae9eee3299b1f3e1ed2fbbb176acc3489c",
+  "shield.jpg": "8826b88eacc5d4a12035ef4a2b678023519df1174b667f38e64362569cc2b0d8"
+ }
+}

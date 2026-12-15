@@ -111,7 +111,7 @@ def static_checks():
     # exactly ring_of, tabs under the title, «›», and the close cross / «←» / empty snow. «Назад» only for «Выйти из игры?».
     visit = runner[runner.index('private final class Visit'):runner.index('// ---------- кадр и анализ ----------')]
     assert runner.index('private interface Looked') < runner.index('private final class Visit')
-    assert visit.count('touch(') == 4, 'visit: drags (nudge, centre, list scroll) + one tap helper'
+    assert visit.count('touch(') == 5, 'visit: drags (nudge, centre, list scroll, «Усиление» list) + one tap helper'
     assert visit.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 1 and visit.count('pinchGesture(') == 1
     assert 'touch(a0[0], a0[1], a1[0], a1[1], 700, 120' in visit, 'list scroll is a slow drag'
     assert visit.count('back(') == 3 and visit.count('if (a.exitDialog)') == 3, '«Назад» only inside exit-dialog branches'
@@ -120,12 +120,16 @@ def static_checks():
     assert 'a.ringCenters.size() == of' in visit and 'a.ringCenters.get(idx)' in visit, 'ring button only when the count matches exactly'
     assert 'HelperScript.centerDrag(p[0], p[1], a.w, a.h, top)' in visit and 'CityLocator.toScreen(mapX, mapY, a.fix, a.w, a.h)' in visit
     assert 'a.fix == null || !a.fix.ok()' in visit and 'nudges < NUDGE_MAX' in visit, 'unknown camera → small drag, then skip — never a blind tap'
-    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 3, 'title re-checked after every tab/page/scroll'
+    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 4, 'title re-checked after every tab/page/scroll/«Усиление» step'
     assert 'stop(false, name + ": экран не узнан' in visit, 'unknown screen → snapshot and stop'
     # route numbers → profile right away (RouteReader); hall mentors are stored by Visit (it knows the tab)
     assert 'readRoute(bm, px, a); // после «Подробностей мощи»' in runner and runner.index('a.powerRows = rows.size();') < runner.index('readRoute(bm, px, a); //')
     assert 'storeRoute("mentors", tk.optString(t), RouteReader.mentorsJson(a.mentors))' in visit
     assert 'ProfileDb.get(ctx).editRoot(root -> RouteReader.apply(root, section, sub, v, now))' in runner
+    # «Усиление»: rows are expanded only through BoostReader.Walk, only the row button is tapped, power details skip it
+    assert 'BoostReader.Walk.Act act = walk.next(a.boost, a.w / 720f);' in runner
+    assert 'float fx = (a.cross[0] + BoostReader.BTN_TAP_X * k) / a.w, fy = act.y / (float) a.h;' in runner
+    assert 'if (a.cross != null && !"boost".equals(a.title)) {' in runner
     assert 'case "visit": new Visit(st).begin(); break;' in runner
     assert 'a.fix = CityLocator.get(ctx).locate(px, bw, bh, CityLocator.uiTop(a.avatarTop, bw));' in runner
     hs = (SRC / 'HelperScript.java').read_text(encoding='utf-8')
@@ -197,6 +201,12 @@ def main():
             p = fx / 'route_phone14' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('route14_' + p.stem + '.raw'))
+        # Player's video 14.12: Sanctuary «Усиление» tabs (battle/economy lists, two rows expanded, shield tab).
+        man = json.loads((fx / 'boost_phone14/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'boost_phone14' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('boost14_' + p.stem + '.raw'))
         # Synthetic (labelled): camera moved by half a screen; same view with sensor noise + a small animation.
         city = np.asarray(Image.open(fx / 'return_to_world/territory.png').convert('RGB')).astype(np.int16)
         h, w = city.shape[:2]
@@ -209,7 +219,7 @@ def main():
         sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
-        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader')]
         files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',

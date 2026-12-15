@@ -449,6 +449,115 @@ public class HelperScriptTest {
             ok(RouteReader.apply(root, "statues", "warrior", v, 1) != null && RouteReader.apply(root, "statues", "warrior", v, 2) == null
                 && root.getJSONObject("account_route").getJSONObject("statues").getJSONObject("warrior").getLong("t") == 2, "запись в профиль: повтор того же — без строки журнала, время обновлено");
         }
+        // ===== 16.12: «Усиление» — списки «Битвы» и «Экономики», раскрытие строк (BoostReader) =====
+        {
+            RuTextOcrCnn ocr = RuTextOcrCnn.fromBytes(Files.readAllBytes(new File(a[0], "ru_ocr_cnn.bin").toPath()));
+            // кадр, вкладка, первая строка, значения принятых строк (сотые; -1 — не принято на этом кадре — допустимо)
+            Object[][] cases = {
+                {"boost14_battle_top_open", "battle", 0, new long[]{-1, 2200, -1, -1, 1800, -1}},
+                {"boost14_battle_mid", "battle", 11, new long[]{-1, 3000, 157, 0, 100, 160, -1, 0}},
+                {"boost14_battle_end", "battle", 23, new long[]{1900, 400, 300, 2000, 6300, 0, 500, 0, 0}},
+                {"boost14_economy_top", "economy", 0, new long[]{9500, 8750, 10000, 8250, 948100, 750, 8500, 500, 195100}},
+                {"boost14_economy_open", "economy", 13, new long[]{4000, -1, 3900, -1, 2400, 2000, -1, 1250}},
+                {"boost14_economy_end", "economy", 14, new long[]{-1, 3900, 150, 2400, 2000, -1, 1250, -1, 200}}};
+            long[][] truth = {
+                {1350, 2200, 1750, 1350, 1800, 1350, 2100, 2550, 2100, 825, 825, 1125, 3000, 157, 0, 100, 160, 300, 0, 5850, 6000, 5850, 2500, 1900, 400, 300, 2000, 6300, 0, 500, 0, 0},
+                {9500, 8750, 10000, 8250, 948100, 750, 8500, 500, 195100, 3000, 178200, 3100, 3100, 4000, 1550, 3900, 150, 2400, 2000, 19830, 1250, 7670, 200}};
+            int accepted = 0, wrong = 0;
+            for (Object[] q : cases) {
+                String nm = (String) q[0], tab = (String) q[1]; int first = (Integer) q[2]; long[] want = (long[]) q[3];
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                float[] cr = HelperScript.closeCross(px, f.getWidth(), f.getHeight());
+                ok("boost".equals(HelperScript.titleName(px, f.getWidth(), f.getHeight(), null, cr)), nm + ": заголовок «Усиление»");
+                BoostReader.Page zp = BoostReader.page(f, px, cr, ocr, tab);
+                ok(zp != null && zp.aligned && zp.rows.size() == want.length && zp.rows.get(0).idx == first,
+                    nm + ": строки узнаны по очертаниям подписей — с " + first + ", " + want.length + " шт. (сходство " + (zp == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f/%.2f", zp.alignSim, zp.alignGap)) + ")");
+                if (zp == null) continue;
+                long[] tr = truth["battle".equals(tab) ? 0 : 1];
+                StringBuilder got = new StringBuilder();
+                for (int i = 0; i < zp.rows.size(); i++) {
+                    BoostReader.Row zr = zp.rows.get(i);
+                    got.append(zr.value).append(' ');
+                    if (zr.value >= 0) { accepted++; if (zr.idx < 0 || zr.value != tr[zr.idx]) wrong++; }
+                    if (i < want.length && want[i] >= 0 && zr.value != want[i]) wrong++;
+                }
+                ok(true, nm + ": значения " + got.toString().trim());
+                // чужой список на этом кадре не узнаётся — ничего не нажмётся
+                BoostReader.Page other = BoostReader.page(f, px, cr, ocr, "battle".equals(tab) ? "economy" : "battle");
+                ok(other == null || !other.aligned, nm + ": список другой вкладки не узнан (" + (other == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f", other.alignSim)) + ")");
+            }
+            ok(wrong == 0 && accepted >= 35, "«Усиление»: принято " + accepted + " значений, ошибок " + wrong + " (модель и шаблоны цифр согласны)");
+            // раскрытые строки: панель источников, сумма = значению строки
+            Bitmap ob = load(new File(raw, "boost14_battle_top_open.raw")); int[] obp = pixels(ob);
+            BoostReader.Page op = BoostReader.page(ob, obp, HelperScript.closeCross(obp, ob.getWidth(), ob.getHeight()), ocr, "battle");
+            BoostReader.Row ex = op == null ? null : op.expanded();
+            ok(ex != null && ex.idx == 0 && ex.panelBottom > 0 && ex.partsSum == 1350 && ex.partsAll != null
+                && RouteReader.sameValues(ex.partsAll, new JSONObject("{\"Бонус технологий\":\"3.00%\",\"Снаряжение Ворона\":\"8.00%\",\"VIP\":\"2.50%\",\"Оформление\":\"0.00%\",\"Официальный\":\"0.00%\"}")),
+                "«Здоровье героя-рейнджера» раскрыта: 3.00 + 8.00 + 2.50 + 0 + 0 = 13.50 " + (ex == null ? "-" : ex.partsAll + " / " + ex.partsRaw));
+            Bitmap eb = load(new File(raw, "boost14_economy_open.raw")); int[] ebp = pixels(eb);
+            BoostReader.Page ep = BoostReader.page(eb, ebp, HelperScript.closeCross(ebp, eb.getWidth(), eb.getHeight()), ocr, "economy");
+            BoostReader.Row ee = ep == null ? null : ep.expanded();
+            ok(ee != null && ee.idx == 16 && ee.partsSum == 150 && ee.partsAll != null && "1.50%".equals(ee.partsAll.optString("Технологии альянса")),
+                "«Затраты на обучение» раскрыта: Технологии альянса 1.50 " + (ee == null ? "-" : ee.partsAll));
+            int exps = 0; for (Object[] q : cases) { Bitmap f = load(new File(raw, q[0] + ".raw")); int[] px = pixels(f); BoostReader.Page zp = BoostReader.page(f, px, HelperScript.closeCross(px, f.getWidth(), f.getHeight()), ocr, (String) q[1]); if (zp != null) for (BoostReader.Row zr : zp.rows) if (zr.expanded) exps++; }
+            ok(exps == 2, "раскрыто ровно 2 строки на 6 кадрах (вспышка нажатия не путает): " + exps);
+            // вкладка «Щит» (кнопки «Купить и использовать») и чужие окна — не список, нажимать нечего
+            for (String nm : new String[]{"boost14_shield", "route14_boost_shield", "prof14_power_top", "prof14_boost_top", "prof14_profile", "route14_hall_ranger"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                float[] cr = HelperScript.closeCross(px, f.getWidth(), f.getHeight());
+                BoostReader.Page p1 = BoostReader.page(f, px, cr, ocr, "battle"), p2 = BoostReader.page(f, px, cr, ocr, "economy");
+                ok((p1 == null || !p1.aligned) && (p2 == null || !p2.aligned), nm + ": не список «Усиления»");
+            }
+            // Обход вкладки (BoostReader.Walk) на модели списка: строки по 76, панель 38 на источник; 10 % нажатий
+            // не срабатывают, каждый 15-й снимок не читается, четверть значений на кадре не принимается.
+            for (String zkey : new String[]{"battle", "economy"}) for (float zk : new float[]{1f, 1.5f}) for (int seed = 0; seed < 4; seed++) {
+                String[] lst = BoostReader.list(zkey); int n = lst.length; java.util.Random rnd = new java.util.Random(seed);
+                int[] lines = new int[n]; long[] val = new long[n];
+                for (int i = 0; i < n; i++) { lines[i] = 1 + rnd.nextInt(6); val[i] = 100 * (1 + rnd.nextInt(50)); }
+                int listTop = Math.round(410 * zk + BoostReader.LIST_TOP * zk), listBottom = Math.round(410 * zk + BoostReader.LIST_BOTTOM * zk);
+                int offset = 0, badTaps = 0; java.util.Set<Integer> open = new java.util.HashSet<>();
+                BoostReader.Walk zw = new BoostReader.Walk(zkey); boolean fin = false;
+                for (int step = 0; step < 400 && !fin; step++) {
+                    int[] ys = new int[n]; int y = Math.round(listTop + 27 * zk) - offset;
+                    for (int i = 0; i < n; i++) { ys[i] = y; y += Math.round(76 * zk); if (open.contains(i)) y += Math.round((38 * lines[i] + 4) * zk); }
+                    int contentEnd = y + offset;
+                    BoostReader.Page zp = new BoostReader.Page(); zp.k = zk; zp.listTop = listTop; zp.listBottom = listBottom; zp.aligned = true;
+                    for (int i = 0; i < n; i++) {
+                        if (ys[i] - 24 * zk <= listTop || ys[i] + 24 * zk >= listBottom) continue;
+                        BoostReader.Row zr = new BoostReader.Row(); zr.y = ys[i]; zr.idx = i; zr.value = rnd.nextInt(4) == 0 ? -1 : val[i]; zr.expanded = open.contains(i);
+                        if (zr.expanded) {
+                            int pb = Math.round(ys[i] + 24 * zk + (38 * lines[i] + 4) * zk);
+                            if (pb < listBottom) { zr.panelBottom = pb; JSONObject parts = new JSONObject(); for (int j = 0; j < lines[i]; j++) parts.put("s" + j, BoostReader.format(j == 0 ? val[i] : 0, false)); zr.partsAll = parts; zr.partsSum = val[i]; if (zr.value >= 0) zr.parts = parts; }
+                        }
+                        zp.rows.add(zr);
+                    }
+                    BoostReader.Walk.Act act = zw.next(zp.rows.size() < 2 || rnd.nextInt(15) == 0 ? null : zp, zk);
+                    if (act.kind == BoostReader.Walk.FINISH) { fin = true; break; }
+                    if (act.kind == BoostReader.Walk.TAP) {
+                        int hit = -1; for (BoostReader.Row zr : zp.rows) if (Math.abs(zr.y - act.y) < 15 * zk) hit = zr.idx;
+                        if (hit < 0) { badTaps++; continue; }
+                        if (rnd.nextInt(10) == 0) continue;
+                        if (!open.remove(hit)) open.add(hit);
+                    }
+                    if (act.kind == BoostReader.Walk.DRAG) { int maxOff = Math.max(0, contentEnd - listBottom + Math.round(10 * zk)); offset = Math.max(0, Math.min(maxOff, offset + act.y - act.y1)); }
+                }
+                ok(fin && badTaps == 0 && open.isEmpty() && zw.values.size() == n && zw.parts.size() == n && zw.actions <= BoostReader.Walk.MAX_ACTIONS && "end".equals(zw.end),
+                    "обход «" + zkey + "» k=" + zk + " #" + seed + ": " + zw.summary() + ", мимо кнопок " + badTaps + ", раскрытых в конце " + open.size());
+            }
+            // запись в профиль
+            BoostReader.Walk zw = new BoostReader.Walk("economy");
+            BoostReader.Page zp = new BoostReader.Page(); zp.aligned = true; zp.listTop = 548; zp.listBottom = 1240;
+            BoostReader.Row r0 = new BoostReader.Row(); r0.idx = 4; r0.y = 600; r0.value = 948100; zp.rows.add(r0);
+            BoostReader.Row r1 = new BoostReader.Row(); r1.idx = 5; r1.y = 676; r1.value = 750; zp.rows.add(r1);
+            zw.next(zp, 1f);
+            JSONObject res = zw.result();
+            ok(res != null && "9,481".equals(res.getJSONObject("rows").getJSONObject("Бесплатное ускорение строительства↑").getString("v"))
+                && "7.50%".equals(res.getJSONObject("rows").getJSONObject("Затраты ресурсов на строительство↓").getString("v")) && res.getInt("of") == 23,
+                "в профиль: подпись → значение как в игре " + res);
+            JSONObject root = new JSONObject();
+            String line = RouteReader.apply(root, "boost", "economy", res, 1);
+            ok(line != null && line.length() < 120 && root.getJSONObject("account_route").getJSONObject("boost").has("economy"), "журнал: коротко — " + line);
+        }
         System.out.println("HelperScriptTest PASS (" + n + ")");
     }
 }
