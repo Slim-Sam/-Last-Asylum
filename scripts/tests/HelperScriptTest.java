@@ -202,6 +202,27 @@ public class HelperScriptTest {
             boolean want = "1".equals(q[1]);
             ok(HelperScript.exitDialog(pixels(f), f.getWidth(), f.getHeight()) == want, q[0] + (want ? ": окно «Выйти из игры?» узнано" : ": окна выхода нет"));
         }
+        // Пустое место для закрытия кольца (игрок 15.12: «нажать на пустое место»): ровный снег, вдали от центра,
+        // вне интерфейса. Проверка окна вокруг найденной точки — независимо от детектора: светло и почти без цвета.
+        for (String name : new String[]{"phone66_ring_statue_zoomed", "phone66_probe_base_statue", "phone66_r03_c06", "sweep65_run1_r03_c01"}) {
+            Bitmap f = load(new File(raw, name + ".raw"));
+            int[] px = pixels(f); int ew = f.getWidth(), eh = f.getHeight();
+            float[] sp = HelperScript.emptySpot(px, ew, eh);
+            ok(sp != null, name + ": пустое место найдено");
+            float k = ew / 720f;
+            ok(Math.hypot(sp[0] / k - 360, sp[1] / k - eh / k / 2) >= 260 && sp[0] / k >= 170 && sp[0] / k <= 550 && sp[1] / k >= 260 && sp[1] / k <= eh / k - 300,
+                "  точка " + (int) sp[0] + "," + (int) sp[1] + " — вдали от центра (кольцо) и от интерфейса");
+            int colored = 0, cnt = 0;
+            for (int y = (int) sp[1] - 30; y <= sp[1] + 30; y += 3) for (int x = (int) sp[0] - 30; x <= sp[0] + 30; x += 3) {
+                int c = px[y * ew + x], cr = (c >> 16) & 255, cg = (c >> 8) & 255, cb = c & 255; cnt++;
+                if (Math.max(cr, Math.max(cg, cb)) - Math.min(cr, Math.min(cg, cb)) > 45 || cb < cr) colored++;
+            }
+            ok(colored <= cnt * 0.05, "  вокруг точки снег (цветных " + colored + " из " + cnt + ")");
+        }
+        for (String name : new String[]{"phone66_exit_dialog_city", "phone66_exit_dialog_ring", "phone66_win_camp", "phone66_win_rewards"}) {
+            Bitmap f = load(new File(raw, name + ".raw"));
+            ok(HelperScript.emptySpot(pixels(f), f.getWidth(), f.getHeight()) == null, name + ": окно — пустого снега нет (по окну не нажимаем)");
+        }
         for (String name : new String[]{"sweep65_run1_r03_c01", "sweep65_run3_r04_c01_bottom", "city_clean_1208", "world_clean_1211", "territory", "world", "roster"}) {
             Bitmap f = load(new File(raw, name + ".raw"));
             ok(!HelperScript.exitDialog(pixels(f), f.getWidth(), f.getHeight()), name + ": окна выхода нет (BlueStacks/16:9)");

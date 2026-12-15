@@ -129,7 +129,10 @@ final class BuildingId {
      * способов: надпись или картинка у точки касания дают ≥ 0,3 «производство/ворота». Ошибиться в сторону
      * «не нажать» безопасно; в сторону «нажать» — нет (15.12: нажатие собрало противоядия).
      */
-    boolean[] noTap(int[] argb, int w, int h, List<BuildingPlates.Target> plates) {
+    boolean[] noTap(int[] argb, int w, int h, List<BuildingPlates.Target> plates) { return noTap(argb, w, h, plates, null); }
+
+    /** То же; types (если не null, длиной plates.size()) — тип здания по обоим способам вместе (0 — не узнано). */
+    boolean[] noTap(int[] argb, int w, int h, List<BuildingPlates.Target> plates, int[] types) {
         boolean[] out = new boolean[plates.size()];
         float k = w / 720f;
         for (int i = 0; i < plates.size(); i++) {
@@ -137,6 +140,11 @@ final class BuildingId {
             float[] pp = plateProbs(argb, w, h, t.x0 * k, t.y0 * k, t.x1 * k, t.y1 * k);
             float[] pi = imageProbs(argb, w, h, t.tapX * k, t.tapY * k);
             out[i] = noTapProb(pp) >= NO_TAP_P || noTapProb(pi) >= NO_TAP_P;
+            if (types != null) {
+                float[] q = combine(pi, pp); int best = 0;
+                for (int j = 1; j < q.length; j++) if (q[j] > q[best]) best = j;
+                types[i] = q[best] >= 0.5f ? best : 0;
+            }
         }
         return out;
     }

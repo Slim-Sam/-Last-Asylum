@@ -101,12 +101,13 @@ final class HelperScript {
             case "back":
                 return 1;
             case "probe": {
-                // Разведка зданий: на каждое здание касание + кадр + до backs×(«Назад» + кадр).
+                // Разведка зданий: на каждое здание касание + кадр, до 2 нажатий на пустое место (+ кадр), до backs×(«Назад»
+                // + кадр), «Назад» окна выхода (+ кадр), до 4 щипков отдаления (+ кадр) и кадр нового плана.
                 key(st, true);
                 if (st.optString("key").length() > 12) throw new IllegalArgumentException("probe.key: до 12 символов");
                 int max = (int) num(st, "max", 1, 12, 6), backs = (int) num(st, "backs", 1, 4, 3);
                 num(st, "close_diff", 0.5, 30, 4); num(st, "after", 0, 15000, 500);
-                return 1 + max * (2 + 2 * backs);
+                return 1 + max * (17 + 2 * backs);
             }
             case "sweep": {
                 key(st, true);
@@ -280,6 +281,57 @@ final class HelperScript {
             best = Math.max(best, run);
         }
         return best >= Math.round(24 * k);
+    }
+
+    /**
+     * Пустое место для закрытия кольца здания (15.12, правило игрока: «нажать на пустое место»). Кадр приводится
+     * к ширине 720. Кандидаты — сетка 24 px внутри x 170–550, y 260…(H−300), вне интерфейса и не ближе 260 px к
+     * центру (здание с кольцом камера ставит в центр). Окно 72×72 px должно быть ровным снегом: яркость 120–245,
+     * почти без цветных пикселей (насыщенность > 45 — не больше 2 %), голубоватое (b ≥ r), слабая фактура
+     * (средний перепад ≤ 6, разброс ≤ 10). Светлый снег (≥ 160) всегда зернистый — перепад ≥ 1; светлое и гладкое
+     * (перепад < 1) — панель окна (характеристики героя, «Забрать награды»), не снег. Тёмный дальний снег гладкий (≥ 0,2).
+     * Возвращает самую ровную точку {x, y} в пикселях кадра или null — тогда нажимать некуда.
+     */
+    static float[] emptySpot(int[] argb, int w, int h) {
+        if (argb == null || w <= 0 || h <= 0) return null;
+        float k = w / 720f;
+        float hh = h / k;
+        int half = Math.max(2, Math.round(36 * k)), step = Math.max(1, Math.round(2 * k));
+        double bestTex = 1e9; float[] best = null;
+        for (int yy = 260; yy <= hh - 300; yy += 24) {
+            for (int xx = 170; xx <= 550; xx += 24) {
+                if (Math.hypot(xx - 360, yy - hh / 2) < 260) continue;
+                if (xx >= 500 && yy < 390) continue;
+                int cx = Math.round(xx * k), cy = Math.round(yy * k);
+                if (cx - half < 0 || cy - half < 0 || cx + half >= w || cy + half >= h) continue;
+                int nx = 0;
+                for (int x = cx - half; x < cx + half; x += step) nx++;
+                int ny = 0;
+                for (int y = cy - half; y < cy + half; y += step) ny++;
+                int[] lum = new int[nx * ny];
+                int colored = 0, warm = 0, i = 0;
+                long sum = 0, sum2 = 0;
+                for (int y = cy - half, iy = 0; iy < ny; y += step, iy++) {
+                    for (int x = cx - half, ix = 0; ix < nx; x += step, ix++) {
+                        int c = argb[y * w + x], r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                        int l = (r * 299 + g * 587 + b * 114) / 1000;
+                        lum[i++] = l; sum += l; sum2 += (long) l * l;
+                        if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 45) colored++;
+                        if (b < r) warm++;
+                    }
+                }
+                int n = nx * ny;
+                double mean = sum / (double) n, sd = Math.sqrt(Math.max(0, sum2 / (double) n - mean * mean));
+                if (mean < 120 || mean > 245 || sd > 10 || colored > n * 0.02 || warm > n * 0.1) continue;
+                long gx = 0, gy = 0;
+                for (int iy = 0; iy < ny; iy++) for (int ix = 0; ix + 1 < nx; ix++) gx += Math.abs(lum[iy * nx + ix + 1] - lum[iy * nx + ix]);
+                for (int iy = 0; iy + 1 < ny; iy++) for (int ix = 0; ix < nx; ix++) gy += Math.abs(lum[(iy + 1) * nx + ix] - lum[iy * nx + ix]);
+                double tex = gx / (double) (ny * (nx - 1)) + gy / (double) ((ny - 1) * nx);
+                if (tex > 6 || tex < (mean >= 160 ? 1.0 : 0.2)) continue; // светлая и гладкая — панель окна, не снег
+                if (tex < bestTex) { bestTex = tex; best = new float[]{cx, cy}; }
+            }
+        }
+        return best;
     }
 
     /** Имя снимка клетки: city_r02_c03_d18 (d — разница с предыдущим кадром, для настройки порога). */

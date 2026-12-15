@@ -52,20 +52,31 @@ def static_checks():
     assert pinch.count('.addStroke(') == 2
     # building recon (14.12): taps ONLY the detected building point; next tap only after the city view came back
     probe = runner[runner.index('private final class Probe'):runner.index('// ---------- кадр и анализ ----------')]
-    assert probe.count('touch(') == 1 and 'frac(t.fx, t.fy)' in probe and 'touch(px[0], px[1], px[0], px[1], 60, 0' in probe, 'probe taps only the building point'
-    assert 'if (t.skip) skipped++;' in probe and 'else if (a.noTap[i]) kept++;' in probe, 'icon above or production/squad type → never tapped'
+    assert probe.count('touch(') == 2 and 'touch(px[0], px[1], px[0], px[1], 60, 0' in probe, 'probe taps only a building point or an empty spot'
+    assert 'float[] px = frac(t.fx, t.fy);' in probe and 'float[] px = frac(spot[0], spot[1]);' in probe
+    assert 'if (t.skip) { sk++; continue; }' in probe and 'if (a.noTap[i]) { kp++; continue; }' in probe, 'icon above or production/squad type → never tapped'
     assert 'if (a.noTap == null)' in probe and 'stop(false, "Модель зданий не загрузилась' in probe, 'no building model → no taps'
-    assert probe.count('d < closeDiff && strong <= 3') == 1 and probe.count('sameAsBase(a)') == 3, 'next building only when the view matches the base'
-    assert '!a.exitDialog && d < closeDiff' in probe, 'exit dialog never counts as the city'
+    assert probe.count('d < closeDiff && strong <= 3') == 1 and '!a.exitDialog && d < closeDiff' in probe, 'exit dialog never counts as the city'
     assert probe.count('back(') == 2, 'only close() and dismissExit() press «Назад»'
-    dismiss = probe[probe.index('private void dismissExit'):]
-    assert dismiss.count('back(') == 1 and 'close(' not in dismiss, 'exit dialog: exactly one «Назад», never another close cycle'
-    close = probe[probe.index('private void close'):probe.index('private void dismissExit')]
+    opened = probe[probe.index('private void closeOpened'):probe.index('private void tapEmpty')]
+    assert 'tapEmpty' not in opened, 'right after a building tap: «Назад» first, never an empty-spot tap (could be a window)'
+    # the empty spot is tapped only after the game asked «Выйти из игры?» (no window open) and it was dismissed
+    callers = [m.start() for m in re.finditer(r'tapEmpty\(tag, a\.emptySpot\)', probe)]
+    dismiss = probe[probe.index('private void dismissExit'):probe.index('private void recover')]
+    assert len(callers) == 1 and 'tapEmpty(tag, a.emptySpot)' in dismiss and 'empties < EMPTY_TRIES' in dismiss
+    assert dismiss.count('back(') == 1 and 'close(' not in dismiss, 'exit dialog: exactly one «Назад»'
+    close = probe[probe.index('private void close(final String tag, final int done)'):probe.index('private void dismissExit')]
     assert 'if (a.exitDialog) {' in close and 'dismissExit(tag); return;' in close
-    assert close.index('if ("CITY".equals(a.scene)) {') < close.index('close(tag, done + 1)'), 'bare city with moved camera → stop, not another «Назад»'
+    assert close.index('if ("CITY".equals(a.scene)) {') < close.index('close(tag, done + 1)'), 'bare city with moved camera → zoom out, not another «Назад»'
+    rec = probe[probe.index('private void recover'):]
+    assert rec.count('pinchGesture(') == 1 and probe.count('pinchGesture(') == 1, 'zoom out only in recover()'
+    for m in re.finditer(r'recover\(tag, 0, a\.grid\)', probe):
+        assert '"CITY".equals(a.scene)' in probe[max(0, m.start() - 160):m.start()], 'pinch only on the city with HUD (ring closed)'
+    assert 'if (!"CITY".equals(a.scene) || a.exitDialog) {' in rec, 'after each pinch the city must still be there'
     assert 'stop(false, "После здания вид города не вернулся' in probe, 'stuck → stop, not a blind tap'
-    assert 'sceneAllowed(a, bm, key + "_start")' in probe, 'probe starts only on the expected scene'
-    assert 'a.exitDialog = HelperScript.exitDialog(px, bw, bh);' in runner and 'BuildingId.get(ctx).noTap(px, bw, bh, a.plates)' in runner
+    assert 'sceneAllowed(a, bm, key + (again ? "_replan" : "_start"))' in probe, 'probe plans only on the expected scene'
+    assert 'a.exitDialog = HelperScript.exitDialog(px, bw, bh);' in runner and 'BuildingId.get(ctx).noTap(px, bw, bh, a.plates, a.types)' in runner
+    assert 'float[] spot = a.exitDialog ? null : HelperScript.emptySpot(px, bw, bh);' in runner
     assert 'Подтвердить' not in runner.replace('«Подтвердить» не нажимается никогда', ''), 'nothing taps «Подтвердить»'
     sweep = runner[runner.index('private final class Sweep'):runner.index('private interface MoveDone')]
     assert sweep.count('HelperScript.cameraMoved(last, a.grid, edge, edgeMedian)') == 3 and 'HelperScript.sweepCols(cols, dm.widthPixels, dm.heightPixels)' in sweep

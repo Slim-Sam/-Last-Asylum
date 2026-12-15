@@ -287,23 +287,28 @@ final class ScriptRunner {
 
     /**
      * Разведка зданий (14.12): на текущем виде города находит подписи зданий ({@link BuildingPlates}) и по очереди
-     * нажимает на корпус над подписью, снимает то, что открылось (кольцо кнопок или окно), и закрывает «Назад».
-     * Нажимает ТОЛЬКО по зданиям: никаких кнопок кольца и окон (правило игрока: ни «Улучшить», ни «Ускорить»,
-     * ни «Помощь», ни «Получить»). Здания со значком над крышей (сбор, бой, помощь) пропускаются.
-     * Следующее здание нажимается, только когда вид города снова совпал с исходным: кольцо закрыто, камера
-     * на месте. Не совпал — снимок и стоп, а не нажатие вслепую.
+     * нажимает на корпус над подписью, снимает то, что открылось (кольцо кнопок или окно), и закрывает.
+     * Нажимает ТОЛЬКО по зданиям и по пустому снегу: никаких кнопок кольца и окон (правило игрока: ни «Улучшить»,
+     * ни «Ускорить», ни «Помощь», ни «Получить»). Здания со значком над крышей (сбор, бой, помощь) пропускаются.
      *
      * 15.12 (запуск на телефоне): нажатие на Мастерскую противоядий с готовым сбором СОБРАЛО ресурс (значок сбора —
      * белый кружок, не яркий — пропуск по значку его не видит). Теперь тип здания по подписи и картинке даёт
      * {@link BuildingId}: производственные здания (ферма, лесопилка, мастерская противоядий, железный рудник, цветник)
      * и ворота отрядов не нажимаются вовсе — их уровень виден на значке без нажатия. Нажатие на здание (Статуя
      * лорда) приближает камеру к нему и открывает кольцо; «Назад» кольцо НЕ закрывает, а открывает «Выйти из игры?».
-     * Поэтому после каждого «Назад» проверяется окно выхода: оно закрывается ещё одним «Назад» (= «Отмена»), а не
-     * третьим, и если вид города не вернулся — стоп со снимками (кольцо остаётся игроку, без нажатий вслепую).
+     * Игрок: кольцо закрывать нажатием на пустое место. Порядок: «Назад» (окно закрывается; если окна нет — игра
+     * спрашивает «Выйти из игры?», значит открыто кольцо) → окно выхода закрывается ровно одним «Назад» (= «Отмена»)
+     * → нажатие на ровный снег вдали от центра ({@link HelperScript#emptySpot}). По пустому месту нажимаем только
+     * после подтверждения, что окна нет: светлые панели окон похожи на снег. Камера после кольца осталась приближенной — отдаление щипком
+     * (только когда снова виден город с интерфейсом, т. е. кольцо закрыто) и новый план по подписям этого вида:
+     * уже осмотренные типы и здание в центре (его камера и поставила туда) не нажимаются повторно.
      */
     private final class Probe {
+        static final int ZOOM_OUT_MAX = 4, EMPTY_TRIES = 2;
         final JSONObject st; final String key; final int no, max, backsMax; final double closeDiff; final long wait;
-        List<BuildingPlates.Target> targets = new ArrayList<>(); int[] base; int next, tapped, skipped, kept;
+        List<BuildingPlates.Target> targets = new ArrayList<>(); List<Integer> targetTypes = new ArrayList<>();
+        final java.util.Set<Integer> seenTypes = new java.util.HashSet<>();
+        int[] base; int next, tapped, skipped, kept, replans, empties;
         Probe(JSONObject st, int no) {
             this.st = st; this.no = no; key = st.optString("key");
             max = st.optInt("max", 6); backsMax = st.optInt("backs", 3);
@@ -311,27 +316,35 @@ final class ScriptRunner {
         }
         void begin() {
             setStatus("Ищу здания на экране");
+            plan(false);
+        }
+        /** План по подписям текущего вида. again — после отдаления: без здания в центре и уже осмотренных типов. */
+        private void plan(final boolean again) {
             frame(bm -> analyze(bm, true, a -> {
-                if (!sceneAllowed(a, bm, key + "_start")) return;
+                if (!sceneAllowed(a, bm, key + (again ? "_replan" : "_start"))) return;
                 if (a.noTap == null) {
                     save(bm, key + no + "_nomodel"); bm.recycle();
                     stop(false, "Модель зданий не загрузилась — разведка не нажимает здания вслепую");
                     return;
                 }
-                base = a.grid;
+                base = a.grid; targets.clear(); targetTypes.clear(); next = 0;
+                int sk = 0, kp = 0, near = 0;
+                float k = bm.getWidth() / (float) BuildingPlates.W, cx = bm.getWidth() / 2f, cy = bm.getHeight() / 2f;
                 for (int i = 0; i < a.plates.size(); i++) {
                     BuildingPlates.Target t = a.plates.get(i);
-                    if (t.skip) skipped++;
-                    else if (a.noTap[i]) kept++;
-                    else targets.add(t);
+                    if (t.skip) { sk++; continue; }
+                    if (a.noTap[i]) { kp++; continue; }
+                    if (again && (Math.hypot(t.tapX * k - cx, t.tapY * k - cy) < 140 * k || (a.types[i] > 0 && seenTypes.contains(a.types[i])))) { near++; continue; }
+                    targets.add(t); targetTypes.add(a.types[i]);
                 }
-                note(String.format(Locale.ROOT, "probe%d plates=%d skip=%d keep=%d", no, a.plates.size(), skipped, kept));
-                save(bm, String.format(Locale.ROOT, "%s%d_base_n%d_s%d_k%d", key, no, targets.size(), skipped, kept)); bm.recycle();
+                if (!again) { skipped = sk; kept = kp; }
+                note(String.format(Locale.ROOT, "probe%d%s plates=%d skip=%d keep=%d seen=%d", no, again ? "r" + replans : "", a.plates.size(), sk, kp, near));
+                save(bm, String.format(Locale.ROOT, "%s%d_%s_n%d_s%d_k%d", key, no, again ? "replan" + replans : "base", targets.size(), sk, kp)); bm.recycle();
                 tapNext();
             }));
         }
-        private String tag(BuildingPlates.Target t, int i) {
-            return String.format(Locale.ROOT, "%s%d_%02d_x%03d_y%03d", key, no, i + 1, Math.round(t.fx * 1000), Math.round(t.fy * 1000));
+        private String tag(BuildingPlates.Target t) {
+            return String.format(Locale.ROOT, "%s%d_%02d_x%03d_y%03d", key, no, tapped, Math.round(t.fx * 1000), Math.round(t.fy * 1000));
         }
         /** Вид города совпал с исходным: та же сцена, камера на месте, ни кольца, ни окна. */
         private boolean sameAsBase(Analysis a) {
@@ -347,9 +360,11 @@ final class ScriptRunner {
                 return;
             }
             final BuildingPlates.Target t = targets.get(next);
-            final String tag = tag(t, next);
-            next++; tapped++;
-            setStatus("Здание " + tapped + " из " + Math.min(max, targets.size()) + " · только смотрю");
+            final int type = targetTypes.get(next);
+            next++; tapped++; empties = 0;
+            final String tag = tag(t);
+            if (type > 0) seenTypes.add(type);
+            setStatus("Здание " + tapped + " из " + max + " · только смотрю");
             float[] px = frac(t.fx, t.fy);
             touch(px[0], px[1], px[0], px[1], 60, 0, () -> post(() -> frame(bm -> analyze(bm, false, a -> {
                 double d = HelperScript.gridDiff(base, a.grid);
@@ -357,22 +372,45 @@ final class ScriptRunner {
                 note(String.format(Locale.ROOT, "%s scene=%s d=%d s=%d", tag.substring(key.length()), a.scene, Math.round(d), strong));
                 save(bm, tag + "_tap"); bm.recycle();
                 if (sameAsBase(a)) { tapNext(); return; } // nothing opened
-                close(tag, 0);
+                closeOpened(tag, a);
             })), wait));
         }
+        /**
+         * Открылось кольцо или окно. Сначала «Назад»: окно он закрывает, а если окна нет (кольцо), игра спрашивает
+         * «Выйти из игры?» — это и есть надёжный признак кольца. Только после этого — нажатие на пустой снег
+         * (светлые панели окон по кадру от снега не отличить, поэтому по пустому месту при окне не нажимаем).
+         */
+        private void closeOpened(final String tag, final Analysis a) {
+            if (a.exitDialog) { dismissExit(tag); return; }
+            close(tag, 0);
+        }
+        private void tapEmpty(final String tag, final float[] spot) {
+            empties++;
+            setStatus("Закрываю кольцо: нажатие на пустое место");
+            note(String.format(Locale.ROOT, "empty%d x%03d y%03d", empties, Math.round(spot[0] * 1000), Math.round(spot[1] * 1000)));
+            float[] px = frac(spot[0], spot[1]);
+            touch(px[0], px[1], px[0], px[1], 60, 0, () -> post(() -> frame(bm -> analyze(bm, false, a -> {
+                if (sameAsBase(a)) { bm.recycle(); tapNext(); return; }
+                save(bm, tag + "_empty" + empties);
+                afterClose(tag, a, bm);
+            })), BACK_SETTLE_MS));
+        }
+        /** После нажатия на пустое место: город с интерфейсом — отдалить и новый план; иначе снова проверка «Назад». */
+        private void afterClose(final String tag, final Analysis a, final Bitmap bm) {
+            bm.recycle();
+            if (a.exitDialog) { dismissExit(tag); return; }
+            if ("CITY".equals(a.scene)) { recover(tag, 0, a.grid); return; }
+            close(tag, 0); // снова через «Назад»: окно закроется, кольцо подтвердится окном выхода
+        }
         private void close(final String tag, final int done) {
-            setStatus("Закрываю («Назад»)");
+            setStatus("Закрываю окно («Назад»)");
             back(() -> post(() -> frame(bm -> analyze(bm, false, a -> {
                 if (sameAsBase(a)) { bm.recycle(); tapNext(); return; }
                 double d = HelperScript.gridDiff(base, a.grid);
                 int strong = HelperScript.gridStrongCells(base, a.grid, 35);
                 note(String.format(Locale.ROOT, "back%d scene=%s d=%d s=%d%s", done + 1, a.scene, Math.round(d), strong, a.exitDialog ? " exit" : ""));
                 if (a.exitDialog) { save(bm, tag + "_exit"); bm.recycle(); dismissExit(tag); return; }
-                if ("CITY".equals(a.scene)) { // the city with a moved camera: no more «Назад» on the bare city
-                    save(bm, tag + "_moved"); bm.recycle();
-                    stop(false, "После здания камера города сдвинулась — остановлено без лишних «Назад», снимки сохранены");
-                    return;
-                }
+                if ("CITY".equals(a.scene)) { save(bm, tag + "_moved"); bm.recycle(); recover(tag, 0, a.grid); return; } // no «Назад» on the bare city
                 if (done + 1 < backsMax) { save(bm, tag + "_bk" + (done + 1)); bm.recycle(); close(tag, done + 1); return; }
                 save(bm, tag + "_stuck"); bm.recycle();
                 stop(false, "После здания вид города не вернулся (" + (done + 1) + " × «Назад») — остановлено, снимки сохранены");
@@ -383,11 +421,42 @@ final class ScriptRunner {
             setStatus("Закрываю «Выйти из игры?» («Назад» = «Отмена»)");
             back(() -> post(() -> frame(bm -> analyze(bm, false, a -> {
                 if (sameAsBase(a)) { bm.recycle(); note("exit closed, city back"); tapNext(); return; }
-                save(bm, tag + (a.exitDialog ? "_exit2" : "_ring")); bm.recycle();
-                stop(false, a.exitDialog
-                    ? "Окно «Выйти из игры?» не закрылось — остановлено; нажми «Отмена» сам"
-                    : "Кольцо здания открыто, а «Назад» его не закрывает (игра спрашивает выход) — остановлено, снимки сохранены");
+                if (a.exitDialog) {
+                    save(bm, tag + "_exit2"); bm.recycle();
+                    stop(false, "Окно «Выйти из игры?» не закрылось — остановлено; нажми «Отмена» сам");
+                    return;
+                }
+                if ("CITY".equals(a.scene)) { bm.recycle(); recover(tag, 0, a.grid); return; }
+                if (a.emptySpot != null && empties < EMPTY_TRIES) { bm.recycle(); tapEmpty(tag, a.emptySpot); return; }
+                save(bm, tag + "_ring"); bm.recycle();
+                stop(false, empties >= EMPTY_TRIES
+                    ? "Кольцо здания не закрылось нажатием на пустое место — остановлено, снимки сохранены"
+                    : "Кольцо здания не закрылось (пустого снега на экране не нашёл) — остановлено, снимки сохранены");
             })), BACK_SETTLE_MS));
+        }
+        /**
+         * Кольцо/окно закрыто, но камера ушла к зданию и приблизилась: отдаление щипком, пока вид меняется
+         * (не больше ZOOM_OUT_MAX), затем новый план. Щипок — только на городе с интерфейсом (кольца нет).
+         */
+        private void recover(final String tag, final int done, final int[] prev) {
+            if (stopped) return;
+            if (done >= ZOOM_OUT_MAX || replans >= max) {
+                if (replans >= max) { note("probe" + no + " replans limit"); after(st.optLong("after", 500)); return; }
+                replans++; plan(true); return;
+            }
+            setStatus("Отдаляю город после здания · " + (done + 1));
+            DisplayMetrics dm = metrics();
+            float[][] s = HelperScript.pinchStrokes(dm.widthPixels, dm.heightPixels, 0.34, 0.06);
+            pinchGesture(s, 700, () -> post(() -> frame(bm -> analyze(bm, false, a -> {
+                if (!"CITY".equals(a.scene) || a.exitDialog) {
+                    save(bm, tag + "_zoom" + (done + 1)); bm.recycle();
+                    stop(false, "После отдаления не виден город — остановлено, снимки сохранены");
+                    return;
+                }
+                bm.recycle();
+                if (!HelperScript.cameraMoved(prev, a.grid, 4, 2.5)) { replans++; plan(true); return; } // scale limit
+                recover(tag, done + 1, a.grid);
+            })), 900));
         }
     }
 
@@ -406,8 +475,10 @@ final class ScriptRunner {
 
     private static final class Analysis {
         String scene = "UNKNOWN"; float[] destination; int[] grid; boolean exitDialog;
+        float[] emptySpot; // ровный снег для закрытия кольца, доли кадра; null — нет
         List<BuildingPlates.Target> plates = new ArrayList<>();
         boolean[] noTap; // по подписи/картинке — сбор ресурсов или ворота отряда; null — модель зданий не загрузилась
+        int[] types;     // тип здания для каждой подписи (BuildingId, 0 — не узнано)
     }
     private interface FrameDone { void got(Bitmap bm); }
     private interface AnalysisDone { void got(Analysis a); }
@@ -457,9 +528,12 @@ final class ScriptRunner {
                 bm.getPixels(px, 0, bw, 0, 0, bw, bh);
                 a.grid = HelperScript.lumaGrid(px, bw, bh);
                 a.exitDialog = HelperScript.exitDialog(px, bw, bh);
+                float[] spot = a.exitDialog ? null : HelperScript.emptySpot(px, bw, bh);
+                if (spot != null) a.emptySpot = new float[]{spot[0] / bw, spot[1] / bh};
                 if (plates) {
                     a.plates = BuildingPlates.plan(px, bw, bh);
-                    try { a.noTap = BuildingId.get(ctx).noTap(px, bw, bh, a.plates); } catch (Exception e) { a.noTap = null; }
+                    a.types = new int[a.plates.size()];
+                    try { a.noTap = BuildingId.get(ctx).noTap(px, bw, bh, a.plates, a.types); } catch (Exception e) { a.noTap = null; }
                 }
             } catch (Throwable e) { a.scene = "UNKNOWN"; a.plates = new ArrayList<>(); a.noTap = null; }
             if (!main.post(() -> { if (stopped) { bm.recycle(); return; } done.got(a); })) bm.recycle();

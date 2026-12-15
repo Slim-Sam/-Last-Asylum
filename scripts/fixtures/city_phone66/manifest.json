@@ -59,6 +59,12 @@
     "r04_c01.jpg": "e156ac11191c87491e245c098c63771a6a882a7cc5c06fec3d704028e7282e9e",
     "r04_c06_bottom.jpg": "7d33ec9790b68622e3cc3011ffc04a92b51115d105460cf48fc39722fefa4c6c",
     "r05_c01_bottom.jpg": "3fcbff0b738d4512f393b6d62c4408cf921f21548650e5ee8bbe35551b995c9d",
-    "ring_statue_zoomed.jpg": "163f382465b1f009986f2819ccdf4d0d05e54177319423afd1138261e4ccd171"
+    "ring_statue_zoomed.jpg": "163f382465b1f009986f2819ccdf4d0d05e54177319423afd1138261e4ccd171",
+    "win_camp.jpg": "7f6c953d745f9615148f8b6f320bc1c01aac2b8d750f808874d3e1f1aa25e165",
+    "win_rewards.jpg": "05d66424be2f37e90666820406a88b809dae1f2a19e4f40d1772ea5dc549b612"
+  },
+  "windows": {
+    "win_camp.jpg": "видео 15.12: окно «Лагерь исследователя» (кадр 3,2 с, 720x1552)",
+    "win_rewards.jpg": "видео 15.12: «Забрать награды» поверх лагеря (4,6 с) — светлая панель, не снег"
   }
 }
