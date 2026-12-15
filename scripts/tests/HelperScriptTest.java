@@ -57,26 +57,38 @@ public class HelperScriptTest {
             if ("sweep".equals(st.getString("op")) && st.optBoolean("until_edge")) sweep = pinchOut;
         }
         ok(pinchOut && sweep, "отдаление до упора идёт до обхода змейкой с поиском краёв");
+        // 15.12: «Обход города» — один большой скрипт (разведка зданий слита в него), отдельной разведки нет.
+        ok(!new File(repoDir, "city_buildings_recon.json").exists(), "отдельного скрипта разведки нет — всё в «Обходе города»");
+        int scriptFiles = 0;
+        for (File f : repoDir.listFiles()) if (f.getName().endsWith(".json")) scriptFiles++;
+        ok(scriptFiles == 1, "в helper_scripts один скрипт города (обход героев встроен в APK)");
+        ok(new JSONObject(read(new File(repoDir, "city_sweep.json"))).getInt("schema") == 3, "обход города — схема 3 (APK 1.0.66 его отклонит и не запустит старую разведку)");
 
         // --- отказы ---
-        ok(rejects("{\"schema\":3,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
+        ok(rejects("{\"schema\":4,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
         // --- разведка зданий (схема 2, шаг probe) ---
         String probeOk = "{\"op\":\"probe\",\"key\":\"bld\",\"max\":6}";
-        ok(rejects(wrap(probeOk), "схеме 2"), "probe в схеме 1 — отказ (старый APK такой скрипт не знает)");
-        ok(HelperScript.parse(wrap(probeOk).replace("\"schema\":1", "\"schema\":2"), "test").steps.length() == 1, "probe в схеме 2 — принят");
+        ok(rejects(wrap(probeOk), "схеме 3"), "probe в схеме 1 — отказ (старый APK такой скрипт не знает)");
+        ok(rejects(wrap(probeOk).replace("\"schema\":1", "\"schema\":2"), "схеме 3"), "probe в схеме 2 — отказ (разведка 1.0.66 собирала ресурсы)");
+        ok(HelperScript.parse(wrap(probeOk).replace("\"schema\":1", "\"schema\":3"), "test").steps.length() == 1, "probe в схеме 3 — принят");
         ok(HelperScript.parse(wrap("{\"op\":\"wait\",\"ms\":1}").replace("\"schema\":1", "\"schema\":2"), "test") != null, "схема 2 читает и старые шаги");
-        ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"bld\",\"max\":13}").replace("\"schema\":1", "\"schema\":2"), "max вне"), "probe: больше 12 зданий за шаг — отказ");
-        ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"bld\",\"backs\":9}").replace("\"schema\":1", "\"schema\":2"), "backs вне"), "probe: больше 4 «Назад» — отказ");
-        ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"buildings_recon_x\"}").replace("\"schema\":1", "\"schema\":2"), "до 12"), "probe: длинный ключ снимка — отказ");
-        ok(rejects(wrap("{\"op\":\"probe\"}").replace("\"schema\":1", "\"schema\":2"), "key"), "probe без ключа — отказ");
-        HelperScript recon = HelperScript.parse(read(new File(repoDir, "city_buildings_recon.json")), "repo");
-        boolean zoomed = false; int probesSeen = 0;
-        for (int i = 0; i < recon.steps.length(); i++) {
-            JSONObject st = recon.steps.getJSONObject(i);
-            if ("pinch".equals(st.getString("op")) && "out".equals(st.getString("zoom"))) zoomed = true;
-            if ("probe".equals(st.getString("op"))) { probesSeen++; ok(zoomed && st.getInt("max") <= 6 && st.getDouble("close_diff") <= 4, "разведка: probe " + probesSeen + " после отдаления (подписи видны), ≤ 6 зданий, строгий порог возврата"); }
+        ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"bld\",\"max\":13}").replace("\"schema\":1", "\"schema\":3"), "max вне"), "probe: больше 12 зданий за шаг — отказ");
+        ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"bld\",\"backs\":9}").replace("\"schema\":1", "\"schema\":3"), "backs вне"), "probe: больше 4 «Назад» — отказ");
+        ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"buildings_recon_x\"}").replace("\"schema\":1", "\"schema\":3"), "до 12"), "probe: длинный ключ снимка — отказ");
+        ok(rejects(wrap("{\"op\":\"probe\"}").replace("\"schema\":1", "\"schema\":3"), "key"), "probe без ключа — отказ");
+        // Разведка внутри обхода: probe — после отдаления (подписи видны), до обхода змейкой; после разведки снова «город»
+        // и отдаление (камера могла приблизиться к зданию), затем змейка.
+        boolean zoomed = false, sweepAfter = false; int probesSeen = 0, lastProbe = -1, sceneAfter = -1, pinchAfter = -1, sweepAt = -1;
+        for (int i = 0; i < city.steps.length(); i++) {
+            JSONObject st = city.steps.getJSONObject(i);
+            String op = st.getString("op");
+            if ("pinch".equals(op) && "out".equals(st.getString("zoom"))) { zoomed = true; if (lastProbe >= 0) pinchAfter = i; }
+            if ("scene".equals(op) && lastProbe >= 0 && sceneAfter < 0) sceneAfter = i;
+            if ("sweep".equals(op)) sweepAt = i;
+            if ("probe".equals(op)) { probesSeen++; lastProbe = i; ok(zoomed && sweepAt < 0 && st.getInt("max") <= 6 && st.getDouble("close_diff") <= 4, "обход: разведка " + probesSeen + " после отдаления и до змейки, ≤ 6 зданий, строгий порог возврата"); }
         }
-        ok("scene".equals(recon.steps.getJSONObject(0).getString("op")) && probesSeen == 3, "разведка: сначала «где я» → город, 3 вида по 6 зданий");
+        ok(probesSeen == 3 && sceneAfter > lastProbe && pinchAfter > sceneAfter && sweepAt > pinchAfter, "обход: 3 вида разведки → «город» → отдаление → змейка");
+        ok("scene".equals(city.steps.getJSONObject(city.steps.length() - 1).getString("op")), "обход заканчивается проверкой «город»");
         ok(rejects(wrap("{\"op\":\"exec\",\"cmd\":\"rm\"}"), "неизвестный шаг"), "неизвестный шаг — отказ целиком");
         ok(rejects(wrap("{\"op\":\"tap\",\"x\":1.5,\"y\":0.5}"), "x вне"), "координата вне экрана — отказ");
         ok(rejects(wrap("{\"op\":\"tap\",\"x\":0.01,\"y\":0.5}"), "x вне"), "касание у самого края (стрелка «назад») — отказ");

@@ -17,11 +17,17 @@ import java.util.Locale;
  */
 final class HelperScript {
     /** Схема 2 (14.12) добавила шаг probe (разведка зданий); схема 1 по-прежнему читается. */
-    static final int SCHEMA = 2;
+    /**
+     * 3 (15.12) — новая разведка: тип здания по подписи и картинке, кольцо закрывается нажатием на пустое место.
+     * Шаг probe — только в схеме 3: APK 1.0.66 знает схему 2, и его разведка собрала противоядия на телефоне; скрипт
+     * схемы 3 он отклонит («обнови APK») и оставит встроенный обход без нажатий.
+     */
+    static final int SCHEMA = 3;
     static final int MAX_BYTES = 64 * 1024;
     static final int MAX_STEPS = 60;
     /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
-    static final int MAX_ACTIONS = 400;
+    // 15.12: единый «Обход города» = разведка 3 видов (≤ 3 × 93) + обход змейкой (≤ 230). Верхняя оценка, не счётчик.
+    static final int MAX_ACTIONS = 600;
     static final String KEY_RE = "[a-z0-9_]{1,40}";
     static final String ID_RE = "[a-z0-9_]{1,40}";
 
@@ -55,7 +61,7 @@ final class HelperScript {
         for (int i = 0; i < steps.length(); i++) {
             JSONObject st = steps.optJSONObject(i);
             if (st == null) throw new IllegalArgumentException("шаг " + (i + 1) + " не объект");
-            if (schema < 2 && "probe".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": probe — только в схеме 2");
+            if (schema < 3 && "probe".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": probe — только в схеме 3 (старая разведка собирала ресурсы)");
             try { actions += validateStep(st); }
             catch (IllegalArgumentException e) { throw new IllegalArgumentException("шаг " + (i + 1) + ": " + e.getMessage()); }
         }
