@@ -514,13 +514,21 @@ final class ScriptRunner {
                 float[] p = HelperScript.avatarTap(a.avatarTop, bm.getWidth());
                 float fx = p[0] / bm.getWidth(), fy = p[1] / bm.getHeight(); bm.recycle();
                 setStatus("Профиль: нажимаю аватар");
-                tapThen(fx, fy, this::onProfile);
+                tapThen(fx, fy, () -> onProfile(0));
             });
         }
-        private void onProfile() {
+        private void onProfile(final int retry) {
             look((bm, a) -> {
                 note("profile window cross=" + (a.cross != null) + " scene=" + a.scene);
                 if (a.cross != null && !"CITY".equals(a.scene)) { save(bm, key + "_profile"); bm.recycle(); closeAll(this::openPower); return; }
+                if (retry == 0 && !"CITY".equals(a.scene) && !a.exitDialog && backsUsed < BACKS_MAX) {
+                    // BlueStacks 15.12 (1.0.68): поверх профиля всплыло «Ты весьма популярен!» (новые лайки) — без крестика.
+                    // Снимок всплывашки, «Назад» закрывает только её, и профиль под ней снимается повторно.
+                    save(bm, key + "_profile_popup"); bm.recycle();
+                    backsUsed++; setStatus("Профиль: всплывающее окно — «Назад»");
+                    back(() -> post(() -> onProfile(1), BACK_SETTLE_MS));
+                    return;
+                }
                 save(bm, key + "_profile_none"); bm.recycle();
                 closeAll(this::openPower); // всплывающее окно без крестика или ничего не открылось
             });
