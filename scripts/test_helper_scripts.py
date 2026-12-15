@@ -61,7 +61,8 @@ def static_checks():
     pinch = tap[tap.index('public static boolean pinch'):tap.index('public static boolean swipeHold')]
     assert pinch.count('.addStroke(') == 2
     # building recon (14.12): taps ONLY the detected building point; next tap only after the city view came back
-    probe = runner[runner.index('private final class Probe'):runner.index('// ---------- кадр и анализ ----------')]
+    probe = runner[runner.index('private final class Probe'):runner.index('* Профиль командира в начале')]
+    assert runner.index('private final class Probe') < runner.index('* Профиль командира в начале') < runner.index('// ---------- кадр и анализ ----------')
     assert probe.count('touch(') == 3 and probe.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 2, 'probe taps only a building point or an empty spot'
     nud = probe[probe.index('private void nudge()'):]
     assert 'touch(a0[0], a0[1], a1[0], a1[1], 600, 150' in nud and 'frac(0.5f + d, 0.5f), a1 = frac(0.5f - d, 0.5f)' in nud and 'float d = (replans & 1) == 1 ? 0.08f : -0.08f;' in nud, 'nudge: a short drag through the screen centre, never a tap'
@@ -93,6 +94,18 @@ def static_checks():
     assert 'Подтвердить' not in runner.replace('«Подтвердить» не нажимается никогда', ''), 'nothing taps «Подтвердить»'
     sweep = runner[runner.index('private final class Sweep'):runner.index('private interface MoveDone')]
     assert sweep.count('HelperScript.cameraMoved(last, a.grid, edge, edgeMedian)') == 3 and 'HelperScript.sweepCols(cols, dm.widthPixels, dm.heightPixels)' in sweep
+    # profile (15.12): taps only the avatar, the power number, «Усиление!» (after the window was recognised) and the close cross
+    prof = runner[runner.index('private final class Profile'):runner.index('private interface Looked')]
+    assert prof.count('touch(') == 2 and prof.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 1, 'profile: one tap helper + one list drag'
+    assert prof.count('tapThen(') == 7, 'profile taps: avatar, power, boost, cross (+ 2 helper definitions and 1 delegation)'
+    assert 'HelperScript.avatarTap(a.avatarTop' in prof and 'HelperScript.powerTap(a.avatarTop' in prof
+    assert 'a.boost[0] / bm.getWidth()' in prof and 'a.cross == null || a.powerRows == 0 || a.boost == null' in prof, '«Усиление!» only on a recognised power window'
+    assert 'a.cross[0] / bm.getWidth()' in prof and 'Вперед' not in prof.replace('«Вперед»', ''), 'cross tap only'
+    assert 'touch(a0[0], a0[1], a1[0], a1[1], 700, 120' in prof and 'scroll(0.33f' in prof and 'scroll(0.40f' in prof, 'list scroll: a drag in the left half, far from «Вперед»'
+    cl = prof[prof.index('private void closeAll'):prof.index('private void finish')]
+    assert cl.index('a.exitDialog') < cl.index('a.cross != null') and 'backsUsed >= BACKS_MAX' in cl and cl.count('back(') == 2
+    assert cl.index('if ("CITY".equals(a.scene) || backsUsed >= BACKS_MAX)') < cl.rindex('back('), 'no «Назад» on the bare city'
+    assert 'a.cross = a.exitDialog ? null : HelperScript.closeCross(px, bw, bh);' in runner
     plates = (SRC / 'BuildingPlates.java').read_text(encoding='utf-8')
     assert 'static boolean hud(' in plates and 'vividBlob(' in plates
     print('OK  static checks')
@@ -142,6 +155,12 @@ def main():
             p = fx / 'city_bs67' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('bs67_' + p.stem + '.raw'))
+        # Player's video 14.12 (phone 720x1552): profile window, «Подробности мощи», «Усиление», a popup without a cross.
+        man = json.loads((fx / 'profile_phone14/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'profile_phone14' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('prof14_' + p.stem + '.raw'))
         # Synthetic (labelled): camera moved by half a screen; same view with sensor noise + a small animation.
         city = np.asarray(Image.open(fx / 'return_to_world/territory.png').convert('RGB')).astype(np.int16)
         h, w = city.shape[:2]

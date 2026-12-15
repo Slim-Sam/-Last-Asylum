@@ -112,6 +112,7 @@ final class ScriptRunner {
                 break;
             case "sweep": new Sweep(st).begin(); break;
             case "probe": new Probe(st, ++probes).begin(); break;
+            case "profile": new Profile(st).begin(); break;
             default: stop(false, "Неизвестный шаг «" + op + "»"); // parse() already refuses these
         }
     }
@@ -475,6 +476,149 @@ final class ScriptRunner {
         }
     }
 
+
+    /**
+     * Профиль командира в начале «Обхода города» (игрок 15.12, по его видео 14.12): аватар слева вверху → окно
+     * «Данные доктора» (ник, альянс, сервер #38, мощь, убийства, лайки) → снимок → крестик; общая мощь под аватаром →
+     * «Подробности мощи» (снимок сверху и после прокрутки; строки сразу идут в профиль мощи) → оранжевая «Усиление!» →
+     * рейтинг (SSS, «лучше, чем …% игроков») со снимками по прокрутке → крестики до города.
+     *
+     * Нажимает ТОЛЬКО: аватар, число мощи, «Усиление!» (лишь когда окно опознано как «Подробности мощи») и белый
+     * крестик окна. Кнопки «Вперед» в «Усилении», лайки, правка имени, «Аккаунт», «Настройки» не нажимаются; список
+     * прокручивается проведением в левой половине окна, вдали от кнопок. Закрытие — крестиком (игрок 15.12); «Назад» —
+     * только когда открыто окно без крестика (не на городе: там «Назад» спрашивает «Выйти из игры?»), окно выхода
+     * закрывается одним «Назад» (= «Отмена»). Что-то пошло не так — снимок и переход к следующему шагу, если город
+     * снова виден; иначе стоп.
+     */
+    private final class Profile {
+        static final int CLOSE_MAX = 6, BACKS_MAX = 2;
+        final JSONObject st; final String key; final int scrolls; final long wait;
+        int closes, backsUsed, scrolled; int[] prev; float[] cross0;
+        Profile(JSONObject st) { this.st = st; key = st.optString("key"); scrolls = st.optInt("scrolls", 4); wait = st.optLong("wait", 1800); }
+
+        void begin() {
+            setStatus("Профиль: ищу аватар");
+            look((bm, a) -> {
+                if (!"CITY".equals(a.scene) || a.avatarTop < 0) {
+                    note("profile: no avatar scene=" + a.scene);
+                    save(bm, key + "_noavatar"); bm.recycle();
+                    finish("аватар не найден");
+                    return;
+                }
+                float[] p = HelperScript.avatarTap(a.avatarTop, bm.getWidth());
+                float fx = p[0] / bm.getWidth(), fy = p[1] / bm.getHeight(); bm.recycle();
+                setStatus("Профиль: нажимаю аватар");
+                tapThen(fx, fy, this::onProfile);
+            });
+        }
+        private void onProfile() {
+            look((bm, a) -> {
+                note("profile window cross=" + (a.cross != null) + " scene=" + a.scene);
+                if (a.cross != null && !"CITY".equals(a.scene)) { save(bm, key + "_profile"); bm.recycle(); closeAll(this::openPower); return; }
+                save(bm, key + "_profile_none"); bm.recycle();
+                closeAll(this::openPower); // всплывающее окно без крестика или ничего не открылось
+            });
+        }
+        private void openPower() {
+            look((bm, a) -> {
+                if (!"CITY".equals(a.scene) || a.avatarTop < 0) { save(bm, key + "_nopower"); bm.recycle(); finish("мощь под аватаром не видна"); return; }
+                float[] p = HelperScript.powerTap(a.avatarTop, bm.getWidth());
+                float fx = p[0] / bm.getWidth(), fy = p[1] / bm.getHeight(); bm.recycle();
+                setStatus("Профиль: нажимаю общую мощь");
+                tapThen(fx, fy, () -> onPower(0));
+            });
+        }
+        private void onPower(final int retry) {
+            look((bm, a) -> {
+                note("power cross=" + (a.cross != null) + " rows=" + a.powerRows + " boost=" + (a.boost != null));
+                if (a.cross != null && a.powerRows == 0 && retry == 0 && !"CITY".equals(a.scene)) { // окно ещё грузит строки
+                    bm.recycle(); post(() -> onPower(1), 1200); return;
+                }
+                if (a.cross == null || a.powerRows == 0 || "CITY".equals(a.scene)) {
+                    save(bm, key + "_power_none"); bm.recycle(); closeAll(() -> finish("«Подробности мощи» не опознаны")); return;
+                }
+                save(bm, key + "_power_1"); cross0 = a.cross; prev = a.grid;
+                final float bw = bm.getWidth(), bh = bm.getHeight(); bm.recycle();
+                scrolled = 0;
+                scroll(0.33f, bw, bh, "_power_", () -> pressBoost());
+            });
+        }
+        /** Прокрутка списка окна проведением снизу вверх в левой части; снимок после каждой, пока список движется. */
+        private void scroll(final float xFrac, final float bw, final float bh, final String tag, final Runnable then) {
+            if (scrolled >= scrolls) { then.run(); return; }
+            float k = bw / 720f;
+            float yA = (cross0[1] + 640 * k) / bh, yB = (cross0[1] + 280 * k) / bh;
+            if (yA > 0.95f || yB < 0.05f) { then.run(); return; }
+            float[] a0 = frac(xFrac, yA), a1 = frac(xFrac, yB);
+            setStatus("Профиль: прокручиваю окно · " + (scrolled + 1));
+            touch(a0[0], a0[1], a1[0], a1[1], 700, 120, () -> post(() -> look((bm, a) -> {
+                double d = HelperScript.gridDiff(prev, a.grid);
+                if (a.cross == null || "CITY".equals(a.scene)) { save(bm, key + tag + "lost"); bm.recycle(); closeAll(() -> finish("окно закрылось при прокрутке")); return; }
+                scrolled++;
+                if (d < 2.5) { bm.recycle(); note("scroll end " + tag + scrolled); then.run(); return; } // конец списка
+                prev = a.grid;
+                save(bm, key + tag + (scrolled + 1)); bm.recycle();
+                scroll(xFrac, bw, bh, tag, then);
+            }), 900));
+        }
+        private void pressBoost() {
+            look((bm, a) -> {
+                if (a.cross == null || a.powerRows == 0 || a.boost == null) {
+                    note("boost button not found rows=" + a.powerRows);
+                    save(bm, key + "_boost_none"); bm.recycle(); closeAll(() -> finish("кнопка «Усиление!» не найдена")); return;
+                }
+                float fx = a.boost[0] / bm.getWidth(), fy = a.boost[1] / bm.getHeight();
+                final int[] powerGrid = a.grid; bm.recycle();
+                setStatus("Профиль: «Усиление!»");
+                tapThen(fx, fy, () -> look((bm2, b) -> {
+                    double d = HelperScript.gridDiff(powerGrid, b.grid);
+                    note("boost cross=" + (b.cross != null) + " rows=" + b.powerRows + " d=" + Math.round(d));
+                    if (b.cross == null || b.powerRows > 0 || d < 6 || "CITY".equals(b.scene)) {
+                        save(bm2, key + "_boost_unexpected"); bm2.recycle(); closeAll(() -> finish("окно «Усиление» не открылось")); return;
+                    }
+                    save(bm2, key + "_boost_1"); cross0 = b.cross; prev = b.grid;
+                    final float bw = bm2.getWidth(), bh = bm2.getHeight(); bm2.recycle();
+                    scrolled = 0;
+                    scroll(0.40f, bw, bh, "_boost_", () -> closeAll(() -> finish(null)));
+                }));
+            });
+        }
+        /** Крестиками до города; окно без крестика — «Назад» (не больше BACKS_MAX), окно выхода — «Назад» = «Отмена». */
+        private void closeAll(final Runnable then) {
+            look((bm, a) -> {
+                if ("CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog) { bm.recycle(); then.run(); return; }
+                if (++closes > CLOSE_MAX) { save(bm, key + "_stuck"); bm.recycle(); stop(false, "Профиль: окна не закрылись — остановлено, снимок сохранён"); return; }
+                if (a.exitDialog) { bm.recycle(); note("profile exit dialog → «Назад»"); back(() -> post(() -> closeAll(then), BACK_SETTLE_MS)); return; }
+                if (a.cross != null) {
+                    float fx = a.cross[0] / bm.getWidth(), fy = a.cross[1] / bm.getHeight(); bm.recycle();
+                    setStatus("Профиль: закрываю окно крестиком");
+                    tapThen(fx, fy, () -> closeAll(then), BACK_SETTLE_MS);
+                    return;
+                }
+                if ("CITY".equals(a.scene) || backsUsed >= BACKS_MAX) { // на городе без аватара «Назад» нельзя — спросит выход
+                    save(bm, key + "_stuck"); bm.recycle(); stop(false, "Профиль: не вижу ни крестика, ни города — остановлено, снимок сохранён"); return;
+                }
+                backsUsed++; bm.recycle();
+                setStatus("Профиль: окно без крестика — «Назад»");
+                back(() -> post(() -> closeAll(then), BACK_SETTLE_MS));
+            });
+        }
+        private void finish(String problem) {
+            if (problem != null) note("profile: " + problem);
+            else note("profile ok");
+            after(st.optLong("after", 500));
+        }
+        private void tapThen(float fx, float fy, Runnable then) { tapThen(fx, fy, then, wait); }
+        private void tapThen(float fx, float fy, final Runnable then, long settle) {
+            float[] px = frac(fx, fy);
+            touch(px[0], px[1], px[0], px[1], 60, 0, () -> post(then, settle));
+        }
+        private void look(final Looked done) {
+            frame(bm -> analyze(bm, false, true, a -> done.got(bm, a)));
+        }
+    }
+    private interface Looked { void got(Bitmap bm, Analysis a); }
+
     /** После шага scene: кадр обязан оставаться той же сценой. Иначе — диагностический снимок и стоп. */
     private boolean sceneAllowed(Analysis a, Bitmap bm, String what) {
         if (stopped) { bm.recycle(); return false; }
@@ -494,6 +638,9 @@ final class ScriptRunner {
         List<BuildingPlates.Target> plates = new ArrayList<>();
         boolean[] noTap; // по подписи/картинке — сбор ресурсов или ворота отряда; null — модель зданий не загрузилась
         int[] types;     // тип здания для каждой подписи (BuildingId, 0 — не узнано)
+        // ui (шаг profile): верх рамки аватара (-1 — интерфейса города нет), крестик окна и кнопка «Усиление!» в пикселях,
+        // число уверенно прочитанных строк «Подробностей мощи» (0 — это не то окно)
+        int avatarTop = -1; float[] cross, boost; int powerRows;
     }
     private interface FrameDone { void got(Bitmap bm); }
     private interface AnalysisDone { void got(Analysis a); }
@@ -531,7 +678,8 @@ final class ScriptRunner {
     }
     /** Сцена + сетка яркости в рабочем потоке; результат и тот же кадр — снова в главном. */
     private void analyze(final Bitmap bm, final AnalysisDone done) { analyze(bm, false, done); }
-    private void analyze(final Bitmap bm, final boolean plates, final AnalysisDone done) {
+    private void analyze(final Bitmap bm, final boolean plates, final AnalysisDone done) { analyze(bm, plates, false, done); }
+    private void analyze(final Bitmap bm, final boolean plates, final boolean ui, final AnalysisDone done) {
         Handler w = worker;
         boolean posted = w != null && w.post(() -> {
             final Analysis a = new Analysis();
@@ -549,6 +697,19 @@ final class ScriptRunner {
                     a.plates = BuildingPlates.plan(px, bw, bh);
                     a.types = new int[a.plates.size()];
                     try { a.noTap = BuildingId.get(ctx).noTap(px, bw, bh, a.plates, a.types); } catch (Exception e) { a.noTap = null; }
+                }
+                if (ui) {
+                    a.avatarTop = HelperScript.avatarTop(px, bw, bh);
+                    a.cross = a.exitDialog ? null : HelperScript.closeCross(px, bw, bh);
+                    if (a.cross != null) {
+                        a.boost = HelperScript.boostButton(px, bw, bh, a.cross[1]);
+                        // «Подробности мощи»: строки сверяются со словарём и суммой части — заодно пополняют профиль мощи
+                        try {
+                            List<PowerDetailsReader.Item> rows = PowerDetailsReader.readPage(bm, RuTextOcrCnn.get(ctx));
+                            a.powerRows = rows.size();
+                            if (!rows.isEmpty()) PowerDetailsReader.store(ProfileDb.get(ctx), rows, System.currentTimeMillis());
+                        } catch (Exception e) { a.powerRows = 0; }
+                    }
                 }
             } catch (Throwable e) { a.scene = "UNKNOWN"; a.plates = new ArrayList<>(); a.noTap = null; }
             if (!main.post(() -> { if (stopped) { bm.recycle(); return; } done.got(a); })) bm.recycle();

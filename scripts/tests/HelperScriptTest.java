@@ -62,10 +62,11 @@ public class HelperScriptTest {
         int scriptFiles = 0;
         for (File f : repoDir.listFiles()) if (f.getName().endsWith(".json")) scriptFiles++;
         ok(scriptFiles == 1, "в helper_scripts один скрипт города (обход героев встроен в APK)");
-        ok(new JSONObject(read(new File(repoDir, "city_sweep.json"))).getInt("schema") == 3, "обход города — схема 3 (APK 1.0.66 его отклонит и не запустит старую разведку)");
+        ok(new JSONObject(read(new File(repoDir, "city_sweep.json"))).getInt("schema") == 4, "обход города — схема 4 (шаг profile; APK 1.0.67 его отклонит и оставит встроенный)");
+        ok("profile".equals(city.steps.getJSONObject(1).getString("op")), "обход города: сразу после «город» — профиль (аватар → мощь → «Усиление!»), до отдаления");
 
         // --- отказы ---
-        ok(rejects("{\"schema\":4,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
+        ok(rejects("{\"schema\":5,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
         // --- разведка зданий (схема 2, шаг probe) ---
         String probeOk = "{\"op\":\"probe\",\"key\":\"bld\",\"max\":6}";
         ok(rejects(wrap(probeOk), "схеме 3"), "probe в схеме 1 — отказ (старый APK такой скрипт не знает)");
@@ -76,6 +77,49 @@ public class HelperScriptTest {
         ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"bld\",\"backs\":9}").replace("\"schema\":1", "\"schema\":3"), "backs вне"), "probe: больше 4 «Назад» — отказ");
         ok(rejects(wrap("{\"op\":\"probe\",\"key\":\"buildings_recon_x\"}").replace("\"schema\":1", "\"schema\":3"), "до 12"), "probe: длинный ключ снимка — отказ");
         ok(rejects(wrap("{\"op\":\"probe\"}").replace("\"schema\":1", "\"schema\":3"), "key"), "probe без ключа — отказ");
+        // --- профиль командира (схема 4, шаг profile) ---
+        String profOk = "{\"op\":\"profile\",\"key\":\"prof\",\"scrolls\":4}";
+        ok(rejects(wrap(profOk).replace("\"schema\":1", "\"schema\":3"), "схеме 4"), "profile в схеме 3 — отказ (APK 1.0.67 его не знает)");
+        ok(HelperScript.parse(wrap(profOk).replace("\"schema\":1", "\"schema\":4"), "test").steps.length() == 1, "profile в схеме 4 — принят");
+        ok(rejects(wrap("{\"op\":\"profile\",\"key\":\"prof\",\"scrolls\":9}").replace("\"schema\":1", "\"schema\":4"), "scrolls вне"), "profile: больше 8 прокруток — отказ");
+        ok(rejects(wrap("{\"op\":\"profile\",\"key\":\"prof\",\"wait\":300}").replace("\"schema\":1", "\"schema\":4"), "wait вне"), "profile: ожидание меньше 0,8 с — отказ");
+        ok(rejects(wrap("{\"op\":\"profile\"}").replace("\"schema\":1", "\"schema\":4"), "key"), "profile без ключа — отказ");
+        // Кадры видео игрока 14.12 и BlueStacks 1.0.67: рамка аватара, крестик окна, кнопка «Усиление!».
+        {
+            Bitmap c14 = load(new File(raw, "prof14_city.raw")), b67 = load(new File(raw, "bs67_probe_base.raw"));
+            int t14 = HelperScript.avatarTop(pixels(c14), c14.getWidth(), c14.getHeight()), t67 = HelperScript.avatarTop(pixels(b67), b67.getWidth(), b67.getHeight());
+            ok(Math.abs(t14 - 83) <= 2, "телефон: верх рамки аватара y=" + t14 + " (вырез сверху)");
+            ok(Math.abs(t67 - 9) <= 2, "BlueStacks: верх рамки аватара y=" + t67);
+            float[] pw = HelperScript.powerTap(t14, 720), av = HelperScript.avatarTap(t14, 720);
+            ok(Math.abs(pw[1] - 188) <= 8 && pw[0] > 150 && pw[0] < 290, "телефон: точка мощи на числе «141,542,585» (y≈188)");
+            ok(Math.abs(av[0] - 57) <= 10 && Math.abs(av[1] - 130) <= 10, "телефон: точка аватара в центре портрета");
+            float[] pb = HelperScript.powerTap(t67, 720);
+            ok(Math.abs(pb[1] - 112) <= 8, "BlueStacks: точка мощи на числе «143,106,098» (y≈112)");
+            for (String nm : new String[]{"bs67_ring_statue", "phone66_ring_statue_zoomed", "phone66_exit_dialog_city", "prof14_profile", "prof14_power_top", "prof14_boost_top", "prof14_popular_popup"}) {
+                Bitmap f = load(new File(raw, nm + ".raw"));
+                ok(HelperScript.avatarTop(pixels(f), f.getWidth(), f.getHeight()) < 0, nm + ": интерфейс города скрыт/затемнён — аватар не найден (нажатий нет)");
+            }
+            String[][] crosses = {{"prof14_profile", "662", "338"}, {"prof14_power_top", "666", "379"}, {"prof14_power_scrolled", "666", "379"}, {"prof14_boost_top", "665", "378"}, {"prof14_boost_scrolled", "665", "378"}};
+            for (String[] q : crosses) {
+                Bitmap f = load(new File(raw, q[0] + ".raw"));
+                float[] c = HelperScript.closeCross(pixels(f), f.getWidth(), f.getHeight());
+                ok(c != null && Math.abs(c[0] - Integer.parseInt(q[1])) <= 6 && Math.abs(c[1] - Integer.parseInt(q[2])) <= 6, q[0] + ": крестик окна найден");
+            }
+            for (String nm : new String[]{"prof14_city", "prof14_popular_popup", "bs67_probe_base", "bs67_ring_closed", "bs67_ring_statue", "phone66_r03_c06", "phone66_ring_statue_zoomed", "phone66_win_camp", "phone66_win_rewards", "sweep65_run1_r03_c01", "city_clean_1208", "world_clean_1211", "territory", "world", "roster"}) {
+                Bitmap f = load(new File(raw, nm + ".raw"));
+                ok(HelperScript.closeCross(pixels(f), f.getWidth(), f.getHeight()) == null, nm + ": крестика нет — нажимать нечего");
+            }
+            for (String nm : new String[]{"prof14_power_top", "prof14_power_scrolled"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                float[] c = HelperScript.closeCross(px, f.getWidth(), f.getHeight()), b = HelperScript.boostButton(px, f.getWidth(), f.getHeight(), c[1]);
+                ok(b != null && Math.abs(b[0] - 360) <= 20 && Math.abs(b[1] - 1188) <= 15, nm + ": кнопка «Усиление!» найдена");
+            }
+            for (String nm : new String[]{"prof14_profile", "prof14_boost_top", "prof14_boost_scrolled"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                float[] c = HelperScript.closeCross(px, f.getWidth(), f.getHeight());
+                ok(HelperScript.boostButton(px, f.getWidth(), f.getHeight(), c[1]) == null, nm + ": оранжевой «Усиление!» нет (кнопки «Вперед» не трогаем)");
+            }
+        }
         // Разведка внутри обхода: probe — после отдаления (подписи видны), до обхода змейкой; после разведки снова «город»
         // и отдаление (камера могла приблизиться к зданию), затем змейка.
         boolean zoomed = false, sweepAfter = false; int probesSeen = 0, lastProbe = -1, sceneAfter = -1, pinchAfter = -1, sweepAt = -1;

@@ -11,7 +11,7 @@ import java.util.Locale;
  * Декларативный скрипт автопрохода (запрос 14.12: обход города; скрипты из GitHub без нового APK).
  *
  * Скрипт — ТОЛЬКО данные (JSON), не код: Помощник выполняет фиксированный набор безопасных шагов
- * (scene / wait / tap / swipe / pinch / shot / back / sweep / probe), каждый с проверкой диапазонов.
+ * (scene / wait / tap / swipe / pinch / shot / back / sweep / probe / profile), каждый с проверкой диапазонов.
  * Неизвестный шаг, поле вне диапазона, лишняя версия схемы или превышение бюджета жестов — отказ
  * целиком, а не «выполню, что понял». Класс чистый (только org.json), проверяется на JVM.
  */
@@ -22,12 +22,16 @@ final class HelperScript {
      * Шаг probe — только в схеме 3: APK 1.0.66 знает схему 2, и его разведка собрала противоядия на телефоне; скрипт
      * схемы 3 он отклонит («обнови APK») и оставит встроенный обход без нажатий.
      */
-    static final int SCHEMA = 3;
+    /**
+     * 4 (15.12) — шаг profile: профиль командира в начале «Обхода города» (аватар → ник/альянс/сервер, общая мощь →
+     * «Подробности мощи» → «Усиление!»). APK 1.0.67 знает схему 3 и такой скрипт отклонит, оставив встроенный v4.
+     */
+    static final int SCHEMA = 4;
     static final int MAX_BYTES = 64 * 1024;
     static final int MAX_STEPS = 60;
     /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
-    // 15.12: единый «Обход города» = разведка 3 видов (≤ 3 × 97) + обход змейкой (≤ 230). Верхняя оценка, не счётчик.
-    static final int MAX_ACTIONS = 600;
+    // 15.12: единый «Обход города» = профиль (≤ 49) + разведка 3 видов (≤ 3 × 97) + обход змейкой (≤ 230). Верхняя оценка, не счётчик.
+    static final int MAX_ACTIONS = 700;
     static final String KEY_RE = "[a-z0-9_]{1,40}";
     static final String ID_RE = "[a-z0-9_]{1,40}";
 
@@ -62,6 +66,7 @@ final class HelperScript {
             JSONObject st = steps.optJSONObject(i);
             if (st == null) throw new IllegalArgumentException("шаг " + (i + 1) + " не объект");
             if (schema < 3 && "probe".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": probe — только в схеме 3 (старая разведка собирала ресурсы)");
+            if (schema < 4 && "profile".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": profile — только в схеме 4");
             try { actions += validateStep(st); }
             catch (IllegalArgumentException e) { throw new IllegalArgumentException("шаг " + (i + 1) + ": " + e.getMessage()); }
         }
@@ -114,6 +119,16 @@ final class HelperScript {
                 int max = (int) num(st, "max", 1, 12, 6), backs = (int) num(st, "backs", 1, 4, 3);
                 num(st, "close_diff", 0.5, 30, 4); num(st, "after", 0, 15000, 500);
                 return 1 + max * (18 + 2 * backs);
+            }
+            case "profile": {
+                // Профиль: аватар + кадр, мощь + кадр (+ повтор кадра), «Усиление!» + кадр, по scrolls прокруток (жест + кадр)
+                // в двух окнах, до 6 закрытий (крестик/«Назад» + кадр) дважды.
+                key(st, true);
+                if (st.optString("key").length() > 12) throw new IllegalArgumentException("profile.key: до 12 символов");
+                int scrolls = (int) num(st, "scrolls", 0, 8, 4);
+                num(st, "after", 0, 15000, 500);
+                if (st.has("wait") && st.optDouble("wait") < 800) throw new IllegalArgumentException("wait вне 800…15000");
+                return 9 + 2 * 2 * scrolls + 2 * 2 * 6;
             }
             case "sweep": {
                 key(st, true);
@@ -341,6 +356,129 @@ final class HelperScript {
     }
 
     /** Имя снимка клетки: city_r02_c03_d18 (d — разница с предыдущим кадром, для настройки порога). */
+    // ---------- профиль командира (15.12, видео игрока 14.12): аватар, крестик окна, кнопка «Усиление!» ----------
+
+    /**
+     * Верх рамки аватара в левом верхнем углу города (y в пикселях) или -1. Рамка — две светлые полосы на всю ширину
+     * аватара с шагом ≈ 90 px (при ширине 720): BlueStacks 720×1280 — y 9/99, телефон 720×1560 — y 83/173 (вырез сверху).
+     * Поэтому точки нажатия считаются от найденной рамки, а не долей высоты экрана.
+     */
+    static int avatarTop(int[] argb, int w, int h) {
+        if (argb == null || w < 200 || h < w) return -1;
+        float k = w / 720f;
+        int x0 = Math.round(15 * k), x1 = Math.round(100 * k), yMax = Math.min(h - 1, Math.round(0.22f * h));
+        boolean[] bright = new boolean[yMax + 1];
+        for (int y = 0; y <= yMax; y++) {
+            int b = 0;
+            for (int x = x0; x < x1; x++) {
+                int c = argb[y * w + x];
+                if ((((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255)) > 3 * 190) b++;
+            }
+            bright[y] = b >= 0.95f * (x1 - x0);
+        }
+        int lo = Math.round(84 * k), hi = Math.round(97 * k);
+        for (int y = 0; y + 2 <= yMax; y++) {
+            if (!bright[y] || !bright[y + 1] || !bright[y + 2]) continue;
+            for (int d = lo; d <= hi && y + d + 2 <= yMax; d++)
+                if (bright[y + d] && bright[y + d + 1] && bright[y + d + 2]) return y;
+        }
+        return -1;
+    }
+
+    /** Центр аватара (пиксели) по верху рамки. */
+    static float[] avatarTap(int top, int w) { float k = w / 720f; return new float[]{57 * k, top + 47 * k}; }
+    /** Число общей мощи под аватаром (на кадрах: BlueStacks «143,106,098» y 112, телефон «141,542,585» y 188). */
+    static float[] powerTap(int top, int w) { float k = w / 720f; return new float[]{205 * k, top + 102 * k}; }
+
+    /**
+     * Белый крестик «закрыть» в правом верхнем углу окна игры (профиль, «Подробности мощи», «Усиление») — центр в
+     * пикселях или null. Признаки: белое пятно 30–46 px (при ширине 720), почти квадратное, заполнено на 35–62 %, обе
+     * диагонали белые, середины сторон — нет (это «X», а не кружок или кнопка), вокруг тёмная шапка окна.
+     */
+    static float[] closeCross(int[] argb, int w, int h) {
+        if (argb == null || w < 200 || h < w) return null;
+        float k = w / 720f;
+        int x0 = Math.round(0.78f * w), x1 = Math.round(0.995f * w), y0 = Math.round(0.04f * h), y1 = Math.round(0.6f * h);
+        int rw = x1 - x0, rh = y1 - y0;
+        boolean[] m = new boolean[rw * rh];
+        for (int y = 0; y < rh; y++) for (int x = 0; x < rw; x++) {
+            int c = argb[(y0 + y) * w + x0 + x];
+            m[y * rw + x] = Math.min(Math.min((c >> 16) & 255, (c >> 8) & 255), c & 255) > 205;
+        }
+        int[] lab = new int[rw * rh]; int[] stack = new int[rw * rh]; int next = 0;
+        float[] best = null;
+        for (int start = 0; start < m.length; start++) {
+            if (!m[start] || lab[start] != 0) continue;
+            int id = ++next, sp = 0, area = 0, bx0 = rw, by0 = rh, bx1 = -1, by1 = -1;
+            stack[sp++] = start; lab[start] = id;
+            while (sp > 0) {
+                int i = stack[--sp], x = i % rw, y = i / rw; area++;
+                if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
+                if (x > 0 && m[i - 1] && lab[i - 1] == 0) { lab[i - 1] = id; stack[sp++] = i - 1; }
+                if (x + 1 < rw && m[i + 1] && lab[i + 1] == 0) { lab[i + 1] = id; stack[sp++] = i + 1; }
+                if (y > 0 && m[i - rw] && lab[i - rw] == 0) { lab[i - rw] = id; stack[sp++] = i - rw; }
+                if (y + 1 < rh && m[i + rw] && lab[i + rw] == 0) { lab[i + rw] = id; stack[sp++] = i + rw; }
+            }
+            int bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
+            if (bw < 30 * k || bw > 46 * k || bh < 30 * k || bh > 46 * k) continue;
+            double fill = area / (double) (bw * bh);
+            if (fill < 0.35 || fill > 0.62) continue;
+            int d1 = 0, d2 = 0;
+            for (int t = 0; t < 17; t++) {
+                double f = 0.1 + 0.05 * t;
+                int yy = by0 + (int) (f * (bh - 1)), xa = bx0 + (int) (f * (bw - 1)), xb = bx0 + (int) ((1 - f) * (bw - 1));
+                if (lab[yy * rw + xa] == id) d1++;
+                if (lab[yy * rw + xb] == id) d2++;
+            }
+            if (d1 < 14 || d2 < 14) continue; // ≥ 0,8 of both diagonals
+            int cx = bx0 + bw / 2, cy = by0 + bh / 2;
+            if (lab[by0 * rw + cx] == id || lab[by1 * rw + cx] == id || lab[cy * rw + bx0] == id || lab[cy * rw + bx1] == id) continue;
+            // тёмная шапка вокруг пятна
+            long sum = 0; int cnt = 0, pad = Math.max(3, Math.round(8 * k));
+            for (int y = Math.max(0, by0 - pad); y <= Math.min(rh - 1, by1 + pad); y++)
+                for (int x = Math.max(0, bx0 - pad); x <= Math.min(rw - 1, bx1 + pad); x++) {
+                    if (x >= bx0 && x <= bx1 && y >= by0 && y <= by1) continue;
+                    int c = argb[(y0 + y) * w + x0 + x];
+                    sum += ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255); cnt++;
+                }
+            if (cnt == 0 || sum / (3.0 * cnt) > 125) continue;
+            float[] c = {x0 + cx, y0 + cy};
+            if (best == null || c[1] < best[1]) best = c; // верхний — крестик самого верхнего окна
+        }
+        return best;
+    }
+
+    /**
+     * Оранжевая кнопка «Усиление!» внизу окна «Подробности мощи» — центр в пикселях или null. Ищется ниже крестика окна
+     * (на кадре телефона крестик y 379, кнопка y 1188 — на 809 px ниже), по ширине кнопки ≥ 180 px при ширине 720.
+     */
+    static float[] boostButton(int[] argb, int w, int h, float crossY) {
+        if (argb == null || w < 200 || h < w) return null;
+        float k = w / 720f;
+        int x0 = Math.round(0.12f * w), x1 = Math.round(0.88f * w);
+        int y0 = Math.max(0, Math.round(crossY + 600 * k)), y1 = Math.min(h, Math.round(crossY + 1000 * k));
+        if (y1 - y0 < 40 * k) return null;
+        int minX = w, maxX = -1, minY = h, maxY = -1; long sx = 0, sy = 0; int cnt = 0;
+        int[] rowCount = new int[y1 - y0];
+        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) {
+            int c = argb[y * w + x], r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            if (r > 215 && g > 120 && g < 205 && b < 90 && r - b > 150) rowCount[y - y0]++;
+        }
+        // строки, где оранжевого ≥ 180 px: это тело кнопки, а не значок
+        for (int y = y0; y < y1; y++) {
+            if (rowCount[y - y0] < 180 * k) continue;
+            for (int x = x0; x < x1; x++) {
+                int c = argb[y * w + x], r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                if (r > 215 && g > 120 && g < 205 && b < 90 && r - b > 150) { sx += x; sy += y; cnt++; if (x < minX) minX = x; if (x > maxX) maxX = x; }
+            }
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+        if (cnt == 0) return null;
+        int bw = maxX - minX + 1, bh = maxY - minY + 1;
+        if (bw < 180 * k || bw > 420 * k || bh < 25 * k || bh > 110 * k) return null;
+        return new float[]{sx / (float) cnt, sy / (float) cnt};
+    }
+
     static String cellKey(String key, int row, int col, double diff, String suffix) {
         String k = String.format(Locale.ROOT, "%s_r%02d_c%02d_d%d%s", key, row + 1, col + 1, (int) Math.round(Math.min(diff, 255)), suffix == null ? "" : suffix);
         return k.length() > 60 ? k.substring(0, 60) : k;

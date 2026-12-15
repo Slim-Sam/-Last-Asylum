@@ -140,6 +140,24 @@ public class PowerDetailsReaderTest {
                 "чужое окно " + neg + " не читается: " + dump(items));
         }
 
+        // Видео игрока 14.12 (телефон 720×1552): шаг profile «Обхода города» опознаёт окно по readPage — строки есть
+        // только у «Подробностей мощи» (сверху и после прокрутки), у профиля и «Усиления» — пусто.
+        for (String pos : new String[]{"prof14_power_top", "prof14_power_scrolled"}) {
+            List<PowerDetailsReader.Item> items = PowerDetailsReader.readPage(loadRaw(new File(frames, pos + ".raw")), ocr);
+            check(!items.isEmpty(), "видео 14.12: " + pos + " — окно «Подробности мощи» опознано: " + dump(items));
+        }
+        {
+            List<PowerDetailsReader.Item> v14 = PowerDetailsReader.readPage(loadRaw(new File(frames, "prof14_power_top.raw")), ocr);
+            JSONObject r14 = new JSONObject();
+            List<String> d14 = PowerDetailsReader.apply(r14, v14, 1L);
+            check(d14.contains("Герой") && d14.contains("Солдат") && d14.contains("Здание") && d14.contains("Технология"),
+                "видео 14.12: верх окна даёт 4 части, сверенные суммой: " + d14);
+        }
+        for (String neg : new String[]{"prof14_profile", "prof14_boost_top", "prof14_boost_scrolled", "prof14_city"}) {
+            List<PowerDetailsReader.Item> items = PowerDetailsReader.readPage(loadRaw(new File(frames, neg + ".raw")), ocr);
+            check(items.isEmpty(), "видео 14.12: " + neg + " — не «Подробности мощи»: " + dump(items));
+        }
+
         // Подписи: опечатки распознавания допустимы, чужие заголовки — нет.
         check(PowerDetailsReader.similarity("3вёздный рейтинг героя", "Звездный рейтинг героя") == 1.0, "«ё» = «е», «3» = «З»");
         check(PowerDetailsReader.similarity("б8орон", "Ворон") > 0.8, "«8» = «В»");

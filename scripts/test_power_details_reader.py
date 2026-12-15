@@ -92,6 +92,8 @@ def main() -> int:
             write_raw(im.resize((720, round(720 * im.height / im.width)), Image.Resampling.BILINEAR), frames / f'{name}_720.raw')
             write_raw(as_169(im), frames / f'{name}_169.raw')
         write_raw(Image.open(FIX / 'hero_chart_negative.jpg'), frames / 'hero_chart_negative.raw')
+        for name in ('power_top', 'power_scrolled', 'profile', 'boost_top', 'boost_scrolled', 'city'):
+            write_raw(Image.open(REPO / 'scripts/fixtures/profile_phone14' / f'{name}.jpg'), frames / f'prof14_{name}.raw')
         stubs = t / 'stubs'
         for rel, text in {'android/graphics/Bitmap.java': BITMAP, 'android/content/res/AssetManager.java': ASSET_MANAGER,
                           'android/content/Context.java': CONTEXT, 'android/util/AtomicFile.java': ATOMIC}.items():

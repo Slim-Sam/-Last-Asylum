@@ -1,0 +1,41 @@
+{
+ "source": "видео игрока 14.12.2026 23:00–23:07 (Помощник 1.0.66, телефон 720×1552), части 1 и 9",
+ "sha256": {
+  "city.jpg": "56d5d261ef4775343daef9392af41066e4ff98d29f20666ce672085e4b655068",
+  "profile.jpg": "56fa4b7e53224116dde5740ed36c4228dece092abe655aba2b7b19bead8302e4",
+  "popular_popup.jpg": "e2b65e96c46b25bed674e96fb63c68acd7aaa10a534c294a6baf9750beaaeac3",
+  "power_top.jpg": "c567c9a8448bbcf5afe98004936aa2c380531cb71b7b25a8d583b1b5abdc180a",
+  "power_scrolled.jpg": "d3d03b1bd52c52e3316b60fd2b719f5c8f544cf51461ae4e5620136691d355db",
+  "boost_top.jpg": "2ab6efea1808f804897e4c6af69436f357badf32fb9ec1b0d70428323238848b",
+  "boost_scrolled.jpg": "ff898b05c04b9002eebc3e912203c85a149ef58b97c74d62ed5eb62143bcbace"
+ },
+ "video_frame": {
+  "city.jpg": "f8_355",
+  "profile.jpg": "f0_399",
+  "popular_popup.jpg": "f0_456",
+  "power_top.jpg": "f8_497",
+  "power_scrolled.jpg": "f8_639",
+  "boost_top.jpg": "f8_710",
+  "boost_scrolled.jpg": "f9_240"
+ },
+ "expect": {
+  "avatar_top": {
+   "city.jpg": 83
+  },
+  "cross": [
+   "profile.jpg",
+   "power_top.jpg",
+   "power_scrolled.jpg",
+   "boost_top.jpg",
+   "boost_scrolled.jpg"
+  ],
+  "no_cross": [
+   "city.jpg",
+   "popular_popup.jpg"
+  ],
+  "boost_button": [
+   "power_top.jpg",
+   "power_scrolled.jpg"
+  ]
+ }
+}
