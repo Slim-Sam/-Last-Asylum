@@ -42,6 +42,16 @@ def static_checks():
     assert 'if(player!=null||teacher!=null||scriptRunner!=null)' in overlay, 'CNN sweep refuses while a script runs'
     assert 'if(player!=null||teacher!=null||heroSweep!=null||cnnInspector!=null){' in overlay, 'script refuses while others run'
     assert 'if(scriptRunner!=null)scriptRunner.stopByUser();' in overlay, 'onDestroy stops the script'
+    # 15.12: one «Скрипт ▼» button on the panel with our two scripts; no other run buttons anywhere on the panel
+    assert 'button(menu==7?"Скрипт ▲":"Скрипт ▼"' in overlay and 'else if(menu==7)scriptList(card);' in overlay
+    assert 'Герои (авто' not in overlay, 'old hero-sweep buttons removed'
+    lst = overlay[overlay.index('private void scriptList'):overlay.index('private void modelsMenu')]
+    assert lst.count('startOrStopCnnSweep()') == 1 and lst.count('startOrStopScript(sc)') == 1 and '"▶ Обход героев"' in lst
+    assert 'static final String[] SCRIPT_IDS={"city_sweep"};' in overlay and 'contains(sc0.id))continue;' in lst, 'only our scripts are listed'
+    auto = overlay[overlay.index('private void autoMenu'):overlay.index('private boolean play(')]
+    assert 'startOrStopScript' not in auto and 'startOrStopCnnSweep' not in auto and 'fetchScripts' not in auto, '«Ещё» has no script buttons'
+    assert overlay.count('startOrStopScript(') == 2 and overlay.count('RemoteScripts.available(') == 1, 'scripts start only from the «Скрипт» list'
+    assert overlay.count('v->startOrStopCnnSweep()') == 1, 'hero sweep starts only from the «Скрипт» list (stop bar uses its own lambda)'
     # loader: private repo check, sha, schema validation; no raw.githubusercontent / arbitrary URLs
     assert 'ProfileUploader.checkPrivate(token)' in remote
     assert 'HelperScript.gitBlobSha(data)' in remote and 'HelperScript.parse(text' in remote

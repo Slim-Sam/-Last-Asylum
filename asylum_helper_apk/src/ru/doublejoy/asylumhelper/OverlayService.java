@@ -254,12 +254,13 @@ public class OverlayService extends Service {
             Button main=button("↗",0xff4182d1,0xff93c5fd),min=button("−",0xff4a5f76,0xff9cb4cc),close=button("×",0xffa62c38,0xfffca5a5);
             add(header,main,dp(30),26);add(header,min,dp(30),26);add(header,close,dp(30),26);card.addView(header);
             main.setOnClickListener(v->openMain());min.setOnClickListener(v->{collapsed=true;menu=0;render();});close.setOnClickListener(v->stopSelf());
-            // Главный однострочный ряд кнопок в стиле Last Asylum: Герои (авто) · Снимок · Видео · Отпр.
+            // Главный однострочный ряд кнопок в стиле Last Asylum: Скрипт ▼ · Снимок · Видео · Отпр.
+            // 15.12 (игрок): одна кнопка «Скрипт» со списком наших скриптов вместо отдельных кнопок запуска.
             LinearLayout actions=new LinearLayout(this);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(36));ap.topMargin=dp(5);card.addView(actions,ap);
-            Button sweepQuick=button("Герои (авто)",0xff3f83d4,0xff245596);
+            Button sweepQuick=button(menu==7?"Скрипт ▲":"Скрипт ▼",0xff3f83d4,0xff245596);
             Button capture=button("Снимок",0xff546b84,0xff34465a),video=button("● Видео",0xff546b84,0xff34465a),send=button(qCnt>0?("Отпр. ("+qCnt+")"):"Отпр.",0xff469c33,0xff28661b);
             actions.addView(sweepQuick,new LinearLayout.LayoutParams(0,-1,1.30f));addWeighted(actions,capture,.92f);addWeighted(actions,video,.96f);addWeighted(actions,send,1.02f);
-            sweepQuick.setOnClickListener(v->startOrStopCnnSweep());
+            sweepQuick.setOnClickListener(v->{menu=menu==7?0:7;armDelete=-1;render();});
             capture.setOnClickListener(v->{if(needLesson())return;if(!CaptureService.takeScreenshot(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});
             video.setOnClickListener(v->{if(needLesson())return;menu=0;if(!CaptureService.startVideo(captureKey()))Toast.makeText(this,"Сначала нажми «В игру» и разреши захват экрана",Toast.LENGTH_LONG).show();});
             send.setOnClickListener(v->launch("upload"));
@@ -310,6 +311,7 @@ public class OverlayService extends Service {
             else if(menu==3&&heroPath){final List<String> hcats=heroCats();String[] names=new String[hcats.size()];for(int i=0;i<names.length;i++)names[i]=catLabel(hcats.get(i));
                 options(card,names,catLabel(heroCat),i->{heroCat=hcats.get(i);menu=0;render();});}
             else if(menu==5)autoMenu(card,path);
+            else if(menu==7)scriptList(card);
             else if(menu==6&&lessonPath){final List<String> titles=new ArrayList<>(),lkeys=new ArrayList<>();
                 for(int i=0;i<LESSON_KEYS.length;i++){titles.add(LESSON_TITLES[i]);lkeys.add(LESSON_KEYS[i]);}
                 JSONArray ls=ProfileUploader.lessons(this); // свои уроки игрока, записанные раньше
@@ -442,19 +444,12 @@ public class OverlayService extends Service {
             menu=0;String name=path.length()>60?path.substring(0,60):path;
             startTeaching(name);
         });
-        if(heroSweep==null){
-            LinearLayout brow=new LinearLayout(this);LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(-1,dp(34));bp2.topMargin=dp(4);box.addView(brow,bp2);
-            boolean runningCnn=cnnInspector!=null&&cnnInspector.running();
-            boolean finishingCnn=cnnInspector!=null&&!runningCnn;
-            Button sweep=button(finishingCnn?"Завершение обхода…":runningCnn?"■ Остановить автообход героев":"Герои (авто, 11 шагов CNN)",
-                runningCnn?0xff7f1d1d:0xff3f83d4,runningCnn?0xfff87171:0xff93c5fd);
-            addWeighted(brow,sweep,1.2f);
-            Button repBtn=button("Кадр в отчёт",0xff4a5f76,0xff8ba6c4);
-            addWeighted(brow,repBtn,0.8f);
-            sweep.setOnClickListener(v->startOrStopCnnSweep());
-            repBtn.setOnClickListener(v->captureReport());
-        }
-        scriptsMenu(box);
+        // Скрипты запускаются только из «Скрипт ▼» на главном ряду (15.12); здесь — кадр в отчёт и сети.
+        LinearLayout brow=new LinearLayout(this);LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(-1,dp(34));bp2.topMargin=dp(4);box.addView(brow,bp2);
+        Button repBtn=button("Кадр в отчёт",0xff4a5f76,0xff8ba6c4);
+        brow.addView(repBtn,new LinearLayout.LayoutParams(-1,-1));
+        repBtn.setOnClickListener(v->captureReport());
+        modelsMenu(box);
         if(duty!=null){
             LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp1=new LinearLayout.LayoutParams(-1,dp(34));dp1.topMargin=dp(4);box.addView(drow,dp1);
             boolean don=duty.isOn();Button dbtn=button(don?"Дежурство: ВКЛ":"Дежурство: выкл",don?0xff7c3aed:0xff334155,don?0xffc4b5fd:0xff94a3b8),rbtn=button("Отчёт сейчас",0xff1e3a8a,0xff60a5fa);
@@ -606,23 +601,38 @@ public class OverlayService extends Service {
         // onFinished so its error message is not discarded as an old callback.
         cnnInspector.start();
     }
-    /** Меню «Авто» → скрипты (14.12): встроенные и загруженные из GitHub; «⬇ Скрипты» — загрузить без нового APK. */
-    private void scriptsMenu(LinearLayout box){
-        java.util.List<HelperScript> scripts=RemoteScripts.available(this);
-        boolean busy=RemoteScripts.isRunning();
-        for(int i=0;i<scripts.size()&&i<4;i++){
-            final HelperScript sc=scripts.get(i);
-            LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(34));rp.topMargin=dp(4);box.addView(row,rp);
+    /**
+     * «Скрипт ▼» (15.12, игрок: «кнопка Скрипт с выпадающим списком, там список наших скриптов, другие с плашки убрать»).
+     * Скриптов ровно два: «Обход героев» (встроенный нейрообход) и «Обход города» (city_sweep — встроенный или новее из
+     * GitHub). Чужие id в список не попадают, даже если лежат в загруженных. Повторное нажатие на идущий — стоп.
+     */
+    static final String[] SCRIPT_IDS={"city_sweep"};
+    private void scriptList(LinearLayout card){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(4);card.addView(box,bp);
+        boolean runningCnn=cnnInspector!=null&&cnnInspector.running(),finishingCnn=cnnInspector!=null&&!runningCnn;
+        LinearLayout hrow=new LinearLayout(this);box.addView(hrow,new LinearLayout.LayoutParams(-1,dp(36)));
+        Button heroes=button(finishingCnn?"Завершение обхода…":runningCnn?"■ Остановить: Обход героев":"▶ Обход героев",
+            runningCnn?0xff7f1d1d:0xff166534,runningCnn?0xfff87171:0xff86efac);
+        heroes.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);hrow.addView(heroes,new LinearLayout.LayoutParams(-1,-1));
+        heroes.setOnClickListener(v->startOrStopCnnSweep());
+        boolean city=false;
+        for(HelperScript sc0:RemoteScripts.available(this)){
+            if(!java.util.Arrays.asList(SCRIPT_IDS).contains(sc0.id))continue;
+            final HelperScript sc=sc0;city=true;
+            LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(36));rp.topMargin=dp(4);box.addView(row,rp);
             boolean mine=scriptRunner!=null&&scriptRunner.running()&&sc.title.equals(scriptRunner.title());
             Button run=button(mine?"■ Остановить: "+sc.title:"▶ "+sc.title+" · v"+sc.version,mine?0xff7f1d1d:0xff166534,mine?0xfff87171:0xff86efac);
-            addWeighted(row,run,1.3f);
+            run.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);row.addView(run,new LinearLayout.LayoutParams(-1,-1));
             run.setOnClickListener(v->startOrStopScript(sc));
-            if(i==0){
-                Button dl=button(busy?"⏳ Загрузка…":"⬇ Скрипты",0xff334155,0xff94a3b8);
-                addWeighted(row,dl,0.7f);
-                dl.setOnClickListener(v->fetchScripts());
-            }
         }
+        if(!city){TextView t=text("«Обход города» не загружен (скрипт новее этого APK) — обнови скрипты или APK",10,0xfffca5a5);t.setPadding(dp(3),dp(4),0,0);box.addView(t);}
+        LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp2=new LinearLayout.LayoutParams(-1,dp(32));dp2.topMargin=dp(4);box.addView(drow,dp2);
+        Button dl=button(RemoteScripts.isRunning()?"⏳ Загрузка…":"⬇ Обновить скрипты из GitHub",0xff334155,0xff94a3b8);
+        drow.addView(dl,new LinearLayout.LayoutParams(-1,-1));dl.setOnClickListener(v->fetchScripts());
+        TextView hint=text("Запуск с карточки героя (герои) или из города (город). Нажатие на идущий скрипт — стоп.",9,0xff94a3b8);hint.setPadding(dp(3),dp(3),0,0);box.addView(hint);
+    }
+    /** Меню «Ещё» → сети: загрузка новых весов без APK и возврат встроенных. */
+    private void modelsMenu(LinearLayout box){
         LinearLayout mrow=new LinearLayout(this);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(34));mp.topMargin=dp(4);box.addView(mrow,mp);
         boolean mbusy=ModelUpdates.isRunning();
         Button mdl=button(mbusy?"⏳ Проверка сетей…":"⬇ Сети",0xff334155,0xff94a3b8);addWeighted(mrow,mdl,1f);
@@ -636,12 +646,6 @@ public class OverlayService extends Service {
             });
         }
         TextView ms=text(ModelUpdates.status(this),10,0xffcbd5e1);ms.setPadding(dp(3),dp(2),0,0);box.addView(ms);
-        if(scripts.isEmpty()){
-            LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(34));rp.topMargin=dp(4);box.addView(row,rp);
-            Button dl=button(busy?"⏳ Загрузка…":"⬇ Скрипты из GitHub",0xff334155,0xff94a3b8);
-            row.addView(dl,new LinearLayout.LayoutParams(-1,-1));
-            dl.setOnClickListener(v->fetchScripts());
-        }
     }
     private boolean armModelRollback;
     private void fetchModels(){
