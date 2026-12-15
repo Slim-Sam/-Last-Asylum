@@ -1004,6 +1004,12 @@ final class ProfileDb {
         } catch (org.json.JSONException e) { return null; }
     }
 
+    /** 16.12: числа окон маршрута «Обхода города» (RouteReader) — в отчёт; null, пока ничего не прочитано. */
+    public synchronized JSONObject routeSummary() {
+        JSONObject r = db.optJSONObject("account_route");
+        try { return r == null ? null : new JSONObject(r.toString()); } catch (org.json.JSONException e) { return null; }
+    }
+
     /** Раздел account для моста getAccountObservations() или "null", пока Помощник ничего не прочитал. */
     public synchronized String accountObservationsJson() {
         JSONObject account = db.optJSONObject("account");

@@ -122,6 +122,10 @@ def static_checks():
     assert 'a.fix == null || !a.fix.ok()' in visit and 'nudges < NUDGE_MAX' in visit, 'unknown camera → small drag, then skip — never a blind tap'
     assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 3, 'title re-checked after every tab/page/scroll'
     assert 'stop(false, name + ": экран не узнан' in visit, 'unknown screen → snapshot and stop'
+    # route numbers → profile right away (RouteReader); hall mentors are stored by Visit (it knows the tab)
+    assert 'readRoute(bm, px, a); // после «Подробностей мощи»' in runner and runner.index('a.powerRows = rows.size();') < runner.index('readRoute(bm, px, a); //')
+    assert 'storeRoute("mentors", tk.optString(t), RouteReader.mentorsJson(a.mentors))' in visit
+    assert 'ProfileDb.get(ctx).editRoot(root -> RouteReader.apply(root, section, sub, v, now))' in runner
     assert 'case "visit": new Visit(st).begin(); break;' in runner
     assert 'a.fix = CityLocator.get(ctx).locate(px, bw, bh, CityLocator.uiTop(a.avatarTop, bw));' in runner
     hs = (SRC / 'HelperScript.java').read_text(encoding='utf-8')
@@ -205,7 +209,7 @@ def main():
         sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
-        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader')]
         files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',

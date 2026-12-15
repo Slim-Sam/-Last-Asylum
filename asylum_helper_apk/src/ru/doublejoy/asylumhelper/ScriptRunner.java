@@ -775,6 +775,10 @@ final class ScriptRunner {
             float fx = (anchor[0] + (float) xy.optDouble(0) * kk) / lastW, fy = (anchor[1] + (float) xy.optDouble(1) * kk) / lastH;
             tapThen(fx, fy, () -> look((bm, a) -> {
                 if (!same(a)) { skip(bm, "t" + (t + 1) + "_lost", "tab_lost"); return; }
+                JSONArray tk = cur.optJSONArray("tab_keys");
+                if (a.mentors != null && tk != null) {
+                    try { storeRoute("mentors", tk.optString(t), RouteReader.mentorsJson(a.mentors)); } catch (Exception ignored) { }
+                }
                 save(bm, base + "_t" + (t + 1)); prev = a.grid; bm.recycle();
                 scrolled = 0;
                 scroll(t, () -> { tab++; nextTab(); });
@@ -889,6 +893,8 @@ final class ScriptRunner {
         // 16.12 (шаг visit): заголовок окна из HelperScript.TITLE_NAMES ("" — не узнан), белая «›» справа,
         // центры кнопок кольца слева направо (пикселы кадра), камера на карте города (null — не искалась/нет эталона)
         String title = ""; float[] chevron; List<float[]> ringCenters = new ArrayList<>(); CityLocator.Fix fix;
+        // 16.12 (RouteReader): уровни наставников вкладки Зала чести (пишет Visit — он знает вкладку); что записано в профиль
+        Integer[] mentors; String routeStored;
         int w = 1, h = 1; // размер кадра: cross/arrow — в пикселях кадра, emptySpot — в долях
     }
     private interface FrameDone { void got(Bitmap bm); }
@@ -968,12 +974,38 @@ final class ScriptRunner {
                             if (!rows.isEmpty()) PowerDetailsReader.store(ProfileDb.get(ctx), rows, System.currentTimeMillis());
                         } catch (Exception e) { a.powerRows = 0; }
                     }
+                    readRoute(bm, px, a); // после «Подробностей мощи»: их окно тоже с крестиком, профиль по нему не читается
                 }
             } catch (Throwable e) { a.scene = "UNKNOWN"; a.plates = new ArrayList<>(); a.noTap = null; }
             if (!main.post(() -> { if (stopped) { bm.recycle(); return; } done.got(a); })) bm.recycle();
         });
         if (!posted) { bm.recycle(); stop(false, "Рабочий поток скрипта остановлен"); }
     }
+    /**
+     * Числа окон маршрута → профиль сразу (16.12, RouteReader): статуи, «Обзор» выживших, профиль командира. Наставники
+     * только разбираются здесь, а пишет их Visit (вкладка известна ему). Сомнительное RouteReader не возвращает.
+     */
+    private void readRoute(Bitmap bm, int[] px, Analysis a) {
+        try {
+            if (a.exitDialog || "CITY".equals(a.scene)) return;
+            RuTextOcrCnn ocr;
+            try { ocr = RuTextOcrCnn.get(ctx); } catch (Exception e) { ocr = null; }
+            JSONObject v = null; String section = null, sub = null;
+            if ("temple".equals(a.title)) { v = RouteReader.statue(bm, px, a.arrow, ocr); section = "statues"; if (v != null) { sub = v.optString("statue"); v.remove("statue"); } }
+            else if ("survivors".equals(a.title)) { v = RouteReader.survivors(bm, a.arrow, ocr); section = "survivors"; }
+            else if ("hall".equals(a.title)) a.mentors = RouteReader.mentors(bm, a.arrow);
+            else if (a.cross != null && a.title.isEmpty() && a.powerRows == 0) { v = RouteReader.profile(bm, px, a.cross, ocr); section = "profile"; }
+            if (v != null) a.routeStored = storeRoute(section, sub, v);
+        } catch (Exception e) { a.routeStored = null; }
+    }
+    private String storeRoute(final String section, final String sub, final JSONObject v) {
+        final long now = System.currentTimeMillis();
+        String change = ProfileDb.get(ctx).editRoot(root -> RouteReader.apply(root, section, sub, v, now));
+        if (change != null) { routeReads++; note("route " + section + (sub == null ? "" : "/" + sub)); }
+        return change;
+    }
+    private int routeReads;
+
     private void save(Bitmap bm, String key) {
         pendingSaves++;
         boolean queued = CaptureService.saveVerifiedFrame(bm, key, saved -> {
@@ -1065,8 +1097,8 @@ final class ScriptRunner {
         delivered = true;
         HandlerThread wt = workerThread; worker = null; workerThread = null;
         if (wt != null) wt.quitSafely();
-        String summary = String.format(Locale.ROOT, "Скрипт %s v%d (%s): %s; снимков %d%s, жестов %d; %s",
-            script.id, script.version, script.source, finalMessage, shots, saveFailures == 0 ? "" : ", не сохранено " + saveFailures, gestures, log);
+        String summary = String.format(Locale.ROOT, "Скрипт %s v%d (%s): %s; снимков %d%s, жестов %d, в профиль записано %d; %s",
+            script.id, script.version, script.source, finalMessage, shots, saveFailures == 0 ? "" : ", не сохранено " + saveFailures, gestures, routeReads, log);
         try { ProfileDb.get(ctx).addChange(summary); } catch (RuntimeException ignored) { }
         final String msg = finalMessage + (saveFailures == 0 ? "" : " · не сохранено снимков: " + saveFailures);
         main.post(() -> cb.onFinished(finalClean && saveFailures == 0, msg, shots));

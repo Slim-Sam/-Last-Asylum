@@ -188,7 +188,8 @@ final class HelperScript {
      * <li>title — ожидаемый заголовок окна ({@link #TITLE_NAMES}), другое окно — снимок и закрыть;</li>
      * <li>tabs — до 5 вкладок [dx, dy] в единицах ширины 720 от стрелки «←» или крестика окна; только полоса под
      *     заголовком (dy 40…160), чтобы скрипт не мог нажать «Купить», «Наем», «Улучшить» и подобное;</li>
-     * <li>pages — до 8 нажатий на «›» (следующая статуя); scrolls — прокруток на вкладку (число или массив по вкладкам, до 40).</li>
+     * <li>pages — до 8 нажатий на «›» (следующая статуя); scrolls — прокруток на вкладку (число или массив по вкладкам, до 40);</li>
+     * <li>tab_keys — имена вкладок для профиля (Зал чести: warrior/warlock/ranger — уровни наставников по вкладкам).</li>
      * </ul>
      */
     static int validateVisit(JSONObject st) {
@@ -232,6 +233,11 @@ final class HelperScript {
                 if (!(dy >= 40 && dy <= 160)) throw new IllegalArgumentException("tabs[" + i + "].dy вне 40…160 (только полоса вкладок под заголовком)");
             }
             tabs = t.length();
+        }
+        if (e.has("tab_keys")) {
+            JSONArray tk = e.optJSONArray("tab_keys");
+            if (tk == null || tk.length() != tabs) throw new IllegalArgumentException("tab_keys: по одному ключу на вкладку");
+            for (int i = 0; i < tk.length(); i++) if (!tk.optString(i, "").matches("[a-z0-9_]{1,12}")) throw new IllegalArgumentException("tab_keys[" + i + "]: [a-z0-9_], до 12 символов");
         }
         int pages = (int) num(e, "pages", 0, 8, 0);
         int scrollSum = 0;

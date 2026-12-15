@@ -264,6 +264,10 @@ public final class ProfileUploader {
             JSONArray cnn=(JSONArray)db.getClass().getMethod("cnnVerifiedSummary").invoke(db);
             if(cnn!=null&&cnn.length()>0)pr.put("cnn_heroes",cnn);
         }catch(Throwable ignored){}
+        try{
+            JSONObject route=(JSONObject)db.getClass().getMethod("routeSummary").invoke(db);
+            if(route!=null&&route.length()>0)pr.put("route",route);
+        }catch(Throwable ignored){}
         JSONArray dr=readDecisionReportsSummary(c);
         if(dr!=null&&dr.length()>0)pr.put("decision_reports",dr);
         try{

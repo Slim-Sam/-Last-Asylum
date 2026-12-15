@@ -407,6 +407,48 @@ public class HelperScriptTest {
                 && HelperScript.tapZone((g[0] + g[2]) / 2, (g[1] + g[3]) / 2, 720, 1280, 0), "здание справа вверху — карта тащится влево-вниз через середину");
             ok(!HelperScript.tapZone(57, 130, 720, 1552, 75) && !HelperScript.tapZone(640, 1490, 720, 1552, 75) && !HelperScript.tapZone(660, 1180, 720, 1552, 75), "аватар, «Мир», «Альянс» — вне зоны нажатия по зданию");
         }
+        // ===== 16.12: числа окон маршрута — Помощник сам пишет в профиль (RouteReader) =====
+        {
+            RuTextOcrCnn ocr = RuTextOcrCnn.fromBytes(Files.readAllBytes(new File(a[0], "ru_ocr_cnn.bin").toPath()));
+            // Значения сверены глазами с кадрами видео игрока 14.12.
+            String[][] statues = {
+                {"prof14_arrow_statue", "{\"statue\":\"warrior\",\"level\":30,\"power\":272400,\"lead\":100,\"hp\":151500,\"atk\":723,\"def\":723}"},
+                {"route14_statue_ranger", "{\"statue\":\"ranger\",\"level\":29,\"power\":230000,\"lead\":96,\"hp\":143000,\"atk\":695,\"def\":695}"},
+                {"route14_statue_warlock", "{\"statue\":\"warlock\",\"level\":29,\"power\":229900,\"lead\":96,\"hp\":143000,\"atk\":695,\"def\":695}"}};
+            for (String[] q : statues) {
+                Bitmap f = load(new File(raw, q[0] + ".raw")); int[] px = pixels(f);
+                JSONObject got = RouteReader.statue(f, px, HelperScript.backArrow(px, f.getWidth(), f.getHeight()), ocr);
+                ok(got != null && RouteReader.sameValues(got, new JSONObject(q[1])), q[0] + ": статуя прочитана " + got);
+            }
+            String[][] halls = {{"route14_hall_ranger", "[4, 12, 14, null, null, null, null, null, null]"}, {"prof14_arrow_hall", "[4, 12, 14, null, null, null, null, null, null]"},
+                {"route14_hall_warlock", "[5, 12, 10, null, null, null, null, null, null]"}};
+            for (String[] q : halls) {
+                Bitmap f = load(new File(raw, q[0] + ".raw")); int[] px = pixels(f);
+                String got = java.util.Arrays.toString(RouteReader.mentors(f, HelperScript.backArrow(px, f.getWidth(), f.getHeight())));
+                ok(q[1].equals(got), q[0] + ": наставники " + got + " (пустые места — null)");
+            }
+            for (String nm : new String[]{"route14_survivors_overview", "prof14_arrow_survivors"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                JSONObject got = RouteReader.survivors(f, HelperScript.backArrow(px, f.getWidth(), f.getHeight()), ocr);
+                ok(got != null && RouteReader.sameValues(got, new JSONObject("{\"power\":4619600,\"total\":[362,383],\"ur\":[130,151],\"ssr\":[60,60]}")), nm + ": «Обзор» выживших " + got);
+            }
+            Bitmap pf = load(new File(raw, "prof14_profile.raw")); int[] pfp = pixels(pf);
+            JSONObject prof = RouteReader.profile(pf, pfp, HelperScript.closeCross(pfp, pf.getWidth(), pf.getHeight()), ocr);
+            ok(prof != null && RouteReader.sameValues(prof, new JSONObject("{\"power\":141542585,\"kills\":4758362,\"likes\":2989,\"server\":38}")), "профиль: мощь, убийства, лайки, сервер #38 " + prof);
+            // Чужие окна: ничего не пишется (сомнительное — не в профиль).
+            for (String nm : new String[]{"prof14_power_top", "prof14_boost_top", "prof14_popup_barracks", "route14_boost_shield", "route14_survivors_all", "prof14_arrow_lab", "prof14_arrow_squad", "phone66_win_camp", "bs67_probe_base", "prof14_city"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                float[] ar = HelperScript.backArrow(px, f.getWidth(), f.getHeight()), cr = HelperScript.closeCross(px, f.getWidth(), f.getHeight());
+                boolean none = RouteReader.statue(f, px, ar, ocr) == null && RouteReader.profile(f, px, cr, ocr) == null
+                    && RouteReader.mentors(f, ar) == null
+                    && (RouteReader.survivors(f, ar, ocr) == null || (!nm.contains("survivors") && !"survivors".equals(HelperScript.titleName(px, f.getWidth(), f.getHeight(), ar, cr))));
+                ok(none, nm + ": чужое окно — в профиль ничего");
+            }
+            JSONObject root = new JSONObject();
+            JSONObject v = new JSONObject("{\"level\":30,\"power\":272400}");
+            ok(RouteReader.apply(root, "statues", "warrior", v, 1) != null && RouteReader.apply(root, "statues", "warrior", v, 2) == null
+                && root.getJSONObject("account_route").getJSONObject("statues").getJSONObject("warrior").getLong("t") == 2, "запись в профиль: повтор того же — без строки журнала, время обновлено");
+        }
         System.out.println("HelperScriptTest PASS (" + n + ")");
     }
 }
