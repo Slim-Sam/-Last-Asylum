@@ -21,7 +21,7 @@ def forward(W, x, plate):
     e = np.exp(z - z.max()); return e / e.sum()
 
 def image_input(rgb, cx, cy):
-    H, W, _ = rgb.shape; side = WIN * W / 720.0
+    H, W, _ = rgb.shape; side = WIN * max(H, W) / 1280.0  # город масштабируется по высоте (телефон 720x1560 — 1,219)
     return resize_crop_rgb(rgb, 40, 40, (cx - side / 2) / W, (cy - side / 2) / H, (cx + side / 2) / W, (cy + side / 2) / H)
 
 def plate_input(rgb, x0, y0, x1, y1):

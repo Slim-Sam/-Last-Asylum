@@ -53,10 +53,22 @@ def static_checks():
     # building recon (14.12): taps ONLY the detected building point; next tap only after the city view came back
     probe = runner[runner.index('private final class Probe'):runner.index('// ---------- кадр и анализ ----------')]
     assert probe.count('touch(') == 1 and 'frac(t.fx, t.fy)' in probe and 'touch(px[0], px[1], px[0], px[1], 60, 0' in probe, 'probe taps only the building point'
-    assert 'if (t.skip) skipped++; else targets.add(t);' in probe, 'buildings with an icon above are never tapped'
-    assert probe.count('tapNext();') == 3 and probe.count('d < closeDiff && strong <= 3') == 2, 'next building only when the view matches the base'
+    assert 'if (t.skip) skipped++;' in probe and 'else if (a.noTap[i]) kept++;' in probe, 'icon above or production/squad type → never tapped'
+    assert 'if (a.noTap == null)' in probe and 'stop(false, "Модель зданий не загрузилась' in probe, 'no building model → no taps'
+    assert probe.count('d < closeDiff && strong <= 3') == 1 and probe.count('sameAsBase(a)') == 3, 'next building only when the view matches the base'
+    assert '!a.exitDialog && d < closeDiff' in probe, 'exit dialog never counts as the city'
+    assert probe.count('back(') == 2, 'only close() and dismissExit() press «Назад»'
+    dismiss = probe[probe.index('private void dismissExit'):]
+    assert dismiss.count('back(') == 1 and 'close(' not in dismiss, 'exit dialog: exactly one «Назад», never another close cycle'
+    close = probe[probe.index('private void close'):probe.index('private void dismissExit')]
+    assert 'if (a.exitDialog) {' in close and 'dismissExit(tag); return;' in close
+    assert close.index('if ("CITY".equals(a.scene)) {') < close.index('close(tag, done + 1)'), 'bare city with moved camera → stop, not another «Назад»'
     assert 'stop(false, "После здания вид города не вернулся' in probe, 'stuck → stop, not a blind tap'
     assert 'sceneAllowed(a, bm, key + "_start")' in probe, 'probe starts only on the expected scene'
+    assert 'a.exitDialog = HelperScript.exitDialog(px, bw, bh);' in runner and 'BuildingId.get(ctx).noTap(px, bw, bh, a.plates)' in runner
+    assert 'Подтвердить' not in runner.replace('«Подтвердить» не нажимается никогда', ''), 'nothing taps «Подтвердить»'
+    sweep = runner[runner.index('private final class Sweep'):runner.index('private interface MoveDone')]
+    assert sweep.count('HelperScript.cameraMoved(last, a.grid, edge, edgeMedian)') == 3 and 'HelperScript.sweepCols(cols, dm.widthPixels, dm.heightPixels)' in sweep
     plates = (SRC / 'BuildingPlates.java').read_text(encoding='utf-8')
     assert 'static boolean hud(' in plates and 'vividBlob(' in plates
     print('OK  static checks')
@@ -90,6 +102,16 @@ def main():
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('sweep65_' + p.stem + '.raw'))
         (work / 'sweep65_pairs.txt').write_text(''.join(
             f"{Path(q['from']).stem} {Path(q['to']).stem} {1 if q['moved'] else 0}\n" for q in man['pairs']))
+        # Real 1.0.66 phone frames (15.12, 720x1560): bottom edge with animations, exit dialog, recon frames.
+        man = json.loads((fx / 'city_phone66/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'city_phone66' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('phone66_' + p.stem + '.raw'))
+        (work / 'phone66_pairs.txt').write_text(''.join(
+            f"{Path(q['from']).stem} {Path(q['to']).stem} {1 if q['moved'] else 0}\n" for q in man['pairs']))
+        (work / 'phone66_dialog.txt').write_text(''.join(f"{Path(n).stem} 1\n" for n in man['exit_dialog']['yes'])
+                                                + ''.join(f"{Path(n).stem} 0\n" for n in man['exit_dialog']['no']))
         # Synthetic (labelled): camera moved by half a screen; same view with sensor noise + a small animation.
         city = np.asarray(Image.open(fx / 'return_to_world/territory.png').convert('RGB')).astype(np.int16)
         h, w = city.shape[:2]

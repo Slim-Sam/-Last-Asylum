@@ -11,7 +11,7 @@ import java.util.List;
  * «Какое здание перед нами» (15.12) — тремя способами сразу:
  *  1) координаты: карта города (BlueStacks 720x1280, отдаление до упора, «в угол»), камера по счёту свайпов;
  *  2) надпись: подпись под зданием (рамку даёт BuildingPlates), сеть 24x96 читает название целиком;
- *  3) картинка: вырезка вокруг точки 150 px (при ширине 720) → 40x40, сеть узнаёт здание по виду.
+ *  3) картинка: вырезка вокруг точки 150 px (при высоте 1280; масштаб — worldScale) → 40x40, сеть узнаёт здание по виду.
  * Итог — здание карты с наибольшим log P(картинка) + log P(надпись) − d²/2σ². Здания, которые на карте в единственном
  * числе (Святилище, Арена…), уточняют положение камеры (cameraCorrection), после чего различаются даже одинаковые
  * (5 плавильных цехов). Обучение и проверка — scripts/vision_detector/building_id. Веса — building_id_cnn.bin (LABLDG01).
@@ -86,7 +86,7 @@ final class BuildingId {
 
     /** Вероятности типов по картинке вокруг точки (cx, cy) в пикселях кадра. */
     float[] imageProbs(int[] argb, int w, int h, float cx, float cy) {
-        float side = WIN * w / 720f;
+        float side = WIN * worldScale(w, h);
         float[] x = CnnOps.resizeCropRgb(argb, w, h, IMG, IMG, (cx - side / 2) / w, (cy - side / 2) / h, (cx + side / 2) / w, (cy + side / 2) / h);
         return head(img, x, IMG, IMG, false);
     }
@@ -96,6 +96,49 @@ final class BuildingId {
         float k = w / 720f;
         float[] x = CnnOps.resizeCropRgb(argb, w, h, PH, PW, (x0 - 4 * k) / w, (y0 - 3 * k) / h, (x1 + 4 * k) / w, (y1 + 3 * k) / h);
         return head(plate, x, PH, PW, true);
+    }
+
+    /**
+     * Масштаб отдалённого города относительно BlueStacks 720x1280 (15.12, телефон): игра масштабирует город по
+     * высоте экрана. Совмещение кадров телефона 720x1560 с кадрами BlueStacks: 1560/1280 = 1,219 (измерено 1,218).
+     * При 16:9 совпадает с прежним «ширина/720».
+     */
+    static float worldScale(int w, int h) { return Math.max(w, h) / 1280f; }
+
+    /** Точка кадра (пиксели) → координаты карты BlueStacks при камере (camX, camY) в тех же единицах. */
+    static float[] toMap(float sx, float sy, int w, int h, float camX, float camY) {
+        float k = worldScale(w, h);
+        return new float[]{camX + sx / k, camY + sy / k};
+    }
+
+    /** Нажатие собирает ресурс (готовый сбор) или уводит камеру — такие здания разведка не нажимает. */
+    static final String[] NO_TAP = {"farm", "sawmill", "antidote_ws", "herb_garden", "iron_ws", "squad"};
+    static final float NO_TAP_P = 0.3f;
+
+    static boolean noTapType(String code) { for (String c : NO_TAP) if (c.equals(code)) return true; return false; }
+
+    /** Сумма вероятностей «нельзя нажимать» по распределению p. */
+    static float noTapProb(float[] p) {
+        float s = 0;
+        for (int i = 0; i < p.length && i < NT; i++) if (noTapType(CODES[i])) s += p[i];
+        return s;
+    }
+
+    /**
+     * Для подписей BuildingPlates (координаты кадра ширины 720): true — не нажимать. Достаточно ЛЮБОГО из двух
+     * способов: надпись или картинка у точки касания дают ≥ 0,3 «производство/ворота». Ошибиться в сторону
+     * «не нажать» безопасно; в сторону «нажать» — нет (15.12: нажатие собрало противоядия).
+     */
+    boolean[] noTap(int[] argb, int w, int h, List<BuildingPlates.Target> plates) {
+        boolean[] out = new boolean[plates.size()];
+        float k = w / 720f;
+        for (int i = 0; i < plates.size(); i++) {
+            BuildingPlates.Target t = plates.get(i);
+            float[] pp = plateProbs(argb, w, h, t.x0 * k, t.y0 * k, t.x1 * k, t.y1 * k);
+            float[] pi = imageProbs(argb, w, h, t.tapX * k, t.tapY * k);
+            out[i] = noTapProb(pp) >= NO_TAP_P || noTapProb(pi) >= NO_TAP_P;
+        }
+        return out;
     }
 
     static final class Match {

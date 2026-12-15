@@ -114,10 +114,11 @@ final class HelperScript {
                 int corner = (int) num(st, "corner_swipes", 0, 15, 6);
                 num(st, "step_x", 0.15, 0.6, 0.5); num(st, "step_y", 0.1, 0.5, 0.35);
                 num(st, "ms", 200, 3000, 900); num(st, "hold", 0, 1000, 120);
-                num(st, "edge_diff", 0.5, 60, 7);
-                bool(st, "until_edge"); bool(st, "save_edges");
+                num(st, "edge_diff", 0.5, 60, 7); num(st, "edge_median", 0, 30, 2.5);
+                bool(st, "until_edge"); bool(st, "save_edges"); bool(st, "cols_aspect");
                 // Each cell: one move + one frame (+ an edge frame); the corner phase likewise.
-                return (corner + 1) * 2 + cols * rows * 3;
+                int c = st.optBoolean("cols_aspect", false) ? sweepCols(cols, 1, 1000) : cols;
+                return (corner + 1) * 2 + c * rows * 3;
             }
             default:
                 throw new IllegalArgumentException("неизвестный шаг «" + op + "»");
@@ -177,6 +178,18 @@ final class HelperScript {
         }
     }
 
+    /**
+     * Колонки змейки с поправкой на форму экрана (15.12, телефон 720x1560). Отдалённый город игра масштабирует по
+     * высоте экрана: на телефоне в кадр входит 591 px карты BlueStacks в ширину вместо 720, и проведение на ту же
+     * долю ширины сдвигает камеру на ~400 px вместо ~510. Колонки рассчитаны на 16:9 (1280/720) — на более
+     * вытянутом экране их больше: 6 → 8 при 720x1560. Множитель ограничен 1…1,6.
+     */
+    static int sweepCols(int cols, int w, int h) {
+        if (cols <= 1 || w <= 0 || h <= 0) return Math.max(1, cols);
+        double f = Math.max(1.0, Math.min(1.6, ((double) Math.max(w, h) / Math.min(w, h)) / (1280.0 / 720.0)));
+        return Math.min(12, 1 + (int) Math.ceil((cols - 1) * f - 1e-6));
+    }
+
     /** Порядок обхода без проверки краёв: змейка cols×rows, ходы между снимками. */
     static String[] snakeMoves(int cols, int rows) {
         String[] out = new String[Math.max(0, cols * rows - 1)];
@@ -220,6 +233,53 @@ final class HelperScript {
         int n = 0;
         for (int i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) >= thr) n++;
         return n;
+    }
+
+    /**
+     * Медиана разницы сеток (15.12, телефон): анимации и значки меняют немного клеток сильно — среднее растёт
+     * (телефон: упор внизу дал среднее 4,2 при пороге 4), а медиана остаётся 1–2. Сдвиг камеры даже над снегом
+     * даёт медиану ≥ 5 (BlueStacks и телефон).
+     */
+    static double gridMedianDiff(int[] a, int[] b) {
+        if (a == null || b == null || a.length != b.length || a.length == 0) return 255;
+        int[] d = new int[a.length];
+        for (int i = 0; i < a.length; i++) d[i] = Math.abs(a[i] - b[i]);
+        java.util.Arrays.sort(d);
+        int n = d.length;
+        return (n & 1) == 1 ? d[n / 2] : (d[n / 2 - 1] + d[n / 2]) / 2.0;
+    }
+
+    /** Камера сдвинулась: и среднее ≥ edge, и медиана > edgeMedian (упор/предел масштаба — нет). */
+    static boolean cameraMoved(int[] a, int[] b, double edge, double edgeMedian) {
+        return gridDiff(a, b) >= edge && gridMedianDiff(a, b) > edgeMedian;
+    }
+
+    /**
+     * Окно игры «Выйти из игры?» (15.12, телефон): «Назад» на чистом городе не закрывает кольцо здания, а
+     * спрашивает выход. Узнаём по паре кнопок в одном ряду: синяя «Отмена» слева и оранжевая «Подтвердить»
+     * справа (кадр приводится к ширине 720). «Подтвердить» Помощник не нажимает никогда; окно закрывает «Назад».
+     */
+    static boolean exitDialog(int[] argb, int w, int h) {
+        if (argb == null || w <= 0 || h <= 0) return false;
+        float k = w / 720f;
+        int y0 = Math.round(h * 0.30f), y1 = Math.round(h * 0.75f), run = 0, best = 0;
+        int bx0 = Math.round(70 * k), bx1 = Math.round(320 * k), ox0 = Math.round(400 * k), ox1 = Math.round(650 * k);
+        int step = Math.max(1, Math.round(2 * k));
+        for (int y = y0; y < y1; y++) {
+            int blue = 0, orange = 0, nb = 0, no = 0, row = y * w;
+            for (int x = bx0; x < bx1; x += step) {
+                int c = argb[row + x], r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                nb++; if (b >= 180 && b - r >= 80 && g >= 100) blue++;
+            }
+            for (int x = ox0; x < ox1; x += step) {
+                int c = argb[row + x], r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                no++; if (r >= 200 && g >= 120 && g <= 200 && b <= 90) orange++;
+            }
+            boolean both = blue >= nb * 0.6 && orange >= no * 0.6;
+            run = both ? run + 1 : 0;
+            best = Math.max(best, run);
+        }
+        return best >= Math.round(24 * k);
     }
 
     /** Имя снимка клетки: city_r02_c03_d18 (d — разница с предыдущим кадром, для настройки порога). */

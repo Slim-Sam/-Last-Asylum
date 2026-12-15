@@ -69,6 +69,32 @@ public class BuildingIdTest {
         }
         System.out.println("итог: картинка " + imgOk + "/" + total + ", надпись " + plateOk + "/" + plateSeen + ", координаты " + coordOk + "/" + total + ", все три " + fusedOk + "/" + total);
         ok(fusedOk >= total - 1 && imgOk >= total * 0.8 && total >= 15, "все три способа вместе узнают здания на незнакомом обходе");
+        // 15.12, телефон 720x1560: картинка берёт окно 150 × высота/1280 (как эталон), разведка не нажимает сбор и ворота.
+        ok(Math.abs(BuildingId.worldScale(720, 1280) - 1f) < 1e-6 && Math.abs(BuildingId.worldScale(720, 1560) - 1.21875f) < 1e-6, "масштаб города: BlueStacks 1, телефон 1560/1280");
+        float[] mp = BuildingId.toMap(360, 780, 720, 1560, 100, 200);
+        ok(Math.abs(mp[0] - (100 + 360 / 1.21875f)) < 1e-3 && Math.abs(mp[1] - (200 + 640)) < 1e-3, "точка телефона → карта BlueStacks");
+        JSONArray phone = man.getJSONArray("phone");
+        for (int f = 0; f < phone.length(); f++) {
+            JSONObject fr = phone.getJSONObject(f);
+            int[] wh = new int[2]; int[] px = load(new File(a[1], fr.getString("raw")), wh);
+            JSONArray ref = fr.getJSONArray("ref");
+            for (int i = 0; i < ref.length(); i++) {
+                JSONObject r = ref.getJSONObject(i);
+                float[] pi = m.imageProbs(px, wh[0], wh[1], (float) r.getDouble("x"), (float) r.getDouble("y"));
+                float d = 0; JSONArray e = r.getJSONArray("img");
+                for (int k = 0; k < pi.length; k++) d = Math.max(d, Math.abs(pi[k] - (float) e.getDouble(k)));
+                ok(d < 2e-3f, fr.getString("raw") + " (" + (int) r.getDouble("x") + "," + (int) r.getDouble("y") + "): картинка на телефоне = эталон numpy (" + d + ")");
+            }
+            java.util.List<BuildingPlates.Target> plates = BuildingPlates.plan(px, wh[0], wh[1]);
+            boolean[] no = m.noTap(px, wh[0], wh[1], plates);
+            JSONArray ex = fr.getJSONArray("expect");
+            for (int i = 0; i < ex.length(); i++) {
+                JSONObject q = ex.getJSONObject(i); int hit = -1;
+                for (int k = 0; k < plates.size(); k++) if (Math.abs(plates.get(k).x0 - q.getInt("x0")) <= 6 && Math.abs(plates.get(k).y0 - q.getInt("y0")) <= 6) hit = k;
+                ok(hit >= 0, fr.getString("raw") + ": подпись " + q.getInt("x0") + "," + q.getInt("y0") + " найдена");
+                ok(no[hit] == q.getBoolean("no_tap"), "  " + (q.getBoolean("no_tap") ? "сбор ресурса — не нажимать" : "обычное здание — можно смотреть"));
+            }
+        }
         System.out.println("Всего проверок: " + n);
     }
 }

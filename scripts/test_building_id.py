@@ -75,12 +75,24 @@ def main():
             man['frames'].append(dict(raw=fn + '.raw', cam=cam.tolist(), true_cam=tp.tolist(), points=rows))
         print(f'эталон numpy: сочетание узнало {hits} из {tot} точек')
         assert tot >= 15 and hits >= tot - 1, (hits, tot)
+        # 15.12, телефон 720x1560: город масштабирован по высоте (worldScale), разведка не нажимает сбор/ворота.
+        ph = ROOT / 'scripts/fixtures/city_phone66'
+        phone = []
+        for fn, expect in [('probe_base_antidote.jpg', {(433, 732): True, (427, 845): True, (261, 412): True, (78, 831): False}),
+                           ('probe_base_statue.jpg', {(439, 810): True, (302, 862): True, (294, 976): True, (183, 1268): False})]:
+            im = Image.open(ph / fn).convert('RGB'); rgb = np.asarray(im); write_raw_rgb(im, work / (fn + '.raw'))
+            ref = []
+            for (x0, y0) in expect:
+                pi = forward(IMGW, image_input(rgb, x0 + 75.0, y0 - 45.0), False)
+                ref.append(dict(x=x0 + 75.0, y=y0 - 45.0, img=pi.tolist()))
+            phone.append(dict(raw=fn + '.raw', expect=[dict(x0=k[0], y0=k[1], no_tap=v) for k, v in expect.items()], ref=ref))
+        man['phone'] = phone
         (work / 'manifest.json').write_text(json.dumps(man), encoding='utf-8')
         classes = work / 'classes'; classes.mkdir()
         stubs = work / 'stubs'
         for rel, text in {'android/graphics/Bitmap.java': BITMAP, 'android/content/res/AssetManager.java': ASSET_MANAGER, 'android/content/Context.java': CONTEXT}.items():
             (stubs / rel).parent.mkdir(parents=True, exist_ok=True); (stubs / rel).write_text(text, encoding='utf-8')
-        files = [str(p) for p in stubs.rglob('*.java')] + [str(SRC / 'BuildingId.java'), str(SRC / 'CnnOps.java'), str(ROOT / 'scripts/tests/BuildingIdTest.java')]
+        files = [str(p) for p in stubs.rglob('*.java')] + [str(SRC / 'BuildingId.java'), str(SRC / 'CnnOps.java'), str(SRC / 'BuildingPlates.java'), str(ROOT / 'scripts/tests/BuildingIdTest.java')]
         cp = str(JAR)
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', cp, '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-Dfile.encoding=UTF-8', '-cp', f'{classes}:{cp}', 'ru.doublejoy.asylumhelper.BuildingIdTest',

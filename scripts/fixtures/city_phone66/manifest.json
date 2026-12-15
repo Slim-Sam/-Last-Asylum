@@ -1,0 +1,64 @@
+{
+  "source": "15.12 Помощник 1.0.66, телефон 720x1560: city_sweep v2 (helper_data/scans/screens_20261215_004514_4552ff30.zip) и city_buildings_recon v1 (screens_20261215_004311_55be09c6.zip, screens_20261215_004347_07ab2cd8.zip) в master",
+  "pairs": [
+    {
+      "from": "r02_c01.jpg",
+      "to": "r03_c01.jpg",
+      "moved": true,
+      "note": "вниз над снегом, d=8.5, медиана 7; совмещение с картой BlueStacks: ряд 2→3"
+    },
+    {
+      "from": "r03_c01.jpg",
+      "to": "r03_c02.jpg",
+      "moved": true,
+      "note": "снег, d=8.1, медиана 6"
+    },
+    {
+      "from": "r03_c06.jpg",
+      "to": "r04_c06_bottom.jpg",
+      "moved": false,
+      "note": "низ города: d=4.2 (≥ порога 4 — Помощник снял лишний ряд), медиана 1; камера та же (совмещение)"
+    },
+    {
+      "from": "r04_c01.jpg",
+      "to": "r05_c01_bottom.jpg",
+      "moved": false,
+      "note": "низ города, d=3.5, медиана 2"
+    }
+  ],
+  "exit_dialog": {
+    "yes": [
+      "exit_dialog_city.jpg",
+      "exit_dialog_ring.jpg"
+    ],
+    "no": [
+      "probe_base_antidote.jpg",
+      "probe_base_statue.jpg",
+      "antidote_collected.jpg",
+      "ring_statue_zoomed.jpg",
+      "r02_c01.jpg",
+      "r03_c06.jpg",
+      "r04_c06_bottom.jpg",
+      "r05_c01_bottom.jpg"
+    ]
+  },
+  "no_tap": {
+    "probe_base_antidote.jpg": "подпись 433,732 — Мастерская противоядий: нажатие 15.12 собрало противоядия (antidote_collected.jpg); 78,831 — Кочевой торговец (можно смотреть)",
+    "probe_base_statue.jpg": "подпись 183,1268 — Статуя лорда: нажатие приблизило камеру и открыло кольцо (ring_statue_zoomed.jpg), «Назад» → «Выйти из игры?» (exit_dialog_ring.jpg)"
+  },
+  "sha256": {
+    "antidote_collected.jpg": "50f3a4866a2b1dbaf5e11ca195360ce375c5294429c4e95ad07554a601540e52",
+    "exit_dialog_city.jpg": "17a33786cc9d99c68d7d1c54fc509a2071dee9591351ee5f68f74bfc20d9a703",
+    "exit_dialog_ring.jpg": "08376f9950d805e7f9b47e5cf2aaa5cd5ae2f0e26fa57d2b89c928de527ebd6b",
+    "probe_base_antidote.jpg": "91e5ccc352dcfbfa76ed74c6dd4902d6b8052844e582b54c573d05939266847b",
+    "probe_base_statue.jpg": "3ebb9f5c47bef86a2f11a84e285d447fbaada92377334e8fcbdf83573f460e23",
+    "r02_c01.jpg": "0fb0a5ceff6ad202d14b1feb4a2374eefb7f37cccad52a63e5214ce25905187a",
+    "r03_c01.jpg": "50cf6931f5517fb8e3f5e45b1c64e9e41e86386281f39caa468525029c2fe2b9",
+    "r03_c02.jpg": "438890e1f9edc748232e4e9baadf7010192871c99bc420dd7fd30e0e2c55c153",
+    "r03_c06.jpg": "43ab06de3a4d9dd5ec92164f0738bcbe02aef7b7614e9c797daa66f767dc68f1",
+    "r04_c01.jpg": "e156ac11191c87491e245c098c63771a6a882a7cc5c06fec3d704028e7282e9e",
+    "r04_c06_bottom.jpg": "7d33ec9790b68622e3cc3011ffc04a92b51115d105460cf48fc39722fefa4c6c",
+    "r05_c01_bottom.jpg": "3fcbff0b738d4512f393b6d62c4408cf921f21548650e5ee8bbe35551b995c9d",
+    "ring_statue_zoomed.jpg": "163f382465b1f009986f2819ccdf4d0d05e54177319423afd1138261e4ccd171"
+  }
+}

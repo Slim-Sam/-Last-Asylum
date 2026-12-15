@@ -168,6 +168,44 @@ public class HelperScriptTest {
             ok(shifted ? d >= edgeDiff : d < edgeDiff, q[0] + " → " + q[1] + ": разница " + Math.round(d * 10) / 10.0 + (shifted ? " ≥ " : " < ") + "порога " + edgeDiff + (shifted ? " (камера сдвинулась)" : " (упор)"));
         }
         ok(staticMax + 1 < edgeDiff && edgeDiff + 2 < movedMin, "запас порога: упор ≤ " + Math.round(staticMax * 10) / 10.0 + ", сдвиг над снегом ≥ " + Math.round(movedMin * 10) / 10.0);
+        // 15.12, телефон 720x1560 (1.0.66): упор внизу дал среднее 4.2 ≥ 4 — лишний ряд. Решение «камера сдвинулась»
+        // теперь требует и среднее ≥ edge_diff, и медиану > edge_median (анимации меняют немного клеток).
+        double edgeMed = -1; boolean colsAspect = false;
+        for (int i = 0; i < city.steps.length(); i++) if ("sweep".equals(city.steps.getJSONObject(i).getString("op"))) {
+            edgeMed = city.steps.getJSONObject(i).optDouble("edge_median", 2.5); colsAspect = city.steps.getJSONObject(i).optBoolean("cols_aspect", false);
+        }
+        ok(colsAspect, "city_sweep: cols_aspect — колонки по форме экрана");
+        double medStaticMax = 0, medMovedMin = 1e9;
+        for (String set : new String[]{"sweep65", "phone66"}) {
+            for (String line : new String(Files.readAllBytes(new File(raw, set + "_pairs.txt").toPath()), StandardCharsets.UTF_8).split("\n")) {
+                if (line.trim().isEmpty()) continue;
+                String[] q = line.trim().split(" ");
+                Bitmap fa = load(new File(raw, set + "_" + q[0] + ".raw")), fb = load(new File(raw, set + "_" + q[1] + ".raw"));
+                int[] ga = HelperScript.lumaGrid(pixels(fa), fa.getWidth(), fa.getHeight()), gb = HelperScript.lumaGrid(pixels(fb), fb.getWidth(), fb.getHeight());
+                boolean shifted = "1".equals(q[2]);
+                double med = HelperScript.gridMedianDiff(ga, gb);
+                if (shifted) medMovedMin = Math.min(medMovedMin, med); else medStaticMax = Math.max(medStaticMax, med);
+                ok(HelperScript.cameraMoved(ga, gb, edgeDiff, edgeMed) == shifted, set + " " + q[0] + " → " + q[1] + ": среднее " + Math.round(HelperScript.gridDiff(ga, gb) * 10) / 10.0
+                    + ", медиана " + med + (shifted ? " — камера сдвинулась" : " — упор"));
+            }
+        }
+        ok(medStaticMax + 0.5 <= edgeMed && edgeMed + 2 <= medMovedMin, "запас медианы: упор ≤ " + medStaticMax + ", порог " + edgeMed + ", сдвиг ≥ " + medMovedMin);
+        // Колонки змейки: город масштабируется по высоте — на вытянутом экране больше колонок.
+        ok(HelperScript.sweepCols(6, 720, 1280) == 6 && HelperScript.sweepCols(6, 1280, 720) == 6, "16:9 — 6 колонок, как раньше");
+        ok(HelperScript.sweepCols(6, 720, 1560) == 8 && HelperScript.sweepCols(6, 720, 1600) == 8 && HelperScript.sweepCols(6, 1560, 720) == 8, "720x1560/1600 — 8 колонок (6 не доставали до Лаборатории и Конюшни альянса)");
+        ok(HelperScript.sweepCols(1, 720, 1560) == 1 && HelperScript.sweepCols(6, 600, 3000) == 9 && HelperScript.sweepCols(12, 720, 1560) == 12, "множитель ≤ 1,6, не больше 12 колонок");
+        // «Выйти из игры?» — синяя «Отмена» и оранжевая «Подтвердить» в одном ряду.
+        for (String line : new String(Files.readAllBytes(new File(raw, "phone66_dialog.txt").toPath()), StandardCharsets.UTF_8).split("\n")) {
+            if (line.trim().isEmpty()) continue;
+            String[] q = line.trim().split(" ");
+            Bitmap f = load(new File(raw, "phone66_" + q[0] + ".raw"));
+            boolean want = "1".equals(q[1]);
+            ok(HelperScript.exitDialog(pixels(f), f.getWidth(), f.getHeight()) == want, q[0] + (want ? ": окно «Выйти из игры?» узнано" : ": окна выхода нет"));
+        }
+        for (String name : new String[]{"sweep65_run1_r03_c01", "sweep65_run3_r04_c01_bottom", "city_clean_1208", "world_clean_1211", "territory", "world", "roster"}) {
+            Bitmap f = load(new File(raw, name + ".raw"));
+            ok(!HelperScript.exitDialog(pixels(f), f.getWidth(), f.getHeight()), name + ": окна выхода нет (BlueStacks/16:9)");
+        }
         System.out.println("HelperScriptTest PASS (" + n + ")");
     }
 }
