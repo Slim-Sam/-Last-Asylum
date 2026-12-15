@@ -603,8 +603,9 @@ public class OverlayService extends Service {
     }
     /**
      * «Скрипт ▼» (15.12, игрок: «кнопка Скрипт с выпадающим списком, там список наших скриптов, другие с плашки убрать»).
-     * Скриптов ровно два: «Обход героев» (встроенный нейрообход) и «Обход города» (city_sweep — встроенный или новее из
-     * GitHub). Чужие id в список не попадают, даже если лежат в загруженных. Повторное нажатие на идущий — стоп.
+     * Скрипты: «Обход героев» (встроенный нейрообход), «Обход города» (city_sweep — встроенный или новее из
+     * GitHub) и с 16.12 «Король демонов» (пока только план состава и вещей). Чужие id в список не попадают.
+     * Повторное нажатие на идущий — стоп.
      */
     static final String[] SCRIPT_IDS={"city_sweep"};
     private void scriptList(LinearLayout card){
@@ -626,11 +627,42 @@ public class OverlayService extends Service {
             run.setOnClickListener(v->startOrStopScript(sc));
         }
         if(!city){TextView t=text("«Обход города» не загружен (скрипт новее этого APK) — обнови скрипты или APK",10,0xfffca5a5);t.setPadding(dp(3),dp(4),0,0);box.addView(t);}
+        // 16.12 (игрок): «Король демонов» — Помощник сам решает пятёрку отряда 1 и раскладку мечей/наручей.
+        LinearLayout krow=new LinearLayout(this);LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(-1,dp(36));kp.topMargin=dp(4);box.addView(krow,kp);
+        Button king=button(demonPlanBusy?"⏳ Король демонов: считаю…":demonPlanText!=null?"▲ Король демонов: план":"👑 Король демонов: план",0xff5b21b6,0xffc4b5fd);
+        king.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);krow.addView(king,new LinearLayout.LayoutParams(-1,-1));
+        king.setOnClickListener(v->{if(demonPlanBusy)return;if(demonPlanText!=null){demonPlanText=null;render();return;}computeDemonPlan();});
+        if(demonPlanText!=null){
+            ScrollView ks=new ScrollView(this);TextView kt=text(demonPlanText,10,0xffe9d5ff);kt.setPadding(dp(4),dp(3),dp(4),dp(3));ks.addView(kt);
+            LinearLayout.LayoutParams ksp=new LinearLayout.LayoutParams(-1,dp(220));ksp.topMargin=dp(2);box.addView(ks,ksp);
+        }
         LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp2=new LinearLayout.LayoutParams(-1,dp(32));dp2.topMargin=dp(4);box.addView(drow,dp2);
         Button dl=button(RemoteScripts.isRunning()?"⏳ Загрузка…":"⬇ Обновить скрипты из GitHub",0xff334155,0xff94a3b8);
         drow.addView(dl,new LinearLayout.LayoutParams(-1,-1));dl.setOnClickListener(v->fetchScripts());
         TextView hint=text("Запуск с карточки героя (герои) или из города (город). Нажатие на идущий скрипт — стоп.",9,0xff94a3b8);hint.setPadding(dp(3),dp(3),0,0);box.addView(hint);
     }
+    private volatile boolean demonPlanBusy;
+    private String demonPlanText;
+    /** План «Король демонов» в фоне (перебор ~98 тыс. пятёрок); только расчёт, ничего не нажимает. */
+    private void computeDemonPlan(){
+        demonPlanBusy=true;render();
+        final android.content.Context app=getApplicationContext();
+        new Thread(()->{
+            String text;
+            try(InputStream in=app.getAssets().open("helper_data.json")){
+                ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);
+                JSONObject data=new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));
+                DemonKingPlanner pl=new DemonKingPlanner(ProfileDb.get(app).cnnVerifiedSummary(),data);
+                List<DemonKingPlanner.Plan> plans=pl.planAll();
+                text=pl.formatAll(plans);
+                JSONObject j=pl.toJson(plans);j.put("at",System.currentTimeMillis());
+                app.getSharedPreferences(DEMON_PLAN_PREFS,0).edit().putString("last",j.toString()).apply();
+            }catch(Throwable e){text="Не удалось посчитать план: "+e.getMessage();}
+            final String result=text;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{demonPlanBusy=false;demonPlanText=result;if(instance==OverlayService.this&&root!=null)render();});
+        },"demon-king-plan").start();
+    }
+    static final String DEMON_PLAN_PREFS="demon_king_plan";
     /** Меню «Ещё» → сети: загрузка новых весов без APK и возврат встроенных. */
     private void modelsMenu(LinearLayout box){
         LinearLayout mrow=new LinearLayout(this);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(34));mp.topMargin=dp(4);box.addView(mrow,mp);

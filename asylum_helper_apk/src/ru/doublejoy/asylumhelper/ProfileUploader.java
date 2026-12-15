@@ -268,6 +268,10 @@ public final class ProfileUploader {
             JSONObject route=(JSONObject)db.getClass().getMethod("routeSummary").invoke(db);
             if(route!=null&&route.length()>0)pr.put("route",route);
         }catch(Throwable ignored){}
+        try{
+            String plan=c.getSharedPreferences(OverlayService.DEMON_PLAN_PREFS,0).getString("last","");
+            if(!plan.isEmpty())pr.put("demon_king_plan",new JSONObject(plan));
+        }catch(Throwable ignored){}
         JSONArray dr=readDecisionReportsSummary(c);
         if(dr!=null&&dr.length()>0)pr.put("decision_reports",dr);
         try{
