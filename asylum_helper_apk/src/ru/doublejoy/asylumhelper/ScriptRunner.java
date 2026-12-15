@@ -625,7 +625,9 @@ final class ScriptRunner {
      * <ol>
      * <li>закрыть всё до города с интерфейсом (крестик / стрелка «←» / пустой снег для кольца; «Назад» — только
      *     «Выйти из игры?», то есть «Отмена»);</li>
-     * <li>отдалить щипком до упора (эталон снят при полном отдалении);</li>
+     * <li>{@link CityLocator} сразу по кадру; камера не узнана — отдалить щипком до упора (эталон снят при полном
+     *     отдалении) и снова сверка. Игра масштаб при заходе в здание не меняет, поэтому отдаление обычно одно — перед
+     *     первым зданием (отчёт 1.0.69, игрок: «после выхода из каждого здания он всегда хотел уменьшить масштаб»);</li>
      * <li>{@link CityLocator}: где камера; точка здания x/y карты → пиксель кадра; не в безопасной середине —
      *     проведение к середине и снова сверка ({@link HelperScript#centerDrag}); камера не узнана — до двух сдвигов
      *     вправо/вниз (провалы локатора — пустой снег у левого края), потом снимок и следующий заход;</li>
@@ -642,6 +644,8 @@ final class ScriptRunner {
         final JSONObject st; final String key, name; final float mapX, mapY; final long wait; final JSONArray open;
         int entry, closes, zooms, nudges, centers, tab, scrolled, page, ok, banners;
         JSONObject cur; String base = "", title = ""; float[] anchor; boolean anchorCross; int[] prev, first;
+        final java.util.Set<String> statuesSeen = new java.util.HashSet<>(); // Храм: статуй три, «›» ходит по кругу
+        boolean zoomTried; // отдаление — только если камера не узнана (игра масштаб при заходе в здание не меняет)
         final StringBuilder res = new StringBuilder();
         Visit(JSONObject st) {
             this.st = st; key = st.optString("key"); name = st.optString("name", key);
@@ -661,7 +665,10 @@ final class ScriptRunner {
             base = key + "_" + cur.optString("sub", "w" + entry);
             title = cur.optString("title", "");
             closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null; banners = 0;
-            closeAll(() -> zoomOut(null));
+            zoomTried = false; statuesSeen.clear();
+            // Отчёт 1.0.69, игрок: «после выхода из каждого здания он всегда хотел уменьшить масштаб». Камера после
+            // здания остаётся при полном отдалении (Резиденция и Святилище — одна и та же камера 452,340) — сразу «где я».
+            closeAll(this::locate);
         }
         private void result(String r) { res.append(res.length() == 0 ? "" : ",").append(cur.optString("sub", "w")).append('=').append(r); }
         private void skip(Bitmap bm, String tag, String why) {
@@ -691,7 +698,7 @@ final class ScriptRunner {
                 if (banner(a) && banners++ < BANNER_MAX) { bm.recycle(); setStatus(name + ": жду, пока пройдёт бегущая строка"); post(() -> afterZoom(before), BANNER_WAIT_MS); return; }
                 if (!city(a)) { skip(bm, "zoom_lost", "zoom_lost"); return; }
                 double d = HelperScript.gridDiff(before, a.grid); bm.recycle();
-                if (d < 4 || ++zooms >= ZOOM_MAX) { locate(); return; }
+                if (d < 4 || ++zooms >= ZOOM_MAX) { zoomTried = true; locate(); return; }
                 zoomOut(a.grid);
             });
         }
@@ -703,6 +710,7 @@ final class ScriptRunner {
                 if (!city(a)) { skip(bm, "nocity", "nocity"); return; }
                 if (a.fix == null || !a.fix.ok()) {
                     note(key + " fix " + (a.fix == null ? "null" : String.format(Locale.ROOT, "%.2f", a.fix.score)));
+                    if (!zoomTried) { bm.recycle(); zoomTried = true; zoomOut(null); return; } // эталон снят при полном отдалении
                     if (nudges < NUDGE_MAX) {
                         bm.recycle();
                         DisplayMetrics dm = metrics();
@@ -768,6 +776,7 @@ final class ScriptRunner {
                 }
                 if (!right) { note(key + " title=" + a.title); skip(bm, "other", "other:" + a.title); return; }
                 anchor = a.cross != null ? a.cross : a.arrow; anchorCross = a.cross != null;
+                if (a.statue != null) statuesSeen.add(a.statue);
                 save(bm, base + "_1"); prev = a.grid; first = a.grid;
                 final float[] chev = a.chevron; bm.recycle();
                 ok++;
@@ -809,6 +818,7 @@ final class ScriptRunner {
                 if (!same(a)) { skip(bm, "p" + (page + 2) + "_lost", "page_lost"); return; }
                 double d = HelperScript.gridDiff(prev, a.grid), d0 = HelperScript.gridDiff(first, a.grid);
                 if (d < 2.5 || (page > 0 && d0 < 2.5)) { bm.recycle(); note(key + " pages end " + (page + 1)); done(); return; } // по кругу
+                if (a.statue != null && !statuesSeen.add(a.statue)) { bm.recycle(); note(key + " pages end " + (page + 1) + " (" + a.statue + " снова)"); done(); return; }
                 page++;
                 save(bm, base + "_p" + (page + 1)); prev = a.grid;
                 float[] c = a.chevron; bm.recycle();
@@ -973,7 +983,7 @@ final class ScriptRunner {
         // центры кнопок кольца слева направо (пикселы кадра), камера на карте города (null — не искалась/нет эталона)
         String title = ""; float[] chevron; List<float[]> ringCenters = new ArrayList<>(); CityLocator.Fix fix;
         // 16.12 (RouteReader): уровни наставников вкладки Зала чести (пишет Visit — он знает вкладку); что записано в профиль
-        Integer[] mentors; String routeStored;
+        Integer[] mentors; String routeStored; String statue; // statue — какая статуя Храма (warrior/ranger/warlock) или null
         BoostReader.Page boost; // список вкладки «Усиления» (только пока Visit раскрывает строки)
         int w = 1, h = 1; // размер кадра: cross/arrow — в пикселях кадра, emptySpot — в долях
     }
@@ -1071,7 +1081,7 @@ final class ScriptRunner {
             RuTextOcrCnn ocr;
             try { ocr = RuTextOcrCnn.get(ctx); } catch (Exception e) { ocr = null; }
             JSONObject v = null; String section = null, sub = null;
-            if ("temple".equals(a.title)) { v = RouteReader.statue(bm, px, a.arrow, ocr); section = "statues"; if (v != null) { sub = v.optString("statue"); v.remove("statue"); } }
+            if ("temple".equals(a.title)) { a.statue = RouteReader.statueKind(px, a.w, a.h, a.arrow); v = RouteReader.statue(bm, px, a.arrow, ocr); section = "statues"; if (v != null) { sub = v.optString("statue"); v.remove("statue"); } }
             else if ("survivors".equals(a.title)) { v = RouteReader.survivors(bm, a.arrow, ocr); section = "survivors"; }
             else if ("hall".equals(a.title)) a.mentors = RouteReader.mentors(bm, a.arrow);
             else if ("boost".equals(a.title)) { String tab = boostTab; if (tab != null) a.boost = BoostReader.page(bm, px, a.cross, ocr, tab); }

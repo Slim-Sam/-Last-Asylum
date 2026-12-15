@@ -140,6 +140,15 @@ def static_checks():
     assert [st['key'] for st in city['steps'] if st['op'] == 'visit'] == ['temple', 'hall', 'res', 'sanct'], 'player order 15.12'
     assert 'sweep' not in ops and 'probe' not in ops, 'no snake and no aimless recon taps (player 15.12)'
     assert (ROOT / 'asylum_helper_apk/assets/scripts/city_sweep.json').read_bytes() == (ROOT / 'helper_scripts/city_sweep.json').read_bytes()
+    # Report 1.0.69 (player): no zoom-out after every building, statues not in circles, residence without the survivor
+    # list («Все»), every list scrolled to its end.
+    vis = {st['key']: st for st in city['steps'] if st['op'] == 'visit'}
+    assert vis['temple']['open'][0]['pages'] == 2, 'three statues: two «›»'
+    res = vis['res']['open'][0]
+    assert res['tabs'] == [[73, 82], [528, 82]] and res['tab_keys'] == ['overview', 'send'] and res['scrolls'] == [40, 40], 'residence: «Обзор» and «Отправить» to the end, no «Все»'
+    assert [o['scrolls'] for o in vis['sanct']['open'] if o['sub'] == 'info'] == [40]
+    assert 'closeAll(this::locate);' in visit and 'if (!zoomTried) { bm.recycle(); zoomTried = true; zoomOut(null); return; }' in visit, 'zoom out only when the camera is not recognised'
+    assert 'if (a.statue != null && !statuesSeen.add(a.statue))' in visit, 'temple: stop when a statue comes round again'
     plates = (SRC / 'BuildingPlates.java').read_text(encoding='utf-8')
     assert 'static boolean hud(' in plates and 'vividBlob(' in plates
     print('OK  static checks')

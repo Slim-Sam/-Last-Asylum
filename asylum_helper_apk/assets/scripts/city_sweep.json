@@ -2,19 +2,19 @@
   "schema": 5,
   "id": "city_sweep",
   "title": "Обход города",
-  "version": 8,
+  "version": 9,
   "steps": [
     {"op": "scene", "want": "CITY", "tries": 5},
     {"op": "profile", "key": "prof", "scrolls": 4, "wait": 1800},
     {"op": "visit", "key": "temple", "name": "Храм", "x": 413, "y": 462, "wait": 2200,
-     "open": [{"sub": "statue", "title": "temple", "pages": 5}]},
+     "open": [{"sub": "statue", "title": "temple", "pages": 2}]},
     {"op": "visit", "key": "hall", "name": "Зал чести", "x": 577, "y": 376, "wait": 2200,
      "open": [{"sub": "mentors", "title": "hall", "tabs": [[61, 86], [271, 86], [481, 86]], "tab_keys": ["warrior", "warlock", "ranger"], "scrolls": 2}]},
     {"op": "visit", "key": "res", "name": "Резиденция", "x": 734, "y": 880, "wait": 2600,
-     "open": [{"sub": "surv", "title": "survivors", "tabs": [[73, 82], [300, 82], [528, 82]], "scrolls": [3, 30, 4]}]},
+     "open": [{"sub": "surv", "title": "survivors", "tabs": [[73, 82], [528, 82]], "tab_keys": ["overview", "send"], "scrolls": [40, 40]}]},
     {"op": "visit", "key": "sanct", "name": "Святилище", "x": 845, "y": 672, "wait": 2200,
      "open": [{"sub": "boost", "ring": 1, "ring_of": 4, "title": "boost", "tabs": [[-510, 95], [-302, 95], [-95, 95]], "tab_keys": ["shield", "battle", "economy"], "expand": [1, 2], "scrolls": [0, 0, 0]},
-              {"sub": "info", "ring": 0, "ring_of": 4, "scrolls": 3}]},
+              {"sub": "info", "ring": 0, "ring_of": 4, "scrolls": 40}]},
     {"op": "scene", "want": "CITY", "tries": 4}
   ]
 }
