@@ -691,5 +691,71 @@
     "The «Забрать награды» window (lilac cross) is not recognized: recon stops with a snapshot there.",
     "Android classes are fully compiled only in the CI build (no android.jar locally).",
     "Built on explicit user command («собирай», 15.12); this command authorizes one build."
-  ]
+  ],
+  "publication_status": "published_verified",
+  "publication": {
+    "source_sha": "7d32cda29d0124dd733574a41aa3d30ce1ad38dd",
+    "run_id": 49472984572,
+    "publish_job_id": 152297701175,
+    "courier_run_id": 49473077326,
+    "run_conclusion": "success",
+    "job_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.68",
+        "conclusion": "success"
+      },
+      {
+        "name": "Сверить подпись с версией 1.0.67",
+        "conclusion": "success"
+      },
+      {
+        "name": "Опубликовать закрытый релиз 1.0.68",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "safe_notices": [
+      "SHA-256 6bbba5fee5fa037f52edde0b13fa29bbfa76467de09c4e4190a440484dd06c46",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.67 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.68 собран: 2986614 байт",
+      "Одноразовый открытый ключ подготовлен для запуска 49472984572"
+    ],
+    "release_id": 482732894,
+    "tag_name": "helper-v1.0.68",
+    "asset_id": 883520682,
+    "asset_name": "Asylum_Helper_1.0.68.apk",
+    "asset_size": 2986614,
+    "asset_sha256": "6bbba5fee5fa037f52edde0b13fa29bbfa76467de09c4e4190a440484dd06c46",
+    "asset_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.68/Asylum_Helper_1.0.68.apk",
+    "signing_certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "tag_matches_source": true,
+    "latest_verified": true,
+    "package_and_zipalign_verified_by_workflow": true,
+    "independent_local_apk_download": false,
+    "device_acceptance": false,
+    "actions_runs_retained": true
+  }
 }
