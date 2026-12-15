@@ -32,10 +32,7 @@
   "no_cross": [
    "city.jpg",
    "popular_popup.jpg"
-  ],
-  "boost_button": [
-   "power_top.jpg",
-   "power_scrolled.jpg"
   ]
- }
+ },
+ "note": "boost_*.jpg — окно «Усиление»: шаг profile его не открывает (игрок 15.12), кадры — отрицательные примеры для чтения мощи и проверка крестика"
 }

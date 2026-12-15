@@ -94,14 +94,14 @@ def static_checks():
     assert 'Подтвердить' not in runner.replace('«Подтвердить» не нажимается никогда', ''), 'nothing taps «Подтвердить»'
     sweep = runner[runner.index('private final class Sweep'):runner.index('private interface MoveDone')]
     assert sweep.count('HelperScript.cameraMoved(last, a.grid, edge, edgeMedian)') == 3 and 'HelperScript.sweepCols(cols, dm.widthPixels, dm.heightPixels)' in sweep
-    # profile (15.12): taps only the avatar, the power number, «Усиление!» (after the window was recognised) and the close cross
+    # profile (15.12): taps only the avatar, the power number and the close cross; «Усиление» removed by the player (not needed)
     prof = runner[runner.index('private final class Profile'):runner.index('private interface Looked')]
     assert prof.count('touch(') == 2 and prof.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 1, 'profile: one tap helper + one list drag'
-    assert prof.count('tapThen(') == 7, 'profile taps: avatar, power, boost, cross (+ 2 helper definitions and 1 delegation)'
+    assert prof.count('tapThen(') == 6, 'profile taps: avatar, power, cross (+ 2 helper definitions and 1 delegation)'
     assert 'HelperScript.avatarTap(a.avatarTop' in prof and 'HelperScript.powerTap(a.avatarTop' in prof
-    assert 'a.boost[0] / bm.getWidth()' in prof and 'a.cross == null || a.powerRows == 0 || a.boost == null' in prof, '«Усиление!» only on a recognised power window'
+    assert 'boost' not in prof.lower() and 'boostButton' not in runner, 'the «Усиление» window is never opened'
     assert 'a.cross[0] / bm.getWidth()' in prof and 'Вперед' not in prof.replace('«Вперед»', ''), 'cross tap only'
-    assert 'touch(a0[0], a0[1], a1[0], a1[1], 700, 120' in prof and 'scroll(0.33f' in prof and 'scroll(0.40f' in prof, 'list scroll: a drag in the left half, far from «Вперед»'
+    assert 'touch(a0[0], a0[1], a1[0], a1[1], 700, 120' in prof and prof.count('scroll(0.33f') == 1, 'list scroll: a drag in the left half of «Подробности мощи», away from the buttons'
     cl = prof[prof.index('private void closeAll'):prof.index('private void finish')]
     assert cl.index('a.exitDialog') < cl.index('a.cross != null') and 'backsUsed >= BACKS_MAX' in cl and cl.count('back(') == 2
     assert cl.index('if ("CITY".equals(a.scene) || backsUsed >= BACKS_MAX)') < cl.rindex('back('), 'no «Назад» on the bare city'

@@ -24,13 +24,13 @@ final class HelperScript {
      */
     /**
      * 4 (15.12) — шаг profile: профиль командира в начале «Обхода города» (аватар → ник/альянс/сервер, общая мощь →
-     * «Подробности мощи» → «Усиление!»). APK 1.0.67 знает схему 3 и такой скрипт отклонит, оставив встроенный v4.
+     * «Подробности мощи»). APK 1.0.67 знает схему 3 и такой скрипт отклонит, оставив встроенный v4.
      */
     static final int SCHEMA = 4;
     static final int MAX_BYTES = 64 * 1024;
     static final int MAX_STEPS = 60;
     /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
-    // 15.12: единый «Обход города» = профиль (≤ 49) + разведка 3 видов (≤ 3 × 97) + обход змейкой (≤ 230). Верхняя оценка, не счётчик.
+    // 15.12: единый «Обход города» = профиль (≤ 39) + разведка 3 видов (≤ 3 × 97) + обход змейкой (≤ 230). Верхняя оценка, не счётчик.
     static final int MAX_ACTIONS = 700;
     static final String KEY_RE = "[a-z0-9_]{1,40}";
     static final String ID_RE = "[a-z0-9_]{1,40}";
@@ -121,14 +121,14 @@ final class HelperScript {
                 return 1 + max * (18 + 2 * backs);
             }
             case "profile": {
-                // Профиль: аватар + кадр, мощь + кадр (+ повтор кадра), «Усиление!» + кадр, по scrolls прокруток (жест + кадр)
-                // в двух окнах, до 6 закрытий (крестик/«Назад» + кадр) дважды.
+                // Профиль: аватар + кадр, мощь + кадр (+ повтор кадра), scrolls прокруток (жест + кадр),
+                // до 6 закрытий (крестик/«Назад» + кадр) дважды.
                 key(st, true);
                 if (st.optString("key").length() > 12) throw new IllegalArgumentException("profile.key: до 12 символов");
                 int scrolls = (int) num(st, "scrolls", 0, 8, 4);
                 num(st, "after", 0, 15000, 500);
                 if (st.has("wait") && st.optDouble("wait") < 800) throw new IllegalArgumentException("wait вне 800…15000");
-                return 9 + 2 * 2 * scrolls + 2 * 2 * 6;
+                return 7 + 2 * scrolls + 2 * 2 * 6;
             }
             case "sweep": {
                 key(st, true);
@@ -356,7 +356,7 @@ final class HelperScript {
     }
 
     /** Имя снимка клетки: city_r02_c03_d18 (d — разница с предыдущим кадром, для настройки порога). */
-    // ---------- профиль командира (15.12, видео игрока 14.12): аватар, крестик окна, кнопка «Усиление!» ----------
+    // ---------- профиль командира (15.12, видео игрока 14.12): аватар и крестик окна ----------
 
     /**
      * Верх рамки аватара в левом верхнем углу города (y в пикселях) или -1. Рамка — две светлые полосы на всю ширину
@@ -446,37 +446,6 @@ final class HelperScript {
             if (best == null || c[1] < best[1]) best = c; // верхний — крестик самого верхнего окна
         }
         return best;
-    }
-
-    /**
-     * Оранжевая кнопка «Усиление!» внизу окна «Подробности мощи» — центр в пикселях или null. Ищется ниже крестика окна
-     * (на кадре телефона крестик y 379, кнопка y 1188 — на 809 px ниже), по ширине кнопки ≥ 180 px при ширине 720.
-     */
-    static float[] boostButton(int[] argb, int w, int h, float crossY) {
-        if (argb == null || w < 200 || h < w) return null;
-        float k = w / 720f;
-        int x0 = Math.round(0.12f * w), x1 = Math.round(0.88f * w);
-        int y0 = Math.max(0, Math.round(crossY + 600 * k)), y1 = Math.min(h, Math.round(crossY + 1000 * k));
-        if (y1 - y0 < 40 * k) return null;
-        int minX = w, maxX = -1, minY = h, maxY = -1; long sx = 0, sy = 0; int cnt = 0;
-        int[] rowCount = new int[y1 - y0];
-        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) {
-            int c = argb[y * w + x], r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-            if (r > 215 && g > 120 && g < 205 && b < 90 && r - b > 150) rowCount[y - y0]++;
-        }
-        // строки, где оранжевого ≥ 180 px: это тело кнопки, а не значок
-        for (int y = y0; y < y1; y++) {
-            if (rowCount[y - y0] < 180 * k) continue;
-            for (int x = x0; x < x1; x++) {
-                int c = argb[y * w + x], r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-                if (r > 215 && g > 120 && g < 205 && b < 90 && r - b > 150) { sx += x; sy += y; cnt++; if (x < minX) minX = x; if (x > maxX) maxX = x; }
-            }
-            if (y < minY) minY = y; if (y > maxY) maxY = y;
-        }
-        if (cnt == 0) return null;
-        int bw = maxX - minX + 1, bh = maxY - minY + 1;
-        if (bw < 180 * k || bw > 420 * k || bh < 25 * k || bh > 110 * k) return null;
-        return new float[]{sx / (float) cnt, sy / (float) cnt};
     }
 
     static String cellKey(String key, int row, int col, double diff, String suffix) {

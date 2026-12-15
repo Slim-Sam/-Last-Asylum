@@ -480,12 +480,11 @@ final class ScriptRunner {
     /**
      * Профиль командира в начале «Обхода города» (игрок 15.12, по его видео 14.12): аватар слева вверху → окно
      * «Данные доктора» (ник, альянс, сервер #38, мощь, убийства, лайки) → снимок → крестик; общая мощь под аватаром →
-     * «Подробности мощи» (снимок сверху и после прокрутки; строки сразу идут в профиль мощи) → оранжевая «Усиление!» →
-     * рейтинг (SSS, «лучше, чем …% игроков») со снимками по прокрутке → крестики до города.
+     * «Подробности мощи» (снимок сверху и после прокрутки; строки сразу идут в профиль мощи) → крестики до города.
+     * Окно «Усиление» (рейтинг SSS, «лучше, чем …%») игрок 15.12 убрал: для расчётов не нужно — не открывается.
      *
-     * Нажимает ТОЛЬКО: аватар, число мощи, «Усиление!» (лишь когда окно опознано как «Подробности мощи») и белый
-     * крестик окна. Кнопки «Вперед» в «Усилении», лайки, правка имени, «Аккаунт», «Настройки» не нажимаются; список
-     * прокручивается проведением в левой половине окна, вдали от кнопок. Закрытие — крестиком (игрок 15.12); «Назад» —
+     * Нажимает ТОЛЬКО: аватар, число мощи и белый крестик окна. «Усиление!», лайки, правка имени, «Аккаунт»,
+     * «Настройки» не нажимаются; список прокручивается проведением в левой половине окна, вдали от кнопок. Закрытие — крестиком (игрок 15.12); «Назад» —
      * только когда открыто окно без крестика (не на городе: там «Назад» спрашивает «Выйти из игры?»), окно выхода
      * закрывается одним «Назад» (= «Отмена»). Что-то пошло не так — снимок и переход к следующему шагу, если город
      * снова виден; иначе стоп.
@@ -530,7 +529,7 @@ final class ScriptRunner {
         }
         private void onPower(final int retry) {
             look((bm, a) -> {
-                note("power cross=" + (a.cross != null) + " rows=" + a.powerRows + " boost=" + (a.boost != null));
+                note("power cross=" + (a.cross != null) + " rows=" + a.powerRows);
                 if (a.cross != null && a.powerRows == 0 && retry == 0 && !"CITY".equals(a.scene)) { // окно ещё грузит строки
                     bm.recycle(); post(() -> onPower(1), 1200); return;
                 }
@@ -540,7 +539,7 @@ final class ScriptRunner {
                 save(bm, key + "_power_1"); cross0 = a.cross; prev = a.grid;
                 final float bw = bm.getWidth(), bh = bm.getHeight(); bm.recycle();
                 scrolled = 0;
-                scroll(0.33f, bw, bh, "_power_", () -> pressBoost());
+                scroll(0.33f, bw, bh, "_power_", () -> closeAll(() -> finish(null)));
             });
         }
         /** Прокрутка списка окна проведением снизу вверх в левой части; снимок после каждой, пока список движется. */
@@ -560,28 +559,6 @@ final class ScriptRunner {
                 save(bm, key + tag + (scrolled + 1)); bm.recycle();
                 scroll(xFrac, bw, bh, tag, then);
             }), 900));
-        }
-        private void pressBoost() {
-            look((bm, a) -> {
-                if (a.cross == null || a.powerRows == 0 || a.boost == null) {
-                    note("boost button not found rows=" + a.powerRows);
-                    save(bm, key + "_boost_none"); bm.recycle(); closeAll(() -> finish("кнопка «Усиление!» не найдена")); return;
-                }
-                float fx = a.boost[0] / bm.getWidth(), fy = a.boost[1] / bm.getHeight();
-                final int[] powerGrid = a.grid; bm.recycle();
-                setStatus("Профиль: «Усиление!»");
-                tapThen(fx, fy, () -> look((bm2, b) -> {
-                    double d = HelperScript.gridDiff(powerGrid, b.grid);
-                    note("boost cross=" + (b.cross != null) + " rows=" + b.powerRows + " d=" + Math.round(d));
-                    if (b.cross == null || b.powerRows > 0 || d < 6 || "CITY".equals(b.scene)) {
-                        save(bm2, key + "_boost_unexpected"); bm2.recycle(); closeAll(() -> finish("окно «Усиление» не открылось")); return;
-                    }
-                    save(bm2, key + "_boost_1"); cross0 = b.cross; prev = b.grid;
-                    final float bw = bm2.getWidth(), bh = bm2.getHeight(); bm2.recycle();
-                    scrolled = 0;
-                    scroll(0.40f, bw, bh, "_boost_", () -> closeAll(() -> finish(null)));
-                }));
-            });
         }
         /** Крестиками до города; окно без крестика — «Назад» (не больше BACKS_MAX), окно выхода — «Назад» = «Отмена». */
         private void closeAll(final Runnable then) {
@@ -638,9 +615,9 @@ final class ScriptRunner {
         List<BuildingPlates.Target> plates = new ArrayList<>();
         boolean[] noTap; // по подписи/картинке — сбор ресурсов или ворота отряда; null — модель зданий не загрузилась
         int[] types;     // тип здания для каждой подписи (BuildingId, 0 — не узнано)
-        // ui (шаг profile): верх рамки аватара (-1 — интерфейса города нет), крестик окна и кнопка «Усиление!» в пикселях,
+        // ui (шаг profile): верх рамки аватара (-1 — интерфейса города нет), крестик окна в пикселях,
         // число уверенно прочитанных строк «Подробностей мощи» (0 — это не то окно)
-        int avatarTop = -1; float[] cross, boost; int powerRows;
+        int avatarTop = -1; float[] cross; int powerRows;
     }
     private interface FrameDone { void got(Bitmap bm); }
     private interface AnalysisDone { void got(Analysis a); }
@@ -702,7 +679,6 @@ final class ScriptRunner {
                     a.avatarTop = HelperScript.avatarTop(px, bw, bh);
                     a.cross = a.exitDialog ? null : HelperScript.closeCross(px, bw, bh);
                     if (a.cross != null) {
-                        a.boost = HelperScript.boostButton(px, bw, bh, a.cross[1]);
                         // «Подробности мощи»: строки сверяются со словарём и суммой части — заодно пополняют профиль мощи
                         try {
                             List<PowerDetailsReader.Item> rows = PowerDetailsReader.readPage(bm, RuTextOcrCnn.get(ctx));
