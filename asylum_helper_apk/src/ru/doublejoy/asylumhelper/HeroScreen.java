@@ -233,8 +233,12 @@ final class HeroScreen {
      * 459 archived 20:9 scans: only the 14 real tickers (Клэр/Синтия gear, 02.12). */
     static boolean hasTallTickerRules(Bitmap bm) {
         int w=bm.getWidth(),h=bm.getHeight();
-        if(w<64 || h<64 || (w/(float)h)>0.51f)return false;
-        int y0=Math.round(.06f*h),y1=Math.round(.14f*h),x0=Math.round(.02f*w),x1=Math.round(.98f*w),n=x1-x0;
+        if(w<64 || h<64)return false;
+        // Отчёт 1.0.70 (BlueStacks 720x1280, 15.12): на 16:9 та же полоса выше — рамки y≈46/104 (0.036h/0.081h),
+        // текст часто только въезжает справа, и тогда HUD города не подтверждался («Назад» на городе, стоп Храма).
+        // 408 кадров 16:9 из архива: найдены только 11 настоящих бегущих строк, других срабатываний нет.
+        boolean is169=(w/(float)h)>0.51f;
+        int y0=Math.round((is169?.02f:.06f)*h),y1=Math.round((is169?.12f:.14f)*h),x0=Math.round(.02f*w),x1=Math.round(.98f*w),n=x1-x0;
         int[] row=new int[n];float[] frac=new float[y1-y0];
         for(int y=y0;y<y1;y++) {
             bm.getPixels(row,0,n,x0,y,n,1);int gold=0;

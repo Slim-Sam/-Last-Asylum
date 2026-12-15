@@ -528,10 +528,14 @@ final class BoostReader {
      * </ol>
      * Строка, что не раскрылась за 3 нажатия, остаётся только со значением. Значение строки — первое принятое
      * (модель и шаблоны согласны); источники — только при совпадении суммы.
+     * <p>Отчёт 1.0.70: вкладка открывается там, где игрок/прошлая вкладка оставили список («Экономика» после «Битвы» —
+     * у самого конца, прочитано 8 из 23), поэтому сначала список докручивается к началу. И на строку уходило два
+     * снимка (свернуть, потом раскрыть следующую) — теперь одно действие TAP2: свернуть и сразу раскрыть следующую
+     * (после сворачивания она ровно на шаг строки ниже), снимок — уже с новой панелью.
      */
     static final class Walk {
-        static final int RETRY = 0, TAP = 1, DRAG = 2, FINISH = 3;
-        static final int MAX_ACTIONS = 140, TRIES = 3, UNREAD_MAX = 2, PANEL_DRAGS = 2; // симуляция с промахами: ≤ 92 на «Битве»
+        static final int RETRY = 0, TAP = 1, DRAG = 2, FINISH = 3, TAP2 = 4; // TAP2: нажать y, затем y1
+        static final int MAX_ACTIONS = 140, TRIES = 3, UNREAD_MAX = 2, PANEL_DRAGS = 2, UP_MAX = 6; // симуляция с промахами: ≤ 92 на «Битве»
         static final class Act {
             final int kind; final int y, y1; final String why, shot;
             Act(int kind, int y, int y1, String why, String shot) { this.kind = kind; this.y = y; this.y1 = y1; this.why = why; this.shot = shot; }
@@ -542,7 +546,8 @@ final class BoostReader {
         final java.util.Map<Integer, Object[]> pending = new java.util.HashMap<>(); // панель прочитана, значение строки ещё нет
         final java.util.Set<Integer> done = new java.util.HashSet<>();
         final java.util.Map<Integer, Integer> tries = new java.util.HashMap<>();
-        int actions, unread, panelDrags, scrolls, beforeIdx = -2, beforeY; boolean atEnd, listScrolled; String end = "";
+        int actions, unread, panelDrags, scrolls, beforeIdx = -2, beforeY, upDrags, upIdx = -2, upY; boolean atEnd, listScrolled, topped;
+        String end = "";
         Walk(String key) { this.key = key; this.lst = list(key); }
 
         Act next(Page p, float k) {
@@ -559,6 +564,17 @@ final class BoostReader {
             }
             for (Row r : p.rows) if (r.idx >= 0 && r.value >= 0 && !values.containsKey(r.idx)) values.put(r.idx, r.value);
             resolvePending();
+            if (!topped) { // сначала к началу списка: первая строка не первая — тянуть список вниз, пока он движется
+                Row f = p.rows.get(0);
+                boolean moved = upDrags == 0 || f.idx != upIdx || Math.abs(f.y - upY) >= 12 * k;
+                if (f.idx > 0 && p.expanded() == null && moved && upDrags < UP_MAX) {
+                    upDrags++; upIdx = f.idx; upY = f.y;
+                    int dy = p.listBottom - p.listTop - Math.round(120 * k);
+                    int y0 = Math.round(p.listTop + 30 * k);
+                    return new Act(DRAG, y0, y0 + dy, "к началу списка", null);
+                }
+                topped = true;
+            }
             Row ex = p.expanded();
             if (ex != null) {
                 if (ex.idx >= 0 && ex.panelBottom < 0 && panelDrags < PANEL_DRAGS) {
@@ -568,12 +584,27 @@ final class BoostReader {
                 panelDrags = 0;
                 String shot = null;
                 if (ex.idx >= 0) {
+                    boolean again = done.contains(ex.idx); // прошлое сворачивание не сработало — теперь только свернуть
                     Long v = values.get(ex.idx);
                     JSONObject got = ex.parts != null ? ex.parts : (ex.partsAll != null && v != null && v == ex.partsSum ? ex.partsAll : null);
                     if (got != null) parts.put(ex.idx, got);
                     else if (ex.partsAll != null && v == null) pending.put(ex.idx, new Object[]{ex.partsAll, ex.partsSum});
                     else shot = "x" + (ex.idx + 1);
                     done.add(ex.idx);
+                    // следующая строка списка видна под панелью и для её панели хватит места — свернуть и раскрыть её
+                    Row nx = p.byIdx(ex.idx + 1);
+                    int ny = Math.round(ex.y + ROW_PITCH * k);
+                    // ниже экрана должно остаться содержимого не меньше панели: иначе после сворачивания игра
+                    // подтянет список вниз (упор в конец) и второе нажатие придётся не туда
+                    int panel = ex.panelBottom - ex.y, below = (lst.length - 1 - p.maxIdx()) * Math.round(ROW_PITCH * k);
+                    if (!again && nx != null && !done.contains(nx.idx) && ny + BAR_HALF * k < p.listBottom && !atEnd
+                            && ny + Math.round(PANEL_ROOM * k) <= p.listBottom && ex.panelBottom > 0 && below >= panel + Math.round(40 * k)) {
+                        int n = tries.containsKey(nx.idx) ? tries.get(nx.idx) : 0;
+                        if (n < TRIES) {
+                            tries.put(nx.idx, n + 1);
+                            return new Act(TAP2, ex.y, ny, "сворачиваю и раскрываю «" + lst[nx.idx] + "»", shot);
+                        }
+                    }
                 }
                 return new Act(TAP, ex.y, 0, "сворачиваю строку", shot);
             }

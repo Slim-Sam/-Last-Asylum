@@ -1,0 +1,32 @@
+{
+ "source": "отчёт Помощника 1.0.70 (BlueStacks 720×1280, 15.12.2026 18:44–18:53): город под бегущей строкой (рамки y 46/104, текст въезжает справа — HUD не подтверждался), чистый город и «Экономика», открытая у конца списка после «Битвы»",
+ "sha256": {
+  "boost_economy_open_end.jpg": "3d054374a01292df7cbe42fd1b8b969116dec2efb8c74d1975dcae147f7334b2",
+  "city_clean_far.jpg": "dcb8d18e7d42abfdb84fe9f288e817f10777b9a51e2a9c09bfc2c5c6a0b409df",
+  "city_ticker_clock.jpg": "7b8cc76a09dd0900862ef97dace1f87401fec4a00434b4c882f495e179a8f8d8",
+  "city_ticker_scene.jpg": "d49e3e6f93e40251072e0d7dbb09d958fe318f1003a0fdbc3b045411b90d2a8c",
+  "city_ticker_temple.jpg": "5f1ee0f35317f1a46e3bcb719885af8ca84d07fef99b9c03ee0743e653eb52cc"
+ },
+ "expected": {
+  "city_ticker_temple.jpg": {
+   "ticker": true,
+   "scene": "CITY"
+  },
+  "city_ticker_scene.jpg": {
+   "ticker": true,
+   "scene": "CITY"
+  },
+  "city_ticker_clock.jpg": {
+   "ticker": true,
+   "scene": "CITY"
+  },
+  "city_clean_far.jpg": {
+   "ticker": false,
+   "scene": "CITY"
+  },
+  "boost_economy_open_end.jpg": {
+   "first_row": "Вместимость обучения↑",
+   "first_act": "к началу списка"
+  }
+ }
+}

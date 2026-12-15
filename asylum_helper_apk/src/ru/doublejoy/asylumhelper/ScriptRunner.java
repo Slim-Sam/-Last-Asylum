@@ -46,7 +46,9 @@ final class ScriptRunner {
 
     private volatile boolean stopped;
     private boolean finishing;
-    private int stepIndex = -1, shots, pendingSaves, saveFailures, gestures, backs, probes;
+    private int stepIndex = -1, shots, pendingSaves, saveFailures, gestures, backs, probes, tickerWaits;
+    /** Бегущая строка поверх города (отчёт 1.0.70): ждать её ухода, а не «Назад» — до 12 × 2,5 с на запуск. */
+    private static final int TICKER_WAITS = 12; private static final long TICKER_WAIT_MS = 2500L;
     private String expectScene = "";
     private String status = "Запуск…";
     private long startedAt;
@@ -158,6 +160,12 @@ final class ScriptRunner {
                 setStatus(a.cross != null ? "Закрываю окно крестиком" : a.arrow != null ? "Закрываю окно стрелкой «←»" : "Закрываю кольцо здания");
                 float[] px = frac(fx, fy);
                 touch(px[0], px[1], px[0], px[1], 60, 0, () -> post(() -> sceneStep(st, attempt + 1), BACK_SETTLE_MS));
+            } else if (!a.exitDialog && a.ticker && a.avatarTop >= 0 && tickerWaits < TICKER_WAITS) {
+                // отчёт 1.0.70: город под бегущей строкой — «Назад» здесь открыл бы «Выйти из игры?»
+                bm.recycle(); tickerWaits++;
+                note("scene: ticker → wait");
+                setStatus("Жду, пока пройдёт бегущая строка");
+                post(() -> sceneStep(st, attempt), TICKER_WAIT_MS);
             } else {
                 bm.recycle();
                 if (++backs > MAX_BACKS) { stop(false, "Не узнаю экран после нескольких «Назад» — остановлено"); return; }
@@ -595,6 +603,9 @@ final class ScriptRunner {
                     tapThen(fx, fy, () -> closeAll(then), BACK_SETTLE_MS);
                     return;
                 }
+                if (a.ticker && a.avatarTop >= 0 && tickerWaits < TICKER_WAITS) { // город под бегущей строкой (1.0.70) — не «Назад»
+                    tickerWaits++; closes--; bm.recycle(); setStatus("Профиль: жду, пока пройдёт бегущая строка"); post(() -> closeAll(then), TICKER_WAIT_MS); return;
+                }
                 if ("CITY".equals(a.scene) || backsUsed >= BACKS_MAX) { // на городе без аватара «Назад» нельзя — спросит выход
                     save(bm, key + "_stuck"); bm.recycle(); stop(false, "Профиль: не вижу ни крестика, ни города — остановлено, снимок сохранён"); return;
                 }
@@ -640,7 +651,7 @@ final class ScriptRunner {
     private final class Visit {
         static final int ZOOM_MAX = 6, NUDGE_MAX = 2, CENTER_MAX = 6, LOOK_RETRY = 2, CLOSE_MAX = 6;
         static final int BANNER_MAX = 12; static final long BANNER_WAIT_MS = 2500; // бегущая строка — до 30 с
-        static final long DRAG_SETTLE_MS = 1100, RETRY_MS = 1200, GESTURE_SETTLE_MS = 1000;
+        static final long DRAG_SETTLE_MS = 1100, RETRY_MS = 1200, GESTURE_SETTLE_MS = 1000, COLLAPSE_SETTLE_MS = 700;
         final JSONObject st; final String key, name; final float mapX, mapY; final long wait; final JSONArray open;
         int entry, closes, zooms, nudges, centers, tab, scrolled, page, ok, banners;
         JSONObject cur; String base = "", title = ""; float[] anchor; boolean anchorCross; int[] prev, first;
@@ -710,6 +721,9 @@ final class ScriptRunner {
                 if (!city(a)) { skip(bm, "nocity", "nocity"); return; }
                 if (a.fix == null || !a.fix.ok()) {
                     note(key + " fix " + (a.fix == null ? "null" : String.format(Locale.ROOT, "%.2f", a.fix.score)));
+                    if (a.ticker && tickerWaits < TICKER_WAITS) { // строка закрывает часть города — сначала дождаться её ухода
+                        tickerWaits++; bm.recycle(); setStatus(name + ": жду, пока пройдёт бегущая строка"); post(this::locate, TICKER_WAIT_MS); return;
+                    }
                     if (!zoomTried) { bm.recycle(); zoomTried = true; zoomOut(null); return; } // эталон снят при полном отдалении
                     if (nudges < NUDGE_MAX) {
                         bm.recycle();
@@ -726,6 +740,8 @@ final class ScriptRunner {
                 float[] g = HelperScript.centerDrag(p[0], p[1], a.w, a.h, top);
                 if (g != null) {
                     if (centers++ >= CENTER_MAX) { skip(bm, "far", "far"); return; }
+                    // отчёт 1.0.70: 6 проводок не довели камеру до Храма — в журнал, куда камера реально сдвигалась
+                    note(String.format(Locale.ROOT, "%s drag%d cam %.0f,%.0f", key, centers, a.fix.camX, a.fix.camY));
                     bm.recycle();
                     float[] s0 = frac(g[0] / a.w, g[1] / a.h), s1 = frac(g[2] / a.w, g[3] / a.h);
                     setStatus(name + ": веду камеру к зданию");
@@ -887,6 +903,12 @@ final class ScriptRunner {
                             tapThen(fx, fy, this::step, GESTURE_SETTLE_MS);
                             return;
                         }
+                        case BoostReader.Walk.TAP2: { // свернуть строку и, когда панель ушла, раскрыть следующую
+                            final float fx = (a.cross[0] + BoostReader.BTN_TAP_X * k) / a.w, fy0 = act.y / (float) a.h, fy1 = act.y1 / (float) a.h;
+                            setStatus(name + ": " + act.why);
+                            tapThen(fx, fy0, () -> tapThen(fx, fy1, this::step, GESTURE_SETTLE_MS), COLLAPSE_SETTLE_MS);
+                            return;
+                        }
                         case BoostReader.Walk.DRAG: {
                             float x = (a.cross[0] - 330 * k) / a.w;
                             float[] s0 = frac(x, act.y / (float) a.h), s1 = frac(x, act.y1 / (float) a.h);
@@ -931,6 +953,9 @@ final class ScriptRunner {
                 if (a.cross != null) { fx = a.cross[0] / a.w; fy = a.cross[1] / a.h; what = "крестиком"; }
                 else if (a.arrow != null) { fx = a.arrow[0] / a.w; fy = a.arrow[1] / a.h; what = "стрелкой «←»"; }
                 else if (a.ring && a.emptySpot != null) { fx = a.emptySpot[0]; fy = a.emptySpot[1]; what = "пустым местом (кольцо)"; }
+                else if (a.ticker && a.avatarTop >= 0 && tickerWaits < TICKER_WAITS) { // город под бегущей строкой (1.0.70)
+                    tickerWaits++; closes--; bm.recycle(); setStatus(name + ": жду, пока пройдёт бегущая строка"); post(() -> closeAll(then), TICKER_WAIT_MS); return;
+                }
                 else { unknown(bm, "stuck"); return; }
                 bm.recycle();
                 setStatus(name + ": закрываю " + what);
@@ -979,6 +1004,7 @@ final class ScriptRunner {
         // ui (шаг profile): верх рамки аватара (-1 — интерфейса города нет), крестик окна в пикселях,
         // число уверенно прочитанных строк «Подробностей мощи» (0 — это не то окно)
         int avatarTop = -1; float[] cross, arrow; boolean ring; int powerRows;
+        boolean ticker; // бегущая строка сверху (золотые рамки полосы; отчёт 1.0.70 — и на 16:9)
         // 16.12 (шаг visit): заголовок окна из HelperScript.TITLE_NAMES ("" — не узнан), белая «›» справа,
         // центры кнопок кольца слева направо (пикселы кадра), камера на карте города (null — не искалась/нет эталона)
         String title = ""; float[] chevron; List<float[]> ringCenters = new ArrayList<>(); CityLocator.Fix fix;
@@ -1047,6 +1073,7 @@ final class ScriptRunner {
                 }
                 if (ui) {
                     a.avatarTop = HelperScript.avatarTop(px, bw, bh);
+                    a.ticker = HeroScreen.hasScrollingTopBanner(bm);
                     a.cross = a.exitDialog ? null : HelperScript.closeCross(px, bw, bh);
                     a.arrow = a.exitDialog || a.cross != null ? null : HelperScript.backArrow(px, bw, bh);
                     if (a.avatarTop < 0 && a.cross == null && a.arrow == null && !a.exitDialog) a.ringCenters = HelperScript.ringButtonCenters(px, bw, bh);

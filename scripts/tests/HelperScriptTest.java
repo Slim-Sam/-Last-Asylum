@@ -462,6 +462,22 @@ public class HelperScriptTest {
                     ok(zt == 9, nm + ": рамка аватара найдена под бегущей строкой (y " + zt + ", нужно 9)");
                 }
             }
+            // Отчёт 1.0.70: бегущая строка на 16:9 (рамки y 46/104, текст только въезжает) — город остаётся городом, строка
+            // узнаётся (ждать её, а не «Назад»); на чистом городе строки нет.
+            for (String[] c : new String[][]{{"bs70_city_ticker_temple", "1"}, {"bs70_city_ticker_scene", "1"}, {"bs70_city_ticker_clock", "1"}, {"bs70_city_clean_far", "0"}}) {
+                Bitmap zf = load(new File(raw, c[0] + ".raw"));
+                boolean tick = HeroScreen.hasScrollingTopBanner(zf);
+                ok(tick == "1".equals(c[1]) && "CITY".equals(SceneUiCnn.confirmedMainHudScene(zf)), c[0] + ": строка " + tick + ", сцена " + SceneUiCnn.confirmedMainHudScene(zf));
+            }
+            {   // «Экономика» после «Битвы» открылась у конца списка: первое действие — к началу (вниз пальцем), не раскрытие
+                Bitmap zf = load(new File(raw, "bs70_boost_economy_open_end.raw")); int[] zp = pixels(zf);
+                float[] cr = HelperScript.closeCross(zp, zf.getWidth(), zf.getHeight());
+                BoostReader.Page pg = BoostReader.page(zf, zp, cr, ocr, "economy");
+                BoostReader.Walk zw = new BoostReader.Walk("economy");
+                BoostReader.Walk.Act act = pg == null ? null : zw.next(pg, zf.getWidth() / 720f);
+                ok(pg != null && pg.aligned && pg.rows.get(0).idx == 14 && act != null && act.kind == BoostReader.Walk.DRAG && act.y1 > act.y,
+                    "«Экономика» у конца: первая строка " + (pg == null || pg.rows.isEmpty() ? "?" : pg.rows.get(0).idx) + ", действие " + (act == null ? "-" : act.why));
+            }
             // Чужие окна: ничего не пишется (сомнительное — не в профиль).
             for (String nm : new String[]{"prof14_power_top", "prof14_boost_top", "prof14_popup_barracks", "route14_boost_shield", "route14_survivors_all", "prof14_arrow_lab", "prof14_arrow_squad", "phone66_win_camp", "bs67_probe_base", "prof14_city"}) {
                 Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
@@ -537,17 +553,23 @@ public class HelperScriptTest {
             }
             // Обход вкладки (BoostReader.Walk) на модели списка: строки по 76, панель 38 на источник; 10 % нажатий
             // не срабатывают, каждый 15-й снимок не читается, четверть значений на кадре не принимается.
-            for (String zkey : new String[]{"battle", "economy"}) for (float zk : new float[]{1f, 1.5f}) for (int seed = 0; seed < 4; seed++) {
+            // Отчёт 1.0.70: список может открыться у конца (bottom) — обход сначала докручивает к началу; TAP2 (свернуть и
+            // раскрыть следующую) — второе нажатие по новой раскладке; если сворачивание не сработало, оно приходится
+            // в панель (безвредно, считается отдельно). Действий на строку — меньше, чем снимков «свернуть, раскрыть».
+            for (String zkey : new String[]{"battle", "economy"}) for (float zk : new float[]{1f, 1.5f}) for (int seed = 0; seed < 8; seed++) {
+                boolean bottom = seed >= 4; int panelTaps = 0, looks = 0;
                 String[] lst = BoostReader.list(zkey); int n = lst.length; java.util.Random rnd = new java.util.Random(seed);
                 int[] lines = new int[n]; long[] val = new long[n];
                 for (int i = 0; i < n; i++) { lines[i] = 1 + rnd.nextInt(6); val[i] = 100 * (1 + rnd.nextInt(50)); }
                 int listTop = Math.round(410 * zk + BoostReader.LIST_TOP * zk), listBottom = Math.round(410 * zk + BoostReader.LIST_BOTTOM * zk);
-                int offset = 0, badTaps = 0; java.util.Set<Integer> open = new java.util.HashSet<>();
+                int offset = bottom ? 1 << 20 : 0, badTaps = 0; java.util.Set<Integer> open = new java.util.HashSet<>();
                 BoostReader.Walk zw = new BoostReader.Walk(zkey); boolean fin = false;
                 for (int step = 0; step < 400 && !fin; step++) {
-                    int[] ys = new int[n]; int y = Math.round(listTop + 27 * zk) - offset;
-                    for (int i = 0; i < n; i++) { ys[i] = y; y += Math.round(76 * zk); if (open.contains(i)) y += Math.round((38 * lines[i] + 4) * zk); }
-                    int contentEnd = y + offset;
+                    int[] ys = layout(n, lines, open, listTop, zk, 0);
+                    int contentEnd = ys[n], maxOff0 = Math.max(0, contentEnd - listBottom + Math.round(10 * zk));
+                    offset = Math.min(offset, maxOff0);
+                    for (int i = 0; i <= n; i++) ys[i] -= offset;
+                    looks++;
                     BoostReader.Page zp = new BoostReader.Page(); zp.k = zk; zp.listTop = listTop; zp.listBottom = listBottom; zp.aligned = true;
                     for (int i = 0; i < n; i++) {
                         if (ys[i] - 24 * zk <= listTop || ys[i] + 24 * zk >= listBottom) continue;
@@ -560,16 +582,26 @@ public class HelperScriptTest {
                     }
                     BoostReader.Walk.Act act = zw.next(zp.rows.size() < 2 || rnd.nextInt(15) == 0 ? null : zp, zk);
                     if (act.kind == BoostReader.Walk.FINISH) { fin = true; break; }
-                    if (act.kind == BoostReader.Walk.TAP) {
+                    if (act.kind == BoostReader.Walk.TAP || act.kind == BoostReader.Walk.TAP2) {
                         int hit = -1; for (BoostReader.Row zr : zp.rows) if (Math.abs(zr.y - act.y) < 15 * zk) hit = zr.idx;
                         if (hit < 0) { badTaps++; continue; }
-                        if (rnd.nextInt(10) == 0) continue;
-                        if (!open.remove(hit)) open.add(hit);
+                        if (rnd.nextInt(10) != 0 && !open.remove(hit)) open.add(hit);
+                    }
+                    if (act.kind == BoostReader.Walk.TAP2) { // второе нажатие — по раскладке после первого
+                        int[] y2 = layout(n, lines, open, listTop, zk, 0);
+                        int off2 = Math.min(offset, Math.max(0, y2[n] - listBottom + Math.round(10 * zk))); // упор в конец
+                        for (int i = 0; i < n; i++) y2[i] -= off2;
+                        int hit = -1;
+                        for (int i = 0; i < n; i++) if (Math.abs(y2[i] - act.y1) < 15 * zk && y2[i] - 24 * zk > listTop && y2[i] + 24 * zk < listBottom) hit = i;
+                        if (hit < 0) { panelTaps++; continue; } // мимо кнопок: в панель или в промежуток — ничего не нажато
+                        if (rnd.nextInt(10) != 0 && !open.remove(hit)) open.add(hit);
                     }
                     if (act.kind == BoostReader.Walk.DRAG) { int maxOff = Math.max(0, contentEnd - listBottom + Math.round(10 * zk)); offset = Math.max(0, Math.min(maxOff, offset + act.y - act.y1)); }
                 }
-                ok(fin && badTaps == 0 && open.isEmpty() && zw.values.size() == n && zw.parts.size() == n && zw.actions <= BoostReader.Walk.MAX_ACTIONS && "end".equals(zw.end),
-                    "обход «" + zkey + "» k=" + zk + " #" + seed + ": " + zw.summary() + ", мимо кнопок " + badTaps + ", раскрытых в конце " + open.size());
+                ok(fin && badTaps == 0 && open.isEmpty() && zw.values.size() == n && zw.parts.size() == n && zw.actions <= BoostReader.Walk.MAX_ACTIONS && "end".equals(zw.end)
+                        && looks <= 2 * n + 12, // до 16.12: 82–92 снимка на «Битве» (по два на строку)
+                    "обход «" + zkey + "» k=" + zk + " #" + seed + (bottom ? " (открыт у конца)" : "") + ": " + zw.summary() + ", снимков " + looks
+                        + ", мимо кнопок " + badTaps + ", впустую " + panelTaps + ", раскрытых в конце " + open.size());
             }
             // запись в профиль
             BoostReader.Walk zw = new BoostReader.Walk("economy");
@@ -586,5 +618,11 @@ public class HelperScriptTest {
             ok(line != null && line.length() < 120 && root.getJSONObject("account_route").getJSONObject("boost").has("economy"), "журнал: коротко — " + line);
         }
         System.out.println("HelperScriptTest PASS (" + n + ")");
+    }
+    /** Модель списка «Усиления»: центры кнопок строк (строка 76, панель 38 на источник + 4); [n] — конец содержимого. */
+    static int[] layout(int n, int[] lines, java.util.Set<Integer> open, int listTop, float zk, int offset) {
+        int[] ys = new int[n + 1]; int y = Math.round(listTop + 27 * zk) - offset;
+        for (int i = 0; i < n; i++) { ys[i] = y; y += Math.round(76 * zk); if (open.contains(i)) y += Math.round((38 * lines[i] + 4) * zk); }
+        ys[n] = y + offset; return ys;
     }
 }

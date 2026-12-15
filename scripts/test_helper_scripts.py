@@ -129,6 +129,10 @@ def static_checks():
     # «Усиление»: rows are expanded only through BoostReader.Walk, only the row button is tapped, power details skip it
     assert 'BoostReader.Walk.Act act = walk.next(a.boost, a.w / 720f);' in runner
     assert 'float fx = (a.cross[0] + BoostReader.BTN_TAP_X * k) / a.w, fy = act.y / (float) a.h;' in runner
+    # TAP2 (1.0.70): the same row-button column, collapse first, then the next row after the panel has gone
+    assert 'final float fx = (a.cross[0] + BoostReader.BTN_TAP_X * k) / a.w, fy0 = act.y / (float) a.h, fy1 = act.y1 / (float) a.h;' in runner
+    # a ticker over the city: wait, never «Назад» on the city (it asks to quit the game)
+    assert 'a.ticker = HeroScreen.hasScrollingTopBanner(bm);' in runner and runner.count('tickerWaits < TICKER_WAITS') == 4
     assert 'if (a.cross != null && !"boost".equals(a.title)) {' in runner
     assert 'case "visit": new Visit(st).begin(); break;' in runner
     assert 'a.fix = CityLocator.get(ctx).locate(px, bw, bh, CityLocator.uiTop(a.avatarTop, bw));' in runner
@@ -216,6 +220,12 @@ def main():
             p = fx / 'route_bs69' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('bs69_' + p.stem + '.raw'))
+        # Helper 1.0.70 report (BlueStacks 15.12): city under a ticker (HUD must stay CITY), clean city, economy opened at the end.
+        man = json.loads((fx / 'route_bs70/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'route_bs70' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('bs70_' + p.stem + '.raw'))
         # Player's video 14.12: Sanctuary «Усиление» tabs (battle/economy lists, two rows expanded, shield tab).
         man = json.loads((fx / 'boost_phone14/manifest.json').read_text(encoding='utf-8'))
         for name, digest in man['sha256'].items():
