@@ -63,32 +63,32 @@ def static_checks():
     # building recon (14.12): taps ONLY the detected building point; next tap only after the city view came back
     probe = runner[runner.index('private final class Probe'):runner.index('* Профиль командира в начале')]
     assert runner.index('private final class Probe') < runner.index('* Профиль командира в начале') < runner.index('// ---------- кадр и анализ ----------')
-    assert probe.count('touch(') == 3 and probe.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 2, 'probe taps only a building point or an empty spot'
+    assert probe.count('touch(') == 3 and probe.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 2, 'probe taps only a building point or a found close point'
     nud = probe[probe.index('private void nudge()'):]
     assert 'touch(a0[0], a0[1], a1[0], a1[1], 600, 150' in nud and 'frac(0.5f + d, 0.5f), a1 = frac(0.5f - d, 0.5f)' in nud and 'float d = (replans & 1) == 1 ? 0.08f : -0.08f;' in nud, 'nudge: a short drag through the screen centre, never a tap'
     assert 'a.types[i] <= 0 || seenTypes.contains(a.types[i])' in probe, 'after a ring only recognised, not yet seen building types are tapped'
-    assert 'float[] px = frac(t.fx, t.fy);' in probe and 'float[] px = frac(spot[0], spot[1]);' in probe
+    assert 'float[] px = frac(t.fx, t.fy);' in probe
     assert 'if (t.skip) { sk++; continue; }' in probe and 'if (a.noTap[i]) { kp++; continue; }' in probe, 'icon above or production/squad type → never tapped'
     assert 'if (a.noTap == null)' in probe and 'stop(false, "Модель зданий не загрузилась' in probe, 'no building model → no taps'
     assert probe.count('d < closeDiff && strong <= 3') == 1 and '!a.exitDialog && d < closeDiff' in probe, 'exit dialog never counts as the city'
-    assert probe.count('back(') == 2, 'only close() and dismissExit() press «Назад»'
-    opened = probe[probe.index('private void closeOpened'):probe.index('private void tapEmpty')]
-    assert 'tapEmpty' not in opened, 'right after a building tap: «Назад» first, never an empty-spot tap (could be a window)'
-    # the empty spot is tapped only after the game asked «Выйти из игры?» (no window open) and it was dismissed
-    callers = [m.start() for m in re.finditer(r'tapEmpty\(tag, a\.emptySpot\)', probe)]
-    dismiss = probe[probe.index('private void dismissExit'):probe.index('private void recover')]
-    assert len(callers) == 1 and 'tapEmpty(tag, a.emptySpot)' in dismiss and 'empties < EMPTY_TRIES' in dismiss
-    assert dismiss.count('back(') == 1 and 'close(' not in dismiss, 'exit dialog: exactly one «Назад»'
-    close = probe[probe.index('private void close(final String tag, final int done)'):probe.index('private void dismissExit')]
-    assert 'if (a.exitDialog) {' in close and 'dismissExit(tag); return;' in close
-    assert close.index('if ("CITY".equals(a.scene)) {') < close.index('close(tag, done + 1)'), 'bare city with moved camera → zoom out, not another «Назад»'
+    # 15.12 (player): no «Назад» that makes the game ask «Выйти из игры?»; «Назад» only when the game already shows that dialog
+    assert probe.count('back(') == 1, 'probe presses «Назад» in exactly one place'
+    dec = probe[probe.index('private void decide'):probe.index('private void tapAt')]
+    assert dec.index('if (a.exitDialog) {') < dec.index('back(') < dec.index('if (a.cross != null)'), '«Назад» only inside the exit-dialog branch'
+    order = [dec.index(x) for x in ('if (a.exitDialog)', '"CITY".equals(a.scene) && a.avatarTop >= 0', 'if (a.cross != null)', 'if (a.arrow != null)', 'if (a.ring && a.avatarTop < 0 && a.emptySpot != null')]
+    assert order == sorted(order), 'exit dialog → city (zoom out) → cross → arrow → ring (empty spot) → stop'
+    assert dec.count('tapAt(') == 3 and 'empties < EMPTY_TRIES' in dec and 'stop(false, a.ring' in dec, 'unknown screen → stop, no blind taps'
+    assert 'if (n >= SETTLE_MAX) { stopStuck(tag); return; }' in dec
+    tap = probe[probe.index('private void tapNext'):probe.index('private void decide')]
+    assert 'analyze(bm, false, true, a ->' in tap and 'decide(tag, a, 0);' in tap and 'if (sameAsBase(a)) { tapNext(); return; }' in tap
     rec = probe[probe.index('private void recover'):]
     assert rec.count('pinchGesture(') == 1 and probe.count('pinchGesture(') == 1, 'zoom out only in recover()'
-    for m in re.finditer(r'recover\(tag, 0, a\.grid\)', probe):
-        assert '"CITY".equals(a.scene)' in probe[max(0, m.start() - 160):m.start()], 'pinch only on the city with HUD (ring closed)'
+    assert 'recover(tag, 0, a.grid)' in dec and dec.count('recover(') == 1, 'pinch only on the city with HUD (avatar visible, ring closed)'
     assert 'if (!"CITY".equals(a.scene) || a.exitDialog) {' in rec, 'after each pinch the city must still be there'
-    assert 'stop(false, "После здания вид города не вернулся' in probe, 'stuck → stop, not a blind tap'
     assert 'sceneAllowed(a, bm, key + (again ? "_replan" : "_start"))' in probe, 'probe plans only on the expected scene'
+    assert 'a.ring = a.avatarTop < 0 && a.cross == null && a.arrow == null && !a.exitDialog && HelperScript.ringButtons(px, bw, bh);' in runner
+    sc = runner[runner.index('private void sceneStep'):runner.index('private void pinchStep')]
+    assert sc.index('a.cross != null || a.arrow != null || (a.ring && a.emptySpot != null)') < sc.index('back('), 'scene: window/ring closed by cross/arrow/empty spot before any «Назад»'
     assert 'a.exitDialog = HelperScript.exitDialog(px, bw, bh);' in runner and 'BuildingId.get(ctx).noTap(px, bw, bh, a.plates, a.types)' in runner
     assert 'float[] spot = a.exitDialog ? null : HelperScript.emptySpot(px, bw, bh);' in runner
     assert 'Подтвердить' not in runner.replace('«Подтвердить» не нажимается никогда', ''), 'nothing taps «Подтвердить»'
@@ -100,7 +100,7 @@ def static_checks():
     assert prof.count('tapThen(') == 6, 'profile taps: avatar, power, cross (+ 2 helper definitions and 1 delegation)'
     assert 'HelperScript.avatarTap(a.avatarTop' in prof and 'HelperScript.powerTap(a.avatarTop' in prof
     assert 'boost' not in prof.lower() and 'boostButton' not in runner, 'the «Усиление» window is never opened'
-    assert 'a.cross[0] / bm.getWidth()' in prof and 'Вперед' not in prof.replace('«Вперед»', ''), 'cross tap only'
+    assert 'float[] p = a.cross != null ? a.cross : a.arrow;' in prof and 'Вперед' not in prof.replace('«Вперед»', ''), 'close: the window cross (or «←») only'
     assert 'touch(a0[0], a0[1], a1[0], a1[1], 700, 120' in prof and prof.count('scroll(0.33f') == 1, 'list scroll: a drag in the left half of «Подробности мощи», away from the buttons'
     cl = prof[prof.index('private void closeAll'):prof.index('private void finish')]
     assert cl.index('a.exitDialog') < cl.index('a.cross != null') and 'backsUsed >= BACKS_MAX' in cl and cl.count('back(') == 2

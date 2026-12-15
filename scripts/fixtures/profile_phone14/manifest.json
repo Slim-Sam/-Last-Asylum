@@ -1,5 +1,5 @@
 {
- "source": "видео игрока 14.12.2026 23:00–23:07 (Помощник 1.0.66, телефон 720×1552), части 1 и 9",
+ "source": "видео игрока 14.12.2026 23:00–23:07 (Помощник 1.0.66, телефон 720×1552): профиль, мощь, окна со стрелкой «←», кольцо Святилища",
  "sha256": {
   "city.jpg": "56d5d261ef4775343daef9392af41066e4ff98d29f20666ce672085e4b655068",
   "profile.jpg": "56fa4b7e53224116dde5740ed36c4228dece092abe655aba2b7b19bead8302e4",
@@ -7,7 +7,15 @@
   "power_top.jpg": "c567c9a8448bbcf5afe98004936aa2c380531cb71b7b25a8d583b1b5abdc180a",
   "power_scrolled.jpg": "d3d03b1bd52c52e3316b60fd2b719f5c8f544cf51461ae4e5620136691d355db",
   "boost_top.jpg": "2ab6efea1808f804897e4c6af69436f357badf32fb9ec1b0d70428323238848b",
-  "boost_scrolled.jpg": "ff898b05c04b9002eebc3e912203c85a149ef58b97c74d62ed5eb62143bcbace"
+  "boost_scrolled.jpg": "ff898b05c04b9002eebc3e912203c85a149ef58b97c74d62ed5eb62143bcbace",
+  "arrow_statue.jpg": "51b8cccdf2c2009935333b614cd74647905ec7802f5f7d07d7bc6ae22011b78b",
+  "arrow_hall.jpg": "e823fa2f1a858ea5eb541e5f59dcc6b409014116cdfae7eb92141a4f840362da",
+  "arrow_survivors.jpg": "8dcef8855a1d6df8728a8e562ddaabbc86ff1358ee5c645c2412431fbb53fe37",
+  "arrow_squad.jpg": "796c28d4c2d655e235e95c9045e56e615387ef9399235ce8720c051c15a82a13",
+  "arrow_raven.jpg": "9acd148b67a3138cc357a371fa39d681ca28f7557091e859d962a518da9800ce",
+  "arrow_lab.jpg": "d7cc6cbd074ca61498918179061dcfbd40b58b2d829c37d3a21657a047fbae3c",
+  "ring_sanctuary.jpg": "67deaccdb216893fc994bf23b2b1bd3ca8fa168b935fa84200e51ea820278ba1",
+  "popup_barracks.jpg": "46e9ec4be23436fcd504ebcc02ce6244ffa4e190840cb7f94e3e3bc16ac9853c"
  },
  "video_frame": {
   "city.jpg": "f8_355",
@@ -16,7 +24,15 @@
   "power_top.jpg": "f8_497",
   "power_scrolled.jpg": "f8_639",
   "boost_top.jpg": "f8_710",
-  "boost_scrolled.jpg": "f9_240"
+  "boost_scrolled.jpg": "f9_240",
+  "arrow_statue.jpg": "g1_375",
+  "arrow_hall.jpg": "g1_900",
+  "arrow_survivors.jpg": "g3_860",
+  "arrow_squad.jpg": "g5_513",
+  "arrow_raven.jpg": "g6_354",
+  "arrow_lab.jpg": "g7_366",
+  "ring_sanctuary.jpg": "g2_498",
+  "popup_barracks.jpg": "g7_122"
  },
  "expect": {
   "avatar_top": {
@@ -27,11 +43,23 @@
    "power_top.jpg",
    "power_scrolled.jpg",
    "boost_top.jpg",
-   "boost_scrolled.jpg"
+   "boost_scrolled.jpg",
+   "popup_barracks.jpg"
   ],
   "no_cross": [
    "city.jpg",
    "popular_popup.jpg"
+  ],
+  "arrow": [
+   "arrow_statue.jpg",
+   "arrow_hall.jpg",
+   "arrow_survivors.jpg",
+   "arrow_squad.jpg",
+   "arrow_raven.jpg",
+   "arrow_lab.jpg"
+  ],
+  "ring": [
+   "ring_sanctuary.jpg"
   ]
  },
  "note": "boost_*.jpg — окно «Усиление»: шаг profile его не открывает (игрок 15.12), кадры — отрицательные примеры для чтения мощи и проверка крестика"

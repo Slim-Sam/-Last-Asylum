@@ -110,6 +110,37 @@ public class HelperScriptTest {
                 ok(HelperScript.closeCross(pixels(f), f.getWidth(), f.getHeight()) == null, nm + ": крестика нет — нажимать нечего");
             }
         }
+        // 15.12 (игрок): «Выйти из игры?» не вызывать — что открылось после здания, узнаётся по кадру:
+        // окно с крестиком / окно на весь экран со стрелкой «←» / кольцо синих кнопок (интерфейс скрыт).
+        {
+            for (String nm : new String[]{"prof14_arrow_statue", "prof14_arrow_hall", "prof14_arrow_survivors", "prof14_arrow_squad", "prof14_arrow_raven", "prof14_arrow_lab", "phone66_win_camp", "roster"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                float[] ar = HelperScript.backArrow(px, f.getWidth(), f.getHeight());
+                float k = f.getWidth() / 720f;
+                ok(ar != null && ar[0] / k > 30 && ar[0] / k < 90 && ar[1] < 0.12f * f.getHeight(), nm + ": стрелка «←» окна найдена");
+                ok(HelperScript.closeCross(px, f.getWidth(), f.getHeight()) == null && !HelperScript.ringButtons(px, f.getWidth(), f.getHeight()), nm + ":   ни крестика, ни кольца");
+            }
+            Bitmap pb = load(new File(raw, "prof14_popup_barracks.raw"));
+            ok(HelperScript.closeCross(pixels(pb), pb.getWidth(), pb.getHeight()) != null, "окно «Казарма» (поверх города) — крестик найден");
+            for (String nm : new String[]{"prof14_ring_sanctuary", "bs67_ring_statue", "phone66_ring_statue_zoomed"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                ok(HelperScript.ringButtons(px, f.getWidth(), f.getHeight()) && HelperScript.avatarTop(px, f.getWidth(), f.getHeight()) < 0
+                    && HelperScript.closeCross(px, f.getWidth(), f.getHeight()) == null && HelperScript.backArrow(px, f.getWidth(), f.getHeight()) == null
+                    && !HelperScript.exitDialog(px, f.getWidth(), f.getHeight()) && HelperScript.emptySpot(px, f.getWidth(), f.getHeight()) != null,
+                    nm + ": кольцо здания узнано (интерфейс скрыт, окна нет) — закрыть пустым местом, без «Назад»");
+            }
+            for (String nm : new String[]{"prof14_city", "prof14_profile", "prof14_power_top", "prof14_boost_top", "prof14_popular_popup", "prof14_popup_barracks",
+                    "bs67_probe_base", "bs67_ring_closed", "bs67_exit_dialog_ring", "phone66_exit_dialog_city", "phone66_win_rewards", "phone66_probe_base_statue",
+                    "phone66_r03_c06", "phone66_antidote_collected", "sweep65_run1_r03_c01", "city_clean_1208", "world_clean_1211", "territory", "world"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                ok(!HelperScript.ringButtons(px, f.getWidth(), f.getHeight()) && HelperScript.backArrow(px, f.getWidth(), f.getHeight()) == null, nm + ": не кольцо и не окно со стрелкой");
+            }
+            Bitmap wr = load(new File(raw, "phone66_win_rewards.raw"));
+            ok(HelperScript.closeCross(pixels(wr), wr.getWidth(), wr.getHeight()) == null,
+                "«Забрать награды» (сиреневый крестик) не узнаётся — разведка остановится со снимком, «Собрать припасы» не нажмёт");
+            Bitmap cc = load(new File(raw, "city_clean_1208.raw"));
+            ok(Math.abs(HelperScript.avatarTop(pixels(cc), cc.getWidth(), cc.getHeight()) - 9) <= 2, "BlueStacks 12.08: красная точка у аватара не мешает найти рамку");
+        }
         // Разведка внутри обхода: probe — после отдаления (подписи видны), до обхода змейкой; после разведки снова «город»
         // и отдаление (камера могла приблизиться к зданию), затем змейка.
         boolean zoomed = false, sweepAfter = false; int probesSeen = 0, lastProbe = -1, sceneAfter = -1, pinchAfter = -1, sweepAt = -1;

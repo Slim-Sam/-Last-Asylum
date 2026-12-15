@@ -366,7 +366,8 @@ final class HelperScript {
     static int avatarTop(int[] argb, int w, int h) {
         if (argb == null || w < 200 || h < w) return -1;
         float k = w / 720f;
-        int x0 = Math.round(15 * k), x1 = Math.round(100 * k), yMax = Math.min(h - 1, Math.round(0.22f * h));
+        // x до 80: справа у рамки бывает красная точка уведомления (город 12.08)
+        int x0 = Math.round(15 * k), x1 = Math.round(80 * k), yMax = Math.min(h - 1, Math.round(0.22f * h));
         boolean[] bright = new boolean[yMax + 1];
         for (int y = 0; y <= yMax; y++) {
             int b = 0;
@@ -374,7 +375,7 @@ final class HelperScript {
                 int c = argb[y * w + x];
                 if ((((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255)) > 3 * 190) b++;
             }
-            bright[y] = b >= 0.95f * (x1 - x0);
+            bright[y] = b >= 0.93f * (x1 - x0);
         }
         int lo = Math.round(84 * k), hi = Math.round(97 * k);
         for (int y = 0; y + 2 <= yMax; y++) {
@@ -446,6 +447,99 @@ final class HelperScript {
             if (best == null || c[1] < best[1]) best = c; // верхний — крестик самого верхнего окна
         }
         return best;
+    }
+
+    /** Связные области маски в прямоугольнике: {x0, y0, x1, y1, area} в координатах кадра. Только для мелких детекторов. */
+    private static java.util.List<int[]> blobs(boolean[] m, int rw, int rh, int ox, int oy) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        boolean[] seen = new boolean[m.length]; int[] stack = new int[m.length];
+        for (int start = 0; start < m.length; start++) {
+            if (!m[start] || seen[start]) continue;
+            int sp = 0, area = 0, bx0 = rw, by0 = rh, bx1 = -1, by1 = -1;
+            stack[sp++] = start; seen[start] = true;
+            while (sp > 0) {
+                int i = stack[--sp], x = i % rw, y = i / rw; area++;
+                if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
+                if (x > 0 && m[i - 1] && !seen[i - 1]) { seen[i - 1] = true; stack[sp++] = i - 1; }
+                if (x + 1 < rw && m[i + 1] && !seen[i + 1]) { seen[i + 1] = true; stack[sp++] = i + 1; }
+                if (y > 0 && m[i - rw] && !seen[i - rw]) { seen[i - rw] = true; stack[sp++] = i - rw; }
+                if (y + 1 < rh && m[i + rw] && !seen[i + rw]) { seen[i + rw] = true; stack[sp++] = i + rw; }
+            }
+            out.add(new int[]{ox + bx0, oy + by0, ox + bx1, oy + by1, area});
+        }
+        return out;
+    }
+
+    /**
+     * Стрелка «←» окна на весь экран (лагерь исследователя, статуи, Зал чести, «Список выживших», лаборатория) — центр в
+     * пикселях или null. Белая толстая стрелка ≈ 73×60 px (при ширине 720) в левом верхнем углу: голова (колонки на
+     * 15–45 % ширины) почти во всю высоту, хвост — половина высоты, кончик слева узкий. Такое окно закрывается стрелкой;
+     * «Назад» на нём не нужен.
+     */
+    static float[] backArrow(int[] argb, int w, int h) {
+        if (argb == null || w < 200 || h < w) return null;
+        float k = w / 720f;
+        int rw = Math.round(0.16f * w), rh = Math.round(0.25f * h);
+        boolean[] m = new boolean[rw * rh];
+        for (int y = 0; y < rh; y++) for (int x = 0; x < rw; x++) {
+            int c = argb[y * w + x];
+            m[y * rw + x] = Math.min(Math.min((c >> 16) & 255, (c >> 8) & 255), c & 255) > 195;
+        }
+        for (int[] b : blobs(m, rw, rh, 0, 0)) {
+            int bw = b[2] - b[0] + 1, bh = b[3] - b[1] + 1;
+            if (bw < 50 * k || bw > 95 * k || bh < 38 * k || bh > 75 * k || bw < 1.05 * bh || bw > 1.7 * bh) continue;
+            double fill = b[4] / (double) (bw * bh);
+            if (fill < 0.45 || fill > 0.8) continue;
+            int[] col = new int[bw];
+            for (int y = b[1]; y <= b[3]; y++) for (int x = b[0]; x <= b[2]; x++) if (m[y * rw + x]) col[x - b[0]]++;
+            int head = 0; for (int x = (int) (0.15 * bw); x < (int) (0.45 * bw); x++) head = Math.max(head, col[x]);
+            int[] tail = java.util.Arrays.copyOfRange(col, (int) (0.6 * bw), (int) (0.95 * bw)); java.util.Arrays.sort(tail);
+            double shaft = tail.length == 0 ? 0 : tail[tail.length / 2] / (double) bh;
+            double tip = 0; int tn = Math.max(1, (int) (0.08 * bw)); for (int x = 0; x < tn; x++) tip += col[x]; tip /= tn * (double) bh;
+            if (head < 0.85 * bh || shaft < 0.3 || shaft > 0.7 || tip > 0.45) continue;
+            // вокруг стрелки — тёмная шапка/фон окна, не снег
+            long sum = 0; int cnt = 0, pad = Math.max(3, Math.round(8 * k));
+            for (int y = Math.max(0, b[1] - pad); y <= Math.min(rh - 1, b[3] + pad); y++)
+                for (int x = Math.max(0, b[0] - pad); x <= Math.min(rw - 1, b[2] + pad); x++) {
+                    if (m[y * rw + x]) continue;
+                    int c = argb[y * w + x]; sum += ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255); cnt++;
+                }
+            if (cnt == 0 || sum / (3.0 * cnt) > 140) continue;
+            return new float[]{(b[0] + b[2]) / 2f, (b[1] + b[3]) / 2f};
+        }
+        return null;
+    }
+
+    /**
+     * Кольцо круглых синих кнопок вокруг нажатого здания (Святилище: Подробнее · Щит · Облик · Выживший; Статуя лорда:
+     * две кнопки с книгами). Признак: ≥ 2 синих круга диаметром 40–80 px (при ширине 720) почти одного размера, рядом
+     * друг с другом по горизонтали (50–260 px) и почти на одной высоте (≤ 50 px). Подписи под кнопками срезают низ
+     * круга, поэтому высота пятна может быть меньше ширины. Столбец кнопок окна (одинаковый x) кольцом не считается.
+     */
+    static boolean ringButtons(int[] argb, int w, int h) {
+        if (argb == null || w < 200 || h < w) return false;
+        float k = w / 720f;
+        int y0 = Math.round(0.12f * h), y1 = Math.round(0.92f * h), rh = y1 - y0;
+        boolean[] m = new boolean[w * rh];
+        for (int y = 0; y < rh; y++) for (int x = 0; x < w; x++) {
+            int c = argb[(y0 + y) * w + x], r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            m[y * w + x] = b > 170 && r < 120 && g > 90 && g < 200 && b - r > 90;
+        }
+        java.util.List<int[]> circles = new java.util.ArrayList<>();
+        for (int[] b : blobs(m, w, rh, 0, y0)) {
+            int bw = b[2] - b[0] + 1, bh = b[3] - b[1] + 1;
+            if (bw < 40 * k || bw > 80 * k || bh < 0.55 * bw || bh > 1.25 * bw) continue;
+            if (b[4] < 0.3 * bw * bh) continue;
+            circles.add(b);
+        }
+        for (int i = 0; i < circles.size(); i++) for (int j = i + 1; j < circles.size(); j++) {
+            int[] a = circles.get(i), b = circles.get(j);
+            float aw = a[2] - a[0] + 1, bw = b[2] - b[0] + 1;
+            float dx = Math.abs((a[0] + a[2]) - (b[0] + b[2])) / 2f, dy = Math.abs(a[1] - b[1]);
+            if (Math.min(aw, bw) < 0.75f * Math.max(aw, bw)) continue;
+            if (dx >= 50 * k && dx <= 260 * k && dy <= 50 * k) return true;
+        }
+        return false;
     }
 
     static String cellKey(String key, int row, int col, double diff, String suffix) {
