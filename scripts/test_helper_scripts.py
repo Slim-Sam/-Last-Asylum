@@ -201,6 +201,12 @@ def main():
             p = fx / 'route_phone14' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('route14_' + p.stem + '.raw'))
+        # Helper 1.0.69 report (BlueStacks 15.12): route windows and the city with a scrolling banner over the avatar.
+        man = json.loads((fx / 'route_bs69/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'route_bs69' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('bs69_' + p.stem + '.raw'))
         # Player's video 14.12: Sanctuary «Усиление» tabs (battle/economy lists, two rows expanded, shield tab).
         man = json.loads((fx / 'boost_phone14/manifest.json').read_text(encoding='utf-8'))
         for name, digest in man['sha256'].items():

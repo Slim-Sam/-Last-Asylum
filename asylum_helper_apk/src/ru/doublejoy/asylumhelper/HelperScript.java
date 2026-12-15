@@ -525,6 +525,24 @@ final class HelperScript {
             for (int d = lo; d <= hi && y + d + 2 <= yMax; d++)
                 if (bright[y + d] && bright[y + d + 1] && bright[y + d + 2]) return y;
         }
+        // Бегущая строка (отчёт 1.0.69, BlueStacks 15.12): полупрозрачная лента y ≈ 45…105 затемняет нижнюю полосу
+        // рамки до яркости ≈ 165 — абсолютный порог её не видит, хотя полоса по-прежнему светлее строк над и под ней
+        // (≈ 40…90). Верхняя полоса (над лентой) — как обычно; нижняя — по контрасту с соседями.
+        int[] mean = new int[yMax + 1];
+        for (int y = 0; y <= yMax; y++) {
+            long s = 0;
+            for (int x = x0; x < x1; x++) { int c = argb[y * w + x]; s += ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255); }
+            mean[y] = (int) (s / (3L * (x1 - x0)));
+        }
+        int off = Math.max(4, Math.round(6 * k)), yTop = Math.round(0.08f * h); // верх рамки: BlueStacks 9, телефон 83 из 1560
+        for (int y = 0; y + 2 <= yMax && y <= yTop; y++) {
+            if (!bright[y] || !bright[y + 1] || !bright[y + 2]) continue;
+            for (int d = lo; d <= hi && y + d + 1 + off <= yMax; d++) {
+                int band = Math.max(mean[y + d], mean[y + d + 1]);
+                int above = mean[y + d - off], below = Math.min(mean[y + d + 1 + off], mean[Math.min(yMax, y + d + 2 + off)]);
+                if (band >= 140 && band - above >= 45 && band - below >= 45) return y;
+            }
+        }
         return -1;
     }
 

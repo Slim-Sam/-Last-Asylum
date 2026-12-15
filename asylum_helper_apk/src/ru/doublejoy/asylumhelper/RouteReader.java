@@ -61,6 +61,14 @@ final class RouteReader {
         float k = w / 720f;
         int cx0 = Math.round(540 * k), cx1 = Math.round(700 * k);
         List<int[]> rows = whiteRows(px, w, h, cx0, cx1, Math.round(h * 0.5f), Math.round(h * 0.97f), k);
+        // выше блока бывают белые не-цифры: шеврон «›» следующей статуи (BlueStacks 720×1280, y ≈ 640, отчёт 1.0.69) —
+        // ведущие полосы, которые шаблоны цифр не узнают, пропускаются; дальше пять строк подряд, как раньше
+        while (!rows.isEmpty()) {
+            int[] r = rows.get(0); float[] rej = new float[1];
+            String d = DigitOcr.read(bm, cx0 / (float) w, (r[0] - 5 * k) / h, cx1 / (float) w, (r[1] + 5 * k) / h, 1, rej);
+            if (!d.isEmpty() && rej[0] <= WHITE_MAX_REJECT) break;
+            rows.remove(0);
+        }
         if (rows.size() < 5) return null;
         JSONObject o = new JSONObject().put("statue", kind);
         for (int i = 0; i < 5; i++) {
@@ -139,13 +147,18 @@ final class RouteReader {
         int w = bm.getWidth(), h = bm.getHeight();
         float k = w / 720f;
         JSONObject o = new JSONObject();
-        if (ocr != null) { // тёмные цифры на золотой ленте: цифровая и полная расшифровка (с запятыми разрядов) должны совпасть
+        if (ocr != null) { // тёмные цифры на золотой ленте
             float cy = arrow[1] + 414 * k;
             float x0 = 455 * k / w, y0 = (cy - 18 * k) / h, x1 = 652 * k / w, y1 = (cy + 18 * k) / h;
             RuTextOcrCnn.OcrLine dg = ocr.readDigitsInverted(bm, x0, y0, x1, y1), full = ocr.readBoxInverted(bm, x0, y0, x1, y1);
             String d = digits(dg.rawText);
+            // 1) цифровая и полная расшифровка (с запятыми разрядов) совпали — как в 1.0.69
             if (dg.confidence >= 0.88f && full.confidence >= 0.85f && d.matches("\\d{4,9}")
                     && full.rawText.trim().matches("\\d{1,3}(,\\d{3})+") && d.equals(digits(full.rawText))) o.put("power", Long.parseLong(d));
+            else { // 2) BlueStacks (отчёт 1.0.69): модель неуверенна (0,84) — шаблоны тёмных цифр и модель в сдвинутой рамке
+                String t = darkAgreed(bm, ocr, Math.round(455 * k), Math.round(652 * k), Math.round(cy - 18 * k), Math.round(cy + 18 * k), "\\d{4,9}", k);
+                if (t != null) o.put("power", Long.parseLong(t));
+            }
         }
         String[] keys = {"total", "ur", "ssr"};
         float[][] xs = {{70, 200}, {295, 425}, {530, 645}};
@@ -201,13 +214,39 @@ final class RouteReader {
             if (X0 < 0 || Y0 < 0 || X1 > w || Y1 > h) return null;
             if (!lightPanel(px, w, X0, Y0, X1, Y1)) return null; // не профиль (тёмное окно, город)
             float fx0 = X0 / (float) w, fy0 = Y0 / (float) h, fx1 = X1 / (float) w, fy1 = Y1 / (float) h;
-            String d = agreed(re[i], ocr.readDigitsInverted(bm, fx0, fy0, fx1, fy1), ocr.readBox(bm, fx0, fy0, fx1, fy1));
+            String t = BoostReader.templateDigits(bm, X0, X1, Y0, Y1);
+            String d;
+            if (t != null && t.matches(re[i])) d = darkAgreed(bm, ocr, X0, X1, Y0, Y1, re[i], k); // шаблоны прочитали — нужна модель с тем же
+            else d = agreed(re[i], ocr.readDigitsInverted(bm, fx0, fy0, fx1, fy1), ocr.readBox(bm, fx0, fy0, fx1, fy1)); // «#38»: шаблоны «#» не знают
             if (d != null) o.put(keys[i], Long.parseLong(d));
         }
         return o.length() == 0 ? null : o;
     }
 
     static String digits(String s) { return s.replace(",", "").replace(" ", "").trim(); }
+
+    /** Сдвиги рамки для модели (единицы 720): число на BlueStacks сидит на 3–6 px ниже, чем на телефоне (отчёт 1.0.69). */
+    static final int[] DARK_DY = {0, 3, 6, -3};
+    static final float DARK_MIN_CONF = 0.9f;
+
+    /**
+     * Тёмное число на светлой панели двумя независимыми способами, как значения «Усиления» ({@link BoostReader#agreedValue}):
+     * шаблоны тёмных цифр {@link BoostReader#templateDigits} в рамке и модель «только цифры» в той же рамке или сдвинутой
+     * по y на {@link #DARK_DY}. Значение — цифры шаблонов, если модель хотя бы в одной рамке уверенно (≥ 0,9) дала те же.
+     * Модель одна ошибается уверенно (на BlueStacks лайки «369» вместо 3008), шаблоны одни — тоже не проверка. null — нет согласия.
+     */
+    static String darkAgreed(Bitmap bm, RuTextOcrCnn ocr, int x0, int x1, int y0, int y1, String format, float k) {
+        String t = BoostReader.templateDigits(bm, x0, x1, y0, y1);
+        if (t == null || !t.matches(format)) return null;
+        int w = bm.getWidth(), h = bm.getHeight();
+        for (int dy : DARK_DY) {
+            int a = Math.round(y0 + dy * k), b = Math.round(y1 + dy * k);
+            if (a < 0 || b > h) continue;
+            RuTextOcrCnn.OcrLine l = ocr.readDigitsInverted(bm, Math.max(0, x0) / (float) w, a / (float) h, Math.min(w, x1) / (float) w, b / (float) h);
+            if (l.confidence >= DARK_MIN_CONF && t.equals(digits(l.rawText))) return t;
+        }
+        return null;
+    }
 
     /**
      * Ответы разных режимов чтения: в расчёт идут уверенные (≥ {@link #CNN_MIN_CONF}) и подходящие по формату; значение

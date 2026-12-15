@@ -435,6 +435,33 @@ public class HelperScriptTest {
             Bitmap pf = load(new File(raw, "prof14_profile.raw")); int[] pfp = pixels(pf);
             JSONObject prof = RouteReader.profile(pf, pfp, HelperScript.closeCross(pfp, pf.getWidth(), pf.getHeight()), ocr);
             ok(prof != null && RouteReader.sameValues(prof, new JSONObject("{\"power\":141542585,\"kills\":4758362,\"likes\":2989,\"server\":38}")), "профиль: мощь, убийства, лайки, сервер #38 " + prof);
+            // Отчёт 1.0.69 (BlueStacks 720×1280): статуи не читались (шеврон «›» над блоком), мощь выживших и лайки — модель
+            // неуверенна; теперь шаблоны тёмных цифр + модель в сдвинутой рамке. Значения сверены глазами со снимками.
+            {
+                String[][] zs = {
+                    {"bs69_statue_warrior", "{\"statue\":\"warrior\",\"level\":30,\"power\":272400,\"lead\":100,\"hp\":151500,\"atk\":723,\"def\":723}"},
+                    {"bs69_statue_ranger", "{\"statue\":\"ranger\",\"level\":30,\"power\":272500,\"lead\":100,\"hp\":151500,\"atk\":723,\"def\":723}"},
+                    {"bs69_statue_warlock", "{\"statue\":\"warlock\",\"level\":30,\"power\":272600,\"lead\":100,\"hp\":151500,\"atk\":723,\"def\":723}"}};
+                for (String[] q : zs) {
+                    Bitmap f = load(new File(raw, q[0] + ".raw")); int[] px = pixels(f);
+                    JSONObject got = RouteReader.statue(f, px, HelperScript.backArrow(px, f.getWidth(), f.getHeight()), ocr);
+                    ok(got != null && RouteReader.sameValues(got, new JSONObject(q[1])), q[0] + ": статуя BlueStacks прочитана " + got);
+                }
+                Bitmap zf = load(new File(raw, "bs69_survivors_overview.raw")); int[] zp = pixels(zf);
+                JSONObject zg = RouteReader.survivors(zf, HelperScript.backArrow(zp, zf.getWidth(), zf.getHeight()), ocr);
+                ok(zg != null && RouteReader.sameValues(zg, new JSONObject("{\"power\":4654400,\"total\":[362,383],\"ur\":[130,151],\"ssr\":[60,60]}")), "BlueStacks: «Обзор» выживших с мощью " + zg);
+                zf = load(new File(raw, "bs69_hall_warrior.raw")); zp = pixels(zf);
+                String zm = java.util.Arrays.toString(RouteReader.mentors(zf, HelperScript.backArrow(zp, zf.getWidth(), zf.getHeight())));
+                ok("[27, 4, 115, 19, 25, 34, 21, 3, 120]".equals(zm), "BlueStacks: наставники воина " + zm);
+                zf = load(new File(raw, "bs69_profile.raw")); zp = pixels(zf);
+                zg = RouteReader.profile(zf, zp, HelperScript.closeCross(zp, zf.getWidth(), zf.getHeight()), ocr);
+                ok(zg != null && RouteReader.sameValues(zg, new JSONObject("{\"power\":148052410,\"kills\":4758362,\"likes\":3008,\"server\":38}")), "BlueStacks: профиль с лайками " + zg);
+                for (String nm : new String[]{"bs69_city_banner_profile", "bs69_city_banner_sanct"}) {
+                    zf = load(new File(raw, nm + ".raw")); zp = pixels(zf);
+                    int zt = HelperScript.avatarTop(zp, zf.getWidth(), zf.getHeight());
+                    ok(zt == 9, nm + ": рамка аватара найдена под бегущей строкой (y " + zt + ", нужно 9)");
+                }
+            }
             // Чужие окна: ничего не пишется (сомнительное — не в профиль).
             for (String nm : new String[]{"prof14_power_top", "prof14_boost_top", "prof14_popup_barracks", "route14_boost_shield", "route14_survivors_all", "prof14_arrow_lab", "prof14_arrow_squad", "phone66_win_camp", "bs67_probe_base", "prof14_city"}) {
                 Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);

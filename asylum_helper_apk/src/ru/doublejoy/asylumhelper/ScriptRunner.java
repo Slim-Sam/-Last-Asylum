@@ -495,8 +495,9 @@ final class ScriptRunner {
      */
     private final class Profile {
         static final int CLOSE_MAX = 6, BACKS_MAX = 2;
+        static final int BANNER_MAX = 12; static final long BANNER_WAIT_MS = 2500; // бегущая строка — до 30 с
         final JSONObject st; final String key; final int scrolls; final long wait;
-        int closes, backsUsed, scrolled; int[] prev; float[] cross0;
+        int closes, backsUsed, scrolled, banners; int[] prev; float[] cross0;
         Profile(JSONObject st) { this.st = st; key = st.optString("key"); scrolls = st.optInt("scrolls", 4); wait = st.optLong("wait", 1800); }
 
         void begin() { find(0); }
@@ -581,6 +582,10 @@ final class ScriptRunner {
         private void closeAll(final Runnable then) {
             look((bm, a) -> {
                 if ("CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog) { bm.recycle(); then.run(); return; }
+                if ("CITY".equals(a.scene) && a.avatarTop < 0 && !a.exitDialog && a.cross == null && a.arrow == null && !a.ring && banners++ < BANNER_MAX) {
+                    // отчёт 1.0.69: окно закрыто, но рамку аватара закрыла бегущая строка — ждать, «Назад» на городе нельзя
+                    bm.recycle(); setStatus("Профиль: жду, пока пройдёт бегущая строка"); post(() -> closeAll(then), BANNER_WAIT_MS); return;
+                }
                 if (++closes > CLOSE_MAX) { save(bm, key + "_stuck"); bm.recycle(); stop(false, "Профиль: окна не закрылись — остановлено, снимок сохранён"); return; }
                 if (a.exitDialog) { bm.recycle(); note("profile exit dialog → «Назад»"); back(() -> post(() -> closeAll(then), BACK_SETTLE_MS)); return; }
                 if (a.cross != null || a.arrow != null) {
@@ -632,9 +637,10 @@ final class ScriptRunner {
      */
     private final class Visit {
         static final int ZOOM_MAX = 6, NUDGE_MAX = 2, CENTER_MAX = 6, LOOK_RETRY = 2, CLOSE_MAX = 6;
+        static final int BANNER_MAX = 12; static final long BANNER_WAIT_MS = 2500; // бегущая строка — до 30 с
         static final long DRAG_SETTLE_MS = 1100, RETRY_MS = 1200, GESTURE_SETTLE_MS = 1000;
         final JSONObject st; final String key, name; final float mapX, mapY; final long wait; final JSONArray open;
-        int entry, closes, zooms, nudges, centers, tab, scrolled, page, ok;
+        int entry, closes, zooms, nudges, centers, tab, scrolled, page, ok, banners;
         JSONObject cur; String base = "", title = ""; float[] anchor; boolean anchorCross; int[] prev, first;
         final StringBuilder res = new StringBuilder();
         Visit(JSONObject st) {
@@ -654,7 +660,7 @@ final class ScriptRunner {
             cur = open.optJSONObject(entry++);
             base = key + "_" + cur.optString("sub", "w" + entry);
             title = cur.optString("title", "");
-            closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null;
+            closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null; banners = 0;
             closeAll(() -> zoomOut(null));
         }
         private void result(String r) { res.append(res.length() == 0 ? "" : ",").append(cur.optString("sub", "w")).append('=').append(r); }
@@ -668,23 +674,32 @@ final class ScriptRunner {
         // ---------- к зданию ----------
         private void zoomOut(final int[] before) {
             if (before == null) {
-                look((bm, a) -> { if (!city(a)) { skip(bm, "nocity", "nocity"); return; } int[] g = a.grid; bm.recycle(); zoomOut(g); });
+                look((bm, a) -> {
+                    if (banner(a) && banners++ < BANNER_MAX) { bm.recycle(); post(() -> zoomOut(null), BANNER_WAIT_MS); return; }
+                    if (!city(a)) { skip(bm, "nocity", "nocity"); return; }
+                    int[] g = a.grid; bm.recycle(); zoomOut(g);
+                });
                 return;
             }
             setStatus(name + ": отдаляю · " + (zooms + 1));
             DisplayMetrics dm = metrics();
             float[][] s = HelperScript.pinchStrokes(dm.widthPixels, dm.heightPixels, 0.34, 0.06);
-            pinchGesture(s, 700, () -> post(() -> look((bm, a) -> {
+            pinchGesture(s, 700, () -> post(() -> afterZoom(before), 800));
+        }
+        private void afterZoom(final int[] before) {
+            look((bm, a) -> {
+                if (banner(a) && banners++ < BANNER_MAX) { bm.recycle(); setStatus(name + ": жду, пока пройдёт бегущая строка"); post(() -> afterZoom(before), BANNER_WAIT_MS); return; }
                 if (!city(a)) { skip(bm, "zoom_lost", "zoom_lost"); return; }
                 double d = HelperScript.gridDiff(before, a.grid); bm.recycle();
                 if (d < 4 || ++zooms >= ZOOM_MAX) { locate(); return; }
                 zoomOut(a.grid);
-            }), 800));
+            });
         }
         private void locate() {
             setStatus(name + ": где я на карте?");
             frame(bm -> analyze(bm, false, true, true, a -> {
                 lastW = a.w; lastH = a.h;
+                if (banner(a) && banners++ < BANNER_MAX) { bm.recycle(); post(this::locate, BANNER_WAIT_MS); return; }
                 if (!city(a)) { skip(bm, "nocity", "nocity"); return; }
                 if (a.fix == null || !a.fix.ok()) {
                     note(key + " fix " + (a.fix == null ? "null" : String.format(Locale.ROOT, "%.2f", a.fix.score)));
@@ -897,13 +912,15 @@ final class ScriptRunner {
         private void closeAll(final Runnable then) {
             look((bm, a) -> {
                 if (city(a)) { bm.recycle(); then.run(); return; }
+                if (banner(a) && banners++ < BANNER_MAX) { // город, а рамку аватара закрыла бегущая строка — ждать, не нажимать
+                    bm.recycle(); setStatus(name + ": жду, пока пройдёт бегущая строка"); post(() -> closeAll(then), BANNER_WAIT_MS); return;
+                }
                 if (++closes > CLOSE_MAX) { save(bm, base + "_stuck"); bm.recycle(); stop(false, name + ": окна не закрылись — остановлено, снимок сохранён"); return; }
                 if (a.exitDialog) { bm.recycle(); note(key + " exit dialog → «Назад»"); back(() -> post(() -> closeAll(then), BACK_SETTLE_MS)); return; }
                 float fx, fy; String what;
                 if (a.cross != null) { fx = a.cross[0] / a.w; fy = a.cross[1] / a.h; what = "крестиком"; }
                 else if (a.arrow != null) { fx = a.arrow[0] / a.w; fy = a.arrow[1] / a.h; what = "стрелкой «←»"; }
                 else if (a.ring && a.emptySpot != null) { fx = a.emptySpot[0]; fy = a.emptySpot[1]; what = "пустым местом (кольцо)"; }
-                else if ("CITY".equals(a.scene) && a.avatarTop < 0) { bm.recycle(); post(() -> closeAll(then), 2500); return; } // бегущая строка поверх аватара
                 else { unknown(bm, "stuck"); return; }
                 bm.recycle();
                 setStatus(name + ": закрываю " + what);
@@ -919,6 +936,8 @@ final class ScriptRunner {
         // ---------- служебное ----------
         private int lastW = 1, lastH = 1;
         private boolean city(Analysis a) { return "CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog; }
+        /** Город с интерфейсом, но рамка аватара не найдена (бегущая строка поверх неё) и ничего не открыто. */
+        private boolean banner(Analysis a) { return "CITY".equals(a.scene) && a.avatarTop < 0 && !a.exitDialog && a.cross == null && a.arrow == null && !a.ring; }
         private void tapThen(float fx, float fy, final Runnable then, long settle) {
             float[] px = frac(fx, fy);
             touch(px[0], px[1], px[0], px[1], 60, 0, () -> post(then, settle));
