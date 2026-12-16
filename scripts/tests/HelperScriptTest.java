@@ -491,6 +491,28 @@ public class HelperScriptTest {
             JSONObject v = new JSONObject("{\"level\":30,\"power\":272400}");
             ok(RouteReader.apply(root, "statues", "warrior", v, 1) != null && RouteReader.apply(root, "statues", "warrior", v, 2) == null
                 && root.getJSONObject("account_route").getJSONObject("statues").getJSONObject("warrior").getLong("t") == 2, "запись в профиль: повтор того же — без строки журнала, время обновлено");
+            // Игрок 16.12: все статуи в базе на максимуме — Храм пропускается; уровень ниже, нет записи, неделя прошла — заходить.
+            {
+                long day = 24L * 3600 * 1000, now = 1797335629532L;
+                String max = "{\"power\":272400,\"lead\":100,\"hp\":151500,\"atk\":723,\"def\":723,\"t\":" + (now - day) + "}";
+                // как в журнале 1.0.70 (15.12 18:46): уровень не прочитан, числа — последнего уровня
+                JSONObject live = new JSONObject("{\"statues\":{\"warrior\":" + max + ",\"ranger\":" + max + ",\"warlock\":" + max + "}}");
+                ok(RouteReader.templeAllMax(live, now), "Храм: три статуи с числами ур. 30 (журнал 1.0.70) — не заходить");
+                JSONObject lv = new JSONObject(live.toString());
+                lv.getJSONObject("statues").getJSONObject("ranger").put("level", 30);
+                ok(RouteReader.templeAllMax(lv, now), "Храм: уровень 30 прочитан — не заходить");
+                lv.getJSONObject("statues").put("warlock", new JSONObject("{\"level\":29,\"power\":229900,\"lead\":96,\"hp\":143000,\"atk\":695,\"def\":695,\"t\":" + (now - day) + "}"));
+                ok(!RouteReader.templeAllMax(lv, now), "Храм: статуя колдуна ур. 29 (видео 14.12) — заходить");
+                JSONObject two = new JSONObject(live.toString()); two.getJSONObject("statues").remove("warlock");
+                ok(!RouteReader.templeAllMax(two, now) && !RouteReader.templeAllMax(null, now) && !RouteReader.templeAllMax(new JSONObject(), now),
+                    "Храм: в базе не все статуи или их нет — заходить");
+                ok(!RouteReader.templeAllMax(live, now + 7 * day), "Храм: с прошлого чтения больше недели — перепроверить");
+                JSONObject odd = new JSONObject(live.toString()); odd.getJSONObject("statues").getJSONObject("warrior").put("atk", 722);
+                ok(!RouteReader.templeAllMax(odd, now), "Храм: одно число не как у ур. 30 — заходить");
+                JSONObject s = new JSONObject(max);
+                ok(RouteReader.statueStatsMax(s) && !RouteReader.statueStatsMax(new JSONObject("{\"lead\":96,\"hp\":143000,\"atk\":695,\"def\":695}")),
+                    "статуя: числа ур. 30 узнаются, ур. 29 — нет");
+            }
         }
         // ===== 16.12: «Усиление» — списки «Битвы» и «Экономики», раскрытие строк (BoostReader) =====
         {

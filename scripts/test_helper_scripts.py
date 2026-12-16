@@ -153,6 +153,10 @@ def static_checks():
     assert [o['scrolls'] for o in vis['sanct']['open'] if o['sub'] == 'info'] == [40]
     assert 'closeAll(this::locate);' in visit and 'if (!zoomTried) { bm.recycle(); zoomTried = true; zoomOut(null); return; }' in visit, 'zoom out only when the camera is not recognised'
     assert 'if (a.statue != null && !statuesSeen.add(a.statue))' in visit, 'temple: stop when a statue comes round again'
+    # Player 16.12: all statues at max in the profile — the temple is not visited (rechecked weekly)
+    skip = visit[visit.index('private void nextEntry'):visit.index('closeAll(this::locate);')]
+    assert '"temple".equals(title) && RouteReader.templeAllMax(ProfileDb.get(ctx).routeSummary(), System.currentTimeMillis())' in skip
+    assert 'result("max");' in skip and 'post(this::nextEntry, 0);' in skip, 'temple skipped before any gesture'
     plates = (SRC / 'BuildingPlates.java').read_text(encoding='utf-8')
     assert 'static boolean hud(' in plates and 'vividBlob(' in plates
     print('OK  static checks')

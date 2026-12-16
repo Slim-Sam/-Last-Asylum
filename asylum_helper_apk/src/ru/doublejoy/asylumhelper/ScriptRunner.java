@@ -677,6 +677,12 @@ final class ScriptRunner {
             title = cur.optString("title", "");
             closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null; banners = 0;
             zoomTried = false; statuesSeen.clear();
+            // Игрок 16.12: все статуи в базе на максимуме — в Храм не заходить (раз в неделю — перепроверка).
+            if ("temple".equals(title) && RouteReader.templeAllMax(ProfileDb.get(ctx).routeSummary(), System.currentTimeMillis())) {
+                result("max");
+                post(this::nextEntry, 0);
+                return;
+            }
             // Отчёт 1.0.69, игрок: «после выхода из каждого здания он всегда хотел уменьшить масштаб». Камера после
             // здания остаётся при полном отдалении (Резиденция и Святилище — одна и та же камера 452,340) — сразу «где я».
             closeAll(this::locate);

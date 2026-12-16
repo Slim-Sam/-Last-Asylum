@@ -91,7 +91,45 @@ final class RouteReader {
             Matcher m = Pattern.compile("р\\.?\\s*(\\d{1,2})$").matcher(l.rawText.trim());
             if (l.confidence >= 0.9f && m.find()) o.put("level", Integer.parseInt(m.group(1)));
         }
+        // Отчёт 1.0.70 (BlueStacks): «ур.30» на телефоне игрока не прошёл порог модели (на снимках 0,94–0,95) — уровень
+        // не записался. Числа блока читаются двумя распознавателями; если они в точности как у последнего уровня
+        // (таблица игры), уровень — максимальный.
+        if (!o.has("level") && statueStatsMax(o)) o.put("level", STATUE_MAX_LEVEL);
         return o;
+    }
+
+    /**
+     * Последний уровень статуй: таблицы клиента v1.0.124 (здания 5044/5045/5046) кончаются на 504430/504530/504630; числа
+     * ур. 30 — ЗНАНИЯ/06 «Бонус зданий»: лидерство 100, здоровье 151 500, атака 723, защита 723 (одинаково у трёх статуй).
+     */
+    static final int STATUE_MAX_LEVEL = 30;
+    static final long[] STATUE_MAX_STATS = {100, 151500, 723, 723}; // lead, hp, atk, def
+    /** Храм на максимуме не перепроверяется чаще раза в неделю (вдруг обновление игры добавит уровни). */
+    static final long TEMPLE_RECHECK_MS = 7L * 24 * 3600 * 1000;
+
+    /** Лидерство, здоровье, атака и защита в точности как у статуи последнего уровня. */
+    static boolean statueStatsMax(JSONObject s) {
+        String[] k = {"lead", "hp", "atk", "def"};
+        for (int i = 0; i < k.length; i++) if (s == null || s.optLong(k[i], -1) != STATUE_MAX_STATS[i]) return false;
+        return true;
+    }
+
+    /**
+     * Игрок 16.12: «Заходить нужно, если помощник при обходе города у себя в базе это отразил, и при следующем проходе
+     * проверял: если храмы все максимум — не заходить». true — в профиле (account_route) все три статуи на последнем
+     * уровне и прочитаны не раньше недели назад; тогда Храм пропускается. Нет записи, уровень ниже, сомнение — заходить.
+     */
+    static boolean templeAllMax(JSONObject route, long now) {
+        JSONObject st = route == null ? null : route.optJSONObject("statues");
+        if (st == null) return false;
+        for (String key : STATUE_KEYS) {
+            JSONObject s = st.optJSONObject(key);
+            if (s == null) return false;
+            boolean max = s.has("level") ? s.optInt("level", 0) >= STATUE_MAX_LEVEL : statueStatsMax(s);
+            long t = s.optLong("t", 0);
+            if (!max || t <= 0 || t > now || now - t > TEMPLE_RECHECK_MS) return false;
+        }
+        return true;
     }
 
     /** Полосы строк белого текста в колонке x0..x1 (начало и конец по y), сверху вниз. */
