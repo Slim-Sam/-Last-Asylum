@@ -581,6 +581,25 @@ public class HelperScriptTest {
                     && Math.abs(cs.getJSONObject("heal").getDouble("sec_one") - 66 / 2.983) < 1e-6,
                     "Расчёт города: дерево/ч " + cs.getJSONObject("production").opt("wood") + ", лазареты " + cs.getJSONObject("heal").opt("capacity") + ", полигон 1 " + c0);
                 ok(CityStats.text(cs).contains("дерево 636 625") && CityStats.text(null).startsWith("Расчёта нет"), "Расчёт города: текст для игрока");
+                // Святилище (игрок 16.12, окно «Подробнее»): ур. 22–30 таблицы совпали с окном; уровень — из «Отправить»
+                int[][] win = {{22, 110, 36900, 528, 98300}, {23, 115, 38600, 554, 116700}, {24, 120, 40400, 579, 137300}, {25, 125, 42000, 603, 164400},
+                    {26, 130, 43700, 624, 195900}, {27, 135, 45400, 647, 232300}, {28, 140, 47000, 674, 275200}, {29, 145, 48700, 695, 325300}, {30, 150, 50500, 723, 384300}};
+                boolean tab = true;
+                for (int[] wr : win) tab &= CityStats.at(CityStats.CASTLE_HERO_CAP, wr[0]) == wr[1] && CityStats.at(CityStats.CASTLE_HERO_LIFE, wr[0]) == wr[2]
+                    && CityStats.at(CityStats.CASTLE_HERO_ATK, wr[0]) == wr[3] && CityStats.at(CityStats.CASTLE_POWER, wr[0]) == wr[4];
+                ok(tab && CityStats.CASTLE_HERO_CAP.length == 30 && CityStats.CASTLE_POWER.length == 30 && CityStats.CASTLE_HERO_LIFE.length == 30 && CityStats.CASTLE_HERO_ATK.length == 30,
+                    "Святилище: таблица ур. 22–30 = окну «Подробнее»");
+                JSONArray hz = new JSONArray("[{\"name\":\"Марлена\",\"level\":\"150\"},{\"name\":\"Кафа\",\"level\":\"111\"},{\"name\":\"Робин\",\"level\":\"83\"},"
+                    + "{\"name\":\"Уильям\",\"level\":\"50\"},{\"name\":\"Зоя\",\"level\":\"150\"},{\"name\":\"?\",\"level\":\"150\"},{\"name\":\"Луи\",\"level\":\"1500\"}]");
+                JSONObject cz = CityStats.compute(rroute, hz).optJSONObject("castle");
+                String tz = CityStats.text(CityStats.compute(rroute, hz));
+                ok(cz != null && cz.optInt("level") == 30 && cz.optInt("hero_cap") == 150 && cz.optInt("power") == 384300 && !cz.has("next_cap")
+                        && cz.optInt("heroes_total") == 5 && cz.optInt("heroes_at_cap") == 2 && cz.optJSONArray("below_cap").length() == 3
+                        && tz.contains("Святилище ур. 30: потолок уровня героя 150; героям +50 500 здоровья, +723 атаки и защиты; мощь здания 384 300")
+                        && tz.contains("на потолке 2 из 5 героев; ещё можно качать: Кафа 111, Робин 83, Уильям 50") && tz.contains("на максимуме"),
+                    "Святилище ур. 30 и герои у потолка: " + cz + " / " + tz.substring(Math.max(0, tz.indexOf("Святилище"))));
+                ok(CityStats.compute(rroute).optJSONObject("castle").optInt("hero_cap") == 150 && !CityStats.compute(rroute).optJSONObject("castle").has("heroes_total"),
+                    "Святилище без героев: только таблица");
             }
             // Чужие окна: ничего не пишется (сомнительное — не в профиль).
             for (String nm : new String[]{"prof14_power_top", "prof14_boost_top", "prof14_popup_barracks", "route14_boost_shield", "route14_survivors_all", "prof14_arrow_lab", "prof14_arrow_squad", "phone66_win_camp", "bs67_probe_base", "prof14_city"}) {

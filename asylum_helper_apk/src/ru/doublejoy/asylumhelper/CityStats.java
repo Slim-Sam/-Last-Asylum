@@ -51,6 +51,22 @@ final class CityStats {
     static final int[] SOLDIER_TRAIN_SEC = {40, 60, 80, 100, 120, 140, 160, 180, 200, 220};
     static final int[] SOLDIER_HEAL_SEC = {12, 18, 24, 30, 36, 42, 48, 54, 60, 66};
 
+    /**
+     * Святилище ур. 1…30 — окно «Подробнее» (BFCastleBase: heroLvCap, heroLife, heroAttack = heroDefend; ур. 2–3 без
+     * своего heroLvCap — берётся значение по умолчанию 5), мощь — Building 1001NN.ability. Таблица одна у всех игроков:
+     * игрок 16.12 прислал окно — ур. 22–30 совпали до единицы, поэтому окно не открывается, нужен только уровень здания.
+     */
+    static final int[] CASTLE_HERO_CAP = {5, 5, 5, 15, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100,
+        105, 110, 115, 120, 125, 130, 135, 140, 145, 150};
+    static final int[] CASTLE_HERO_LIFE = {1600, 3300, 5000, 6600, 8300, 10100, 11700, 13400, 15100, 16700, 18400, 20200,
+        21800, 23500, 25200, 26800, 28500, 30200, 31900, 33600, 35300, 36900, 38600, 40400, 42000, 43700, 45400, 47000,
+        48700, 50500};
+    static final int[] CASTLE_HERO_ATK = {25, 48, 70, 94, 120, 145, 169, 193, 217, 241, 262, 288, 310, 336, 358, 386, 407,
+        431, 456, 479, 504, 528, 554, 579, 603, 624, 647, 674, 695, 723}; // = heroDefend
+    static final int[] CASTLE_POWER = {899, 1599, 2499, 3399, 4399, 5299, 6199, 6999, 8299, 9699, 11999, 14899, 17699,
+        21199, 25599, 30899, 37399, 45699, 54899, 67300, 81500, 98300, 116700, 137300, 164400, 195900, 232300, 275200,
+        325300, 384300};
+
     static int at(int[] t, int level) { return level >= 1 && level <= t.length ? t[level - 1] : -1; }
     static int tierFor(int campLevel) {
         int tier = 0;
@@ -134,7 +150,9 @@ final class CityStats {
      * {"train":{"per_camp":[{"level","tier","count","sec"}],"count","speed"},"heal":{…},"hospital_cap",
      *  "production":{"food","wood","herb"},"army_cap","notes":[…]}
      */
-    static JSONObject compute(JSONObject route) throws JSONException {
+    static JSONObject compute(JSONObject route) throws JSONException { return compute(route, null); }
+    /** То же и Святилище: потолок уровня героя и кто из героев (cnn_heroes: name, level) в него упёрся. */
+    static JSONObject compute(JSONObject route, JSONArray heroes) throws JSONException {
         if (route == null) return null;
         JSONObject res = route.optJSONObject("residence");
         JSONObject send = res == null ? null : res.optJSONObject("send");
@@ -212,8 +230,42 @@ final class CityStats {
             army += (int) Math.floor(base * (1 + armyPct + c.get("Вместимость солдат в казармах↑%")) + c.get("Вместимость казарм"));
         }
         out.put("army_cap", army);
+        JSONObject castle = castle(send, heroes);
+        if (castle != null) out.put("castle", castle);
         out.put("notes", notes);
         return out;
+    }
+
+    /**
+     * Святилище по уровню из «Отправить»: {level, hero_cap, hero_life, hero_atk, hero_def, power, next_cap?,
+     * heroes_at_cap?, heroes_total?, below_cap?:[{name, level}]}; null — уровня нет.
+     */
+    static JSONObject castle(JSONObject send, JSONArray heroes) throws JSONException {
+        List<Integer> lv = levels(send, "Святилище");
+        int level = lv.isEmpty() ? -1 : lv.get(0);
+        if (at(CASTLE_HERO_CAP, level) < 0) return null;
+        int cap = at(CASTLE_HERO_CAP, level);
+        JSONObject c = new JSONObject().put("level", level).put("hero_cap", cap).put("hero_life", at(CASTLE_HERO_LIFE, level))
+            .put("hero_atk", at(CASTLE_HERO_ATK, level)).put("hero_def", at(CASTLE_HERO_ATK, level)).put("power", at(CASTLE_POWER, level));
+        if (level < CASTLE_HERO_CAP.length) c.put("next_cap", at(CASTLE_HERO_CAP, level + 1));
+        if (heroes == null) return c;
+        int atCap = 0, total = 0;
+        List<JSONObject> below = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < heroes.length(); i++) {
+            JSONObject h = heroes.optJSONObject(i);
+            if (h == null) continue;
+            String name = h.optString("name", "").trim(), ls = h.optString("level", "").replaceAll("[^0-9]", "");
+            if (name.isEmpty() || "?".equals(name) || ls.isEmpty() || ls.length() > 3 || !seen.add(name)) continue;
+            int hl = Integer.parseInt(ls);
+            if (hl < 1 || hl > cap) continue; // выше потолка не бывает — значит, уровень прочитан неверно
+            total++;
+            if (hl == cap) atCap++; else below.add(new JSONObject().put("name", name).put("level", hl));
+        }
+        if (total == 0) return c;
+        java.util.Collections.sort(below, (a, b) -> b.optInt("level") - a.optInt("level"));
+        JSONArray bl = new JSONArray(); for (JSONObject o : below) bl.put(o);
+        return c.put("heroes_total", total).put("heroes_at_cap", atCap).put("below_cap", bl);
     }
 
     private static long production(JSONObject send, JSONObject ov, JSONObject eco, String building, String label, int[] speed, JSONArray notes) {
@@ -274,6 +326,26 @@ final class CityStats {
         JSONObject p = s.optJSONObject("production");
         if (p != null) b.append("В час: дерево ").append(num(p.optLong("wood"))).append(", зерно ").append(num(p.optLong("food"))).append(", трава ").append(num(p.optLong("herb"))).append('\n');
         if (s.optInt("army_cap") > 0) b.append("Лимит войска (казармы): ").append(num(s.optInt("army_cap"))).append('\n');
+        JSONObject c = s.optJSONObject("castle");
+        if (c != null) {
+            b.append("Святилище ур. ").append(c.optInt("level")).append(": потолок уровня героя ").append(c.optInt("hero_cap"))
+                .append("; героям +").append(num(c.optInt("hero_life"))).append(" здоровья, +").append(c.optInt("hero_atk"))
+                .append(" атаки и защиты; мощь здания ").append(num(c.optInt("power"))).append('\n');
+            if (c.has("next_cap")) b.append("  · ур. ").append(c.optInt("level") + 1).append(" поднимет потолок до ").append(c.optInt("next_cap")).append('\n');
+            else b.append("  · Святилище на максимуме — выше ").append(c.optInt("hero_cap")).append(" героя не поднять\n");
+            if (c.has("heroes_total")) {
+                b.append("  · на потолке ").append(c.optInt("heroes_at_cap")).append(" из ").append(c.optInt("heroes_total")).append(" героев");
+                JSONArray bl = c.optJSONArray("below_cap");
+                if (bl != null && bl.length() > 0) {
+                    b.append("; ещё можно качать: ");
+                    for (int i = 0; i < bl.length(); i++) {
+                        JSONObject o = bl.optJSONObject(i);
+                        b.append(i == 0 ? "" : ", ").append(o.optString("name")).append(' ').append(o.optInt("level"));
+                    }
+                }
+                b.append('\n');
+            }
+        }
         JSONArray n = s.optJSONArray("notes");
         for (int i = 0; n != null && i < n.length(); i++) b.append("⚠ ").append(n.optString(i)).append('\n');
         return b.toString().trim();

@@ -260,15 +260,16 @@ public final class ProfileUploader {
         JSONObject pr=new JSONObject();
         ProfileDb db=ProfileDb.get(c);
         pr.put("changes",db.recentChanges(30));pr.put("heroes",db.heroSummary());pr.put("taps",db.recentTaps());pr.put("steps",db.recentSteps());
+        JSONArray cnnHeroes=null;
         try{
             JSONArray cnn=(JSONArray)db.getClass().getMethod("cnnVerifiedSummary").invoke(db);
-            if(cnn!=null&&cnn.length()>0)pr.put("cnn_heroes",cnn);
+            if(cnn!=null&&cnn.length()>0){pr.put("cnn_heroes",cnn);cnnHeroes=cnn;}
         }catch(Throwable ignored){}
         try{
             JSONObject route=(JSONObject)db.getClass().getMethod("routeSummary").invoke(db);
             if(route!=null&&route.length()>0){
                 pr.put("route",route);
-                JSONObject cs=CityStats.compute(route); // обучение, лечение, добыча — то, что видит игрок
+                JSONObject cs=CityStats.compute(route,cnnHeroes); // обучение, лечение, добыча, Святилище — то, что видит игрок
                 if(cs!=null)pr.put("city_stats",cs);
             }
         }catch(Throwable ignored){}

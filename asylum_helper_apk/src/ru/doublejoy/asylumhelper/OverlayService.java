@@ -653,7 +653,7 @@ public class OverlayService extends Service {
     private String cityStatsText;
     /** Расчёт города по профилю (только чтение базы, ничего не нажимает). */
     static String cityStatsNow(android.content.Context app){
-        try{return CityStats.text(CityStats.compute(ProfileDb.get(app).routeSummary()));}
+        try{ProfileDb db=ProfileDb.get(app);return CityStats.text(CityStats.compute(db.routeSummary(),db.cnnVerifiedSummary()));}
         catch(Throwable e){return "Не удалось посчитать город: "+e.getMessage();}
     }
     private volatile boolean demonPlanBusy;
