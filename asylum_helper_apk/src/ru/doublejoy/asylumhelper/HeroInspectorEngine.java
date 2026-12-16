@@ -313,6 +313,8 @@ final class HeroInspectorEngine {
     private boolean[] curHeroSlotDone = null;
     private EquipmentTable.IconRead[] curHeroIconReads = null;
     private EquipmentTable.EquipEntry[] curHeroDialogResolved = null;
+    private boolean[] curHeroSlotFromCache = null;
+    private boolean curHeroEquipCacheRejected = false;
     private int curHeroDialogsOpenedCount = 0;
     private float[] curSlotSig = null;
     private String curSlotBadgeLevel = "";
@@ -1801,10 +1803,12 @@ final class HeroInspectorEngine {
             curHeroSlotSigs = new float[4][];
             curHeroSlotBadgeLevels = new String[4];
         }
-        if (curHeroSlotDone == null || curHeroIconReads == null || curHeroDialogResolved == null) {
+        if (curHeroSlotDone == null || curHeroIconReads == null || curHeroDialogResolved == null
+                || curHeroSlotFromCache == null) {
             curHeroSlotDone = new boolean[4];
             curHeroIconReads = new EquipmentTable.IconRead[4];
             curHeroDialogResolved = new EquipmentTable.EquipEntry[4];
+            curHeroSlotFromCache = new boolean[4];
         }
 
         boolean topBannerOccluded = sr.flag("overlay_top_banner") >= 0.45f;
@@ -1837,7 +1841,8 @@ final class HeroInspectorEngine {
                 continue;
             }
 
-            if (verifiedEquipCache != null && verifiedEquipCache.maySkipSlot(curHeroCode, slotKey, sig, badgeLv)) {
+            if (verifiedEquipCache != null && !curHeroEquipCacheRejected
+                    && verifiedEquipCache.maySkipSlot(curHeroCode, slotKey, sig, badgeLv)) {
                 JSONObject cachedDetails = verifiedEquipCache.getVerifiedSlotDetails(curHeroCode, slotKey, sig, badgeLv);
                 EquipmentTable.EquipEntry cachedEntry = reconstructEntryFromSlotJson(slotKey, cachedDetails);
                 // Cache validation and retrieval are separate calls. Never finish a slot
@@ -1849,6 +1854,7 @@ final class HeroInspectorEngine {
                         curHeroObs.getJSONObject("equipment_slots").put(slotKey, cachedDetails);
                         curHeroDialogResolved[i] = cachedEntry;
                         curHeroSlotDone[i] = true;
+                        curHeroSlotFromCache[i] = true;
                     } catch (JSONException ignored) {
                     }
                 }
@@ -1858,6 +1864,13 @@ final class HeroInspectorEngine {
         // 2) Перекрёстная проверка всех 4 иконок (и уже открытых/кэшированных слотов) по «Бонусу снаряжения»:
         // если по иконкам и таблице доспех понятен однозначно — в окно предмета НЕ заходим!
         long[] popupEquipBonus = EquipmentTable.extractPopupEquipmentBonus(curHeroObs);
+        // A star-stage upgrade keeps the badge level and the icon signature, so a stale cache
+        // entry passes maySkipSlot. Cached slots that cannot add up to «Бонус снаряжения» are
+        // dropped and re-read from the icons (or the item window) like on the first visit.
+        if (!curHeroEquipCacheRejected && anyCachedSlot()
+                && EquipmentTable.fixedSlotsContradictPopupBonus(curHeroIconReads, curHeroDialogResolved, popupEquipBonus)) {
+            rejectCachedSlots(popupEquipBonus);
+        }
         EquipmentTable.EquipEntry[] solved = EquipmentTable.resolveFourSlotsWithPopupBonus(
             curHeroIconReads, curHeroDialogResolved, popupEquipBonus);
         if (solved != null) {
@@ -1993,6 +2006,44 @@ final class HeroInspectorEngine {
         return fallback == null ? "" : fallback;
     }
 
+    private boolean anyCachedSlot() {
+        if (curHeroSlotFromCache == null) return false;
+        for (boolean b : curHeroSlotFromCache) if (b) return true;
+        return false;
+    }
+
+    private void rejectCachedSlots(long[] popupEquipBonus) {
+        curHeroEquipCacheRejected = true;
+        org.json.JSONArray dropped = new org.json.JSONArray();
+        for (int i = 0; i < 4; i++) {
+            if (!curHeroSlotFromCache[i]) continue;
+            String slotKey = SLOT_KEYS[i];
+            EquipmentTable.EquipEntry stale = curHeroDialogResolved[i];
+            dropped.put(slotKey + " " + (stale == null ? "?" : stale.starLabel()));
+            curHeroSlotFromCache[i] = false;
+            curHeroSlotDone[i] = false;
+            curHeroDialogResolved[i] = null;
+            try {
+                curHeroObs.getJSONObject("equipment_slots").remove(slotKey);
+            } catch (JSONException ignored) {
+            }
+            if (verifiedEquipCache != null) {
+                try {
+                    verifiedEquipCache.dropSlot(curHeroCode, slotKey);
+                } catch (IOException ignored) {
+                }
+            }
+        }
+        try {
+            JSONObject info = new JSONObject();
+            info.put("dropped_slots", dropped);
+            info.put("popup_bonus", new org.json.JSONArray()
+                .put(popupEquipBonus[0]).put(popupEquipBonus[1]).put(popupEquipBonus[2]));
+            curHeroObs.put("equipment_cache_rejected", info);
+        } catch (JSONException ignored) {
+        }
+    }
+
     private PlannedAction finishAllEquipmentSlots(Bitmap bm, SceneUiCnn.SceneResult sr, String seen) {
         JSONObject slots = curHeroObs == null ? null : curHeroObs.optJSONObject("equipment_slots");
         for (int i = 0; i < 4; i++) {
@@ -2011,6 +2062,10 @@ final class HeroInspectorEngine {
         if (curHeroObs != null) {
             try {
                 curHeroObs.put("equipment_resolved_from_icons", curHeroDialogsOpenedCount == 0);
+                long[] popupBonus = EquipmentTable.extractPopupEquipmentBonus(curHeroObs);
+                long[] slotsBonus = EquipmentTable.slotsBonus(curHeroDialogResolved);
+                curHeroObs.put("equipment_bonus_check", popupBonus == null || slotsBonus == null ? "unknown"
+                    : java.util.Arrays.equals(popupBonus, slotsBonus) ? "match" : "mismatch");
                 curHeroObs.put("equipment_dialogs_opened", curHeroDialogsOpenedCount);
             } catch (JSONException ignored) {
             }
@@ -2863,6 +2918,8 @@ final class HeroInspectorEngine {
         curHeroSlotDone = null;
         curHeroIconReads = null;
         curHeroDialogResolved = null;
+        curHeroSlotFromCache = null;
+        curHeroEquipCacheRejected = false;
         curHeroDialogsOpenedCount = 0;
         curSlotSig = null;
         curSlotBadgeLevel = "";

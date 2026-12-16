@@ -135,7 +135,36 @@ public class EquipmentBonusResolveTest {
             ok(m != null, c[0] + " no longer resolves without dialogs");
             for (int i = 0; i < 4; i++) ok(m[i].stars == want[i][0] && m[i].stage == want[i][1], c[0] + " slot " + i + ": " + fmt(m));
         }
+        // 4. Stale cache (report 1.0.72, 16.12 20:37): Daskal boots UR Lv52 were cached as 2★/0, then
+        // upgraded to 2★/1 — same badge level, near-identical icon, so maySkipSlot let the stale entry
+        // through. The stat windows said ATK 6728 / HP 1938410 / DEF 11508, which only 2★/1 gives.
+        EquipmentTable.EquipEntry sword = stateOf("tl", 44, 0, 0), bracers = stateOf("bl", 44, 0, 0);
+        EquipmentTable.EquipEntry armor = stateOf("tr", 56, 3, 0);
+        EquipmentTable.EquipEntry bootsStale = stateOf("br", 52, 2, 0), bootsTrue = stateOf("br", 52, 2, 1);
+        long[] daskal = {6728L, 1938410L, 11508L};
+        EquipmentTable.EquipEntry[] trueSet = {sword, bracers, armor, bootsTrue};
+        ok(Arrays.equals(EquipmentTable.slotsBonus(trueSet), daskal), "Daskal 2*1 premise: " + Arrays.toString(EquipmentTable.slotsBonus(trueSet)));
+        EquipmentTable.EquipEntry[] cachedAll = {sword, bracers, armor, bootsStale};
+        ok(!Arrays.equals(EquipmentTable.slotsBonus(cachedAll), daskal), "stale 2*0 must differ from the windows");
+        ok(EquipmentTable.fixedSlotsContradictPopupBonus(new EquipmentTable.IconRead[4], cachedAll, daskal),
+            "all four slots from cache, sum != popup bonus: must be rejected");
+        ok(!EquipmentTable.fixedSlotsContradictPopupBonus(new EquipmentTable.IconRead[4], trueSet, daskal),
+            "true cached set must be kept");
+        // Boots from the stale cache, the rest read from icons: no combination reaches the bonus.
+        EquipmentTable.IconRead[] dr = {icon(0, Collections.singletonList(sword)), icon(1, Collections.singletonList(bracers)),
+            icon(2, Collections.singletonList(armor)), null};
+        ok(EquipmentTable.fixedSlotsContradictPopupBonus(dr, new EquipmentTable.EquipEntry[]{null, null, null, bootsStale}, daskal),
+            "stale cached boots + icons must be rejected");
+        // After rejection the boots icon (2★/0..2★/1 partial read) together with the bonus pins 2★/1.
+        dr[3] = icon(3, Arrays.asList(bootsStale, bootsTrue));
+        got = EquipmentTable.resolveFourSlotsWithPopupBonus(dr, null, daskal);
+        ok(got != null && got[3].stars == 2 && got[3].stage == 1, "boots re-read from icon: " + fmt(got));
+        // Unknown pool (unconfident icon) or no bonus: nothing to prove, the cache stays.
+        ok(!EquipmentTable.fixedSlotsContradictPopupBonus(new EquipmentTable.IconRead[4],
+            new EquipmentTable.EquipEntry[]{null, null, null, bootsStale}, daskal), "unknown icons: keep cache");
+        ok(!EquipmentTable.fixedSlotsContradictPopupBonus(new EquipmentTable.IconRead[4], cachedAll, null), "no bonus: keep cache");
+
         System.out.println("EquipmentBonusResolveTest OK: Lv10 compensation rejected; " + scen
-            + " one-step icon misreads, none verified; real 720 Arthur/Daskal still resolve");
+            + " one-step icon misreads, none verified; real 720 Arthur/Daskal still resolve; stale cached 2*0 boots rejected");
     }
 }

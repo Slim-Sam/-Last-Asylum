@@ -198,6 +198,21 @@ final class VerifiedEquipmentCache {
         }
     }
 
+    /** Forget one slot (it contradicted the stat windows); the next read re-verifies it. */
+    synchronized void dropSlot(String heroCode, String slotKey) throws IOException {
+        if (heroCode == null || slotKey == null) return;
+        JSONObject slots = rootJson.optJSONObject("slots");
+        if (slots == null || !slots.has(heroCode + ":" + slotKey)) return;
+        try {
+            JSONObject nextRoot = new JSONObject(rootJson.toString());
+            nextRoot.getJSONObject("slots").remove(heroCode + ":" + slotKey);
+            saveAtomically(nextRoot);
+            rootJson = nextRoot;
+        } catch (JSONException e) {
+            throw new IOException("Ошибка сериализации кэша экипировки", e);
+        }
+    }
+
     synchronized void putVerifiedSlot(
             String heroCode,
             String slotKey,

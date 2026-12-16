@@ -979,6 +979,48 @@ final class EquipmentTable {
         return exactMatches.get(0);
     }
 
+    /**
+     * Cached slots (and already resolved ones) must agree with «Бонус снаряжения» of the stat
+     * windows. A cache entry is keyed by badge level and an icon signature, and a star-stage
+     * upgrade (2★/0 → 2★/1) keeps both: the stale entry passes the icon cosine and would be
+     * written instead of the real state. Returns true when the fixed slots together with the
+     * confident icon pools (widened by one star step, to stay lenient to icon misreads) cannot
+     * produce the popup bonus at all. Unknown pools or no bonus → false (nothing to prove).
+     */
+    static boolean fixedSlotsContradictPopupBonus(
+            IconRead[] iconReads, EquipEntry[] fixedSlots, long[] popupEquipBonus) {
+        if (popupEquipBonus == null || popupEquipBonus.length < 3 || fixedSlots == null || fixedSlots.length < 4) {
+            return false;
+        }
+        boolean anyFixed = false;
+        List<List<EquipEntry>> pools = new ArrayList<List<EquipEntry>>(4);
+        for (int i = 0; i < 4; i++) {
+            if (fixedSlots[i] != null) {
+                anyFixed = true;
+                pools.add(Collections.singletonList(fixedSlots[i]));
+            } else if (iconReads != null && iconReads.length > i && iconReads[i] != null
+                    && iconReads[i].confident && !iconReads[i].candidates.isEmpty()) {
+                pools.add(widenOneStarStep(SLOT_KEYS[i], iconReads[i].candidates));
+            } else {
+                return false;
+            }
+        }
+        return anyFixed && exactBonusMatches(pools, popupEquipBonus, 1).isEmpty();
+    }
+
+    /** Sum of the four slots in popup units (ATK, HP, DEF), or null when a slot is unknown. */
+    static long[] slotsBonus(EquipEntry[] slots) {
+        if (slots == null || slots.length < 4) return null;
+        long a = 0L, h = 0L, d = 0L;
+        for (int i = 0; i < 4; i++) {
+            if (slots[i] == null) return null;
+            a += slots[i].totalAtk100;
+            h += slots[i].totalHp100;
+            d += slots[i].totalDef100;
+        }
+        return new long[]{a / 100L, h / 100L, d / 100L};
+    }
+
     /** UR/MR states of one slot at one level, ordered by (stars, stage); 5★ is MR. */
     private static List<EquipEntry> starSequence(String slotKey, int level) {
         List<EquipEntry> out = new ArrayList<EquipEntry>();
