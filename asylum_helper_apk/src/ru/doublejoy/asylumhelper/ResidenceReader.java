@@ -643,7 +643,10 @@ final class ResidenceReader {
                         if (same != null) { match++; if (sig.of(u).startsWith("H:")) header = true; }
                         else if (other != null) conflict++;
                     }
-                    int score = match - 2 * conflict;
+                    // Телефон 16.12: у пяти Ферм (и Цветников) одинаковые «Lv.24» — сдвиг на строку меньше прокрутки давал
+                    // на одно совпадение больше, и пятое здание терялось. Прокрутка почти постоянна (≈590 px из 720), поэтому
+                    // сдвиг дальше 40 px от прошлого стоит одно совпадение (при равенстве выигрывает ближний к прошлому).
+                    int score = match - 2 * conflict - (lastDelta > 0 && Math.abs(off - predicted) > 40 ? 1 : 0);
                     if (score > bestScore || (score == bestScore && Math.abs(off - predicted) < Math.abs(bestOff - predicted))) {
                         bestScore = score; bestOff = off; bestMatch = match; bestHeader = header;
                     }

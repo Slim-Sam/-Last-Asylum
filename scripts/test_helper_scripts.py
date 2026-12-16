@@ -123,7 +123,7 @@ def static_checks():
     assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 8 and visit.count('same(a2)') == 1, 'title re-checked after every tab/page/scroll/list-to-top/«Усиление»/lord-button/lord-tree/bottom-tab step'
     assert 'stop(false, name + ": экран не узнан' in visit, 'unknown screen → snapshot and stop'
     # route numbers → profile right away (RouteReader); hall mentors are stored by Visit (it knows the tab)
-    assert 'readRoute(bm, px, a); // после «Подробностей мощи»' in runner and runner.index('a.powerRows = rows.size();') < runner.index('readRoute(bm, px, a); //')
+    assert 'readRoute(bm, px, a); // после «Подробностей мощи»' in runner and runner.index('a.powerRows = rows == null ? 0 : rows.size();') < runner.index('readRoute(bm, px, a); //')
     assert 'storeRoute("mentors", tk.optString(t), RouteReader.mentorsJson(a.mentors))' in visit
     assert 'ProfileDb.get(ctx).editRoot(root -> RouteReader.apply(root, section, sub, v, now))' in runner
     # «Усиление»: rows are expanded only through BoostReader.Walk, only the row button is tapped, power details skip it
@@ -286,6 +286,12 @@ def main():
             p = fx / 'report_bs72' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('bs72_' + p.stem + '.raw'))
+        # Report 1.0.72 (phone 16.12): crow gear tab, power details, Strange Bazaar instead of the Sanctuary ring, residence «send».
+        man = json.loads((fx / 'report_phone72/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'report_phone72' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('ph72_' + p.stem + '.raw'))
         # Player's video 14.12: Sanctuary «Усиление» tabs (battle/economy lists, two rows expanded, shield tab).
         man = json.loads((fx / 'boost_phone14/manifest.json').read_text(encoding='utf-8'))
         for name, digest in man['sha256'].items():
@@ -304,7 +310,7 @@ def main():
         sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
-        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader', 'TextMatch', 'OutlineDigits', 'LabReader', 'RelicReader', 'CrowReader')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader', 'TextMatch', 'OutlineDigits', 'LabReader', 'RelicReader', 'CrowReader', 'PowerDetailsReader', 'ProfileDb')]
         files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',

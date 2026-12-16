@@ -420,7 +420,7 @@ final class PowerDetailsReader {
             JSONObject gr = groups.optJSONObject(g);
             if (gr == null || gr.optJSONArray("header").length() > 0 || kpis0 == null) continue;
             JSONObject kpi = null;
-            for (int i = 0; i < kpis0.length(); i++) if (g.equals(kpis0.optJSONObject(i).optString("k"))) kpi = kpis0.optJSONObject(i);
+            for (int i = 0; i < kpis0.length(); i++) { JSONObject o = kpis0.optJSONObject(i); if (o != null && g.equals(o.optString("k"))) kpi = o; }
             if (kpi == null || now - kpi.optLong("t", Long.MIN_VALUE / 2) > PENDING_TTL_MS) continue;
             JSONArray accepted = kpi.optJSONArray("rows");
             JSONObject rows = gr.getJSONObject("rows");
@@ -430,7 +430,7 @@ final class PowerDetailsReader {
                 JSONArray vals = rows.getJSONArray(rk);
                 for (int i = 0; i < accepted.length() && !hit; i++) {
                     JSONObject ar = accepted.optJSONObject(i);
-                    if (!rk.equals(ar.optString("k"))) continue;
+                    if (ar == null || !rk.equals(ar.optString("k"))) continue;
                     for (int q = 0; q < vals.length(); q++) if (fmt(vals.optLong(q)).equals(ar.optString("v"))) hit = true;
                 }
                 all = hit;

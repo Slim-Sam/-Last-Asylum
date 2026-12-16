@@ -67,10 +67,13 @@ final class TextMatch {
         return bi;
     }
 
-    /** Чтение не противоречит подписи: цифры совпали, отношение Левенштейна ≤ 0,8 (для выбора по месту в сетке). */
+    /**
+     * Чтение не противоречит подписи: цифры совпали или в чтении их нет вовсе (тонкую «1» в «Отряд 1» модель теряет —
+     * «боряд», телефон 16.12; другая цифра — противоречие), отношение Левенштейна ≤ 0,8 (для выбора по месту в сетке).
+     */
     static boolean plausible(String read, String name) {
-        String r = norm(read), d = norm(name);
-        if (r.length() < 3 || !digitsOf(r).equals(digitsOf(d))) return false;
+        String r = norm(read), d = norm(name), rd = digitsOf(r);
+        if (r.length() < 3 || !rd.isEmpty() && !rd.equals(digitsOf(d))) return false;
         return lev(r, d) / (float) Math.max(d.length(), 1) <= 0.8f;
     }
 

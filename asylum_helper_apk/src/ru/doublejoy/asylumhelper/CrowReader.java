@@ -316,6 +316,21 @@ final class CrowReader {
     /** Строки: подпись x 40…470, значение — правее 470 до 690; ряды в dy −560…−285 (под заголовком панели). */
     static final float BONUS_DY0 = -560, BONUS_DY1 = -285, LABEL_X0 = 40, LABEL_X1 = 470, VAL_X1 = 690;
 
+    /**
+     * Подпись → индекс BONUS. Модель теряет «г» в «героя» («атака е0о», телефон 16.12), и «героя» с «ворона» почти
+     * равноудалены — сверка идёт только с подписями героя (первое слово различает их надёжно), а строка ворона —
+     * если в прочитанном есть «вор»/«орон».
+     */
+    static int bonusIndex(String read) {
+        String r = read.replace("↑", "");
+        int b = TextMatch.best(r, java.util.Arrays.copyOf(BONUS, 6));
+        if (b >= 3 && b <= 5) {
+            String n = r.toLowerCase(java.util.Locale.ROOT);
+            if (n.contains("вор") || n.contains("орон")) b += 3;
+        }
+        return b;
+    }
+
     static void gearTab(Bitmap bm, int[] px, RuTextOcrCnn ocr, Page p) {
         int w = bm.getWidth(), h = bm.getHeight();
         float k = w / 720f;
@@ -332,7 +347,7 @@ final class CrowReader {
                 RuTextOcrCnn.OcrLine l = ocr.readBox(bm, Math.max(0, ch[0] - 6 * k) / w, Math.max(0, cy - 16 * k) / h, Math.min(w, ch[1] + 6 * k) / w, Math.min(h, cy + 16 * k) / h);
                 read.append(l.rawText).append(' ');
             }
-            int b = TextMatch.best(read.toString().replace("↑", ""), BONUS);
+            int b = bonusIndex(read.toString());
             String v = number(bm, px, ocr, lx1, vx1, ln[0] - Math.round(6 * k), ln[1] + Math.round(6 * k), k, true, d);
             p.debug.add("bonus '" + read.toString().trim() + "' → " + (b < 0 ? "?" : BONUS[b]) + " =" + v + d);
             if (b < 0 || v == null) { p.unread++; continue; }

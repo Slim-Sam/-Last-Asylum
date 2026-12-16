@@ -570,7 +570,7 @@ final class ScriptRunner {
         }
         private void onPower(final int retry) {
             look((bm, a) -> {
-                note("power cross=" + (a.cross != null) + " rows=" + a.powerRows);
+                note("power cross=" + (a.cross != null) + " rows=" + a.powerRows + (a.powerErr == null ? "" : " " + a.powerErr));
                 if (a.cross != null && a.powerRows == 0 && retry == 0 && !"CITY".equals(a.scene)) { // окно ещё грузит строки
                     bm.recycle(); post(() -> onPower(1), 1200); return;
                 }
@@ -675,6 +675,7 @@ final class ScriptRunner {
         final java.util.Set<String> statuesSeen = new java.util.HashSet<>(); // Храм: статуй три, «›» ходит по кругу
         // Резиденция: склейка кадров вкладки (ResidenceReader.Acc) — в профиль в конце вкладки
         ResidenceReader.Acc<ResidenceReader.Item> resOv; ResidenceReader.Acc<ResidenceReader.Slot> resSnd; String resKey;
+        static final int STRAY_MAX = 1; int strays; // чужое окно вместо кольца — повторов нажатия здания
         boolean zoomTried; // отдаление — только если камера не узнана (игра масштаб при заходе в здание не меняет)
         // Зал реликвий / Лаборатория: склейка кадров (в профиль в конце окна) и открытые нераспознанные плитки
         static final int OPEN_MAX = 8;
@@ -699,7 +700,7 @@ final class ScriptRunner {
             base = key + "_" + cur.optString("sub", "w" + entry);
             title = cur.optString("title", "");
             closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null; banners = 0; btab = 0; btabPhase = false;
-            zoomTried = false; statuesSeen.clear();
+            zoomTried = false; statuesSeen.clear(); strays = 0;
             resOv = null; resSnd = null; resKey = null; residenceTab = null;
             bldBegin();
             // Игрок 16.12: все статуи в базе на максимуме — в Храм не заходить (раз в неделю — перепроверка).
@@ -805,6 +806,13 @@ final class ScriptRunner {
                     if (a.ring) { note(key + " ring " + a.ringCenters.size() + "≠" + of); skip(bm, "ring_bad", "ring" + a.ringCenters.size()); return; }
                     // кольца нет, а окно то самое — принять (Гнездо ворона 08.12 открывалось сразу, 16.12 — кольцом)
                     if (win && !title.isEmpty() && title.equals(a.title)) { note(key + " ring: окно открылось сразу"); bm.recycle(); onWindow(0); return; }
+                    // Телефон 16.12: вместо кольца Святилища открылся «Странный базар» (окно события) — закрыть и
+                    // нажать здание ещё раз; второй промах — как раньше, пропуск с кадром.
+                    if (win && strays < STRAY_MAX) {
+                        strays++; save(bm, base + "_stray"); bm.recycle();
+                        note(key + " ring: открылось чужое окно «" + a.title + "» → закрываю, снова к зданию");
+                        closes = 0; centers = 0; closeAll(this::locate); return;
+                    }
                     if (win) { skip(bm, "noring", "noring"); return; }
                 } else if (win) { bm.recycle(); onWindow(0); return; }
                 else if (a.ring) { skip(bm, "ring_unexp", "ring"); return; }
@@ -1377,7 +1385,7 @@ final class ScriptRunner {
         int[] types;     // тип здания для каждой подписи (BuildingId, 0 — не узнано)
         // ui (шаг profile): верх рамки аватара (-1 — интерфейса города нет), крестик окна в пикселях,
         // число уверенно прочитанных строк «Подробностей мощи» (0 — это не то окно)
-        int avatarTop = -1; float[] cross, arrow; boolean ring; int powerRows;
+        int avatarTop = -1; float[] cross, arrow; boolean ring; int powerRows; String powerErr;
         String vipNote; int vip = -1; // уровень со значка «VIP 11» под аватаром (только когда шаг profile попросил, wantVip), -1 — не прочитан
         boolean ticker; // бегущая строка сверху (золотые рамки полосы; отчёт 1.0.70 — и на 16:9)
         // 16.12 (шаг visit): заголовок окна из HelperScript.TITLE_NAMES ("" — не узнан), белая «›» справа,
@@ -1471,11 +1479,12 @@ final class ScriptRunner {
                     }
                     if (a.cross != null && !"boost".equals(a.title)) {
                         // «Подробности мощи»: строки сверяются со словарём и суммой части — заодно пополняют профиль мощи
-                        try {
-                            List<PowerDetailsReader.Item> rows = PowerDetailsReader.readPage(bm, RuTextOcrCnn.get(ctx));
-                            a.powerRows = rows.size();
-                            if (!rows.isEmpty()) PowerDetailsReader.store(ProfileDb.get(ctx), rows, System.currentTimeMillis());
-                        } catch (Exception e) { a.powerRows = 0; }
+                        // Телефон 16.12 (1.0.72): строки прочитаны (13), но сбой записи в профиль обнулял их число — окно
+                        // считалось «не опознанным» и обход мощи бросался. Сбой записи теперь отдельно, в журнал.
+                        List<PowerDetailsReader.Item> rows = null;
+                        try { rows = PowerDetailsReader.readPage(bm, RuTextOcrCnn.get(ctx)); } catch (Exception e) { a.powerErr = "read " + e; }
+                        a.powerRows = rows == null ? 0 : rows.size();
+                        if (a.powerRows > 0) try { PowerDetailsReader.store(ProfileDb.get(ctx), rows, System.currentTimeMillis()); } catch (Exception e) { a.powerErr = "store " + e; }
                     }
                     readRoute(bm, px, a); // после «Подробностей мощи»: их окно тоже с крестиком, профиль по нему не читается
                 }

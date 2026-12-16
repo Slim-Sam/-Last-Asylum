@@ -557,8 +557,9 @@ public class HelperScriptTest {
                 StringBuilder sb = new StringBuilder();
                 JSONArray sbs = sj.getJSONArray("buildings");
                 for (int i = 0; i < sbs.length(); i++) sb.append(sbs.getJSONObject(i).getString("name")).append(sbs.getJSONObject(i).getJSONArray("levels")).append(';');
+                // отчёт 1.0.72 (телефон): Цветников пять (как и бонусов в «Обзоре») — четыре было ошибкой склейки
                 String wantSend = "Исследовательская лаборатория[30];Зал альянса[28];Святилище[30];Хижина строителя[20];Полигон[27,27,27,30];"
-                    + "Лазарет[22,21,21,21];Казарма[25,26,26,27];Ферма[24,24,24,24,24];Лесопилка[25,25,25,25,24];Цветник[30,30,30,30];"
+                    + "Лазарет[22,21,21,21];Казарма[25,26,26,27];Ферма[24,24,24,24,24];Лесопилка[25,25,25,25,24];Цветник[30,30,30,30,30];"
                     + "Таверна[14];Мастерская снаряжения[20];Лагерь исследователя[1];Зерновой склад[16];Древесный склад[16];Травяной склад[17];";
                 ok(wantSend.equals(sb.toString()) && sj.getInt("unread") == 0 && sj.getInt("gaps") == 0, "Резиденция «Отправить»: уровни всех зданий " + sb + " " + sj.optInt("unread") + "/" + sj.optInt("gaps"));
                 java.util.Map<String, String> ovs = new java.util.HashMap<>();
@@ -1021,7 +1022,7 @@ public class HelperScriptTest {
             int[] win = RelicReader.window(rw, rwp, HelperScript.closeCross(rwp, rw.getWidth(), rw.getHeight()), rocr, urd, -9, 0, null);
             ok(win[0] >= 0 && "Панацея".equals(urd[win[0]]) && win[1] == 4, "окно реликвии: «Панацея», «Уровень: 4 → 5» → уровень 4");
             String[][] labs = {{"lab_bs", "Экономика=85,Герой=42,Процветающая экономика=56,Солдат=93,Отряд 2=11,Полное развитие=77"},
-                    {"lab_phone", "Атакующая тактика=28,Защитная тактика=2,Мастерство воина=12,Мастерство рейнджера=0,Мастерство колдуна=0,Развитие=max,Дуэль альянсов=max"}};
+                    {"lab_phone", "Атакующая тактика=28,Защитная тактика=2,Мастерство воина=12,Мастерство рейнджера=0,Мастерство колдуна=0,Развитие=max,Дуэль альянсов=max,Отряд 1=max"}}; // «Отряд 1» (MAX) — с 1.0.72 и без «1»
             LabReader.Page lp = null; LabReader.Acc la = null;
             for (String[] e : labs) {
                 Bitmap f = bf.get(e[0]); int[] px = pixels(f);
@@ -1041,6 +1042,8 @@ public class HelperScriptTest {
             ok(btl >= 0 && "Процветающая экономика".equals(LabReader.BRANCHES[btl]), "окно ветки: заголовок «Процветающая экономика»");
             LabReader.Tile tz = new LabReader.Tile(); tz.state = "pct"; tz.pct = 0; la.put(17, tz);
             ok(Integer.valueOf(0).equals(la.json().getJSONObject("branches").opt(LabReader.BRANCHES[17])), "название из окна ветки + процент плитки — в накопитель");
+            // телефон 16.12: у «Отряда 1» (MAX) тонкая «1» потерялась — «боряд» всё ещё «Отряд 1», а «отряд 2» — нет
+            ok(TextMatch.plausible("боряд", "Отряд 1") && !TextMatch.plausible("отряд 2", "Отряд 1"), "лаборатория: чтение без цифры не противоречит «Отряду 1»");
             ok(TextMatch.bestOf("р1щввдшая 3кономиа", LabReader.BRANCHES, java.util.Arrays.asList(13, 14, 15)) == 14
                     && TextMatch.bestOf("р1щввдшая 3кономиа", LabReader.BRANCHES, java.util.Arrays.asList(0, 1)) == -1, "сверка с частью словаря: только кандидаты по порядку");
             JSONObject prevB = new JSONObject().put("branches", new JSONObject().put("Герой", 40).put("Отряд 4", 90)), curB = new JSONObject().put("branches", new JSONObject().put("Герой", 42));
@@ -1153,7 +1156,9 @@ public class HelperScriptTest {
                     String[][] cc = {
                         {"bs72_crow_stats", "0", "135", "8872777", "{atk=70463, def=65100, hero_atk=13388, hero_def=12369, hero_hp=1773296, hp=9851646}", "{}"},
                         {"bld16_crow_phone", "0", "135", "8793739", "{atk=69863, def=64412, hero_atk=13274, hero_def=12238, hero_hp=1747075, hp=9705976}", "{}"},
-                        {"bld16_crow_gear_bs", "1", "-1", "8872777", "{}", "{crit_dmg=3%, hero_atk=10969, hero_atk_pct=5%, hero_def=14693, hero_dmg=5.275%, hero_hp=2046615, hero_hp_pct=8%}"}};
+                        {"bld16_crow_gear_bs", "1", "-1", "8872777", "{}", "{crit_dmg=3%, hero_atk=10969, hero_atk_pct=5%, hero_def=14693, hero_dmg=5.275%, hero_hp=2046615, hero_hp_pct=8%}"},
+                        // телефон 16.12: «Атака ворона» без «г» — сверка только с подписями героя, затем «вор» → строка ворона
+                        {"ph72_crow_gear", "1", "-1", "8874947", "{}", "{crit_dmg=3%, hero_atk=11029, hero_atk_pct=5%, hero_def=14753, hero_dmg=5.3%, hero_hp=2046615, hero_hp_pct=8%}"}};
                     CrowReader.Acc ca = new CrowReader.Acc();
                     for (String[] c : cc) {
                         Bitmap f = B.apply(c[0]); int[] px = pixels(f);
@@ -1162,8 +1167,32 @@ public class HelperScriptTest {
                         ok(cp != null && cp.tab == Integer.parseInt(c[1]) && cp.level == Integer.parseInt(c[2]) && cp.power == Long.parseLong(c[3])
                                 && c[4].equals(st) && c[5].equals(bo) && cp.unread == 0,
                                 "ворон " + c[0] + ": вкладка " + c[1] + ", Lv " + (cp == null ? "?" : cp.level) + ", мощь " + (cp == null ? "?" : cp.power) + " " + st + " " + bo);
-                        if (c[0].startsWith("bs72") || c[0].contains("gear")) ca.add(cp);
+                        if (c[0].startsWith("bs72") || c[0].contains("gear_bs")) ca.add(cp);
                     }
+                    // отчёт 1.0.72 (телефон): «Подробности мощи» — 13 строк, запись в профиль подтверждает все четыре части
+                    Bitmap pw = B.apply("ph72_power_details");
+                    List<PowerDetailsReader.Item> pwr = PowerDetailsReader.readPage(pw, rocr);
+                    JSONObject pwRoot = new JSONObject();
+                    List<String> pwDone = PowerDetailsReader.apply(pwRoot, pwr, 1000L);
+                    List<String> pwAgain = PowerDetailsReader.apply(pwRoot, pwr, 2000L);
+                    ok(pwr.size() == 13 && pwDone.size() == 4 && pwAgain.size() == 4
+                            && "67 149 834".equals(pwRoot.getJSONObject("account").getJSONObject("header").getJSONArray("kpis").getJSONObject(0).getString("v")),
+                            "мощь (телефон): 13 строк, части подтверждены и повторно " + pwr.size() + " " + pwDone + " " + pwAgain);
+                    // отчёт 1.0.72 (телефон): вместо кольца Святилища — «Странный базар»: окно со стрелкой, не «Усиление»
+                    Bitmap bz = B.apply("ph72_sanct_bazaar"); int[] bzp = pixels(bz);
+                    float[] bza = HelperScript.backArrow(bzp, bz.getWidth(), bz.getHeight());
+                    ok(bza != null && HelperScript.closeCross(bzp, bz.getWidth(), bz.getHeight()) == null && !"boost".equals(HelperScript.titleName(bzp, bz.getWidth(), bz.getHeight(), bza, null)),
+                            "Святилище: «Странный базар» — чужое окно (закрыть и нажать здание ещё раз)");
+                    // отчёт 1.0.72 (телефон): пять Ферм и пять Цветников с одинаковыми уровнями — склейка не теряет пятое здание
+                    ResidenceReader.Acc<ResidenceReader.Slot> ps = ResidenceReader.sendAcc();
+                    for (int i = 4; i <= 10; i++) {
+                        Bitmap rf = B.apply("ph72_res_send_s" + i); int[] rp = pixels(rf);
+                        ps.add(ResidenceReader.send(rf, rp, HelperScript.backArrow(rp, rf.getWidth(), rf.getHeight()), rocr));
+                    }
+                    JSONArray psb = ResidenceReader.sendJson(ps).getJSONArray("buildings"); StringBuilder pss = new StringBuilder();
+                    for (int i = 0; i < psb.length(); i++) pss.append(psb.getJSONObject(i).getString("name")).append(psb.getJSONObject(i).getJSONArray("levels")).append(';');
+                    ok(pss.toString().contains("Ферма[24,24,24,24,24];Лесопилка[25,25,25,25,24];Цветник[30,30,30,30,30];Таверна[14];"),
+                            "Резиденция (телефон): пять Ферм и пять Цветников " + pss);
                     Bitmap ep = B.apply("bld16_crow_epigraph_bs"); int[] epp = pixels(ep);
                     ok(CrowReader.tab(epp, ep.getWidth(), ep.getHeight()) == 3 && CrowReader.page(ep, epp, rocr) == null, "ворон: «Чертёж эпиграфа» (вкладка 4) не читается");
                     Bitmap crg = B.apply("bs71_crow_ring"); int[] crgp = pixels(crg);
