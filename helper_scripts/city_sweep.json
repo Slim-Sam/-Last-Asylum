@@ -2,7 +2,7 @@
   "schema": 5,
   "id": "city_sweep",
   "title": "Обход города",
-  "version": 12,
+  "version": 13,
   "steps": [
     {"op": "scene", "want": "CITY", "tries": 5},
     {"op": "profile", "key": "prof", "scrolls": 4, "wait": 1800},
@@ -16,6 +16,12 @@
      "open": [{"sub": "boost", "ring": 1, "ring_of": 4, "title": "boost", "tabs": [[-510, 95], [-302, 95], [-95, 95]], "tab_keys": ["shield", "battle", "economy"], "expand": [1, 2], "scrolls": [0, 0, 0]}]},
     {"op": "visit", "key": "lord", "name": "Статуя лорда", "x": 1166, "y": 955, "wait": 2200,
      "open": [{"sub": "tree", "ring": 0, "ring_of": 2, "title": "lord", "button": "lord_skill", "then_title": "lord_tree", "read": "lord"}]},
+    {"op": "visit", "key": "relics", "name": "Зал реликвий", "x": 2393, "y": 961, "wait": 2600,
+     "open": [{"sub": "hall", "title": "relics", "tabs": [[134, 124], [467, 124], [79, 211], [302, 211], [524, 211]], "tab_keys": ["overview", "gallery", "ur", "ssr", "sr"], "scrolls": [2, 0, 8, 5, 2]}]},
+    {"op": "visit", "key": "crow", "name": "Гнездо ворона", "x": 2472, "y": 1315, "wait": 2600,
+     "open": [{"sub": "nest", "title": "crow", "btabs": [[270, -38], [450, -38], [632, -38], [88, -38]]}]},
+    {"op": "visit", "key": "lab", "name": "Лаборатория", "x": 2893, "y": 1283, "wait": 2600,
+     "open": [{"sub": "research", "ring": 1, "ring_of": 3, "title": "lab", "scrolls": 5}]},
     {"op": "scene", "want": "CITY", "tries": 4}
   ]
 }

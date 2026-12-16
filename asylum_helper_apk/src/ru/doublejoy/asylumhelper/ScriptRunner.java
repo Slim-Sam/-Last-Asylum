@@ -665,11 +665,12 @@ final class ScriptRunner {
      * </ol>
      */
     private final class Visit {
-        static final int ZOOM_MAX = 6, NUDGE_MAX = 2, CENTER_MAX = 6, LOOK_RETRY = 2, CLOSE_MAX = 6;
+        static final int ZOOM_MAX = 6, NUDGE_MAX = 2, CENTER_MAX = 12, LOOK_RETRY = 2, CLOSE_MAX = 6; // v13: до Лаборатории (x 2893) от Статуи лорда — проводок больше
         static final int BANNER_MAX = 12; static final long BANNER_WAIT_MS = 2500; // бегущая строка — до 30 с
         static final long DRAG_SETTLE_MS = 1100, RETRY_MS = 1200, GESTURE_SETTLE_MS = 1000, COLLAPSE_SETTLE_MS = 700;
         final JSONObject st; final String key, name; final float mapX, mapY; final long wait; final JSONArray open;
-        int entry, closes, zooms, nudges, centers, tab, scrolled, page, ok, banners;
+        int entry, closes, zooms, nudges, centers, tab, scrolled, page, ok, banners, btab;
+        boolean btabPhase; // нижние вкладки (Гнездо ворона): заголовок меняется, сверяется только стрелка
         JSONObject cur; String base = "", title = ""; float[] anchor; boolean anchorCross; int[] prev, first;
         final java.util.Set<String> statuesSeen = new java.util.HashSet<>(); // Храм: статуй три, «›» ходит по кругу
         // Резиденция: склейка кадров вкладки (ResidenceReader.Acc) — в профиль в конце вкладки
@@ -693,7 +694,7 @@ final class ScriptRunner {
             cur = open.optJSONObject(entry++);
             base = key + "_" + cur.optString("sub", "w" + entry);
             title = cur.optString("title", "");
-            closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null; banners = 0;
+            closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null; banners = 0; btab = 0; btabPhase = false;
             zoomTried = false; statuesSeen.clear();
             resOv = null; resSnd = null; resKey = null; residenceTab = null;
             // Игрок 16.12: все статуи в базе на максимуме — в Храм не заходить (раз в неделю — перепроверка).
@@ -906,7 +907,30 @@ final class ScriptRunner {
                 scroll(t, then);
             }), 900));
         }
-        private void done() { result("ok"); closes = 0; closeAll(this::nextEntry); }
+        private void done() {
+            JSONArray bt = cur.optJSONArray("btabs");
+            if (bt != null && btab < bt.length()) { btabPhase = true; nextBtab(); return; }
+            result("ok"); closes = 0; closeAll(this::nextEntry);
+        }
+        /**
+         * v13, Гнездо ворона: вкладки нижней полосы по очереди, снимок каждой. Точка — x от левого края и dy от нижнего
+         * (HelperScript проверил: только сама полоса). После нажатия окно то же, если стрелка «←» на месте и нет крестика.
+         */
+        private void nextBtab() {
+            final JSONArray bt = cur.optJSONArray("btabs");
+            if (btab >= bt.length()) { done(); return; }
+            JSONArray xy = bt.optJSONArray(btab);
+            final int t = btab;
+            setStatus(name + ": вкладка снизу " + (t + 1) + "/" + bt.length());
+            float kk = lastW / 720f;
+            float fx = (float) xy.optDouble(0) * kk / lastW, fy = (lastH + (float) xy.optDouble(1) * kk) / lastH;
+            tapThen(fx, fy, () -> look((bm, a) -> {
+                if (!same(a)) { skip(bm, "n" + (t + 1) + "_lost", "btab_lost"); return; }
+                save(bm, base + "_n" + (t + 1)); prev = a.grid; bm.recycle();
+                btab++;
+                nextBtab();
+            }), GESTURE_SETTLE_MS);
+        }
 
         /**
          * Статуя лорда (игрок 16.12): в «Зале специализации» нажать одну кнопку — «Навык специализации», узнанную по
@@ -1081,7 +1105,7 @@ final class ScriptRunner {
             if (p == null) return false;
             float k = a.w / 720f;
             if (Math.abs(p[0] - anchor[0]) > 24 * k || Math.abs(p[1] - anchor[1]) > 24 * k) return false;
-            return title.isEmpty() || title.equals(a.title);
+            return title.isEmpty() || title.equals(a.title) || (btabPhase && a.cross == null);
         }
 
         // ---------- закрыть ----------

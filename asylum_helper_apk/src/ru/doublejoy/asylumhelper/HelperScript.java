@@ -37,7 +37,7 @@ final class HelperScript {
     static final int MAX_STEPS = 60;
     /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
     // 15.12: единый «Обход города» = профиль (≤ 39) + разведка 3 видов (≤ 3 × 97) + обход змейкой (≤ 230). Верхняя оценка, не счётчик.
-    static final int MAX_ACTIONS = 1300; // 16.12: + раскрытие строк «Усиления» (2 вкладки × 140 × 2)
+    static final int MAX_ACTIONS = 1800; // 16.12: + раскрытие строк «Усиления» (2 вкладки × 140 × 2); v13: + Зал реликвий, Гнездо ворона, Лаборатория
     static final String KEY_RE = "[a-z0-9_]{1,40}";
     static final String ID_RE = "[a-z0-9_]{1,40}";
 
@@ -156,7 +156,7 @@ final class HelperScript {
     }
 
     /** Известные заголовки окон маршрута (шаблоны белых ячеек, см. {@link #titleTemplate}). */
-    static final String[] TITLE_NAMES = {"temple", "hall", "survivors", "boost", "lord", "lord_tree"};
+    static final String[] TITLE_NAMES = {"temple", "hall", "survivors", "boost", "lord", "lord_tree", "relics", "lab", "crow"};
     static String[] titleSet(String name) {
         switch (name) {
             case "temple": return T_TEMPLE;
@@ -165,6 +165,9 @@ final class HelperScript {
             case "boost": return new String[]{T_BOOST};
             case "lord": return new String[]{T_LORD};
             case "lord_tree": return new String[]{T_LORD_TREE};
+            case "relics": return new String[]{T_RELICS};
+            case "lab": return new String[]{T_LAB};
+            case "crow": return new String[]{T_CROW};
             default: return null;
         }
     }
@@ -195,6 +198,8 @@ final class HelperScript {
      * <li>tab_keys — имена вкладок для профиля (Зал чести: warrior/warlock/ranger — уровни наставников по вкладкам);</li>
      * <li>expand — вкладки «Усиления» (battle/economy), где каждая строка раскрывается своей кнопкой, панель источников
      *     читается и строка сворачивается (BoostReader); вместо scrolls — прокрутка до конца списка.</li>
+     * <li>btabs — до 5 вкладок нижней полосы [x, dy] (x от левого края, dy от нижнего края −70…−20; только окно crow);
+     *     после нажатия заголовок может смениться — сверяется положение стрелки «←»;</li>
      * <li>button + then_title (+ read) — в окне title нажать одну кнопку, узнанную по шаблону ({@link #BUTTON_NAMES}),
      *     дождаться окна then_title; read lord — читать дерево лорда с прокрутками (LordReader). Сейчас только
      *     lord → lord_skill → lord_tree (Статуя лорда, игрок 16.12).</li>
@@ -228,7 +233,7 @@ final class HelperScript {
             int of = (int) num(e, "ring_of", 2, 6, 4);
             num(e, "ring", 0, of - 1, 0);
         }
-        if (e.has("title") && titleSet(e.optString("title")) == null) throw new IllegalArgumentException("title: temple, hall, survivors, boost, lord или lord_tree");
+        if (e.has("title") && titleSet(e.optString("title")) == null) throw new IllegalArgumentException("title: " + String.join(", ", TITLE_NAMES));
         int tabs = 0;
         if (e.has("tabs")) {
             JSONArray t = e.optJSONArray("tabs");
@@ -238,7 +243,9 @@ final class HelperScript {
                 if (xy == null || xy.length() != 2) throw new IllegalArgumentException("tabs[" + i + "]: [dx, dy]");
                 double dx = xy.optDouble(0, Double.NaN), dy = xy.optDouble(1, Double.NaN);
                 if (!(dx >= -700 && dx <= 700)) throw new IllegalArgumentException("tabs[" + i + "].dx вне -700…700");
-                if (!(dy >= 40 && dy <= 160)) throw new IllegalArgumentException("tabs[" + i + "].dy вне 40…160 (только полоса вкладок под заголовком)");
+                // Зал реликвий: под «Обзор/Галерея» вторая полоса UR/SSR/SR (dy 211) — только для этого окна до 220
+                double dyMax = "relics".equals(e.optString("title")) ? 220 : 160;
+                if (!(dy >= 40 && dy <= dyMax)) throw new IllegalArgumentException("tabs[" + i + "].dy вне 40…" + (int) dyMax + " (только полоса вкладок под заголовком)");
             }
             tabs = t.length();
         }
@@ -271,6 +278,24 @@ final class HelperScript {
             if (e.has("read") && !"lord".equals(rd)) throw new IllegalArgumentException("read: lord");
             if ("lord".equals(rd)) lordWalk = 1;
         }
+        int btabs = 0;
+        if (e.has("btabs")) {
+            // v13, Гнездо ворона: нижняя полоса вкладок («Характеристики», «Снаряжение», «Развитие», «Чертеж эпиграфа»).
+            // [x, dy]: x — от левого края (единицы 720), dy — от НИЖНЕГО края (−70…−20): только сама полоса,
+            // кнопка «Улучшить» (≈ 200 px от низа) недосягаема. Только окно crow.
+            JSONArray t = e.optJSONArray("btabs");
+            if (!"crow".equals(e.optString("title"))) throw new IllegalArgumentException("btabs: только title crow");
+            if (t == null || t.length() < 1 || t.length() > 5) throw new IllegalArgumentException("btabs: 1…5 вкладок");
+            for (int i = 0; i < t.length(); i++) {
+                JSONArray xy = t.optJSONArray(i);
+                if (xy == null || xy.length() != 2) throw new IllegalArgumentException("btabs[" + i + "]: [x, dy]");
+                double x = xy.optDouble(0, Double.NaN), dy = xy.optDouble(1, Double.NaN);
+                if (!(x >= 20 && x <= 700)) throw new IllegalArgumentException("btabs[" + i + "].x вне 20…700");
+                if (!(dy >= -70 && dy <= -20)) throw new IllegalArgumentException("btabs[" + i + "].dy вне −70…−20 (только нижняя полоса вкладок)");
+            }
+            if (e.has("button") || e.has("expand") || e.has("pages")) throw new IllegalArgumentException("btabs: без button/expand/pages");
+            btabs = t.length();
+        }
         int pages = (int) num(e, "pages", 0, 8, 0);
         int scrollSum = 0;
         Object sc = e.opt("scrolls");
@@ -292,9 +317,9 @@ final class HelperScript {
                 if (!(v == 0 || (v >= 120 && v <= 420))) throw new IllegalArgumentException("swipe[" + i + "] вне 120…420 (0 — обычный)");
             }
         } else if (e.has("swipe")) num(e, "swipe", 120, 420, 360);
-        // Закрыть до города (≤ 6 × 2), отдаление (≤ 6 × 2 + 1), сдвиги к зданию (≤ 6 × 2), нажатие и до 3 кадров,
+        // Закрыть до города (≤ 6 × 2), отдаление (≤ 6 × 2 + 1), сдвиги к зданию (≤ 12 × 2), нажатие и до 3 кадров,
         // кнопка кольца и до 3 кадров, вкладки (жест + кадр), страницы и прокрутки (жест + кадр), закрытие (≤ 6 × 2).
-        return 12 + 13 + 12 + 4 + 4 + 1 + 2 * tabs + 2 * pages + 2 * scrollSum + 12 + 2 * 140 * expand
+        return 12 + 13 + 24 + 4 + 4 + 1 + 2 * tabs + 2 * btabs + 2 * pages + 2 * scrollSum + 12 + 2 * 140 * expand
             + (e.has("button") ? 4 : 0) + 2 * LORD_DRAGS * lordWalk; // кнопка (жест + до 3 кадров), прокрутки дерева // раскрытие: ≤ 140 действий (жест + кадр) на вкладку (BoostReader.Walk.MAX_ACTIONS)
     }
 
@@ -824,6 +849,14 @@ final class HelperScript {
     /** «Зал специализации» (Статуя лорда → «Специализация»; скриншот игрока 16.12, под шапкой — золотая полоса) */
     static final String T_LORD = "96:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000057730000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000022680025310122210001451122220035410210210210220035300122211201211452003530021021021022011022000012660025850295820006741297790383740920720753970035830385922906951258003583092095073397055199000025860155870370720009200290090585850920720757470155850560922917750676025585092095073747055559000000120232530340520006200160050242200610410433130332420220511522320234033242051052042313032405000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
     /** «Навык специализации» (дерево узлов лорда; скриншоты игрока 16.12, низ и верх дерева) */
+    /** «Зал реликвий» (видео игрока 16.12, BlueStacks; на телефоне 08.12 — 0,95; «Зал чести» — 0,69) */
+    static final String T_RELICS = "56:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000377500000000000000000000000000000000000000000000000000002259101551002221000233510135200222201202211202103321021012570015770095850005847706739207679057199229182096680750277711457701905500056039096592072590574392298700957507500019248267038055000570390852201915905871922959109458076067881397870850550005958605877067059059509229076097870790122100221202001100057221002210210120121021120120222002200000000000000000000570000000000000000000000000000000000";
+    /** «Исследовательская лаборатория» (видео 14.12, телефон; BlueStacks 16.12 — 0,96; окна веток — ≤ 0,56) */
+    static final String T_LAB = "80:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000220351000000000000000000000000000000000000000000000000000000000000000000000000005618920121012200221002210022200022001220002200101002210022210100001210001101210055369219521863038790575800978207575076670068707983475800979229000196209182036820558292570029000552907759128072290280766602569009207759218082295525700097601458505870924800291006529076220360731903807548083490092066220370722926647000968157275059409218851786281280397709999806883078870776900820387708307229785188509065386850120000000000000000000000092029000000000000000000000000000000001100000010000000000000000000000000000000000200120000000000000000000000000000000000000000000000000";
+    /** Имя ворона «Искры войны» в Гнезде ворона — оранжевое, шаблон тёплого текста (телефон 08.12; BlueStacks 16.12 — 0,98).
+     *  На вкладке «Чертеж эпиграфа» заголовок другой («Чертеж эпиграфа Ворона») — поэтому нижние вкладки (btabs)
+     *  сверяют только стрелку, см. ScriptRunner. */
+    static final String T_CROW = "o48:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002730377300000000000000000000000000000000000000002950799500021000000000101200000000000000000000002951989302899407606805989960000000000000000000002955859206832109749405951791000000000000000000002959639309700009988005920592000000000000000000002989229509800009889505920592000000000000000000002997029506955209718805962891000000000000000000002993029402688308605925979950000000000000000000000000000000000000000005920000000000000000000000000000000000000000000005920000";
     static final String T_LORD_TREE = "110:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000270035000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002900570035200222101100012021120000353022221015510110120120221025410022210210220353001541012012012022102012100029558700359209468055000570926600048530987850855705505705708920257600958507539902382015770570570270892190695000295587025592096760587615709891000650009207529579055057057359204579019075075749037710457905705702736920917750002900570852920935805627557096850005600092075293210550570577192482690380750777290127448269057057029719209737500029005708779209777058584560923810039750920750787505878935960923877808507507932905783387890597893296092198075000120012012121022200122201102112100012102102100221012227512102102212020011022012022200221201222751210210210210000000000000000000000000000000000000000000000000000000032000000000000000000000000000000000000003200000000000000";
 
     /**
@@ -884,7 +917,9 @@ final class HelperScript {
     }
 
     /** Доли белого по ячейкам: cols×TITLE_ROWS, левый край left, середина по высоте cy (пиксели кадра). */
-    static float[] titleCells(int[] argb, int w, int h, float left, float cy, int cols) {
+    static float[] titleCells(int[] argb, int w, int h, float left, float cy, int cols) { return titleCells(argb, w, h, left, cy, cols, false); }
+    /** warm — светлый тёплый текст (оранжевое имя ворона, 16.12): r > 200 и g > 100; белый тоже считается. */
+    static float[] titleCells(int[] argb, int w, int h, float left, float cy, int cols, boolean warm) {
         float k = w / 720f, cell = 4 * k;
         float[] out = new float[cols * TITLE_ROWS];
         float top = cy - TITLE_ROWS * cell / 2;
@@ -893,7 +928,7 @@ final class HelperScript {
             int n = 0, white = 0;
             for (int y = Math.max(0, ya); y < Math.min(h, yb); y++) for (int x = Math.max(0, xa); x < Math.min(w, xb); x++) {
                 int p = argb[y * w + x]; n++;
-                if (Math.min(Math.min((p >> 16) & 255, (p >> 8) & 255), p & 255) > 200) white++;
+                if (warm ? ((p >> 16) & 255) > 200 && ((p >> 8) & 255) > 100 : Math.min(Math.min((p >> 16) & 255, (p >> 8) & 255), p & 255) > 200) white++;
             }
             out[r * cols + c] = n == 0 ? 0 : white / (float) n;
         }
@@ -901,9 +936,11 @@ final class HelperScript {
     }
 
     /** Шаблон как строка: число колонок, ':' и по символу '0'…'9' на ячейку (доля белого × 9). */
-    static String titleTemplate(int[] argb, int w, int h, float left, float cy, int cols) {
-        float[] v = titleCells(argb, w, h, left, cy, cols);
-        StringBuilder sb = new StringBuilder().append(cols).append(':');
+    static String titleTemplate(int[] argb, int w, int h, float left, float cy, int cols) { return titleTemplate(argb, w, h, left, cy, cols, false); }
+    /** warm — шаблон с приставкой «o» (тёплый текст, см. {@link #titleCells(int[], int, int, float, float, int, boolean)}). */
+    static String titleTemplate(int[] argb, int w, int h, float left, float cy, int cols, boolean warm) {
+        float[] v = titleCells(argb, w, h, left, cy, cols, warm);
+        StringBuilder sb = new StringBuilder().append(warm ? "o" : "").append(cols).append(':');
         for (float f : v) sb.append((char) ('0' + Math.round(f * 9)));
         return sb.toString();
     }
@@ -919,6 +956,8 @@ final class HelperScript {
 
     /** Лучшая корреляция заголовка с шаблоном при сдвигах до ±8 px. */
     static double titleScore(int[] argb, int w, int h, float left, float cy, String tpl) {
+        boolean warm = tpl.startsWith("o");
+        if (warm) tpl = tpl.substring(1);
         int colon = tpl.indexOf(':');
         int cols = Integer.parseInt(tpl.substring(0, colon));
         String cells = tpl.substring(colon + 1);
@@ -927,7 +966,7 @@ final class HelperScript {
         for (int i = 0; i < t.length; i++) t[i] = (cells.charAt(i) - '0') / 9f;
         float k = w / 720f; double best = -1;
         for (int dy = -8; dy <= 8; dy += 2) for (int dx = -8; dx <= 8; dx += 2) {
-            float[] v = titleCells(argb, w, h, left + dx * k, cy + dy * k, cols);
+            float[] v = titleCells(argb, w, h, left + dx * k, cy + dy * k, cols, warm);
             best = Math.max(best, pearson(v, t));
         }
         return best;

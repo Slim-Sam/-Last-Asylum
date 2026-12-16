@@ -59,7 +59,7 @@ public class HelperScriptTest {
             ok(!"sweep".equals(st.getString("op")) && !"probe".equals(st.getString("op")), "обход города: шаг " + (i + 1) + " — не змейка и не разведка");
             if ("visit".equals(st.getString("op"))) route.append(route.length() == 0 ? "" : ",").append(st.getString("key"));
         }
-        ok("temple,hall,res,sanct,lord".equals(route.toString()), "маршрут: Храм → Зал чести → Резиденция → Святилище → Статуя лорда (" + route + ")");
+        ok("temple,hall,res,sanct,lord,relics,crow,lab".equals(route.toString()), "маршрут: Храм → Зал чести → Резиденция → Святилище → Статуя лорда → Зал реликвий → Гнездо ворона → Лаборатория (" + route + ")");
         // 15.12: «Обход города» — один большой скрипт (разведка зданий слита в него), отдельной разведки нет.
         ok(!new File(repoDir, "city_buildings_recon.json").exists(), "отдельного скрипта разведки нет — всё в «Обходе города»");
         int scriptFiles = 0;
@@ -329,7 +329,7 @@ public class HelperScriptTest {
                 ok(titles.getString(nm).equals(got), nm + ": заголовок «" + titles.getString(nm) + "» (узнан: «" + got + "»)");
             }
             String[][] wins = {{"prof14_arrow_statue", "temple"}, {"prof14_arrow_hall", "hall"}, {"prof14_arrow_survivors", "survivors"},
-                {"prof14_arrow_lab", ""}, {"prof14_arrow_squad", ""}, {"prof14_arrow_raven", ""}, {"phone66_win_camp", ""},
+                {"prof14_arrow_lab", "lab"}, {"prof14_arrow_squad", ""}, {"prof14_arrow_raven", "crow"}, {"phone66_win_camp", ""},
                 {"prof14_boost_top", ""}, {"prof14_profile", ""}, {"prof14_power_top", ""}, {"prof14_popup_barracks", ""}, {"bs67_exit_dialog_ring", ""}, {"phone66_exit_dialog_city", ""}};
             for (String[] q : wins) {
                 Bitmap f = load(new File(raw, q[0] + ".raw")); int[] px = pixels(f);
@@ -892,6 +892,92 @@ public class HelperScriptTest {
             ok(rejects(String.format(v5, okLord.replace("\"title\":\"lord\"", "\"title\":\"hall\"")), "lord_skill"), "кнопка лорда в чужом окне — отказ");
             ok(rejects(String.format(v5, okLord.replace("\"read\":\"lord\"", "\"read\":\"lord\",\"scrolls\":3")), "без tabs"), "кнопка вместе с прокрутками окна — отказ");
             ok(rejects(String.format(v5, okLord.replace("\"read\":\"lord\"", "\"read\":\"boost\"")), "read"), "read не lord — отказ");
+        }
+        // --- v13 (игрок 16.12: «добавляй в скрипт эти новые здания»): Зал реликвий, Гнездо ворона, Лаборатория ---
+        {
+            JSONObject bm = new JSONObject(read(new File(repoDir.getAbsoluteFile().getParentFile(), "scripts/fixtures/buildings_v16/manifest.json")));
+            JSONObject bt = bm.getJSONObject("titles");
+            for (String nm : JSONObject.getNames(bt)) {
+                Bitmap f = load(new File(raw, "bld16_" + nm.replace(".jpg", "") + ".raw")); int[] px = pixels(f);
+                float[] ar = HelperScript.backArrow(px, f.getWidth(), f.getHeight()), cr = HelperScript.closeCross(px, f.getWidth(), f.getHeight());
+                String got = HelperScript.titleName(px, f.getWidth(), f.getHeight(), ar, cr);
+                ok(ar != null && cr == null && bt.getString(nm).equals(got), nm + ": стрелка «←» и заголовок «" + bt.getString(nm) + "» (узнан: «" + got + "»)"
+                    + (bt.getString(nm).isEmpty() ? " — другое окно здания не читается" : ""));
+            }
+            // новые шаблоны не перехватывают окна прежнего маршрута
+            for (String nm : new String[]{"route14_hall_ranger", "route14_hall_warlock", "bs69_hall_warrior", "bs69_survivors_overview", "bs69_statue_warrior", "route14_statue_ranger",
+                    "route14_survivors_all", "lord16_hall", "lord16_tree_top", "prof14_arrow_squad", "prof14_arrow_statue"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                String got = HelperScript.titleName(px, f.getWidth(), f.getHeight(), HelperScript.backArrow(px, f.getWidth(), f.getHeight()), HelperScript.closeCross(px, f.getWidth(), f.getHeight()));
+                ok(!got.equals("relics") && !got.equals("lab") && !got.equals("crow"), nm + ": не Зал реликвий / Лаборатория / ворон (" + got + ")");
+            }
+            // Лаборатория: кольцо «Подробнее · Исследовать · Выживший» — сценарий нажимает вторую (ring 1 из 3)
+            JSONObject rg = bm.getJSONObject("ring").getJSONObject("lab_ring_phone.jpg");
+            Bitmap lr = load(new File(raw, "bld16_lab_ring_phone.raw")); int[] lrp = pixels(lr);
+            List<float[]> rc3 = HelperScript.ringButtonCenters(lrp, lr.getWidth(), lr.getHeight());
+            JSONObject labSt = null, crowSt = null, relSt = null;
+            for (int i = 0; i < city.steps.length(); i++) { JSONObject st = city.steps.getJSONObject(i); String k = st.optString("key");
+                if ("lab".equals(k)) labSt = st; if ("crow".equals(k)) crowSt = st; if ("relics".equals(k)) relSt = st; }
+            JSONObject lo = labSt.getJSONArray("open").getJSONObject(0);
+            ok(rc3.size() == rg.getInt("count") && lo.getInt("ring_of") == rc3.size() && lo.getInt("ring") == rg.getInt("pick")
+                && Math.hypot(rc3.get(lo.getInt("ring"))[0] - rg.getJSONArray("at").getDouble(0), rc3.get(lo.getInt("ring"))[1] - rg.getJSONArray("at").getDouble(1)) <= 12
+                && HelperScript.avatarTop(lrp, lr.getWidth(), lr.getHeight()) < 0, "Лаборатория: кольцо из 3 кнопок, нажимается «Исследовать» (середина)");
+            // Зал реликвий и Гнездо открываются сразу окном (без кольца); вкладки реликвий — две полосы под заголовком
+            JSONObject ro = relSt.getJSONArray("open").getJSONObject(0), co = crowSt.getJSONArray("open").getJSONObject(0);
+            ok(!ro.has("ring") && !co.has("ring") && "relics".equals(ro.getString("title")) && "crow".equals(co.getString("title")), "Зал реликвий и Гнездо ворона — окно сразу после нажатия");
+            Bitmap rgx = load(new File(raw, "bld16_relics_gallery_bs.raw")); int[] rgp = pixels(rgx);
+            float[] rar = HelperScript.backArrow(rgp, 720, 1280);
+            org.json.JSONArray rtabs = ro.getJSONArray("tabs");
+            float[][] want = {{192, 158}, {525, 158}, {137, 245}, {360, 245}, {582, 245}}; // «Обзор», «Галерея», UR, SSR, SR на кадре BlueStacks
+            boolean tabsOk = rtabs.length() == 5;
+            for (int i = 0; tabsOk && i < 5; i++) tabsOk = Math.hypot(rar[0] + rtabs.getJSONArray(i).getDouble(0) - want[i][0], rar[1] + rtabs.getJSONArray(i).getDouble(1) - want[i][1]) <= 14;
+            ok(tabsOk, "Зал реликвий: вкладки «Обзор», «Галерея», UR, SSR, SR — по стрелке попадают в середины кнопок");
+            // Гнездо: нижние вкладки — x от левого края, dy от нижнего края; на BlueStacks и телефоне в середины вкладок
+            JSONObject bb = bm.getJSONObject("bottom_tabs");
+            for (String nm : new String[]{"crow_gear_bs.jpg", "crow_phone.jpg"}) {
+                Bitmap f = load(new File(raw, "bld16_" + nm.replace(".jpg", "") + ".raw"));
+                org.json.JSONArray ctr = bb.getJSONArray(nm), bta = co.getJSONArray("btabs");
+                float k = f.getWidth() / 720f; boolean hit = true;
+                for (int i = 0; hit && i < bta.length(); i++) {
+                    float x = (float) bta.getJSONArray(i).getDouble(0) * k, y = f.getHeight() + (float) bta.getJSONArray(i).getDouble(1) * k;
+                    double best = 1e9; for (int j = 0; j < ctr.length(); j++) best = Math.min(best, Math.hypot(x - ctr.getJSONArray(j).getDouble(0), y - ctr.getJSONArray(j).getDouble(1)));
+                    hit = best <= 16 && y >= f.getHeight() - 70 * k;
+                }
+                ok(hit, nm + ": нижние вкладки Гнезда — в середины кнопок полосы, не выше 70 px от низа (до «Улучшить» не достают)");
+            }
+            org.json.JSONArray last = co.getJSONArray("btabs").getJSONArray(co.getJSONArray("btabs").length() - 1);
+            ok(last.getInt(0) == 88, "Гнездо: последней нажимается «Характеристики» — в следующий раз окно откроется на ней");
+            // точки зданий на кадрах города (телефон): на корпусе, не на значке над крышей
+            CityLocator loc2 = CityLocator.fromGzip(Files.readAllBytes(new File(a[0], "city_ref_bs.bin").toPath()));
+            JSONObject bc = bm.getJSONObject("city");
+            java.util.Map<String, float[]> pts2 = new java.util.HashMap<>();
+            for (int i = 0; i < city.steps.length(); i++) { JSONObject st = city.steps.getJSONObject(i); if ("visit".equals(st.getString("op"))) pts2.put(st.getString("key"), new float[]{(float) st.getDouble("x"), (float) st.getDouble("y")}); }
+            for (String nm : JSONObject.getNames(bc)) {
+                JSONObject e = bc.getJSONObject(nm);
+                Bitmap f = load(new File(raw, "bld16_" + nm.replace(".jpg", "") + ".raw")); int[] px = pixels(f);
+                CityLocator.Fix fx = loc2.locate(px, f.getWidth(), f.getHeight(), CityLocator.uiTop(HelperScript.avatarTop(px, f.getWidth(), f.getHeight()), f.getWidth()));
+                org.json.JSONArray c = e.getJSONArray("camera");
+                ok(fx != null && fx.ok() && Math.abs(fx.camX - c.getDouble(0)) <= 12 && Math.abs(fx.camY - c.getDouble(1)) <= 12, nm + ": камера ≈ " + c);
+                if (fx == null) continue;
+                JSONObject b = e.getJSONObject("buildings");
+                for (String k : JSONObject.getNames(b)) {
+                    float[] sp = CityLocator.toScreen(pts2.get(k)[0], pts2.get(k)[1], fx, f.getWidth(), f.getHeight());
+                    org.json.JSONArray wb = b.getJSONArray(k), ic = e.getJSONArray("icons");
+                    double near = 1e9;
+                    for (int i = 0; i < ic.length(); i++) near = Math.min(near, Math.hypot(sp[0] - ic.getJSONArray(i).getDouble(0), sp[1] - ic.getJSONArray(i).getDouble(1)));
+                    ok(Math.hypot(sp[0] - wb.getDouble(0), sp[1] - wb.getDouble(1)) <= 30 && near >= 60, nm + ": точка «" + k + "» → " + (int) sp[0] + "," + (int) sp[1] + " на корпусе, от значков " + Math.round(near) + " px");
+                }
+            }
+            // схема: btabs — только окно crow и только нижняя полоса; вкладки реликвий до dy 220 — только окно relics
+            String v5 = "{\"schema\":5,\"id\":\"t\",\"title\":\"Тест\",\"version\":1,\"steps\":[%s]}";
+            String okCrow = "{\"op\":\"visit\",\"key\":\"crow\",\"x\":2472,\"y\":1315,\"open\":[{\"title\":\"crow\",\"btabs\":[[270,-38],[88,-38]]}]}";
+            ok(HelperScript.parse(String.format(v5, okCrow), "test").steps.length() == 1, "Гнездо ворона с нижними вкладками — принято");
+            ok(rejects(String.format(v5, okCrow.replace("[88,-38]", "[360,-200]")), "−70…−20"), "нижняя вкладка выше полосы («Улучшить») — отказ");
+            ok(rejects(String.format(v5, okCrow.replace("\"title\":\"crow\"", "\"title\":\"hall\"")), "только title crow"), "нижние вкладки в другом окне — отказ");
+            String okRel = "{\"op\":\"visit\",\"key\":\"relics\",\"x\":2393,\"y\":961,\"open\":[{\"title\":\"relics\",\"tabs\":[[134,124],[302,211]]}]}";
+            ok(HelperScript.parse(String.format(v5, okRel), "test").steps.length() == 1, "Зал реликвий: вторая полоса вкладок (dy 211) — принята");
+            ok(rejects(String.format(v5, okRel.replace("\"title\":\"relics\"", "\"title\":\"hall\"")), "вне 40…160"), "dy 211 в другом окне — отказ");
+            ok(HelperScript.parse(read(new File(repoDir, "city_sweep.json")), "repo").version >= 13, "обход города v13");
         }
         System.out.println("HelperScriptTest PASS (" + n + ")");
     }

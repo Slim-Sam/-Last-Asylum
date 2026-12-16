@@ -120,7 +120,7 @@ def static_checks():
     assert 'a.ringCenters.size() == of' in visit and 'a.ringCenters.get(idx)' in visit, 'ring button only when the count matches exactly'
     assert 'HelperScript.centerDrag(p[0], p[1], a.w, a.h, top)' in visit and 'CityLocator.toScreen(mapX, mapY, a.fix, a.w, a.h)' in visit
     assert 'a.fix == null || !a.fix.ok()' in visit and 'nudges < NUDGE_MAX' in visit, 'unknown camera → small drag, then skip — never a blind tap'
-    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 5 and visit.count('same(a2)') == 1, 'title re-checked after every tab/page/scroll/«Усиление»/lord-button/lord-tree step'
+    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 6 and visit.count('same(a2)') == 1, 'title re-checked after every tab/page/scroll/«Усиление»/lord-button/lord-tree/bottom-tab step'
     assert 'stop(false, name + ": экран не узнан' in visit, 'unknown screen → snapshot and stop'
     # route numbers → profile right away (RouteReader); hall mentors are stored by Visit (it knows the tab)
     assert 'readRoute(bm, px, a); // после «Подробностей мощи»' in runner and runner.index('a.powerRows = rows.size();') < runner.index('readRoute(bm, px, a); //')
@@ -137,11 +137,12 @@ def static_checks():
     assert 'case "visit": new Visit(st).begin(); break;' in runner
     assert 'a.fix = CityLocator.get(ctx).locate(px, bw, bh, CityLocator.uiTop(a.avatarTop, bw));' in runner
     hs = (SRC / 'HelperScript.java').read_text(encoding='utf-8')
-    assert 'static final int SCHEMA = 5;' in hs and 'if (!(dy >= 40 && dy <= 160))' in hs, 'tabs only in the strip under the title'
+    assert 'static final int SCHEMA = 5;' in hs and 'double dyMax = "relics".equals(e.optString("title")) ? 220 : 160;' in hs and 'if (!(dy >= 40 && dy <= dyMax))' in hs, 'tabs only in the strip(s) under the title'
+    assert 'if (!(dy >= -70 && dy <= -20))' in hs and 'if (!"crow".equals(e.optString("title"))) throw' in hs, 'raven nest: only the bottom tab strip, never «Улучшить»'
     city = json.loads((ROOT / 'helper_scripts/city_sweep.json').read_text(encoding='utf-8'))
     ops = [st['op'] for st in city['steps']]
-    assert ops == ['scene', 'profile', 'visit', 'visit', 'visit', 'visit', 'visit', 'scene'], ops
-    assert [st['key'] for st in city['steps'] if st['op'] == 'visit'] == ['temple', 'hall', 'res', 'sanct', 'lord'], 'player order 15.12 + Статуя лорда 16.12'
+    assert ops == ['scene', 'profile'] + ['visit'] * 8 + ['scene'], ops
+    assert [st['key'] for st in city['steps'] if st['op'] == 'visit'] == ['temple', 'hall', 'res', 'sanct', 'lord', 'relics', 'crow', 'lab'], 'player order 15.12 + Статуя лорда 16.12 + v13 (relics, raven nest, lab — west to east)'
     assert 'sweep' not in ops and 'probe' not in ops, 'no snake and no aimless recon taps (player 15.12)'
     assert (ROOT / 'asylum_helper_apk/assets/scripts/city_sweep.json').read_bytes() == (ROOT / 'helper_scripts/city_sweep.json').read_bytes()
     # Report 1.0.69 (player): no zoom-out after every building, statues not in circles, residence without the survivor
@@ -155,6 +156,12 @@ def static_checks():
     # Player 16.12: Статуя лорда → «Специализация» (ring 0 of 2) → «Навык специализации» (one templated button) → tree read
     lord = vis['lord']['open'][0]
     assert lord == {'sub': 'tree', 'ring': 0, 'ring_of': 2, 'title': 'lord', 'button': 'lord_skill', 'then_title': 'lord_tree', 'read': 'lord'}, lord
+    # Player 16.12 («добавляй в скрипт эти новые здания»): only snapshots, no reading yet; lab via «Исследовать» (ring 1 of 3)
+    assert vis['lab']['open'][0]['ring'] == 1 and vis['lab']['open'][0]['ring_of'] == 3 and vis['lab']['open'][0]['title'] == 'lab'
+    assert 'ring' not in vis['relics']['open'][0] and 'ring' not in vis['crow']['open'][0]
+    for o in [vis['relics']['open'][0], vis['crow']['open'][0], vis['lab']['open'][0]]:
+        assert 'button' not in o and 'read' not in o and 'expand' not in o, o
+    assert 'if (bt != null && btab < bt.length()) { btabPhase = true; nextBtab(); return; }' in visit
     assert 'if (cur.has("button")) { pressButton(0); return; }' in visit and 'a.button = HelperScript.findButton(px, bw, bh, "lord_skill");' in runner
     assert 'LordReader.Walk.Act act = lordWalk.next(a.lord, a.w, a.h);' in visit and 'storeRoute("lord", null, v)' in visit
     lw = visit[visit.index('private void lordStep'):visit.index('private void lordFlush')]
@@ -258,6 +265,12 @@ def main():
             p = fx / 'lord_bs16' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('lord16_' + p.stem + '.raw'))
+        # Player's videos 08.12 (phone) and 16.12 (BlueStacks): relic hall, raven nest, lab windows, lab ring, city views (v13).
+        man = json.loads((fx / 'buildings_v16/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'buildings_v16' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('bld16_' + p.stem + '.raw'))
         # Player's video 14.12: Sanctuary «Усиление» tabs (battle/economy lists, two rows expanded, shield tab).
         man = json.loads((fx / 'boost_phone14/manifest.json').read_text(encoding='utf-8'))
         for name, digest in man['sha256'].items():
