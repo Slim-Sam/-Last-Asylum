@@ -2,7 +2,7 @@
   "schema": 5,
   "id": "city_sweep",
   "title": "Обход города",
-  "version": 10,
+  "version": 11,
   "steps": [
     {"op": "scene", "want": "CITY", "tries": 5},
     {"op": "profile", "key": "prof", "scrolls": 4, "wait": 1800},
@@ -13,8 +13,7 @@
     {"op": "visit", "key": "res", "name": "Резиденция", "x": 734, "y": 880, "wait": 2600,
      "open": [{"sub": "surv", "title": "survivors", "tabs": [[73, 82], [528, 82]], "tab_keys": ["overview", "send"], "scrolls": [40, 40], "swipe": [200, 0]}]},
     {"op": "visit", "key": "sanct", "name": "Святилище", "x": 845, "y": 672, "wait": 2200,
-     "open": [{"sub": "boost", "ring": 1, "ring_of": 4, "title": "boost", "tabs": [[-510, 95], [-302, 95], [-95, 95]], "tab_keys": ["shield", "battle", "economy"], "expand": [1, 2], "scrolls": [0, 0, 0]},
-              {"sub": "info", "ring": 0, "ring_of": 4, "scrolls": 40}]},
+     "open": [{"sub": "boost", "ring": 1, "ring_of": 4, "title": "boost", "tabs": [[-510, 95], [-302, 95], [-95, 95]], "tab_keys": ["shield", "battle", "economy"], "expand": [1, 2], "scrolls": [0, 0, 0]}]},
     {"op": "scene", "want": "CITY", "tries": 4}
   ]
 }

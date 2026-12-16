@@ -150,7 +150,8 @@ def static_checks():
     assert vis['temple']['open'][0]['pages'] == 2, 'three statues: two «›»'
     res = vis['res']['open'][0]
     assert res['tabs'] == [[73, 82], [528, 82]] and res['tab_keys'] == ['overview', 'send'] and res['scrolls'] == [40, 40], 'residence: «Обзор» and «Отправить» to the end, no «Все»'
-    assert [o['scrolls'] for o in vis['sanct']['open'] if o['sub'] == 'info'] == [40]
+    # Player 16.12 («убирай»): the Sanctuary level table is built in and the level comes from «Отправить» — no «Подробнее»
+    assert [o['sub'] for o in vis['sanct']['open']] == ['boost'] and city['version'] >= 11, 'sanctuary: only «Усиление»'
     assert 'closeAll(this::locate);' in visit and 'if (!zoomTried) { bm.recycle(); zoomTried = true; zoomOut(null); return; }' in visit, 'zoom out only when the camera is not recognised'
     assert 'if (a.statue != null && !statuesSeen.add(a.statue))' in visit, 'temple: stop when a statue comes round again'
     # Player 16.12: all statues at max in the profile — the temple is not visited (rechecked weekly)
