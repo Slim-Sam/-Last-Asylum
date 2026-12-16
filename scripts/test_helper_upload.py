@@ -29,6 +29,9 @@ STUBS = {
     'ru/doublejoy/asylumhelper/AutoTapService.java': 'package ru.doublejoy.asylumhelper; class AutoTapService {static boolean enabled(){return false;}static String foreground(){return "";}}\n',
     'ru/doublejoy/asylumhelper/CaptureService.java': 'package ru.doublejoy.asylumhelper; class CaptureService {interface Shot {void done(boolean saved);}static boolean isReady(){return false;}static boolean isRecording(){return false;}static boolean takeScreenshot(String s,Shot cb){return false;}}\n',
     'ru/doublejoy/asylumhelper/AutoRoute.java': 'package ru.doublejoy.asylumhelper; import android.content.Context;import org.json.*;class AutoRoute {static final String GAME="game";static JSONArray load(Context c){return new JSONArray();}static int count(JSONObject o,String s){return 0;}}\n',
+    # ProfileUploader добавляет city_stats (CityStats) и план Короля демонов (OverlayService) — здесь тест очереди, не расчётов.
+    'ru/doublejoy/asylumhelper/CityStats.java': 'package ru.doublejoy.asylumhelper; import org.json.*;class CityStats {static JSONObject compute(JSONObject r,JSONArray h){return null;}}\n',
+    'ru/doublejoy/asylumhelper/OverlayService.java': 'package ru.doublejoy.asylumhelper; class OverlayService {static final String DEMON_PLAN_PREFS="demon_king_plan";}\n',
     'ru/doublejoy/asylumhelper/BuiltinToken.java': 'package ru.doublejoy.asylumhelper; public class BuiltinToken {public static String value(){return "test-token";}}\n',
 }
 # Тестовый сервер различает архивы снимков и отдельный журнал; реальные данные не используются.

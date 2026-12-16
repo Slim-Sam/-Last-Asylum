@@ -14,7 +14,7 @@ stubs = {
 'ru/doublejoy/asylumhelper/CaptureService.java': '''package ru.doublejoy.asylumhelper;
 import java.io.*;import java.nio.ByteBuffer;
 public class CaptureService extends Service {
- FakeThread captureThread=new FakeThread();static final int JPEG_QUALITY=85,FIRST_GRAB_MS=150,RETRY_MS=80,MAX_TRIES=12;static CaptureService instance;
+ FakeThread captureThread=new FakeThread(),drainThread;static final int JPEG_QUALITY=85,FIRST_GRAB_MS=150,RETRY_MS=80,MAX_TRIES=12;static CaptureService instance;
  Handler worker=new Handler(),main=new Handler();boolean ready=true,closing,capturing;static boolean recording;
  Reader reader=new Reader();int tries;String category;byte[] lastThumb;long lastThumbAt=-1;File dir;boolean videoMode;Object video,callback;FakeDisplay display;FakeProjection projection;void endVideo(boolean b){}void stopForeground(boolean b){}
  CaptureService(File f){instance=this;dir=f;recording=false;}File getExternalFilesDir(String x){return dir;}void toast(String s){}static byte[] thumbOf(Bitmap b){return new byte[1];}
