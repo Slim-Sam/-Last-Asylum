@@ -91,7 +91,7 @@ final class RelicReader {
     static final float POWER_DY0 = 292, POWER_DY1 = 342, POWER_X0 = 40, POWER_X1 = 320;   // от стрелки «←»
     static final float COUNT_DY = 605;                                                    // дроби UR/SSR/SR
     static final float[][] COUNT_X = {{236, 316}, {426, 496}, {596, 656}};
-    static final float LABEL_X0 = 80, LABEL_X1 = 545, VALUE_X0 = 548, VALUE_X1 = 692, MARGIN_X = 45;
+    static final float LABEL_X0 = 80, LABEL_X1 = 545, VALUE_X0 = 548, VALUE_X1 = 692, MARGIN_X = 20; // 16.12 у строк значок «!» на x 43–72 — поле панели левее
 
     static final class Overview {
         long power = -1;
@@ -508,11 +508,26 @@ final class RelicReader {
         void add(Gallery g) {
             if (g == null) return;
             for (Card c : g.cards) {
-                if (!c.ok()) continue;
+                // Отчёт 1.0.71: подпись тёмной карточки читается плохо («паа» → «Панацея» по соседям) — тёмные не
+                // записываются вовсе; их 0 выводит inferZeros, когда все полученные найдены (дробь «Обзора»).
+                if (!c.ok() || c.level == 0) continue;
                 Integer v = levels.get(c.idx);
                 if (v != null && v != c.level) conflict.add(c.idx);
                 else levels.put(c.idx, c.level);
             }
+        }
+        int inferred;
+        /**
+         * Дробь «Обзора» {получено, всего}: если всего = каталог и полученных (уровень ≥ 1) найдено ровно столько,
+         * остальные реликвии каталога не получены — уровень 0 («inferred»). Иначе ничего не выводится.
+         */
+        void inferZeros(int[] count) {
+            inferred = 0;
+            if (count == null || count[1] != dict.length) return;
+            int lit = 0;
+            for (Map.Entry<Integer, Integer> e : levels.entrySet()) if (!conflict.contains(e.getKey()) && e.getValue() > 0) lit++;
+            if (lit != count[0] || !conflict.isEmpty()) return;
+            for (int i = 0; i < dict.length; i++) if (!levels.containsKey(i)) { levels.put(i, 0); inferred++; }
         }
         JSONObject json() throws JSONException {
             JSONObject o = new JSONObject(), lv = new JSONObject();
@@ -527,6 +542,8 @@ final class RelicReader {
             o.put("of", dict.length);
             o.put("owned", owned);
             if (opened > 0) o.put("opened", opened);
+            if (inferred > 0) o.put("inferred", inferred);
+            if (!conflict.isEmpty()) o.put("conflicts", conflict.size());
             return o;
         }
     }

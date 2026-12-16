@@ -924,7 +924,8 @@ public class HelperScriptTest {
                 && HelperScript.avatarTop(lrp, lr.getWidth(), lr.getHeight()) < 0, "Лаборатория: кольцо из 3 кнопок, нажимается «Исследовать» (середина)");
             // Зал реликвий и Гнездо открываются сразу окном (без кольца); вкладки реликвий — две полосы под заголовком
             JSONObject ro = relSt.getJSONArray("open").getJSONObject(0), co = crowSt.getJSONArray("open").getJSONObject(0);
-            ok(!ro.has("ring") && !co.has("ring") && "relics".equals(ro.getString("title")) && "crow".equals(co.getString("title")), "Зал реликвий и Гнездо ворона — окно сразу после нажатия");
+            ok(!ro.has("ring") && co.getInt("ring") == 1 && co.getInt("ring_of") == 2 && "relics".equals(ro.getString("title")) && "crow".equals(co.getString("title")),
+                    "Зал реликвий — окно сразу после нажатия; Гнездо ворона — кольцо «Подробнее · Ворон» (отчёт 1.0.71)");
             Bitmap rgx = load(new File(raw, "bld16_relics_gallery_bs.raw")); int[] rgp = pixels(rgx);
             float[] rar = HelperScript.backArrow(rgp, 720, 1280);
             org.json.JSONArray rtabs = ro.getJSONArray("tabs");
@@ -996,7 +997,7 @@ public class HelperScriptTest {
             JSONObject ob = oj.getJSONObject("bonus");
             ok(ob.length() == 7 && "3139".equals(ob.optString("Атака героя")) && "4488".equals(ob.optString("Защита героя")) && "494181".equals(ob.optString("Здоровье героя"))
                     && "2".equals(ob.optString("Лидерство")) && "1.55%".equals(ob.optString("Урон по монстрам↑")), "Обзор реликвий: 7 бонусов, значения как на экране");
-            String[][] gal = {{"relics_gallery_bs", "ur", "Панацея=4,Светоч эпохи=1,Тяжелый рыцарь=2,Сфинкс=0"},
+            String[][] gal = {{"relics_gallery_bs", "ur", "Панацея=4,Светоч эпохи=1,Тяжелый рыцарь=2"},
                     {"relics_sr_bs", "sr", "Священная чаша=4,Камень колдуна=4,Камень воина=4"}};
             for (String[] e : gal) {
                 Bitmap f = bf.get(e[0]); int[] px = pixels(f);
@@ -1005,7 +1006,7 @@ public class HelperScriptTest {
                 JSONObject lv = ga.json().getJSONObject("levels");
                 boolean all = true;
                 for (String kv : e[2].split(",")) { String[] q = kv.split("="); all &= lv.has(q[0]) && lv.getInt(q[0]) == Integer.parseInt(q[1]); }
-                ok(all && lv.length() == e[2].split(",").length, e[0] + ": уровни карточек " + lv + " — без чужих и ложных");
+                ok(all && lv.length() == e[2].split(",").length, e[0] + ": уровни карточек " + lv + " — без чужих и ложных (тёмные не записываются)");
                 if (e[1].equals("sr")) {
                     boolean wantR = false;
                     for (RelicReader.Card c : g.unread) wantR |= c.idx >= 0 && "Камень рейнджера".equals(ga.dict[c.idx]) && ga.wanted(c);
@@ -1019,8 +1020,8 @@ public class HelperScriptTest {
                     "окно реликвии: крестик ✕ найден (им и закрывается), заголовка здания нет — общий снимок не читается");
             int[] win = RelicReader.window(rw, rwp, HelperScript.closeCross(rwp, rw.getWidth(), rw.getHeight()), rocr, urd, -9, 0, null);
             ok(win[0] >= 0 && "Панацея".equals(urd[win[0]]) && win[1] == 4, "окно реликвии: «Панацея», «Уровень: 4 → 5» → уровень 4");
-            String[][] labs = {{"lab_bs", "Экономика=85,Герой=42,Процветающая экономика=56,Солдат=93,Отряд 2=11"},
-                    {"lab_phone", "Атакующая тактика=28,Защитная тактика=2,Мастерство воина=12,Развитие=max"}};
+            String[][] labs = {{"lab_bs", "Экономика=85,Герой=42,Процветающая экономика=56,Солдат=93,Отряд 2=11,Полное развитие=77"},
+                    {"lab_phone", "Атакующая тактика=28,Защитная тактика=2,Мастерство воина=12,Развитие=max,Дуэль альянсов=max"}};
             LabReader.Page lp = null; LabReader.Acc la = null;
             for (String[] e : labs) {
                 Bitmap f = bf.get(e[0]); int[] px = pixels(f);
@@ -1045,6 +1046,62 @@ public class HelperScriptTest {
             JSONObject prevB = new JSONObject().put("branches", new JSONObject().put("Герой", 40).put("Отряд 4", 90)), curB = new JSONObject().put("branches", new JSONObject().put("Герой", 42));
             ok(RouteReader.mergeKept(prevB, curB, "branches") == 1 && curB.getJSONObject("branches").getInt("Герой") == 42 && curB.getJSONObject("branches").getInt("Отряд 4") == 90 && curB.getInt("kept") == 1,
                     "дозапись: новое значение остаётся, пропущенная в этот раз ветка — из прошлого чтения");
+            // --- отчёт 1.0.71 (BlueStacks 16.12) ---
+            {
+                java.util.function.Function<String, Bitmap> L = nm -> { try { return load(new File(raw, "bs71_" + nm + ".raw")); } catch (Exception e) { throw new RuntimeException(e); } };
+                RelicReader.OverviewAcc o71 = new RelicReader.OverviewAcc();
+                for (String nm : new String[]{"relics_overview", "relics_overview_s1"}) {
+                    Bitmap f = L.apply(nm); int[] px = pixels(f); float[] ar = HelperScript.backArrow(px, f.getWidth(), f.getHeight());
+                    ok("overview".equals(RelicReader.screen(px, f.getWidth(), f.getHeight(), ar)), nm + ": вкладка «Обзор»");
+                    o71.add(RelicReader.overview(f, px, ar, rocr));
+                }
+                JSONObject b71 = o71.json().getJSONObject("bonus");
+                ok(o71.power == 3932250L && b71.length() == 7 && "3146".equals(b71.optString("Атака героя")) && "4562".equals(b71.optString("Защита героя"))
+                        && "495818".equals(b71.optString("Здоровье героя")) && "1.57%".equals(b71.optString("Урон по монстрам↑")) && "2".equals(b71.optString("Лидерство"))
+                        && "7".equals(b71.optString("Прирост наград за задания секретных операций")) && "3".equals(b71.optString("Очередь отправки на Тайные операции")),
+                        "отчёт 1.0.71: «Обзор» на BlueStacks со значками «!» — все 7 бонусов за два кадра " + b71);
+                RelicReader.GalleryAcc u71 = new RelicReader.GalleryAcc("ur");
+                for (String nm : new String[]{"relics_ur", "relics_ur_s1", "relics_ur_s2", "relics_ur_s3"}) {
+                    Bitmap f = L.apply(nm); int[] px = pixels(f); float[] ar = HelperScript.backArrow(px, f.getWidth(), f.getHeight());
+                    ok("ur".equals(RelicReader.screen(px, f.getWidth(), f.getHeight(), ar)), nm + ": подвкладка UR");
+                    u71.add(RelicReader.gallery(f, px, ar, rocr, "ur"));
+                }
+                ok(u71.conflict.isEmpty() && Integer.valueOf(4).equals(u71.levels.get(13)) && u71.levels.size() == 12,
+                        "отчёт 1.0.71: UR — 12 полученных, «Панацея» 4 без конфликта с тёмной карточкой " + u71.levels);
+                u71.inferZeros(new int[]{12, 23}); ok(u71.inferred == 0, "дробь «Обзора» не про этот каталог — нули не выводятся");
+                u71.inferZeros(new int[]{13, 24}); ok(u71.inferred == 0, "полученных найдено меньше, чем в «Обзоре», — нули не выводятся");
+                u71.inferZeros(new int[]{12, 24});
+                JSONObject uj = u71.json();
+                ok(u71.inferred == 12 && uj.getInt("read") == 24 && uj.getInt("owned") == 12 && uj.getJSONObject("levels").getInt("Сфинкс") == 0 && uj.getJSONObject("levels").getInt("Пасхальный воин") == 0,
+                        "UR: найдены все 12 полученных (дробь 12/24) — остальные 12 не получены, прочитано 24/24");
+                Bitmap lh = L.apply("lord_hall"); int[] lhp = pixels(lh);
+                ok("lord".equals(HelperScript.titleName(lhp, lh.getWidth(), lh.getHeight(), HelperScript.backArrow(lhp, lh.getWidth(), lh.getHeight()), null)),
+                        "отчёт 1.0.71: «Зал специализации» после анимации узнан (T_LORD2)");
+                Bitmap cr = L.apply("crow_ring"); int[] crp = pixels(cr);
+                java.util.List<float[]> rc = HelperScript.ringButtonCenters(crp, cr.getWidth(), cr.getHeight());
+                ok(rc.size() == 2 && rc.get(1)[0] > rc.get(0)[0], "отчёт 1.0.71: Гнездо ворона — кольцо «Подробнее · Ворон», 2 кнопки");
+                Bitmap lb2 = L.apply("lab_branch_ranger"); int[] lb2p = pixels(lb2);
+                int br71 = LabReader.branchTitle(lb2, lb2p, HelperScript.backArrow(lb2p, lb2.getWidth(), lb2.getHeight()), rocr, -9, 0, null);
+                ok(br71 >= 0 && "Мастерство рейнджера".equals(LabReader.BRANCHES[br71]), "отчёт 1.0.71: окно ветки «Мастерство рейнджера»");
+                Bitmap la2 = L.apply("lab_after_back"); int[] la2p = pixels(la2);
+                ok("lab".equals(HelperScript.titleName(la2p, la2.getWidth(), la2.getHeight(), HelperScript.backArrow(la2p, la2.getWidth(), la2.getHeight()), null)),
+                        "отчёт 1.0.71: после «←» из ветки — то же окно Лаборатории (с начала списка): прокрутка повторяется, здание не бросается");
+                LabReader.Page lp71 = LabReader.page(la2, la2p, HelperScript.backArrow(la2p, la2.getWidth(), la2.getHeight()), rocr);
+                StringBuilder lv71 = new StringBuilder();
+                if (lp71 != null) for (LabReader.Tile t : lp71.tiles) if (t.branch >= 0) lv71.append(LabReader.BRANCHES[t.branch]).append('=').append("max".equals(t.state) ? "max" : String.valueOf(t.pct)).append(';');
+                ok(lp71 != null && lp71.tiles.size() == 6 && lv71.toString().contains("Полное развитие=77;") && lv71.toString().contains("Солдат=94;"),
+                        "отчёт 1.0.71: Лаборатория — 6 плиток, «Полное развитие» 77% (светлый промежуток под ней не сливает плитки) " + lv71);
+                Bitmap ls1 = L.apply("lab_s1"); int[] ls1p = pixels(ls1);
+                LabReader.Page lq71 = LabReader.page(ls1, ls1p, HelperScript.backArrow(ls1p, ls1.getWidth(), ls1.getHeight()), rocr);
+                StringBuilder lw71 = new StringBuilder();
+                if (lq71 != null) for (LabReader.Tile t : lq71.tiles) if (t.branch >= 0) lw71.append(LabReader.BRANCHES[t.branch]).append('=').append(t.pct).append(';');
+                ok(lq71 != null && lq71.tiles.size() == 6 && lw71.toString().contains("Отряд 4=90;") && lw71.toString().contains("Элитное войско=90;") && lw71.toString().contains("Защитная тактика=2;"),
+                        "отчёт 1.0.71: второй ряд после прокрутки тоже читается (6 плиток) " + lw71);
+                HelperScript cs14 = HelperScript.parse(read(new File(repoDir, "city_sweep.json")), "repo");
+                JSONObject crowOpen = null;
+                for (int i = 0; i < cs14.steps.length(); i++) if ("crow".equals(cs14.steps.getJSONObject(i).optString("key"))) crowOpen = cs14.steps.getJSONObject(i).getJSONArray("open").getJSONObject(0);
+                ok(cs14.version >= 14 && crowOpen != null && crowOpen.getInt("ring") == 1 && crowOpen.getInt("ring_of") == 2, "обход v14: Гнездо ворона — кольцо, кнопка «Ворон» (2-я из 2)");
+            }
             ok(HelperScript.parse(read(new File(repoDir, "city_sweep.json")), "repo").version >= 13, "обход города v13");
         }
         System.out.println("HelperScriptTest PASS (" + n + ")");

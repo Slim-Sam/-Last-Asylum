@@ -111,7 +111,7 @@ def static_checks():
     # exactly ring_of, tabs under the title, «›», and the close cross / «←» / empty snow. «Назад» only for «Выйти из игры?».
     visit = runner[runner.index('private final class Visit'):runner.index('// ---------- кадр и анализ ----------')]
     assert runner.index('private interface Looked') < runner.index('private final class Visit')
-    assert visit.count('touch(') == 6, 'visit: drags (nudge, centre, list scroll, «Усиление» list, lord tree) + one tap helper'
+    assert visit.count('touch(') == 7, 'visit: drags (nudge, centre, list scroll, list replay after «←», «Усиление» list, lord tree) + one tap helper'
     assert visit.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 1 and visit.count('pinchGesture(') == 1
     assert 'touch(a0[0], a0[1], a1[0], a1[1], 700, 120' in visit, 'list scroll is a slow drag'
     assert visit.count('back(') == 3 and visit.count('if (a.exitDialog)') == 3, '«Назад» only inside exit-dialog branches'
@@ -158,7 +158,10 @@ def static_checks():
     assert lord == {'sub': 'tree', 'ring': 0, 'ring_of': 2, 'title': 'lord', 'button': 'lord_skill', 'then_title': 'lord_tree', 'read': 'lord'}, lord
     # Player 16.12 («добавляй в скрипт эти новые здания»): only snapshots, no reading yet; lab via «Исследовать» (ring 1 of 3)
     assert vis['lab']['open'][0]['ring'] == 1 and vis['lab']['open'][0]['ring_of'] == 3 and vis['lab']['open'][0]['title'] == 'lab'
-    assert 'ring' not in vis['relics']['open'][0] and 'ring' not in vis['crow']['open'][0]
+    assert 'ring' not in vis['relics']['open'][0]
+    # Report 1.0.71 (BlueStacks 16.12): the Crow's Nest now opens a ring «Подробнее · Ворон»; a window that opens directly is still accepted
+    assert vis['crow']['open'][0]['ring'] == 1 and vis['crow']['open'][0]['ring_of'] == 2 and city['version'] >= 14
+    assert 'if (win && !title.isEmpty() && title.equals(a.title)) { note(key + " ring: окно открылось сразу"); bm.recycle(); onWindow(0); return; }' in visit
     for o in [vis['relics']['open'][0], vis['crow']['open'][0], vis['lab']['open'][0]]:
         assert 'button' not in o and 'read' not in o and 'expand' not in o, o
     assert 'if (bt != null && btab < bt.length()) { btabPhase = true; nextBtab(); return; }' in visit
@@ -271,6 +274,12 @@ def main():
             p = fx / 'buildings_v16' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('bld16_' + p.stem + '.raw'))
+        # Helper 1.0.71 report (BlueStacks 16.12): relic overview with «!» icons, UR gallery (lit + dark), lord hall, crow ring, lab after «←».
+        man = json.loads((fx / 'report_bs71/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'report_bs71' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('bs71_' + p.stem + '.raw'))
         # Player's video 14.12: Sanctuary «Усиление» tabs (battle/economy lists, two rows expanded, shield tab).
         man = json.loads((fx / 'boost_phone14/manifest.json').read_text(encoding='utf-8'))
         for name, digest in man['sha256'].items():

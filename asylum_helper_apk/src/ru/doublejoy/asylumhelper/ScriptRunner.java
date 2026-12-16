@@ -803,6 +803,8 @@ final class ScriptRunner {
                         return;
                     }
                     if (a.ring) { note(key + " ring " + a.ringCenters.size() + "≠" + of); skip(bm, "ring_bad", "ring" + a.ringCenters.size()); return; }
+                    // кольца нет, а окно то самое — принять (Гнездо ворона 08.12 открывалось сразу, 16.12 — кольцом)
+                    if (win && !title.isEmpty() && title.equals(a.title)) { note(key + " ring: окно открылось сразу"); bm.recycle(); onWindow(0); return; }
                     if (win) { skip(bm, "noring", "noring"); return; }
                 } else if (win) { bm.recycle(); onWindow(0); return; }
                 else if (a.ring) { skip(bm, "ring_unexp", "ring"); return; }
@@ -894,13 +896,27 @@ final class ScriptRunner {
             return cur.optInt("scrolls", 0);
         }
         /** Прокрутка списка снизу вверх; снимок после каждой, пока картинка меняется. */
-        private void scroll(final int t, final Runnable then) {
-            if (scrolled >= scrollsFor(t)) { then.run(); return; }
+        /** Проводка прокрутки вкладки t: {yA, yB} долей экрана; null — за краем. */
+        private float[] swipe(int t) {
             float kk = lastW / 720f, yA, yB;
             int sw = swipeFor(t);
             if (anchorCross) { yA = (anchor[1] + 640 * kk) / lastH; yB = (anchor[1] + (640 - (sw > 0 ? sw : 360)) * kk) / lastH; }
             else { yA = 0.74f; yB = sw > 0 ? yA - sw * kk / lastH : 0.36f; }
-            if (yA > 0.95f || yB < 0.05f) { then.run(); return; }
+            return yA > 0.95f || yB < 0.05f ? null : new float[]{yA, yB};
+        }
+        /** Повторить left проводок вкладки t без чтения (вернуть список туда, где он был). */
+        private void replay(final int t, final int left, final Runnable then) {
+            float[] y = swipe(t);
+            if (left <= 0 || y == null) { then.run(); return; }
+            float[] a0 = frac(0.5, y[0]), a1 = frac(0.5, y[1]);
+            setStatus(name + ": возвращаю прокрутку · " + left);
+            touch(a0[0], a0[1], a1[0], a1[1], 700, 120, () -> post(() -> replay(t, left - 1, then), 900));
+        }
+        private void scroll(final int t, final Runnable then) {
+            if (scrolled >= scrollsFor(t)) { then.run(); return; }
+            float[] y = swipe(t);
+            if (y == null) { then.run(); return; }
+            float yA = y[0], yB = y[1];
             float[] a0 = frac(0.5, yA), a1 = frac(0.5, yB);
             setStatus(name + ": прокрутка · " + (scrolled + 1));
             touch(a0[0], a0[1], a1[0], a1[1], 700, 120, () -> post(() -> look((bm, a) -> {
@@ -1026,6 +1042,8 @@ final class ScriptRunner {
                     if (relOv.size() > 0) storeRoute("relics", "overview", relOv.json());
                     StringBuilder sb = new StringBuilder();
                     for (java.util.Map.Entry<String, RelicReader.GalleryAcc> e : relGal.entrySet()) {
+                        int qi = "ur".equals(e.getKey()) ? 0 : "ssr".equals(e.getKey()) ? 1 : 2;
+                        e.getValue().inferZeros(relOv.counts[qi]); // все полученные найдены — остальные не получены
                         JSONObject v = e.getValue().json();
                         sb.append(' ').append(e.getKey()).append('=').append(v.optInt("read")).append('/').append(v.optInt("of"));
                         if (v.optInt("read") > 0) storeMerged("relics", e.getKey(), v, "levels");
@@ -1088,10 +1106,23 @@ final class ScriptRunner {
                 float fx = c != null ? c[0] / b.w : 0.5f, fy = c != null ? c[1] / b.h : 0.96f; bm.recycle();
                 if (c == null) note(key + " open " + n + ": крестика нет — нажатие по затемнению внизу");
                 setStatus(name + ": закрываю открытое · " + n);
+                final int t = tab, sc = scrolled;
                 tapThen(fx, fy, () -> look((bm2, b2) -> {
-                    if (!same(b2) || HelperScript.gridDiff(before, b2.grid) >= 2.5) { skip(bm2, "u" + n + "_back", "open_back"); return; }
-                    prev = b2.grid; bm2.recycle();
-                    openUnread(a, then); // кадр тот же (сверено) — следующая нераспознанная в нём же, потом дальше
+                    if (same(b2) && HelperScript.gridDiff(before, b2.grid) < 2.5) {
+                        prev = b2.grid; bm2.recycle();
+                        openUnread(a, then); // кадр тот же (сверено) — следующая нераспознанная в нём же, потом дальше
+                        return;
+                    }
+                    if (!same(b2) || sc == 0 || b2.exitDialog || city(b2)) { skip(bm2, "u" + n + "_back", "open_back"); return; }
+                    // Отчёт 1.0.71: после «←» из окна ветки игра показывает Лабораторию с начала списка — те же
+                    // проводки ещё раз, свежий кадр (читается заново) и дальше с него.
+                    bm2.recycle();
+                    note(key + " open " + n + ": список вернулся к началу — повторяю прокрутку " + sc);
+                    replay(t, sc, () -> look((bm3, b3) -> {
+                        if (!same(b3) || b3.exitDialog || city(b3)) { skip(bm3, "u" + n + "_replay", "open_back"); return; }
+                        prev = b3.grid; bldFeed(b3); bm3.recycle();
+                        openUnread(b3, then);
+                    }));
                 }), BACK_SETTLE_MS);
             }), wait);
         }

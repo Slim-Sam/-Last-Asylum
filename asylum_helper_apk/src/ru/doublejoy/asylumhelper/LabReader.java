@@ -142,6 +142,15 @@ final class LabReader {
             // строки-промежутки между плитками — тёмно-синие по всей ширине колонки
             boolean[] gap = new boolean[foot - top];
             for (int y = top; y < foot; y++) gap[y - top] = gapRow(px, w, x0, x1, y);
+            // слишком высокая полоса — две плитки слились (светлый промежуток): внутри неё — мягкий порог
+            for (int y = 0, s0 = -1; y <= gap.length; y++) {
+                boolean in = y < gap.length && !gap[y];
+                if (in && s0 < 0) s0 = y;
+                if (!in && s0 >= 0) {
+                    if (y - s0 > TILE_MAX_H * k) for (int yy = s0; yy < y; yy++) gap[yy] = gapRow(px, w, x0, x1, top + yy, true);
+                    s0 = -1;
+                }
+            }
             int s = -1;
             for (int y = 0; y <= gap.length; y++) {
                 boolean in = y < gap.length && !gap[y];
@@ -236,14 +245,21 @@ final class LabReader {
         return out;
     }
 
-    static boolean gapRow(int[] px, int w, int x0, int x1, int y) {
+    static boolean gapRow(int[] px, int w, int x0, int x1, int y) { return gapRow(px, w, x0, x1, y, false); }
+    /**
+     * Ряд промежутка между плитками: тёмно-синий почти по всей ширине колонки. {@code loose} — для полосы, которая
+     * оказалась выше одной плитки: слева промежуток бывает светлее (BlueStacks 16.12: 66,92,130 под «Полным развитием»
+     * — две плитки сливались в одну и пропадали), тогда промежуток — ряд без голубого плитки (r<100 g<125 b<160 на 95%).
+     * Только внутри слишком высокой полосы: везде он режет плитки с тёмной картинкой и плашками («Солдат», MAX).
+     */
+    static boolean gapRow(int[] px, int w, int x0, int x1, int y, boolean loose) {
         int dark = 0, n = 0;
         for (int x = x0; x < x1; x += 3) {
             int cc = px[y * w + x], r = (cc >> 16) & 255, g = (cc >> 8) & 255, b = cc & 255;
             n++;
-            if (r < 70 && g < 80 && b < 115) dark++;
+            if (loose ? r < 100 && g < 125 && b < 160 : r < 70 && g < 80 && b < 115) dark++;
         }
-        return dark * 10 >= n * 8;
+        return loose ? dark * 20 >= n * 19 : dark * 10 >= n * 8;
     }
 
     static Tile tile(Bitmap bm, int[] px, int w, float k, int c, int t0, int t1, RuTextOcrCnn ocr) {
