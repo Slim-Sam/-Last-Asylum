@@ -754,6 +754,56 @@ public class HelperScriptTest {
             String line = RouteReader.apply(root, "boost", "economy", res, 1);
             ok(line != null && line.length() < 120 && root.getJSONObject("account_route").getJSONObject("boost").has("economy"), "журнал: коротко — " + line);
         }
+        // ===== 16.12: уровень VIP со значка города (VipBadge) и доля VIP в «Усилении» без раскрытия =====
+        {
+            RuTextOcrCnn vocr = RuTextOcrCnn.fromBytes(Files.readAllBytes(new File(a[0], "ru_ocr_cnn.bin").toPath()));
+            File[] vfs = raw.listFiles(); java.util.Arrays.sort(vfs);
+            int vRead = 0, vSeen = 0; StringBuilder vBad = new StringBuilder();
+            for (File vf : vfs) {
+                String vn = vf.getName();
+                if (!vn.endsWith(".raw") || !(vn.startsWith("sweep65_") || vn.startsWith("phone66_") || vn.startsWith("bs67_")
+                        || vn.startsWith("route14_city") || vn.startsWith("bs69_city") || vn.startsWith("bs70_city"))) continue;
+                Bitmap vb = load(vf); int[] vpx = pixels(vb);
+                int vtop = HelperScript.avatarTop(vpx, vb.getWidth(), vb.getHeight());
+                if (vtop < 0) continue;
+                vSeen++;
+                VipBadge.Read vr = VipBadge.readFull(vpx, vb.getWidth(), vb.getHeight(), vtop, vocr);
+                if (vr.level == 11) vRead++; else if (vr.level >= 0) vBad.append(vn).append(' ').append(vr).append("; ");
+            }
+            // игрок — VIP 11 на всех кадрах; значок под баннером/портретом — «не прочитан», но не другое число
+            ok(vBad.length() == 0 && vRead >= 20 && vRead * 10 >= vSeen * 7, "значок VIP: 11 на " + vRead + " из " + vSeen + " кадров города, ошибок нет " + vBad);
+            ok(VipBadge.share("Здоровье героя-колдуна↑", 11) == 250 && VipBadge.share("Скорость создания снаряжения героя↑", 11) == 3000
+                    && VipBadge.share("Скорость строительства↑", 10) == 4000 && VipBadge.share("Скорость строительства↑", 11) == 4500
+                    && VipBadge.share("Скорость обучения↑", 11) == 0 && VipBadge.share("Скорость обучения↑", 15) == 1000
+                    && VipBadge.share("Урон героя-колдуна↑", 11) == -1 && VipBadge.share("Продукция зерна↑", 1) == 300,
+                "таблица VIP игры: здоровье 2.5%, снаряжение 30%, стройка 40→45%, обучение 0 до VIP 15");
+            JSONObject vbase = new JSONObject("{\"vip\":11,\"rows\":{"
+                + "\"Здоровье героя-колдуна↑\":{\"v\":\"13.50%\",\"parts\":{\"Бонус технологий\":\"3.00%\",\"Снаряжение Ворона\":\"8.00%\",\"источник 3\":\"2.50%\",\"Оформление\":\"0.00%\"}},"
+                + "\"Атака героя-рейнджера↑\":{\"v\":\"22.00%\",\"parts\":{\"Бонус технологий\":\"9.00%\",\"Снаряжение Ворона\":\"10.50%\",\"VIP\":\"2.50%\"}},"
+                + "\"Атака героя-колдуна↑\":{\"v\":\"18.00%\",\"parts\":{\"Бонус технологий\":\"5.00%\",\"Снаряжение Ворона\":\"10.50%\",\"VIP\":\"2.50%\"}},"
+                + "\"Урон героя-колдуна↑\":{\"v\":\"8.25%\",\"parts\":{\"Бонус технологий\":\"3.00%\",\"Снаряжение Ворона\":\"5.25%\"}}}}");
+            long[][] vrows = {{3, 1500}, {1, 2350}, {4, 1900}, {10, 825}}; // VIP 11→12: +1.50 у здоровья и атаки; атака колдуна +1.00 — не VIP
+            for (int vlv : new int[]{12, 11, -1}) {
+                BoostReader.Walk vw = new BoostReader.Walk("battle").prior(vbase).vip(vlv);
+                BoostReader.Page vp = new BoostReader.Page(); vp.aligned = true; vp.listTop = 548; vp.listBottom = 1240;
+                for (int q = 0; q < vrows.length; q++) { BoostReader.Row vr = new BoostReader.Row(); vr.idx = (int) vrows[q][0]; vr.y = 600 + 76 * q; vr.value = vrows[q][1]; vp.rows.add(vr); }
+                vw.topped = true; vw.next(vp, 1f);
+                JSONObject vres = vw.result(), vr3 = vres.getJSONObject("rows").getJSONObject(BoostReader.BATTLE[3]);
+                if (vlv == 12) ok(vw.done.contains(3) && vw.done.contains(1) && !vw.done.contains(4) && vw.done.contains(10) && vw.vipAdjusted == 2
+                        && "4.00%".equals(vr3.getJSONObject("parts").optString("VIP")) && !vr3.getJSONObject("parts").has("источник 3")
+                        && "4.00%".equals(vres.getJSONObject("rows").getJSONObject(BoostReader.BATTLE[1]).getJSONObject("parts").optString("VIP"))
+                        && vres.getInt("vip") == 12 && vw.summary().contains("VIP 11→12"),
+                    "VIP 11→12: здоровье и атака рейнджера пересчитаны без раскрытия, атака колдуна (+1.00) — к раскрытию: " + vw.summary() + " " + vr3);
+                else ok(!vw.done.contains(3) && !vw.done.contains(1) && vw.done.contains(10) && vw.vipAdjusted == 0 && vres.getInt("vip") == 11,
+                    "VIP " + vlv + " (не вырос/не прочитан): изменённые строки раскрываются, в базе VIP 11 — " + vw.summary());
+            }
+            JSONObject vroot = new JSONObject();
+            ok(RouteReader.apply(vroot, "vip", null, new JSONObject().put("level", 11), 1) != null && vroot.getJSONObject("account_route").getJSONObject("vip").getInt("level") == 11
+                    && RouteReader.apply(vroot, "vip", null, new JSONObject().put("level", 11), 2) == null, "VIP в базе: account_route.vip.level, повтор не пишется в журнал");
+            String vtxt = CityStats.text(new JSONObject().put("vip", CityStats.vip(vroot.getJSONObject("account_route"))));
+            ok(vtxt.startsWith("VIP 11 (значок в городе) даёт: стройка +45%, исследования +15%, лечение +10%, зерно +25%") && vtxt.contains("герои (здоровье, атака, защита) +2.5%")
+                    && !vtxt.contains("обучение") && CityStats.vip(new JSONObject()) == null, "расчёт: что даёт VIP 11 — " + vtxt);
+        }
         System.out.println("HelperScriptTest PASS (" + n + ")");
     }
     /** Обход вкладки на модели списка (см. тест «обход»); changeIdx ≥ 0 — у этой строки значение на 1.00 больше.

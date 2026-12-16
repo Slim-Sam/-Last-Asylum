@@ -232,8 +232,28 @@ final class CityStats {
         out.put("army_cap", army);
         JSONObject castle = castle(send, heroes);
         if (castle != null) out.put("castle", castle);
+        JSONObject vip = vip(route);
+        if (vip != null) out.put("vip", vip);
         out.put("notes", notes);
         return out;
+    }
+
+    /** Строки «Усиления», которым VIP что-то даёт, и короткие подписи для отчёта. */
+    static final String[][] VIP_ROWS = {{"Скорость строительства↑", "стройка"}, {"Скорость исследований↑", "исследования"},
+        {"Скорость обучения↑", "обучение"}, {"Скорость лечения↑", "лечение"}, {"Продукция зерна↑", "зерно"}, {"Продукция древесины↑", "дерево"},
+        {"Продукция травы↑", "трава"}, {"Вместимость солдат в казармах↑", "казармы"}, {"Скорость создания снаряжения героя↑", "снаряжение"},
+        {"Здоровье героя-воина↑", "герои (здоровье, атака, защита)"}, {"Общая скорость похода↑", "поход"}};
+    /**
+     * Уровень VIP со значка города (account_route.vip, игрок 16.12) → доля VIP по таблице игры в каждой строке
+     * (VipBadge.SHARE). Это часть чисел «Усиления», уже учтённых в расчётах выше, — отдельно видно, сколько даёт VIP.
+     */
+    static JSONObject vip(JSONObject route) throws JSONException {
+        JSONObject v = route == null ? null : route.optJSONObject("vip");
+        int lv = v == null ? -1 : v.optInt("level", -1);
+        if (lv < 0 || lv > VipBadge.MAX_LEVEL) return null;
+        JSONObject rows = new JSONObject();
+        for (String[] r : VIP_ROWS) rows.put(r[0], VipBadge.share(r[0], lv) / 100.0);
+        return new JSONObject().put("level", lv).put("rows", rows);
     }
 
     /**
@@ -345,6 +365,20 @@ final class CityStats {
                 }
                 b.append('\n');
             }
+        }
+        JSONObject vp = s.optJSONObject("vip");
+        if (vp != null) {
+            JSONObject vr = vp.optJSONObject("rows");
+            b.append("VIP ").append(vp.optInt("level")).append(" (значок в городе) даёт:");
+            boolean any = false;
+            for (String[] r : VIP_ROWS) {
+                double x = vr == null ? 0 : vr.optDouble(r[0], 0);
+                if (x <= 0) continue;
+                b.append(any ? ", " : " ").append(r[1]).append(" +").append(String.format(Locale.ROOT, x == Math.rint(x) ? "%.0f" : "%.1f", x)).append('%');
+                any = true;
+            }
+            if (!any) b.append(" пока ничего");
+            b.append('\n');
         }
         JSONArray n = s.optJSONArray("notes");
         for (int i = 0; n != null && i < n.length(); i++) b.append("⚠ ").append(n.optString(i)).append('\n');

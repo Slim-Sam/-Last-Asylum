@@ -612,7 +612,9 @@ final class BoostReader {
          */
         final java.util.Map<Integer, Long> priorV = new java.util.HashMap<>();
         final java.util.Map<Integer, JSONObject> priorP = new java.util.HashMap<>(), priorRow = new java.util.HashMap<>();
-        int reused;
+        int reused, vipAdjusted;
+        /** Уровень VIP сейчас (значок города, account_route.vip) и при прошлом обходе вкладки (поле vip базы); -1 — неизвестен. */
+        int vipNow = -1, vipPrior = -1;
         /** Кандидаты «только шаблоны» (Row.tmplValue): {значение, сколько кадров подряд то же}; принят при 2 или по сумме источников. */
         final java.util.Map<Integer, long[]> cand = new java.util.HashMap<>();
         String end = "";
@@ -621,6 +623,7 @@ final class BoostReader {
         Walk prior(JSONObject stored) {
             JSONObject rows = stored == null ? null : stored.optJSONObject("rows");
             if (rows == null) return this;
+            vipPrior = stored.optInt("vip", -1);
             for (int i = 0; i < lst.length; i++) {
                 JSONObject r = rows.optJSONObject(lst[i]);
                 if (r == null) continue;
@@ -632,6 +635,9 @@ final class BoostReader {
             }
             return this;
         }
+
+        /** Уровень VIP, прочитанный в начале обхода (значок города); -1 — не прочитан. */
+        Walk vip(int level) { vipNow = level >= 0 && level <= VipBadge.MAX_LEVEL ? level : -1; return this; }
 
         Act next(Page p, float k) {
             if (++actions > MAX_ACTIONS) return fin("limit", null);
@@ -732,10 +738,42 @@ final class BoostReader {
         private void markKnown() {
             for (java.util.Map.Entry<Integer, Long> e : values.entrySet()) {
                 int i = e.getKey();
-                if (done.contains(i) || !priorP.containsKey(i) || !e.getValue().equals(priorV.get(i))) continue;
+                if (done.contains(i) || !priorP.containsKey(i)) continue;
+                JSONObject pp = e.getValue().equals(priorV.get(i)) ? priorP.get(i) : vipParts(i, e.getValue());
+                if (pp == null) continue;
                 done.add(i); reused++;
-                if (!parts.containsKey(i)) parts.put(i, priorP.get(i));
+                if (!parts.containsKey(i)) parts.put(i, pp);
             }
+        }
+        /**
+         * Игрок 16.12 (план VIP): уровень VIP вырос — строка изменилась ровно на разницу доли VIP по таблице игры
+         * (VipBadge.SHARE). Тогда источники из базы с новой долей VIP, без раскрытия; иначе null (строку раскрыть).
+         */
+        JSONObject vipParts(int i, long v) {
+            if (vipNow < 0 || vipPrior < 0 || vipNow == vipPrior || !priorV.containsKey(i)) return null;
+            long was = VipBadge.share(lst[i], vipPrior), now = VipBadge.share(lst[i], vipNow);
+            if (was < 0 || now < 0 || priorV.get(i) - was + now != v) return null;
+            JSONObject pp = priorP.get(i);
+            if (pp == null) return null;
+            boolean integer = integerRow(lst[i]);
+            String vipKey = null;
+            if (pp.has("VIP") && parseValue(pp.optString("VIP"), integer) == was) vipKey = "VIP";
+            else { // подпись «VIP» не узнана (отчёт 1.0.70: «источник 3») — единственный безымянный источник со старой долей
+                for (java.util.Iterator<String> it = pp.keys(); it.hasNext(); ) {
+                    String kk = it.next();
+                    if (!kk.startsWith("источник") || parseValue(pp.optString(kk), integer) != was) continue;
+                    if (vipKey != null) return null;
+                    vipKey = kk;
+                }
+            }
+            if (vipKey == null && was != 0) return null;
+            try {
+                JSONObject out = new JSONObject(pp.toString());
+                if (vipKey != null && !"VIP".equals(vipKey)) out.remove(vipKey);
+                out.put("VIP", format(now, integer));
+                vipAdjusted++;
+                return out;
+            } catch (JSONException ex) { return null; }
         }
         /** Значение 0 — источников нет: строка не раскрывается (отчёт 1.0.70: «Битва» 156 с, 71 действие). */
         private void markZeros() {
@@ -770,8 +808,11 @@ final class BoostReader {
                     if (values.containsKey(e.getKey())) continue;
                     rows.put(lst[e.getKey()], new JSONObject(e.getValue().toString()).put("old", 1)); kept++;
                 }
-                return new JSONObject().put("rows", rows).put("read", values.size()).put("of", lst.length).put("parts", parts.size())
+                JSONObject out = new JSONObject().put("rows", rows).put("read", values.size()).put("of", lst.length).put("parts", parts.size())
                         .put("tmpl", fromTmpl).put("zeros", zeros).put("reused", reused).put("kept", kept);
+                if (vipNow >= 0 || vipPrior >= 0) out.put("vip", vipNow >= 0 ? vipNow : vipPrior); // не прочитан — как в базе
+                if (vipAdjusted > 0) out.put("vip_adjusted", vipAdjusted);
+                return out;
             } catch (JSONException e) { return null; }
         }
         /** Панель прочитана раньше, чем значение строки: источники принимаются, когда значение совпало с их суммой. */
@@ -789,7 +830,7 @@ final class BoostReader {
             return values.size() + "/" + lst.length + ", источники " + parts.size() + ", действий " + actions + (end.isEmpty() ? "" : ", " + end)
                     + (upDrags > 0 ? ", к началу " + upDrags + (upStuck > 0 ? " (стоял " + upStuck + ")" : "") : "")
                     + (fromTmpl > 0 ? ", по шаблонам " + fromTmpl : "") + (zeros > 0 ? ", нулей " + zeros : "")
-                    + (reused > 0 ? ", как в базе " + reused : "");
+                    + (reused > 0 ? ", как в базе " + reused : "") + (vipAdjusted > 0 ? " (по VIP " + vipPrior + "→" + vipNow + ": " + vipAdjusted + ")" : "");
         }
     }
 }

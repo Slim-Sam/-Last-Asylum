@@ -508,7 +508,20 @@ final class ScriptRunner {
         int closes, backsUsed, scrolled, banners; int[] prev; float[] cross0;
         Profile(JSONObject st) { this.st = st; key = st.optString("key"); scrolls = st.optInt("scrolls", 4); wait = st.optLong("wait", 1800); }
 
-        void begin() { find(0); }
+        int vip1 = -1;
+        void begin() { wantVip = true; find(0); }
+        /**
+         * Уровень VIP (игрок 16.12: «его же видно в городе»): значок читается на двух кадрах города — перед аватаром и
+         * перед мощью; в базу (account_route.vip) идёт только одинаковое чтение обоих. Иначе уровень в базе не меняется.
+         */
+        private void vipSeen(Analysis a, boolean second) {
+            if (a.vipNote != null) note("profile " + a.vipNote);
+            if (!second) { vip1 = a.vip; return; }
+            wantVip = false;
+            if (a.vip >= 0 && a.vip == vip1) {
+                try { storeRoute("vip", null, new JSONObject().put("level", a.vip)); } catch (Exception ignored) { }
+            } else if (a.vip >= 0 || vip1 >= 0) note("profile VIP не подтверждён: " + vip1 + " / " + a.vip);
+        }
         private void find(final int attempt) {
             setStatus("Профиль: ищу аватар");
             look((bm, a) -> {
@@ -522,6 +535,7 @@ final class ScriptRunner {
                     finish("аватар не найден");
                     return;
                 }
+                vipSeen(a, false);
                 float[] p = HelperScript.avatarTap(a.avatarTop, bm.getWidth());
                 float fx = p[0] / bm.getWidth(), fy = p[1] / bm.getHeight(); bm.recycle();
                 setStatus("Профиль: нажимаю аватар");
@@ -547,6 +561,7 @@ final class ScriptRunner {
         private void openPower() {
             look((bm, a) -> {
                 if (!"CITY".equals(a.scene) || a.avatarTop < 0) { save(bm, key + "_nopower"); bm.recycle(); finish("мощь под аватаром не видна"); return; }
+                vipSeen(a, true);
                 float[] p = HelperScript.powerTap(a.avatarTop, bm.getWidth());
                 float fx = p[0] / bm.getWidth(), fy = p[1] / bm.getHeight(); bm.recycle();
                 setStatus("Профиль: нажимаю общую мощь");
@@ -615,6 +630,7 @@ final class ScriptRunner {
             });
         }
         private void finish(String problem) {
+            wantVip = false;
             if (problem != null) note("profile: " + problem);
             else note("profile ok");
             after(st.optLong("after", 500));
@@ -936,7 +952,14 @@ final class ScriptRunner {
          */
         private final class Expand {
             final BoostReader.Walk walk; final int t; final Runnable then; int shots;
-            Expand(String key, int t, Runnable then) { walk = new BoostReader.Walk(key).prior(stored(key)); this.t = t; this.then = then; }
+            Expand(String key, int t, Runnable then) { walk = new BoostReader.Walk(key).prior(stored(key)).vip(vipLevel()); this.t = t; this.then = then; }
+            /** Уровень VIP из базы (account_route.vip — значок города, шаг profile в начале обхода); -1 — не прочитан. */
+            private int vipLevel() {
+                try {
+                    JSONObject r = ProfileDb.get(ctx).routeSummary(), v = r == null ? null : r.optJSONObject("vip");
+                    return v == null ? -1 : v.optInt("level", -1);
+                } catch (RuntimeException e) { return -1; }
+            }
             /** Прошлый обход вкладки из базы: строки с тем же значением не раскрываются (игрок 16.12). */
             private JSONObject stored(String key) {
                 try {
@@ -1065,6 +1088,7 @@ final class ScriptRunner {
         // ui (шаг profile): верх рамки аватара (-1 — интерфейса города нет), крестик окна в пикселях,
         // число уверенно прочитанных строк «Подробностей мощи» (0 — это не то окно)
         int avatarTop = -1; float[] cross, arrow; boolean ring; int powerRows;
+        String vipNote; int vip = -1; // уровень со значка «VIP 11» под аватаром (только когда шаг profile попросил, wantVip), -1 — не прочитан
         boolean ticker; // бегущая строка сверху (золотые рамки полосы; отчёт 1.0.70 — и на 16:9)
         // 16.12 (шаг visit): заголовок окна из HelperScript.TITLE_NAMES ("" — не узнан), белая «›» справа,
         // центры кнопок кольца слева направо (пикселы кадра), камера на карте города (null — не искалась/нет эталона)
@@ -1143,6 +1167,9 @@ final class ScriptRunner {
                     a.ring = a.ringCenters.size() >= 2;
                     a.title = HelperScript.titleName(px, bw, bh, a.arrow, a.cross);
                     if (a.arrow != null) a.chevron = HelperScript.nextChevron(px, bw, bh);
+                    if (wantVip && "CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog) {
+                        try { VipBadge.Read vr = VipBadge.readFull(px, bw, bh, a.avatarTop, RuTextOcrCnn.get(ctx)); a.vip = vr.level; a.vipNote = vr.toString(); } catch (Exception e) { a.vip = -1; }
+                    }
                     if (locate && "CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog) {
                         try { a.fix = CityLocator.get(ctx).locate(px, bw, bh, CityLocator.uiTop(a.avatarTop, bw)); } catch (Exception e) { a.fix = null; }
                     }
@@ -1193,6 +1220,8 @@ final class ScriptRunner {
         return change;
     }
     private int routeReads;
+    /** Шаг profile читает значок VIP на кадрах города (16.12); в остальных шагах не тратит время. */
+    private volatile boolean wantVip;
     /** Вкладка «Усиления», список которой сейчас раскрывает Visit (battle/economy); null — списки не читаются. */
     private volatile String boostTab;
     /** Вкладка Резиденции, которую сейчас листает Visit (overview/send — tab_keys); null — плитки не читаются. */
