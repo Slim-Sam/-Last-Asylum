@@ -482,6 +482,63 @@ public class HelperScriptTest {
                 ok(pg != null && pg.aligned && pg.rows.get(0).idx == 14 && act != null && act.kind == BoostReader.Walk.DRAG && act.y1 > act.y,
                     "«Экономика» у конца: первая строка " + (pg == null || pg.rows.isEmpty() ? "?" : pg.rows.get(0).idx) + ", действие " + (act == null ? "-" : act.why));
             }
+            {   // «Усиление» 1.0.70 (игрок 16.12: «это все помогатор тоже должен считывать и хранить в базе»)
+                // «Битва» на BlueStacks: модель читала верно, но неуверенно (0,59…0,84), «%» распадался на два куска —
+                // на кадр значение было у 18 строк из 32; теперь каждая строка кадра принята (модель + шаблоны)
+                String[][] bat = {{"bs70_boost_battle_t2", "0:1350 1:2200 2:1750 3:1350 4:1800 5:1350 6:2100 7:2550 8:2100"},
+                    {"bs70_boost_battle_t2_s3", "11:1125 12:3000 13:157 14:0 15:100 16:160 17:300 18:0"},
+                    {"bs70_boost_battle_t2_s4", "16:160 17:300 18:0 19:5850 20:6000 21:5850 22:2500 23:1900"}};
+                for (String[] c : bat) {
+                    Bitmap zf = load(new File(raw, c[0] + ".raw")); int[] zp = pixels(zf);
+                    BoostReader.Page pg = BoostReader.page(zf, zp, HelperScript.closeCross(zp, zf.getWidth(), zf.getHeight()), ocr, "battle");
+                    StringBuilder got = new StringBuilder();
+                    if (pg != null) for (BoostReader.Row br : pg.rows) got.append(got.length() == 0 ? "" : " ").append(br.idx).append(':').append(br.value);
+                    ok(c[1].equals(got.toString()), c[0] + ": " + got);
+                }
+                // «Экономика»: «199.05%» модель уверенно читает «190», «76.70%» — «77»; шаблоны верны → кандидат,
+                // принимается со второго кадра или по сумме источников (одним кадром — нет)
+                Bitmap ef = load(new File(raw, "bs70_boost_economy_open_end.raw")); int[] epx = pixels(ef);
+                BoostReader.Page e1 = BoostReader.page(ef, epx, HelperScript.closeCross(epx, ef.getWidth(), ef.getHeight()), ocr, "economy");
+                BoostReader.Row heal = e1 == null ? null : e1.byIdx(19);
+                ok(heal != null && heal.value < 0 && heal.tmplValue == 19905, "«Скорость лечения» 199.05%: только шаблоны " + (heal == null ? "-" : heal.digits + "/" + heal.tmpl));
+                BoostReader.Walk ew = new BoostReader.Walk("economy"); ew.topped = true;
+                ew.next(e1, 1f);
+                boolean one = ew.values.containsKey(19);
+                Bitmap sf = load(new File(raw, "bs70_boost_economy_s1.raw")); int[] spx = pixels(sf);
+                ew.next(BoostReader.page(sf, spx, HelperScript.closeCross(spx, sf.getWidth(), sf.getHeight()), ocr, "economy"), 1f);
+                Bitmap xf = load(new File(raw, "bs70_boost_economy_x22.raw")); int[] xpx = pixels(xf);
+                BoostReader.Page xp = BoostReader.page(xf, xpx, HelperScript.closeCross(xpx, xf.getWidth(), xf.getHeight()), ocr, "economy");
+                ew.next(xp, 1f);
+                JSONObject er = ew.result(); JSONObject rows = er == null ? null : er.getJSONObject("rows");
+                ok(!one && rows != null && "199.05%".equals(rows.getJSONObject("Скорость лечения↑").getString("v"))
+                        && "76.70%".equals(rows.getJSONObject("Скорость создания снаряжения героя↑").getString("v")) && er.getInt("tmpl") >= 1,
+                    "«Экономика»: 199.05% со второго кадра (по шаблонам), 76.70% — " + (er == null ? "-" : ew.summary()));
+                JSONObject gear = rows == null ? null : rows.getJSONObject("Скорость создания снаряжения героя↑").optJSONObject("parts");
+                ok(gear != null && RouteReader.sameValues(gear, new JSONObject("{\"Выживший\":\"42.70%\",\"VIP\":\"30.00%\",\"Технологии альянса\":\"4.00%\"}")),
+                    "источники «Снаряжения героя»: Выживший 42.70 + VIP 30.00 + альянс 4.00 " + gear);
+                Bitmap gf = load(new File(raw, "bs70_boost_economy_x16.raw")); int[] gpx = pixels(gf);
+                BoostReader.Page gp = BoostReader.page(gf, gpx, HelperScript.closeCross(gpx, gf.getWidth(), gf.getHeight()), ocr, "economy");
+                BoostReader.Row gx = gp == null ? null : gp.expanded();
+                ok(gx != null && gx.idx == 15 && gx.parts != null && RouteReader.sameValues(gx.parts, new JSONObject("{\"Бонус технологий\":\"36.00%\",\"VIP\":\"0.00%\",\"Технологии альянса\":\"3.00%\",\"Город\":\"0.00%\",\"Официальный\":\"0.00%\"}")),
+                    "«Скорость обучения» 39.00: технологии 36 («36,.00%»), VIP, альянс 3, Город, Официальный " + (gx == null ? "-" : gx.parts + " / " + gx.partsRaw));
+                Bitmap vf = load(new File(raw, "bs70_boost_battle_x6.raw")); int[] vpx = pixels(vf);
+                BoostReader.Page vp = BoostReader.page(vf, vpx, HelperScript.closeCross(vpx, vf.getWidth(), vf.getHeight()), ocr, "battle");
+                BoostReader.Row vx = vp == null ? null : vp.expanded();
+                ok(vx != null && vx.idx == 5 && vx.parts != null && vx.partsSum == 1350 && "3.00%".equals(vx.parts.optString("Бонус технологий")),
+                    "«Здоровье героя-колдуна» 13.50: «300%» в панели — 3.00 " + (vx == null ? "-" : vx.parts + " / " + vx.partsRaw));
+                // строки с 0 не раскрываются (источников нет), TAP2 проходит через них к следующей
+                Bitmap zf = load(new File(raw, "bs70_boost_battle_t2_s3.raw")); int[] zpx = pixels(zf);
+                BoostReader.Walk bw = new BoostReader.Walk("battle"); bw.topped = true;
+                BoostReader.Page zpg = BoostReader.page(zf, zpx, HelperScript.closeCross(zpx, zf.getWidth(), zf.getHeight()), ocr, "battle");
+                for (int i = 0; i < 11; i++) bw.done.add(i);
+                BoostReader.Walk.Act za = bw.next(zpg, 1f);
+                ok(bw.done.contains(14) && bw.done.contains(18) && bw.parts.containsKey(14) && bw.parts.get(14).length() == 0 && za.kind == BoostReader.Walk.TAP && za.why.contains(BoostReader.BATTLE[11]),
+                    "нули (строки 15, 19) не раскрываются, первое действие — «" + BoostReader.BATTLE[11] + "»: " + za.why + ", " + bw.summary());
+                // тяга к началу не сдвинула список — ещё 2 попытки с другой точки (со снимком), потом читать что есть
+                BoostReader.Walk uw = new BoostReader.Walk("economy"); StringBuilder ua = new StringBuilder();
+                for (int i = 0; i < 4; i++) { BoostReader.Walk.Act ua1 = uw.next(e1, 1f); ua.append(ua1.kind).append(ua1.shot == null ? "" : ua1.shot).append(' '); }
+                ok("2 2up1 2up2 1 ".equals(ua.toString()) && uw.topped, "к началу: список стоит — ещё 2 тяги, затем раскрытие: " + ua);
+            }
             {   // Резиденция 1.0.70 (игрок 16.12): «Обзор» — каждое число, «Отправить» — уровни всех зданий; расчёт города
                 ResidenceReader.Acc<ResidenceReader.Item> rov = ResidenceReader.overviewAcc();
                 ResidenceReader.Acc<ResidenceReader.Slot> rsd = ResidenceReader.sendAcc();

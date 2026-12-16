@@ -57,7 +57,7 @@ final class BoostReader {
         "Время беспл. ускорения исследований↑", "Счетчик попыток помощи↑", "Длительность помощи↑"};
     /** Источники бонуса в раскрытой панели (что видели); незнакомая подпись сохраняется как прочитана, с «?». */
     static final String[] SOURCES = {"Бонус технологий", "Снаряжение Ворона", "VIP", "Оформление", "Официальный",
-        "Технологии альянса"};
+        "Технологии альянса", "Выживший", "VIP", "Город"}; // три последних — BlueStacks 1.0.70 («VIP» там уже, чем на телефоне)
 
     static String[] list(String tab) {
         if ("battle".equals(tab)) return BATTLE;
@@ -83,6 +83,7 @@ final class BoostReader {
         int idx = -1;          // индекс в списке вкладки (-1 — не узнана)
         double sim;
         String digits;         // цифры значения («1350»); null — не прочитано уверенно
+        long tmplValue = -1;   // только шаблоны (модель не согласна): кандидат, Walk принимает его лишь подтверждённым — см. Walk.cand
         long value = -1;       // сотые доли (13.50 % → 1350, 9,481 → 948100); −1 — нет (строка не узнана или цифры не те)
         boolean expanded;      // кнопка «▼»: под строкой панель источников
         int panelBottom = -1;  // низ панели (px), -1 — не видно (уходит за край списка)
@@ -139,7 +140,10 @@ final class BoostReader {
         align(p, lst);
         for (int i = 0; i < p.rows.size(); i++) {
             Row r = p.rows.get(i);
-            if (r.idx >= 0) r.value = agreedValue(r.digits, r.tmpl, integerRow(lst[r.idx]));
+            if (r.idx >= 0) {
+                r.value = agreedValue(r.digits, r.tmpl, integerRow(lst[r.idx]));
+                if (r.value < 0) r.tmplValue = templateValue(r.tmpl, integerRow(lst[r.idx]));
+            }
             if (!r.expanded) continue;
             int nextTop = i + 1 < p.rows.size() ? p.rows.get(i + 1).y - Math.round(BAR_HALF * k) : -1;
             readPanel(bm, px, cross, ocr, r, nextTop, p.listBottom, k, r.idx >= 0 && integerRow(lst[r.idx]));
@@ -247,12 +251,16 @@ final class BoostReader {
 
     /** Эталоны очертаний источников (как BATTLE_REF; полоса ±12 от середины строки панели), видео 14.12. */
     static final int[][] SOURCE_REF_RAW = {
+        // (порядок как в SOURCES; «Выживший», второй «VIP» — кадр sanct_boost_t3_x22 отчёта 1.0.70, «Город» — t3_x16)
         {211, 448, 167, 133, 125, 83, 142, 0, 242, 42, 271, 58, 115, 50, 188, 104, 33, 0, 25, 188, 21, 158, 94, 33, 198, 167, 67, 167, 42, 156, 73, 125, 125, 83, 156, 42, 125, 135, 83, 271, 0, 150, 0, 275, 104, 271, 142, 52, 242},
         {244, 283, 100, 17, 133, 50, 108, 125, 183, 100, 192, 108, 76, 225, 258, 58, 92, 175, 108, 142, 158, 67, 233, 42, 49, 258, 92, 217, 133, 142, 33, 0, 200, 150, 142, 175, 125, 67, 167, 125, 75, 158, 117, 150, 150, 42, 100, 133, 188},
         {34, 42, 42, 167, 250, 250, 250, 167, 167, 167, 125, 83, 83, 125, 125, 125, 125, 167, 167, 167, 42, 0, 0, 0, 0, 0, 0, 667, 0, 0, 0, 0, 0, 0, 0, 667, 667, 208, 83, 83, 83, 83, 83, 83, 83, 167, 167, 167, 250},
         {158, 375, 111, 83, 177, 139, 111, 115, 56, 236, 56, 146, 0, 278, 83, 111, 125, 0, 208, 83, 222, 63, 167, 97, 104, 111, 333, 14, 135, 42, 42, 0, 292, 125, 125, 83, 167, 83, 83, 194, 0, 167, 73, 83, 347, 0, 264, 139, 125},
         {177, 375, 135, 115, 292, 0, 219, 83, 188, 104, 194, 0, 333, 97, 313, 0, 177, 83, 198, 73, 181, 63, 73, 181, 52, 125, 69, 167, 63, 264, 42, 135, 135, 125, 125, 94, 181, 52, 52, 181, 0, 229, 111, 73, 135, 0, 313, 125, 333},
-        {242, 83, 217, 58, 167, 92, 83, 150, 75, 125, 42, 117, 133, 92, 175, 83, 75, 100, 200, 100, 108, 133, 17, 167, 146, 100, 150, 33, 108, 0, 92, 117, 125, 150, 75, 217, 158, 75, 58, 208, 250, 108, 50, 142, 58, 125, 42, 117, 181}};
+        {242, 83, 217, 58, 167, 92, 83, 150, 75, 125, 42, 117, 133, 92, 175, 83, 75, 100, 200, 100, 108, 133, 17, 167, 146, 100, 150, 33, 108, 0, 92, 117, 125, 150, 75, 217, 158, 75, 58, 208, 250, 108, 50, 142, 58, 125, 42, 117, 181},
+        {132, 604, 125, 153, 306, 0, 153, 139, 111, 125, 42, 167, 0, 125, 167, 83, 222, 125, 167, 14, 250, 63, 28, 42, 167, 0, 306, 139, 167, 354, 0, 194, 83, 83, 181, 83, 83, 250, 0, 181, 111, 83, 69, 250, 0, 250, 69, 56, 222},
+        {34, 125, 125, 167, 167, 167, 208, 208, 208, 167, 83, 167, 167, 208, 208, 208, 208, 208, 125, 125, 0, 0, 0, 0, 0, 625, 625, 0, 0, 0, 0, 0, 0, 0, 583, 708, 708, 125, 83, 83, 125, 125, 83, 83, 83, 167, 167, 333, 167},
+        {69, 583, 667, 42, 42, 42, 42, 21, 0, 0, 208, 83, 83, 83, 83, 125, 83, 0, 0, 0, 625, 354, 0, 83, 83, 83, 229, 333, 0, 0, 21, 167, 104, 83, 83, 83, 83, 208, 0, 0, 208, 208, 313, 167, 83, 83, 83, 500, 146}};
     private static float[][] sourceRef;
     static final float PANEL_HALF = 12;  // полувысота полосы строки панели для очертаний подписи
 
@@ -346,22 +354,29 @@ final class BoostReader {
         int pad = Math.round(6 * k);
         float fy0 = y0 / (float) h, fy1 = y1 / (float) h;
         if (cl[0] >= 0) r.desc = descriptor(px, w, cl[0], cl[1], y0, y1, k);
-        r.digits = digits(bm, ocr, cl[2] - pad, cl[3] + pad, y0, y1);
+        r.digits = digits(bm, ocr, cl[2] - pad, cl[3] + pad, y0, y1, ROW_AGREE_CONF);
         r.dbg = lastDebug;
         r.tmpl = templateDigits(bm, cl[2] - pad, cl[3] + pad, y0, y1);
     }
 
     static final float VALUE_MIN_CONF = 0.85f;
     /**
+     * Строка списка: число принимается только при совпадении с шаблонами ({@link #agreedValue}), поэтому от модели
+     * здесь хватает и неуверенного чтения. BlueStacks 1.0.70: модель читала «22.00%», «18.00%», «60.00%» верно, но с
+     * уверенностью 0,59…0,84 — из 32 строк «Битвы» значение было у 18 на кадр.
+     */
+    static final float ROW_AGREE_CONF = 0.5f;
+    /**
      * Цифры числа без точки, запятой и «%» («13.50%» → «1350», «9,481» → «9481»): режим модели «только цифры» —
      * на всех строках видео 14.12 он верен (обычное чтение путает «5» и «s»). null — не уверенно.
      */
-    static String digits(Bitmap bm, RuTextOcrCnn ocr, int x0, int x1, int y0, int y1) {
+    static String digits(Bitmap bm, RuTextOcrCnn ocr, int x0, int x1, int y0, int y1) { return digits(bm, ocr, x0, x1, y0, y1, VALUE_MIN_CONF); }
+    static String digits(Bitmap bm, RuTextOcrCnn ocr, int x0, int x1, int y0, int y1, float minConf) {
         int w = bm.getWidth(), h = bm.getHeight();
         RuTextOcrCnn.OcrLine b = ocr.readDigitsInverted(bm, Math.max(0, x0) / (float) w, y0 / (float) h, Math.min(w, x1) / (float) w, y1 / (float) h);
         String t = b.rawText;
         lastDebug = t + String.format(Locale.ROOT, "|%.2f", b.confidence);
-        if (b.confidence < VALUE_MIN_CONF || !t.matches("\\d{1,9}")) return null;
+        if (b.confidence < minConf || !t.matches("\\d{1,9}")) return null;
         return t;
     }
     /**
@@ -374,8 +389,11 @@ final class BoostReader {
         String t = b.rawText.replace(" ", "");
         lastDebug = t + String.format(Locale.ROOT, "|%.2f", b.confidence);
         if (b.confidence < VALUE_MIN_CONF) return null;
-        if (integer ? !t.matches("\\d{1,3}(,\\d{3})*") : !t.matches("\\d{1,3}[.,]\\d{2}%?")) return null;
-        return t.replaceAll("[^0-9]", "");
+        if (integer ? t.matches("\\d{1,3}(,\\d{3})*") : t.matches("\\d{1,3}[.,]\\d{2}%?")) return t.replaceAll("[^0-9]", "");
+        // BlueStacks 1.0.70: «36.00%» → «36,.00%», «3.00%» → «300%» — цифры верны, знаки нет. У процентов всегда два
+        // знака после точки, так что цифр ≥ 3; ошибка в цифрах не пройдёт проверку суммой источников
+        if (!integer && t.matches("\\d[\\d.,]{1,8}%?")) { String d = t.replaceAll("[^0-9]", ""); if (d.length() >= 3 && d.length() <= 7) return d; }
+        return null;
     }
     /** Тёмные цифры на светлой плашке → маска для шаблонов (как {@link DigitOcr}, но чернила — тёмные). */
     static DigitOcr.Mask darkMask(Bitmap bm, int x0, int x1, int y0, int y1) {
@@ -401,16 +419,31 @@ final class BoostReader {
         if (gs.isEmpty()) return null;
         float[][] T = darkTemplates();
         StringBuilder sb = new StringBuilder();
-        for (DigitOcr.Glyph g : gs) {
+        for (int i = 0; i < gs.size(); i++) {
+            DigitOcr.Glyph g = gs.get(i);
             float[] f = DigitOcr.feat(m, g);
             if (harvest != null) harvest.add(f);
             if (T == null) { sb.append('?'); continue; }
-            float best = Float.MAX_VALUE; int bd = -1;
-            for (int d = 0; d < T.length; d++) { float v = DigitOcr.dist(f, T[d]); if (v < best) { best = v; bd = d; } }
-            if (best > DARK_REJECT) return null;
+            float[] bb = nearest(T, f);
+            if (bb[0] > DARK_REJECT && i + 1 < gs.size()) {
+                // BlueStacks 1.0.70: «%» в «13.50%» / «11.25%» распался на два куска (кружки не касаются черты) —
+                // пробуем склеить с соседом; принимается, только если склейка похожа на шаблон
+                DigitOcr.Glyph n = gs.get(i + 1);
+                DigitOcr.Glyph mg = new DigitOcr.Glyph(g.x0, n.x1, Math.min(g.y0, n.y0), Math.max(g.y1, n.y1));
+                float[] mb = nearest(T, DigitOcr.feat(m, mg));
+                if (mb[0] <= DARK_REJECT) { bb = mb; i++; }
+            }
+            if (bb[0] > DARK_REJECT) return null;
+            int bd = (int) bb[1];
             sb.append(bd == 10 ? '%' : (char) ('0' + bd));
         }
         return sb.toString();
+    }
+    /** {расстояние, номер} ближайшего шаблона. */
+    private static float[] nearest(float[][] T, float[] f) {
+        float best = Float.MAX_VALUE; int bd = -1;
+        for (int d = 0; d < T.length; d++) { float v = DigitOcr.dist(f, T[d]); if (v < best) { best = v; bd = d; } }
+        return new float[]{best, bd};
     }
     private static float[][] darkT;
     static float[][] darkTemplates() {
@@ -446,6 +479,17 @@ final class BoostReader {
         if (pct == integer || tmpl.indexOf('%') != tmpl.lastIndexOf('%')) return -1;
         if (!tmpl.replace("%", "").equals(cnn)) return -1;
         return hundredths(cnn, integer);
+    }
+    /**
+     * Значение по одним шаблонам (BlueStacks 1.0.70: модель уверенно читает «199.05%» как «190», «76.70%» как «77»,
+     * «15.50%» как «150», а шаблоны — верно, у каждого глифа запас до соседнего шаблона ≥ 4). Формат как у
+     * {@link #agreedValue}; принимать только с подтверждением (второй кадр или сумма источников).
+     */
+    static long templateValue(String tmpl, boolean integer) {
+        if (tmpl == null || tmpl.endsWith("%") == integer || tmpl.indexOf('%') != tmpl.lastIndexOf('%')) return -1;
+        String d = tmpl.replace("%", "");
+        if (d.isEmpty() || d.length() > 9) return -1;
+        return hundredths(d, integer);
     }
     /** Сотые доли значения строки: проценты всегда с двумя знаками («000» = 0.00 %), целые ×100. −1 — не то. */
     static long hundredths(String digits, boolean integer) {
@@ -535,7 +579,13 @@ final class BoostReader {
      */
     static final class Walk {
         static final int RETRY = 0, TAP = 1, DRAG = 2, FINISH = 3, TAP2 = 4; // TAP2: нажать y, затем y1
-        static final int MAX_ACTIONS = 140, TRIES = 3, UNREAD_MAX = 2, PANEL_DRAGS = 2, UP_MAX = 6; // симуляция с промахами: ≤ 92 на «Битве»
+        static final int MAX_ACTIONS = 140, TRIES = 3, UNREAD_MAX = 2, PANEL_DRAGS = 2, UP_MAX = 8;
+        /**
+         * Отчёт 1.0.70: «Экономика» открылась у конца списка (место прокрутки осталось от «Битвы»), первая тяга к началу
+         * не сдвинула список — и 14 верхних строк (зерно, дерево, стройка…) не прочитаны. Теперь ещё 2 попытки, ниже
+         * и с другой точки, со снимком «up» для разбора.
+         */
+        static final int UP_STUCK = 2; // симуляция с промахами: ≤ 92 на «Битве»
         static final class Act {
             final int kind; final int y, y1; final String why, shot;
             Act(int kind, int y, int y1, String why, String shot) { this.kind = kind; this.y = y; this.y1 = y1; this.why = why; this.shot = shot; }
@@ -546,7 +596,10 @@ final class BoostReader {
         final java.util.Map<Integer, Object[]> pending = new java.util.HashMap<>(); // панель прочитана, значение строки ещё нет
         final java.util.Set<Integer> done = new java.util.HashSet<>();
         final java.util.Map<Integer, Integer> tries = new java.util.HashMap<>();
-        int actions, unread, panelDrags, scrolls, beforeIdx = -2, beforeY, upDrags, upIdx = -2, upY; boolean atEnd, listScrolled, topped;
+        int actions, unread, panelDrags, scrolls, beforeIdx = -2, beforeY, upDrags, upIdx = -2, upY, upStuck, fromTmpl, zeros;
+        boolean atEnd, listScrolled, topped;
+        /** Кандидаты «только шаблоны» (Row.tmplValue): {значение, сколько кадров подряд то же}; принят при 2 или по сумме источников. */
+        final java.util.Map<Integer, long[]> cand = new java.util.HashMap<>();
         String end = "";
         Walk(String key) { this.key = key; this.lst = list(key); }
 
@@ -563,15 +616,22 @@ final class BoostReader {
                 if (f.idx == beforeIdx && Math.abs(f.y - beforeY) < 12 * k) atEnd = true;
             }
             for (Row r : p.rows) if (r.idx >= 0 && r.value >= 0 && !values.containsKey(r.idx)) values.put(r.idx, r.value);
+            for (Row r : p.rows) if (r.idx >= 0 && r.value < 0 && r.tmplValue >= 0 && !values.containsKey(r.idx)) candidate(r.idx, r.tmplValue);
             resolvePending();
+            markZeros();
             if (!topped) { // сначала к началу списка: первая строка не первая — тянуть список вниз, пока он движется
                 Row f = p.rows.get(0);
                 boolean moved = upDrags == 0 || f.idx != upIdx || Math.abs(f.y - upY) >= 12 * k;
-                if (f.idx > 0 && p.expanded() == null && moved && upDrags < UP_MAX) {
+                if (!moved) upStuck++;
+                if (f.idx > 0 && p.expanded() == null && (moved || upStuck <= UP_STUCK) && upDrags < UP_MAX) {
                     upDrags++; upIdx = f.idx; upY = f.y;
-                    int dy = p.listBottom - p.listTop - Math.round(120 * k);
-                    int y0 = Math.round(p.listTop + 30 * k);
-                    return new Act(DRAG, y0, y0 + dy, "к началу списка", null);
+                    if (moved) {
+                        int dy = p.listBottom - p.listTop - Math.round(120 * k);
+                        int y0 = Math.round(p.listTop + 30 * k);
+                        return new Act(DRAG, y0, y0 + dy, "к началу списка", null);
+                    }
+                    int y0 = Math.round(p.listTop + (upStuck == 1 ? 110 : 190) * k), y1 = Math.round(p.listBottom - 10 * k);
+                    return new Act(DRAG, y0, y1, "к началу списка, ещё раз", "up" + upStuck);
                 }
                 topped = true;
             }
@@ -585,6 +645,9 @@ final class BoostReader {
                 String shot = null;
                 if (ex.idx >= 0) {
                     boolean again = done.contains(ex.idx); // прошлое сворачивание не сработало — теперь только свернуть
+                    if (!values.containsKey(ex.idx) && ex.partsAll != null && ex.tmplValue >= 0 && ex.tmplValue == ex.partsSum) {
+                        values.put(ex.idx, ex.tmplValue); fromTmpl++; cand.remove(ex.idx); // шаблоны подтверждены суммой источников
+                    }
                     Long v = values.get(ex.idx);
                     JSONObject got = ex.parts != null ? ex.parts : (ex.partsAll != null && v != null && v == ex.partsSum ? ex.partsAll : null);
                     if (got != null) parts.put(ex.idx, got);
@@ -592,8 +655,10 @@ final class BoostReader {
                     else shot = "x" + (ex.idx + 1);
                     done.add(ex.idx);
                     // следующая строка списка видна под панелью и для её панели хватит места — свернуть и раскрыть её
-                    Row nx = p.byIdx(ex.idx + 1);
-                    int ny = Math.round(ex.y + ROW_PITCH * k);
+                    int j = ex.idx + 1; // строки с 0 не раскрываются (источников нет) — через них к следующей
+                    while (j < lst.length && done.contains(j) && p.byIdx(j) != null) j++;
+                    Row nx = p.byIdx(j);
+                    int ny = Math.round(ex.y + (j - ex.idx) * ROW_PITCH * k);
                     // ниже экрана должно остаться содержимого не меньше панели: иначе после сворачивания игра
                     // подтянет список вниз (упор в конец) и второе нажатие придётся не туда
                     int panel = ex.panelBottom - ex.y, below = (lst.length - 1 - p.maxIdx()) * Math.round(ROW_PITCH * k);
@@ -625,6 +690,21 @@ final class BoostReader {
             Act a = drag(p, dy, k, true);
             return new Act(a.kind, a.y, a.y1, a.why, "s" + scrolls);
         }
+        private void candidate(int idx, long v) {
+            long[] c = cand.get(idx);
+            if (c == null || c[0] != v) cand.put(idx, c = new long[]{v, 0});
+            c[1]++;
+            Object[] pd = pending.get(idx);
+            if (c[1] >= 2 || (pd != null && v == (long) (Long) pd[1])) { values.put(idx, v); fromTmpl++; cand.remove(idx); }
+        }
+        /** Значение 0 — источников нет: строка не раскрывается (отчёт 1.0.70: «Битва» 156 с, 71 действие). */
+        private void markZeros() {
+            for (java.util.Map.Entry<Integer, Long> e : values.entrySet())
+                if (e.getValue() == 0 && !done.contains(e.getKey())) {
+                    done.add(e.getKey()); zeros++;
+                    if (!parts.containsKey(e.getKey())) parts.put(e.getKey(), new JSONObject());
+                }
+        }
         private boolean allDone(Page p) { for (Row r : p.rows) if (r.idx >= 0 && !done.contains(r.idx)) return false; return true; }
         private Act drag(Page p, int dy, float k, boolean list) {
             if (list) { listScrolled = true; beforeIdx = p.rows.get(0).idx; beforeY = p.rows.get(0).y; }
@@ -644,7 +724,8 @@ final class BoostReader {
                     if (parts.containsKey(e.getKey())) r.put("parts", parts.get(e.getKey()));
                     rows.put(lst[e.getKey()], r);
                 }
-                return new JSONObject().put("rows", rows).put("read", values.size()).put("of", lst.length).put("parts", parts.size());
+                return new JSONObject().put("rows", rows).put("read", values.size()).put("of", lst.length).put("parts", parts.size())
+                        .put("tmpl", fromTmpl).put("zeros", zeros);
             } catch (JSONException e) { return null; }
         }
         /** Панель прочитана раньше, чем значение строки: источники принимаются, когда значение совпало с их суммой. */
@@ -658,6 +739,10 @@ final class BoostReader {
                 it.remove();
             }
         }
-        String summary() { return values.size() + "/" + lst.length + ", источники " + parts.size() + ", действий " + actions + ", " + end; }
+        String summary() {
+            return values.size() + "/" + lst.length + ", источники " + parts.size() + ", действий " + actions + (end.isEmpty() ? "" : ", " + end)
+                    + (upDrags > 0 ? ", к началу " + upDrags + (upStuck > 0 ? " (стоял " + upStuck + ")" : "") : "")
+                    + (fromTmpl > 0 ? ", по шаблонам " + fromTmpl : "") + (zeros > 0 ? ", нулей " + zeros : "");
+        }
     }
 }
