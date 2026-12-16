@@ -1,0 +1,21 @@
+{
+ "source": "Отчёт 1.0.72 (BlueStacks 720x1280, 16.12 20:49 и 21:00): два «Обхода города» v14 подряд.",
+ "sha256": {
+  "boost_ticker.jpg": "b6703709be3b44837803a7824c8b02f92a27648ed98c297b584efeb8d583a58d",
+  "hall_ticker.jpg": "0aa7bd76c8d82293d3d966013cfa5d7d401f7c6b551e3c4e292ca110e047cbf8",
+  "lab_branch_ticker.jpg": "e31b8b7261963d5f15b406646c0dd6ab1b8d76a7dfe8320b655b82a75da61309",
+  "lab_s2.jpg": "e1ab1e33c209cbd5f6196c26d1ef69a21550cdeae459ee5345667824c840c768",
+  "lab_s3.jpg": "96a4a2aae3bfe5b5c19d5dd4df5f2a8737325ac197354230c2247c76df5e2596",
+  "lord_tree_ticker.jpg": "1d78a86cb4cdf188613dcaef4a03b8427c8e037a0189e4952911903c582f7812",
+  "relics_ticker.jpg": "c8309054758b2fbb92af5c95c7224ab9bfb9fc1fe7e90b363271f1d92c218504"
+ },
+ "notes": {
+  "hall_ticker.jpg": "бегущая строка: верхняя золотая рамка (y≈46) по низу заголовка «Зал чести» — было mentors=other",
+  "lord_tree_ticker.jpg": "«Навык специализации» под бегущей строкой — было «lord after button title=» и lord_lost",
+  "relics_ticker.jpg": "«Зал реликвий» под строкой (второй обход) — было relics=other",
+  "boost_ticker.jpg": "«Усиление» (крестик, заголовок y≈231): строка далеко выше — заголовок сверяется целиком",
+  "lab_branch_ticker.jpg": "окно ветки «Мастерство воина» под строкой — не «lab»",
+  "lab_s2.jpg": "«Мастерство рейнджера» и «колдуна» (0 %) между «Мастерством воина» и «Развитием» (MAX) — по месту, без открытия",
+  "lab_s3.jpg": "последний ряд: «Отряд 1», «Дуэль альянсов» (MAX) и «Отряд 3» (замок) — до панели нет тёмного промежутка"
+ }
+}

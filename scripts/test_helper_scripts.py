@@ -111,7 +111,7 @@ def static_checks():
     # exactly ring_of, tabs under the title, «›», and the close cross / «←» / empty snow. «Назад» only for «Выйти из игры?».
     visit = runner[runner.index('private final class Visit'):runner.index('// ---------- кадр и анализ ----------')]
     assert runner.index('private interface Looked') < runner.index('private final class Visit')
-    assert visit.count('touch(') == 7, 'visit: drags (nudge, centre, list scroll, list replay after «←», «Усиление» list, lord tree) + one tap helper'
+    assert visit.count('touch(') == 8, 'visit: drags (nudge, centre, list scroll, list replay after «←», list to top, «Усиление» list, lord tree) + one tap helper'
     assert visit.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 1 and visit.count('pinchGesture(') == 1
     assert 'touch(a0[0], a0[1], a1[0], a1[1], 700, 120' in visit, 'list scroll is a slow drag'
     assert visit.count('back(') == 3 and visit.count('if (a.exitDialog)') == 3, '«Назад» only inside exit-dialog branches'
@@ -120,7 +120,7 @@ def static_checks():
     assert 'a.ringCenters.size() == of' in visit and 'a.ringCenters.get(idx)' in visit, 'ring button only when the count matches exactly'
     assert 'HelperScript.centerDrag(p[0], p[1], a.w, a.h, top)' in visit and 'CityLocator.toScreen(mapX, mapY, a.fix, a.w, a.h)' in visit
     assert 'a.fix == null || !a.fix.ok()' in visit and 'nudges < NUDGE_MAX' in visit, 'unknown camera → small drag, then skip — never a blind tap'
-    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 6 and visit.count('same(a2)') == 1, 'title re-checked after every tab/page/scroll/«Усиление»/lord-button/lord-tree/bottom-tab step'
+    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 8 and visit.count('same(a2)') == 1, 'title re-checked after every tab/page/scroll/list-to-top/«Усиление»/lord-button/lord-tree/bottom-tab step'
     assert 'stop(false, name + ": экран не узнан' in visit, 'unknown screen → snapshot and stop'
     # route numbers → profile right away (RouteReader); hall mentors are stored by Visit (it knows the tab)
     assert 'readRoute(bm, px, a); // после «Подробностей мощи»' in runner and runner.index('a.powerRows = rows.size();') < runner.index('readRoute(bm, px, a); //')
@@ -280,6 +280,12 @@ def main():
             p = fx / 'report_bs71' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('bs71_' + p.stem + '.raw'))
+        # Report 1.0.72 (BlueStacks 16.12): titles under the news ticker, the last lab row, lab branches by place.
+        man = json.loads((fx / 'report_bs72/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'report_bs72' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('bs72_' + p.stem + '.raw'))
         # Player's video 14.12: Sanctuary «Усиление» tabs (battle/economy lists, two rows expanded, shield tab).
         man = json.loads((fx / 'boost_phone14/manifest.json').read_text(encoding='utf-8'))
         for name, digest in man['sha256'].items():

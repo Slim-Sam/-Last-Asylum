@@ -176,8 +176,16 @@ final class HelperScript {
         float[] an = arrow != null ? arrowTitleAnchor(arrow, w) : cross != null ? crossTitleAnchor(cross, w) : null;
         if (an == null) return "";
         String best = ""; double bs = TITLE_MIN;
+        // Отчёт 1.0.72 (16.12, BlueStacks): верхняя золотая рамка бегущей строки проходит по низу заголовка (y≈47 при
+        // стрелке y≈34), полоса под ней затемняет буквы — «Зал чести», «Навык специализации», «Зал реликвий» не
+        // узнавались, окно считалось чужим (mentors=other, lord_lost). Под строкой сверяются только ряды выше рамки.
+        // Сверка по части рядов различает заголовки хуже (кадр «Зал реликвий» под строкой: relics 0.95, hall 0.81) —
+        // тогда порог выше.
+        int clip = tickerRuleTop(argb, w, h);
+        if (clip >= 0 && !tickerCutsTitle(clip, an[1], w, h)) clip = -1;
+        if (clip >= 0) bs = TITLE_MIN_CLIPPED;
         for (String n : TITLE_NAMES) for (String t : titleSet(n)) {
-            double sc = titleScore(argb, w, h, an[0], an[1], t);
+            double sc = titleScore(argb, w, h, an[0], an[1], t, clip);
             if (sc >= bs) { bs = sc; best = n; }
         }
         return best;
@@ -957,7 +965,12 @@ final class HelperScript {
     }
 
     /** Лучшая корреляция заголовка с шаблоном при сдвигах до ±8 px. */
-    static double titleScore(int[] argb, int w, int h, float left, float cy, String tpl) {
+    static double titleScore(int[] argb, int w, int h, float left, float cy, String tpl) { return titleScore(argb, w, h, left, cy, tpl, -1); }
+    /**
+     * clipY ≥ 0 — верхняя рамка бегущей строки (кадр, px): ряды шаблона, заходящие ниже clipY − 2, не сравниваются.
+     * Меньше {@link #TITLE_MIN_ROWS} рядов выше рамки — заголовок не сверяется (0).
+     */
+    static double titleScore(int[] argb, int w, int h, float left, float cy, String tpl, int clipY) {
         boolean warm = tpl.startsWith("o");
         if (warm) tpl = tpl.substring(1);
         int colon = tpl.indexOf(':');
@@ -969,9 +982,53 @@ final class HelperScript {
         float k = w / 720f; double best = -1;
         for (int dy = -8; dy <= 8; dy += 2) for (int dx = -8; dx <= 8; dx += 2) {
             float[] v = titleCells(argb, w, h, left + dx * k, cy + dy * k, cols, warm);
-            best = Math.max(best, pearson(v, t));
+            int rows = TITLE_ROWS;
+            if (clipY >= 0) { // ряды целиком выше рамки (с запасом 2 px): r-й ряд кончается на top + (r + 1) · cell
+                float cell = 4 * k, top = cy + dy * k - TITLE_ROWS * cell / 2;
+                rows = Math.max(0, Math.min(TITLE_ROWS, (int) Math.floor((clipY - 2 * k - top) / cell)));
+                if (rows < TITLE_MIN_ROWS) continue;
+            }
+            best = Math.max(best, rows == TITLE_ROWS ? pearson(v, t)
+                : pearson(java.util.Arrays.copyOf(v, rows * cols), java.util.Arrays.copyOf(t, rows * cols)));
         }
         return best;
+    }
+    /** Сколько рядов шаблона (из {@link #TITLE_ROWS}) нужно выше бегущей строки, чтобы сверять заголовок. */
+    static final int TITLE_MIN_ROWS = 7;
+    /** Порог заголовка, сверенного только по рядам выше бегущей строки. */
+    static final double TITLE_MIN_CLIPPED = 0.90;
+    /**
+     * Полоса бегущей строки (от верхней рамки clipY вниз ≈ 0.05 h) задевает полосу заголовка с серединой cy (12 рядов
+     * по 4 ед. 720 и сдвиг поиска ±8). Строка далеко выше («Усиление»: заголовок y≈231) или ниже — заголовок целиком.
+     */
+    static boolean tickerCutsTitle(int clipY, float cy, int w, int h) {
+        float k = w / 720f, half = TITLE_ROWS * 2 * k + 8 * k;
+        return clipY <= cy + half && clipY + 0.05f * h >= cy - half;
+    }
+
+    /**
+     * Верхняя золотая рамка бегущей строки (кадр, px) или −1. Те же признаки, что {@link HeroScreen#hasTallTickerRules}:
+     * две тонкие золотые полосы во всю ширину на высоте полосы друг от друга, между ними темно.
+     */
+    static int tickerRuleTop(int[] argb, int w, int h) {
+        if (w < 64 || h < 64) return -1;
+        boolean is169 = (w / (float) h) > 0.51f;
+        int y0 = Math.round((is169 ? .02f : .06f) * h), y1 = Math.round((is169 ? .12f : .14f) * h);
+        int x0 = Math.round(.02f * w), x1 = Math.round(.98f * w), n = x1 - x0;
+        float[] frac = new float[y1 - y0];
+        for (int y = y0; y < y1; y++) {
+            int gold = 0;
+            for (int x = x0; x < x1; x++) {
+                int c = argb[y * w + x], r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                if (r >= 150 && g >= 110 && b <= 120 && r - b >= 60) gold++;
+            }
+            frac[y - y0] = gold / (float) n;
+        }
+        int minGap = Math.round(.028f * h), maxGap = Math.round(.048f * h);
+        for (int a = 0; a < frac.length; a++)
+            for (int b = a + minGap; b <= Math.min(frac.length - 1, a + maxGap); b++)
+                if (Math.max(frac[a], frac[b]) >= .45f && Math.min(frac[a], frac[b]) >= .20f && frac[(a + b) / 2] < .10f) return y0 + a;
+        return -1;
     }
     private static double pearson(float[] a, float[] b) {
         double sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0; int n = a.length;

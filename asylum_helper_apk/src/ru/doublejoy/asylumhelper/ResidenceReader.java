@@ -771,4 +771,40 @@ final class ResidenceReader {
         }
         return new JSONObject().put("buildings", bs).put("levels", n).put("unread", unread).put("gaps", acc.gaps);
     }
+
+    /**
+     * Дозапись (отчёт 1.0.72: второй обход открыл вкладки у конца списка, 6 чисел затёрли 53): здания прошлого чтения
+     * prev, которых в v нет или они в v пустые, остаются на своём месте с "old": 1; новые здания v — после них.
+     * Здания без имени ("?") прошлого чтения не переносятся. Сколько взято — "kept". prev null — v как есть.
+     */
+    static void mergeKept(JSONObject prev, JSONObject v) throws JSONException {
+        JSONArray pb = prev == null ? null : prev.optJSONArray("buildings"), nb = v.optJSONArray("buildings");
+        if (pb == null || nb == null) return;
+        java.util.Map<String, JSONObject> fresh = new java.util.LinkedHashMap<>();
+        List<JSONObject> unnamed = new ArrayList<>();
+        for (int i = 0; i < nb.length(); i++) {
+            JSONObject b = nb.optJSONObject(i); if (b == null) continue;
+            String name = b.optString("name", "?");
+            if ("?".equals(name) || name.isEmpty() || fresh.containsKey(name)) unnamed.add(b); else fresh.put(name, b);
+        }
+        JSONArray out = new JSONArray(); int kept = 0;
+        java.util.Set<String> used = new java.util.HashSet<>();
+        for (int i = 0; i < pb.length(); i++) {
+            JSONObject b = pb.optJSONObject(i); if (b == null) continue;
+            String name = b.optString("name", "?");
+            if ("?".equals(name) || name.isEmpty() || !used.add(name)) continue;
+            JSONObject f = fresh.get(name);
+            if (f != null && hasData(f)) out.put(f);
+            else if (hasData(b)) { JSONObject o = new JSONObject(b.toString()); o.put("old", 1); out.put(o); kept++; }
+            else if (f != null) out.put(f);
+        }
+        for (java.util.Map.Entry<String, JSONObject> e : fresh.entrySet()) if (!used.contains(e.getKey())) out.put(e.getValue());
+        for (JSONObject b : unnamed) out.put(b);
+        v.put("buildings", out);
+        if (kept > 0) v.put("kept", kept);
+    }
+    private static boolean hasData(JSONObject b) {
+        JSONArray r = b.optJSONArray("rows"), l = b.optJSONArray("levels");
+        return (r != null && r.length() > 0) || (l != null && l.length() > 0);
+    }
 }

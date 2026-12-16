@@ -852,6 +852,32 @@ final class ScriptRunner {
             resBegin(t);
             tapThen(fx, fy, () -> look((bm, a) -> {
                 if (!same(a)) { resEnd(); skip(bm, "t" + (t + 1) + "_lost", "tab_lost"); return; }
+                if (scrollsFor(t) > 0 && expandKey(t) == null) { prev = a.grid; bm.recycle(); toTop(t, 0); return; }
+                tabFrame(bm, a, t);
+            }), GESTURE_SETTLE_MS);
+        }
+        /**
+         * Отчёт 1.0.72 (16.12, второй обход подряд): игра помнит прокрутку вкладки — «Обзор» и «Отправить» Резиденции
+         * открылись у конца списка, прочитано 6 и 5 чисел вместо 53 и 21, и неполное чтение заменило полное. Перед
+         * чтением вкладка с прокруткой тянется к началу (свайп вниз), пока картинка меняется; кадр начала — первый.
+         */
+        private void toTop(final int t, final int n) {
+            float[] y = swipe(t, true);
+            if (y == null) { look((bm, a) -> { if (!same(a)) { resEnd(); skip(bm, "t" + (t + 1) + "_lost", "tab_lost"); return; } tabFrame(bm, a, t); }); return; }
+            float[] a0 = frac(0.5, y[1]), a1 = frac(0.5, y[0]);
+            setStatus(name + ": к началу списка · " + (n + 1));
+            touch(a0[0], a0[1], a1[0], a1[1], 700, 120, () -> post(() -> look((bm, a) -> {
+                if (!same(a)) { resEnd(); skip(bm, "t" + (t + 1) + "_top_lost", "tab_lost"); return; }
+                double d = HelperScript.gridDiff(prev, a.grid);
+                prev = a.grid;
+                if (d >= 2.5 && n + 1 < Math.max(TOP_MIN_DRAGS, scrollsFor(t))) { bm.recycle(); toTop(t, n + 1); return; }
+                if (n > 0) note(key + " top t" + (t + 1) + "=" + n);
+                tabFrame(bm, a, t);
+            }), 900));
+        }
+        private static final int TOP_MIN_DRAGS = 4;
+        /** Кадр вкладки t (после нажатия или у начала списка): чтение, снимок, раскрытие/прокрутка дальше. */
+        private void tabFrame(Bitmap bm, Analysis a, final int t) {
                 resFeed(a); bldFeed(a);
                 JSONArray tk = cur.optJSONArray("tab_keys");
                 if (a.mentors != null && tk != null) {
@@ -862,7 +888,6 @@ final class ScriptRunner {
                 String bk = expandKey(t);
                 if (bk != null) { new Expand(bk, t, () -> { tab++; nextTab(); }).step(); return; }
                 openUnread(a, () -> scroll(t, () -> { resEnd(); tab++; nextTab(); }));
-            }), GESTURE_SETTLE_MS);
         }
         private void nextPage(final float[] chev) {
             int pages = cur.optInt("pages", 0);
@@ -897,9 +922,11 @@ final class ScriptRunner {
         }
         /** Прокрутка списка снизу вверх; снимок после каждой, пока картинка меняется. */
         /** Проводка прокрутки вкладки t: {yA, yB} долей экрана; null — за краем. */
-        private float[] swipe(int t) {
+        private float[] swipe(int t) { return swipe(t, false); }
+        /** full — обычный (длинный) свайп окна без поправки swipe вкладки: к началу списка точность не нужна. */
+        private float[] swipe(int t, boolean full) {
             float kk = lastW / 720f, yA, yB;
-            int sw = swipeFor(t);
+            int sw = full ? 0 : swipeFor(t);
             if (anchorCross) { yA = (anchor[1] + 640 * kk) / lastH; yB = (anchor[1] + (640 - (sw > 0 ? sw : 360)) * kk) / lastH; }
             else { yA = 0.74f; yB = sw > 0 ? yA - sw * kk / lastH : 0.36f; }
             return yA > 0.95f || yB < 0.05f ? null : new float[]{yA, yB};
@@ -1173,9 +1200,23 @@ final class ScriptRunner {
                 JSONObject v = resOv != null ? ResidenceReader.overviewJson(resOv) : ResidenceReader.sendJson(resSnd);
                 int n = v.optInt(resOv != null ? "rows" : "levels", 0);
                 note(key + " " + resKey + ": " + n + " чисел, не прочитано " + v.optInt("unread") + ", разрывов " + v.optInt("gaps"));
-                if (n > 0) storeRoute("residence", resKey, v);
+                if (n > 0) storeResidence(resKey, v);
             } catch (Exception e) { note(key + " " + resKey + ": " + e); }
             resOv = null; resSnd = null; resKey = null;
+        }
+
+        /**
+         * Резиденция в профиль с дозаписью: здания прошлого чтения, которых в этом нет (не попали в кадр, окно
+         * потеряно на середине), остаются ("old": 1, счёт — "kept"). Отчёт 1.0.72: шесть чисел затёрли 53.
+         */
+        private void storeResidence(final String tabKey, final JSONObject v) {
+            final long now = System.currentTimeMillis();
+            String change = ProfileDb.get(ctx).editRoot(root -> {
+                JSONObject route = root.optJSONObject("account_route"), sec = route == null ? null : route.optJSONObject("residence");
+                ResidenceReader.mergeKept(sec == null ? null : sec.optJSONObject(tabKey), v);
+                return RouteReader.apply(root, "residence", tabKey, v, now);
+            });
+            if (change != null) { routeReads++; note("route residence/" + tabKey); }
         }
 
         /** Ключ вкладки, строки которой раскрываются (open.expand + tab_keys battle/economy); null — обычная прокрутка. */

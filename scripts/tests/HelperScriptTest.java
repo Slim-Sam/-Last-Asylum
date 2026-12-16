@@ -1021,7 +1021,7 @@ public class HelperScriptTest {
             int[] win = RelicReader.window(rw, rwp, HelperScript.closeCross(rwp, rw.getWidth(), rw.getHeight()), rocr, urd, -9, 0, null);
             ok(win[0] >= 0 && "Панацея".equals(urd[win[0]]) && win[1] == 4, "окно реликвии: «Панацея», «Уровень: 4 → 5» → уровень 4");
             String[][] labs = {{"lab_bs", "Экономика=85,Герой=42,Процветающая экономика=56,Солдат=93,Отряд 2=11,Полное развитие=77"},
-                    {"lab_phone", "Атакующая тактика=28,Защитная тактика=2,Мастерство воина=12,Развитие=max,Дуэль альянсов=max"}};
+                    {"lab_phone", "Атакующая тактика=28,Защитная тактика=2,Мастерство воина=12,Мастерство рейнджера=0,Мастерство колдуна=0,Развитие=max,Дуэль альянсов=max"}};
             LabReader.Page lp = null; LabReader.Acc la = null;
             for (String[] e : labs) {
                 Bitmap f = bf.get(e[0]); int[] px = pixels(f);
@@ -1035,7 +1035,7 @@ public class HelperScriptTest {
             }
             int want0 = 0;
             for (LabReader.Tile t : lp.unread) if ("pct".equals(t.state) && t.pct == 0 && la.wanted(t)) want0++;
-            ok(want0 == 2, "телефон: две плитки 0% без подписи — их стоит открыть (окно ветки даст название)");
+            ok(want0 == 0, "телефон: две плитки 0% без подписи между «Мастерством воина» и MAX — по месту (конец группы в кадре), открывать нечего (отчёт 1.0.72)");
             Bitmap lb = bf.get("lab_branch_bs"); int[] lbp = pixels(lb);
             int btl = LabReader.branchTitle(lb, lbp, HelperScript.backArrow(lbp, lb.getWidth(), lb.getHeight()), rocr, -9, 0, null);
             ok(btl >= 0 && "Процветающая экономика".equals(LabReader.BRANCHES[btl]), "окно ветки: заголовок «Процветающая экономика»");
@@ -1101,6 +1101,52 @@ public class HelperScriptTest {
                 JSONObject crowOpen = null;
                 for (int i = 0; i < cs14.steps.length(); i++) if ("crow".equals(cs14.steps.getJSONObject(i).optString("key"))) crowOpen = cs14.steps.getJSONObject(i).getJSONArray("open").getJSONObject(0);
                 ok(cs14.version >= 14 && crowOpen != null && crowOpen.getInt("ring") == 1 && crowOpen.getInt("ring_of") == 2, "обход v14: Гнездо ворона — кольцо, кнопка «Ворон» (2-я из 2)");
+            }
+            // --- отчёт 1.0.72 (BlueStacks 16.12, два обхода подряд) ---
+            {
+                java.util.function.Function<String, Bitmap> L = nm -> { try { return load(new File(raw, "bs72_" + nm + ".raw")); } catch (Exception e) { throw new RuntimeException(e); } };
+                String[][] tt = {{"hall_ticker", "hall"}, {"lord_tree_ticker", "lord_tree"}, {"relics_ticker", "relics"}, {"boost_ticker", "boost"}, {"lab_branch_ticker", ""}};
+                for (String[] c : tt) {
+                    Bitmap f = L.apply(c[0]); int[] px = pixels(f); int fw = f.getWidth(), fh = f.getHeight();
+                    float[] cr = HelperScript.closeCross(px, fw, fh), ar = cr != null ? null : HelperScript.backArrow(px, fw, fh);
+                    ok(HeroScreen.hasScrollingTopBanner(f) && (c[1].isEmpty() || HelperScript.tickerRuleTop(px, fw, fh) >= 0), c[0] + ": бегущая строка найдена");
+                    String got = HelperScript.titleName(px, fw, fh, ar, cr);
+                    ok(c[1].equals(got), "отчёт 1.0.72: " + c[0] + " под бегущей строкой → «" + c[1] + "» (" + got + ")");
+                }
+                Bitmap s2 = L.apply("lab_s2"); int[] s2p = pixels(s2);
+                LabReader.Page p2 = LabReader.page(s2, s2p, HelperScript.backArrow(s2p, s2.getWidth(), s2.getHeight()), rocr);
+                StringBuilder q2 = new StringBuilder(); int un2 = 0;
+                if (p2 != null) { for (LabReader.Tile t : p2.tiles) if (t.branch >= 0) q2.append(LabReader.BRANCHES[t.branch]).append('=').append("pct".equals(t.state) ? String.valueOf(t.pct) : t.state).append(';'); un2 = p2.unread.size(); }
+                ok(p2 != null && q2.toString().contains("Мастерство рейнджера=0;") && q2.toString().contains("Мастерство колдуна=0;") && un2 == 0,
+                        "отчёт 1.0.72: «Мастерство рейнджера» и «колдуна» по месту между «Мастерством воина» и «Развитием» (MAX), открывать нечего " + q2);
+                Bitmap s3 = L.apply("lab_s3"); int[] s3p = pixels(s3);
+                LabReader.Page p3 = LabReader.page(s3, s3p, HelperScript.backArrow(s3p, s3.getWidth(), s3.getHeight()), rocr);
+                StringBuilder q3 = new StringBuilder();
+                if (p3 != null) for (LabReader.Tile t : p3.tiles) if (t.branch >= 0) q3.append(LabReader.BRANCHES[t.branch]).append('=').append(t.state).append(';');
+                ok(p3 != null && p3.tiles.size() == 6 && q3.toString().contains("Отряд 1=max;") && q3.toString().contains("Дуэль альянсов=max;") && q3.toString().contains("Отряд 3=locked;"),
+                        "отчёт 1.0.72: последний ряд Лаборатории (до панели без промежутка) и закрытая ветка читаются " + q3);
+                LabReader.Acc acc = new LabReader.Acc();
+                for (int ri = 0; ri < 9; ri++) { LabReader.Tile pt = new LabReader.Tile(); pt.state = "pct"; pt.pct = 50; acc.put(LabReader.ORDER[ri] - 1, pt); } // ряды выше — из кадров до s2
+                acc.add(LabReader.page(L.apply("lab_s2"), s2p, HelperScript.backArrow(s2p, s2.getWidth(), s2.getHeight()), rocr));
+                int wanted3 = 0;
+                for (LabReader.Tile t : p3.unread) if (acc.wanted(t)) wanted3++;
+                ok(wanted3 == 0, "после кадра s2 плитки 0 % в s3 (без соседа сверху) не открываются — их ветки уже прочитаны");
+                // Резиденция: неполное чтение (вкладка открылась у конца списка) не затирает полное
+                JSONObject prevR = new JSONObject().put("buildings", new JSONArray()
+                        .put(new JSONObject().put("name", "Лазарет").put("rows", new JSONArray().put(1).put(2)))
+                        .put(new JSONObject().put("name", "Ферма").put("rows", new JSONArray().put(3)))
+                        .put(new JSONObject().put("name", "Хижина строителя").put("rows", new JSONArray().put(4))));
+                JSONObject curR = new JSONObject().put("buildings", new JSONArray()
+                        .put(new JSONObject().put("name", "Хижина строителя").put("rows", new JSONArray().put(5)))
+                        .put(new JSONObject().put("name", "Ферма").put("rows", new JSONArray()))
+                        .put(new JSONObject().put("name", "?").put("rows", new JSONArray().put(6))));
+                ResidenceReader.mergeKept(prevR, curR);
+                JSONArray mb = curR.getJSONArray("buildings");
+                ok(mb.length() == 4 && "Лазарет".equals(mb.getJSONObject(0).getString("name")) && mb.getJSONObject(0).getInt("old") == 1
+                        && "Ферма".equals(mb.getJSONObject(1).getString("name")) && mb.getJSONObject(1).getJSONArray("rows").length() == 1
+                        && mb.getJSONObject(2).getJSONArray("rows").getInt(0) == 5 && !mb.getJSONObject(2).has("old")
+                        && "?".equals(mb.getJSONObject(3).getString("name")) && curR.getInt("kept") == 2,
+                        "отчёт 1.0.72: Резиденция с дозаписью — пропущенные и пустые здания из прошлого чтения, новые значения поверх " + mb);
             }
             ok(HelperScript.parse(read(new File(repoDir, "city_sweep.json")), "repo").version >= 13, "обход города v13");
         }

@@ -26,6 +26,8 @@ final class LabReader {
 
     static final float[] COL_X0 = {41, 268, 495};            // левый край плиток (ширина 184)
     static final float TILE_W = 184, TILE_MIN_H = 260, TILE_MAX_H = 316;
+    /** Высота плитки (BlueStacks 16.12: 272→563, 575→867, 441→733) — для последнего ряда, под которым нет тёмного промежутка. */
+    static final float TILE_NOM_H = 291;
     static final float TOP_BELOW_ARROW = 212, FOOT_FROM_BOTTOM = 227;
     static final float PCT_Y0 = 168, PCT_Y1 = 220;            // процент — от верха плитки
     static final float NAME_Y0 = 226, NAME_Y1 = 286;          // подпись (одна или две строки)
@@ -71,7 +73,15 @@ final class LabReader {
                 int a = i, b = i;
                 while (a - 1 >= 0 && g.get(a - 1).branch < 0) a--;
                 while (b + 1 < g.size() && g.get(b + 1).branch < 0) b++;
-                boolean bounded = a > 0 && b + 1 < g.size();
+                // Граница группы тоже сосед: за последней плиткой «в работе» в кадре сразу идёт MAX/замок — ранги до
+                // конца группы (14) все здесь; перед первой MAX/замком сразу плитка «в работе» — с начала группы (13).
+                // Отчёт 1.0.72: «Мастерство рейнджера» и «колдуна» (0 %, подписи не прочитаны) между «Мастерством
+                // воина» и «Развитием» (MAX) — открывалась одна и та же ветка дважды, «колдун» не читался.
+                int si = sorted.indexOf(g.get(b)), sa = sorted.indexOf(g.get(a));
+                boolean endSeen = grp == 0 && b + 1 == g.size() && si + 1 < sorted.size()
+                    && sorted.get(si + 1).state != null && !"pct".equals(sorted.get(si + 1).state);
+                boolean startSeen = grp == 1 && a == 0 && sa > 0 && "pct".equals(sorted.get(sa - 1).state);
+                boolean bounded = (a > 0 || startSeen) && (b + 1 < g.size() || endSeen);
                 if (bounded && b - a + 1 == hi - lo - 1) {
                     int br = ORDER[lo + 1 + (i - a)] - 1;
                     if (TextMatch.plausible(t.nameRead, BRANCHES[br])) { t.branch = br; t.byContext = true; changed = true; }
@@ -137,6 +147,7 @@ final class LabReader {
         int top = Math.round(arrow[1] + TOP_BELOW_ARROW * k), foot = Math.round(h - FOOT_FROM_BOTTOM * k);
         if (foot - top < TILE_MIN_H * k) return null;
         Page p = new Page();
+        boolean[][] gaps = new boolean[3][];
         for (int c = 0; c < 3; c++) {
             int x0 = Math.round((COL_X0[c] + 14) * k), x1 = Math.round((COL_X0[c] + TILE_W - 14) * k);
             // строки-промежутки между плитками — тёмно-синие по всей ширине колонки
@@ -151,18 +162,38 @@ final class LabReader {
                     s0 = -1;
                 }
             }
+            gaps[c] = gap;
             int s = -1;
             for (int y = 0; y <= gap.length; y++) {
                 boolean in = y < gap.length && !gap[y];
                 if (in && s < 0) s = y;
                 if (!in && s >= 0) {
                     int t0 = top + s, t1 = top + y; s = -1;
+                    // Отчёт 1.0.72 (16.12): под последним рядом («Отряд 1», «Дуэль альянсов» MAX) до панели очереди
+                    // светлее промежутка — полоса упиралась в панель и ряд не читался никогда. Плитка целиком выше
+                    // панели (от верха до панели не меньше высоты плитки) — берётся по номинальной высоте.
+                    if (t1 >= foot - 2 && t0 > top + 2 && foot - t0 >= Math.round((TILE_NOM_H + 6) * k)) t1 = t0 + Math.round(TILE_NOM_H * k);
                     if (t0 <= top + 2 || t1 >= foot - 2) continue; // обрезана баннером или панелью
                     if (t1 - t0 < TILE_MIN_H * k || t1 - t0 > TILE_MAX_H * k) continue;
                     Tile t = tile(bm, px, w, k, c, t0, t1, ocr);
                     p.tiles.add(t);
                 }
             }
+        }
+        // Закрытая ветка («Отряд 3», замок) тёмная, как промежуток: её полоса рвётся на куски и плитка не находилась.
+        // Ряд известен по соседней колонке (верх в пределах 8 ед.) — плитка этой колонки в том же ряду берётся по
+        // номинальной высоте, если внутри не меньше 40 % строк — не промежуток (пустая клетка конца сетки — сплошь фон).
+        List<Integer> rowTops = new ArrayList<>();
+        for (Tile t : p.tiles) { boolean seen = false; for (int r : rowTops) if (Math.abs(r - t.top) <= 8 * k) seen = true; if (!seen) rowTops.add(t.top); }
+        int nom = Math.round(TILE_NOM_H * k);
+        for (int c = 0; c < 3; c++) for (int rt : rowTops) {
+            boolean have = false;
+            for (Tile t : p.tiles) if (t.col == c && Math.abs(t.top - rt) <= 8 * k) have = true;
+            if (have || rt <= top + 2 || rt + nom >= foot - 2) continue;
+            int solid = 0;
+            for (int y = rt; y < rt + nom; y++) if (!gaps[c][y - top]) solid++;
+            if (solid * 10 < nom * 4) continue;
+            p.tiles.add(tile(bm, px, w, k, c, rt, rt + nom, ocr));
         }
         if (p.tiles.isEmpty()) return null;
         context(p.tiles);
