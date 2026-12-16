@@ -2,7 +2,7 @@
   "version": "1.0.71",
   "version_code": 71,
   "baseline_release": "helper-v1.0.70",
-  "status": "prepared_not_published",
+  "status": "published",
   "checks": [
     {
       "suite": "scripts/test_account_observations.py",
@@ -721,5 +721,18 @@
     "Android classes are fully compiled only in CI (no android.jar locally).",
     "The player's command «Собирай» authorizes exactly one build and publication."
   ],
-  "publication_status": "not_published"
+  "publication_status": "published_verified",
+  "publication": {
+    "source_sha": "d057a6d84162904cc30df56743fe4d04a48dff68",
+    "run_id": 49769426248,
+    "publish_job_id": 153324118351,
+    "courier_run_id": 49769548180,
+    "run_conclusion": "success",
+    "release": "helper-v1.0.71",
+    "asset": "Asylum_Helper_1.0.71.apk",
+    "size": 3375802,
+    "sha256": "596ec103172770f0103e5ed007378936cec8a4ad230cd3b51fbd1f24d0552e79",
+    "signing_cert_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "verified_by": "GitHub API asset digest + build annotations (asset host not reachable from sandbox)"
+  }
 }
