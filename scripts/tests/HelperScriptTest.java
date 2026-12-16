@@ -59,7 +59,7 @@ public class HelperScriptTest {
             ok(!"sweep".equals(st.getString("op")) && !"probe".equals(st.getString("op")), "обход города: шаг " + (i + 1) + " — не змейка и не разведка");
             if ("visit".equals(st.getString("op"))) route.append(route.length() == 0 ? "" : ",").append(st.getString("key"));
         }
-        ok("temple,hall,res,sanct".equals(route.toString()), "маршрут: Храм → Зал чести → Резиденция → Святилище (" + route + ")");
+        ok("temple,hall,res,sanct,lord".equals(route.toString()), "маршрут: Храм → Зал чести → Резиденция → Святилище → Статуя лорда (" + route + ")");
         // 15.12: «Обход города» — один большой скрипт (разведка зданий слита в него), отдельной разведки нет.
         ok(!new File(repoDir, "city_buildings_recon.json").exists(), "отдельного скрипта разведки нет — всё в «Обходе города»");
         int scriptFiles = 0;
@@ -382,6 +382,10 @@ public class HelperScriptTest {
             Bitmap bp = load(new File(raw, "bs67_probe_base.raw")); int[] bpp = pixels(bp);
             CityLocator.Fix bf = loc.locate(bpp, bp.getWidth(), bp.getHeight(), CityLocator.uiTop(HelperScript.avatarTop(bpp, bp.getWidth(), bp.getHeight()), bp.getWidth()));
             ok(bf != null && bf.ok() && Math.abs(bf.camX - 1004) <= 8 && Math.abs(bf.camY - 56) <= 8, "BlueStacks 1.0.67: камера ≈ 1004,56");
+            if (bf != null) { // 1.0.67: разведка нажала «Статую лорда» в x0.261 y0.729 — и открылось её кольцо (ring_statue)
+                float[] ls = CityLocator.toScreen(1166, 955, bf, bp.getWidth(), bp.getHeight());
+                ok(Math.hypot(ls[0] - 0.261 * bp.getWidth(), ls[1] - 0.729 * bp.getHeight()) <= 45, "точка «Статуи лорда» 1166,955 → " + (int) ls[0] + "," + (int) ls[1] + " ≈ место нажатия 1.0.67, открывшего её кольцо");
+            }
             // Точки зданий маршрута (city_sweep.json) на кадрах видео игрока: на корпусе, не на значке над крышей, в зоне нажатия.
             JSONObject rc = rm.getJSONObject("city");
             java.util.Map<String, float[]> pts = new java.util.HashMap<>();
@@ -803,6 +807,91 @@ public class HelperScriptTest {
             String vtxt = CityStats.text(new JSONObject().put("vip", CityStats.vip(vroot.getJSONObject("account_route"))));
             ok(vtxt.startsWith("VIP 11 (значок в городе) даёт: стройка +45%, исследования +15%, лечение +10%, зерно +25%") && vtxt.contains("герои (здоровье, атака, защита) +2.5%")
                     && !vtxt.contains("обучение") && CityStats.vip(new JSONObject()) == null, "расчёт: что даёт VIP 11 — " + vtxt);
+        }
+        // --- Статуя лорда (игрок 16.12): «Зал специализации» → кнопка «Навык специализации» → дерево узлов ---
+        {
+            JSONObject lm = new JSONObject(read(new File(repoDir.getAbsoluteFile().getParentFile(), "scripts/fixtures/lord_bs16/manifest.json")));
+            JSONObject lt = lm.getJSONObject("titles");
+            for (String nm : JSONObject.getNames(lt)) {
+                Bitmap f = load(new File(raw, "lord16_" + nm.replace(".jpg", "") + ".raw")); int[] px = pixels(f);
+                float[] ar = HelperScript.backArrow(px, f.getWidth(), f.getHeight()), cr = HelperScript.closeCross(px, f.getWidth(), f.getHeight());
+                ok(ar != null && cr == null && Math.abs(ar[0] - 59) <= 4 && Math.abs(ar[1] - 34) <= 4, nm + ": стрелка «←» (59,34)" + ("hall.jpg".equals(nm) ? " — и под золотой полосой шапки" : ""));
+                String got = HelperScript.titleName(px, f.getWidth(), f.getHeight(), ar, cr);
+                ok(lt.getString(nm).equals(got), nm + ": заголовок «" + lt.getString(nm) + "» (узнан: «" + got + "»)");
+                float[] b = HelperScript.findButton(px, f.getWidth(), f.getHeight(), "lord_skill");
+                if ("hall.jpg".equals(nm)) ok(b != null && Math.abs(b[0] - 631) <= 6 && Math.abs(b[1] - 1091) <= 6 && b[2] >= 0.9, "hall: кнопка «Навык специализации» — середина книги (631,1091)");
+                else ok(b == null, nm + ": в дереве кнопки «Навык специализации» нет — нажимать нечего");
+            }
+            // кнопка не находится на других окнах и в городе; окна маршрута не принимаются за окна лорда
+            for (String nm : new String[]{"route14_hall_ranger", "route14_survivors_all", "route14_statue_ranger", "route14_boost_battle", "bs69_hall_warrior", "bs69_survivors_overview",
+                    "bs69_statue_warrior", "bs69_profile", "prof14_profile", "prof14_power_top", "prof14_arrow_lab", "prof14_arrow_squad", "prof14_city", "bs67_ring_statue", "bs67_probe_base"}) {
+                Bitmap f = load(new File(raw, nm + ".raw")); int[] px = pixels(f);
+                float[] ar = HelperScript.backArrow(px, f.getWidth(), f.getHeight()), cr = HelperScript.closeCross(px, f.getWidth(), f.getHeight());
+                String got = HelperScript.titleName(px, f.getWidth(), f.getHeight(), ar, cr);
+                ok(HelperScript.findButton(px, f.getWidth(), f.getHeight(), "lord_skill") == null && !got.startsWith("lord"), nm + ": не окно лорда и нет кнопки «Навык специализации»");
+            }
+            // дерево: номера рядов, «N/M» каждого узла, уровень лорда
+            Bitmap tb = load(new File(raw, "lord16_tree_bottom.raw")), tt = load(new File(raw, "lord16_tree_top.raw"));
+            LordReader.Page pb = LordReader.page(tb, pixels(tb), tb.getWidth(), tb.getHeight()), pt = LordReader.page(tt, pixels(tt), tt.getWidth(), tt.getHeight());
+            JSONObject ln = lm.getJSONObject("nodes");
+            ok(pb.nodes.toString().equals("[" + ln.getString("tree_bottom.jpg").replace(" ", ", ") + "]") && pb.rows.keySet().toString().equals("[1, 5, 10, 15, 20]") && pb.level == 52,
+                "дерево, низ: ряды 1–20, все 12 подписей и Lv.52 — " + pb);
+            ok(pt.nodes.toString().equals("[" + ln.getString("tree_top.jpg").replace(" ", ", ") + "]") && pt.rows.keySet().toString().equals("[40, 45, 50, 55, 60]") && pt.level == 52,
+                "дерево, верх: ряды 40–60 (55 и 60 серые), 14 подписей и Lv.52 — " + pt);
+            // прокрутка: снизу — к верху, верх виден и низ уже был — конец; только свайпы в промежутке между колонками
+            LordReader.Walk lw = new LordReader.Walk();
+            LordReader.Walk.Act a1 = lw.next(pb, 720, 1280), a2 = lw.next(pt, 720, 1280);
+            ok(a1.kind == LordReader.Walk.DRAG && a1.y1 > a1.y && Math.abs(a1.x - 263) < 1 && a1.y >= 300 && a1.y1 <= 1000 && a2.kind == LordReader.Walk.FINISH,
+                "дерево: от низа свайп вниз (к верху дерева) в промежутке x 263, затем конец");
+            JSONObject lj = lw.acc.json();
+            ok(lj.getString("job").equals("Умелец") && lj.getInt("level") == 52 && lj.getInt("read") == 26 && lj.getInt("of") == 35 && !lj.has("free")
+                && lj.getJSONObject("nodes").getInt("1001") == 5 && lj.getJSONObject("nodes").getInt("1019") == 5 && lj.getJSONObject("nodes").getInt("3206") == 1
+                && lj.getJSONObject("nodes").getInt("1024") == 0 && !lj.getJSONObject("nodes").has("1011"), "дерево в базу: Умелец Lv.52, 26 из 35 узлов (ряды 25–35 не видны — свободные очки не считаются)");
+            LordReader.Walk lw2 = new LordReader.Walk();
+            LordReader.Walk.Act b1 = lw2.next(pt, 720, 1280), b2 = lw2.next(pb, 720, 1280);
+            ok(b1.kind == LordReader.Walk.DRAG && b1.y1 < b1.y && b2.kind == LordReader.Walk.FINISH, "дерево открылось сверху: свайп вверх (к ряду 1), затем конец");
+            LordReader.Walk lw3 = new LordReader.Walk();
+            lw3.next(pb, 720, 1280); LordReader.Walk.Act c2 = lw3.next(pb, 720, 1280);
+            ok(c2.kind == LordReader.Walk.FINISH, "кадр после свайпа не сдвинулся, ряд 1 виден — конец (без бесконечных свайпов)");
+            LordReader.Walk lw4 = new LordReader.Walk(); int drags = 0;
+            for (int i = 0; i < 40; i++) { LordReader.Walk.Act x = lw4.next(new LordReader.Page(), 720, 1280); if (x.kind != LordReader.Walk.DRAG) break; drags++; }
+            ok(drags <= HelperScript.LORD_DRAGS, "пустые кадры: не больше " + HelperScript.LORD_DRAGS + " свайпов (" + drags + ")");
+            // полное дерево: свободные очки = уровень − вложено
+            LordReader.Acc full = new LordReader.Acc(); full.level = 52;
+            for (int ri = 0; ri < LordReader.ROWS.length; ri++) {
+                LordReader.Page fp = new LordReader.Page();
+                for (int c = 0; c < 3; c++) if (LordReader.IDS[0][ri][c] != 0) fp.nodes.add(new LordReader.Node(LordReader.ROWS[ri], c, ri == 0 && c == 0 ? 5 : 1, LordReader.MAX[0][ri][c]));
+                full.add(fp);
+            }
+            JSONObject fj = full.json();
+            ok(fj.getInt("read") == 35 && fj.getInt("spent") == 39 && fj.getInt("free") == 13, "все 35 узлов: вложено 39, свободно 52 − 39 = 13");
+            // таблицы LordReader = helper_data.json lord_skills (build_lord_skills.py)
+            JSONObject hd = new JSONObject(read(new File(a[0], "helper_data.json"))).getJSONObject("lord_skills");
+            for (int j = 0; j < 2; j++) {
+                org.json.JSONArray tr = hd.getJSONObject("trees").getJSONArray(LordReader.JOB_NAMES[j]);
+                boolean same = tr.length() == LordReader.ROWS.length;
+                for (int ri = 0; same && ri < tr.length(); ri++) {
+                    JSONObject row = tr.getJSONObject(ri); same = row.getInt("row") == LordReader.ROWS[ri];
+                    for (int c = 0; same && c < 3; c++) {
+                        int id = row.getJSONArray("cols").isNull(c) ? 0 : row.getJSONArray("cols").getInt(c);
+                        same = id == LordReader.IDS[j][ri][c] && (id == 0 ? LordReader.MAX[j][ri][c] == 0 : hd.getJSONObject("nodes").getJSONObject(String.valueOf(id)).getInt("max") == LordReader.MAX[j][ri][c]);
+                    }
+                }
+                ok(same, "узлы и максимумы " + LordReader.JOB_NAMES[j] + " = helper_data.json lord_skills");
+            }
+            String ltxt = LordReader.text(lj.put("t", 0), hd);
+            ok(ltxt.startsWith("Умелец Lv.52 · прочитано узлов 26 из 35") && ltxt.contains("ряд 55 · Усиление поддержки: 0/5\n   след. ур.: Время за помощь +20 сек.")
+                && ltxt.contains("ряд 15 · Мгновенное строительство [активный]: 5/5\n   сейчас: Мгновенно сокращает общее время строительства в очереди на ")
+                && ltxt.contains("ряд 25 · Боевой опыт: не прочитан"), "оверлей: узел, уровень, эффект сейчас и на следующем уровне");
+            // схема: кнопка только lord → lord_skill → lord_tree, без вкладок и прокруток
+            String okLord = "{\"op\":\"visit\",\"key\":\"lord\",\"x\":1166,\"y\":955,\"open\":[{\"ring\":0,\"ring_of\":2,\"title\":\"lord\",\"button\":\"lord_skill\",\"then_title\":\"lord_tree\",\"read\":\"lord\"}]}";
+            String v5 = "{\"schema\":5,\"id\":\"t\",\"title\":\"Тест\",\"version\":1,\"steps\":[%s]}";
+            ok(HelperScript.parse(String.format(v5, okLord), "test").steps.length() == 1, "visit Статуя лорда (кнопка по шаблону, чтение дерева) — принят");
+            ok(rejects(String.format(v5, okLord.replace(",\"then_title\":\"lord_tree\"", "")), "then_title"), "кнопка без then_title — отказ");
+            ok(rejects(String.format(v5, okLord.replace("\"button\":\"lord_skill\"", "\"button\":\"upgrade\"")), "button:"), "неизвестная кнопка («Улучшить») — отказ");
+            ok(rejects(String.format(v5, okLord.replace("\"title\":\"lord\"", "\"title\":\"hall\"")), "lord_skill"), "кнопка лорда в чужом окне — отказ");
+            ok(rejects(String.format(v5, okLord.replace("\"read\":\"lord\"", "\"read\":\"lord\",\"scrolls\":3")), "без tabs"), "кнопка вместе с прокрутками окна — отказ");
+            ok(rejects(String.format(v5, okLord.replace("\"read\":\"lord\"", "\"read\":\"boost\"")), "read"), "read не lord — отказ");
         }
         System.out.println("HelperScriptTest PASS (" + n + ")");
     }

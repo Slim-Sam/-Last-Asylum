@@ -156,13 +156,15 @@ final class HelperScript {
     }
 
     /** Известные заголовки окон маршрута (шаблоны белых ячеек, см. {@link #titleTemplate}). */
-    static final String[] TITLE_NAMES = {"temple", "hall", "survivors", "boost"};
+    static final String[] TITLE_NAMES = {"temple", "hall", "survivors", "boost", "lord", "lord_tree"};
     static String[] titleSet(String name) {
         switch (name) {
             case "temple": return T_TEMPLE;
             case "hall": return new String[]{T_HALL};
             case "survivors": return new String[]{T_SURVIVORS};
             case "boost": return new String[]{T_BOOST};
+            case "lord": return new String[]{T_LORD};
+            case "lord_tree": return new String[]{T_LORD_TREE};
             default: return null;
         }
     }
@@ -193,6 +195,9 @@ final class HelperScript {
      * <li>tab_keys — имена вкладок для профиля (Зал чести: warrior/warlock/ranger — уровни наставников по вкладкам);</li>
      * <li>expand — вкладки «Усиления» (battle/economy), где каждая строка раскрывается своей кнопкой, панель источников
      *     читается и строка сворачивается (BoostReader); вместо scrolls — прокрутка до конца списка.</li>
+     * <li>button + then_title (+ read) — в окне title нажать одну кнопку, узнанную по шаблону ({@link #BUTTON_NAMES}),
+     *     дождаться окна then_title; read lord — читать дерево лорда с прокрутками (LordReader). Сейчас только
+     *     lord → lord_skill → lord_tree (Статуя лорда, игрок 16.12).</li>
      * </ul>
      */
     static int validateVisit(JSONObject st) {
@@ -223,7 +228,7 @@ final class HelperScript {
             int of = (int) num(e, "ring_of", 2, 6, 4);
             num(e, "ring", 0, of - 1, 0);
         }
-        if (e.has("title") && titleSet(e.optString("title")) == null) throw new IllegalArgumentException("title: temple, hall, survivors или boost");
+        if (e.has("title") && titleSet(e.optString("title")) == null) throw new IllegalArgumentException("title: temple, hall, survivors, boost, lord или lord_tree");
         int tabs = 0;
         if (e.has("tabs")) {
             JSONArray t = e.optJSONArray("tabs");
@@ -254,6 +259,18 @@ final class HelperScript {
             }
             expand = ex.length();
         }
+        int lordWalk = 0;
+        if (e.has("button") || e.has("then_title") || e.has("read")) {
+            // 16.12, Статуя лорда: в открытом окне одна кнопка по шаблону (BUTTON_NAMES), затем окно then_title;
+            // read lord — дерево «Навык специализации» читается с прокрутками (LordReader.Walk), ничего не нажимается
+            String b = e.optString("button", ""), tt = e.optString("then_title", ""), rd = e.optString("read", "");
+            if (java.util.Arrays.asList(BUTTON_NAMES).indexOf(b) < 0) throw new IllegalArgumentException("button: " + String.join(", ", BUTTON_NAMES));
+            if (!e.has("title") || titleSet(tt) == null || tt.equals(e.optString("title"))) throw new IllegalArgumentException("button: нужны title окна и другой then_title");
+            if (tabs > 0 || expand > 0 || e.has("pages") || e.has("scrolls") || e.has("swipe")) throw new IllegalArgumentException("button: без tabs/expand/pages/scrolls/swipe");
+            if (!"lord_skill".equals(b) || !"lord".equals(e.optString("title")) || !"lord_tree".equals(tt)) throw new IllegalArgumentException("button lord_skill: только title lord → then_title lord_tree");
+            if (e.has("read") && !"lord".equals(rd)) throw new IllegalArgumentException("read: lord");
+            if ("lord".equals(rd)) lordWalk = 1;
+        }
         int pages = (int) num(e, "pages", 0, 8, 0);
         int scrollSum = 0;
         Object sc = e.opt("scrolls");
@@ -277,7 +294,8 @@ final class HelperScript {
         } else if (e.has("swipe")) num(e, "swipe", 120, 420, 360);
         // Закрыть до города (≤ 6 × 2), отдаление (≤ 6 × 2 + 1), сдвиги к зданию (≤ 6 × 2), нажатие и до 3 кадров,
         // кнопка кольца и до 3 кадров, вкладки (жест + кадр), страницы и прокрутки (жест + кадр), закрытие (≤ 6 × 2).
-        return 12 + 13 + 12 + 4 + 4 + 1 + 2 * tabs + 2 * pages + 2 * scrollSum + 12 + 2 * 140 * expand; // раскрытие: ≤ 140 действий (жест + кадр) на вкладку (BoostReader.Walk.MAX_ACTIONS)
+        return 12 + 13 + 12 + 4 + 4 + 1 + 2 * tabs + 2 * pages + 2 * scrollSum + 12 + 2 * 140 * expand
+            + (e.has("button") ? 4 : 0) + 2 * LORD_DRAGS * lordWalk; // кнопка (жест + до 3 кадров), прокрутки дерева // раскрытие: ≤ 140 действий (жест + кадр) на вкладку (BoostReader.Walk.MAX_ACTIONS)
     }
 
     /**
@@ -657,7 +675,8 @@ final class HelperScript {
         }
         for (int[] b : blobs(m, rw, rh, 0, 0)) {
             int bw = b[2] - b[0] + 1, bh = b[3] - b[1] + 1;
-            if (bw < 50 * k || bw > 95 * k || bh < 38 * k || bh > 75 * k || bw < 1.05 * bh || bw > 1.7 * bh) continue;
+            boolean cut = bh < 38 * k && goldLineBelow(argb, w, rw, rh, b[3], k); // низ стрелки под золотой полосой затемнён
+            if (bw < 50 * k || bw > 95 * k || bh < (cut ? 30 : 38) * k || bh > 75 * k || bw < 1.05 * bh || bw > (cut ? 2.1 : 1.7) * bh) continue;
             double fill = b[4] / (double) (bw * bh);
             if (fill < 0.45 || fill > 0.8) continue;
             int[] col = new int[bw];
@@ -675,9 +694,30 @@ final class HelperScript {
                     int c = argb[y * w + x]; sum += ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255); cnt++;
                 }
             if (cnt == 0 || sum / (3.0 * cnt) > 140) continue;
-            return new float[]{(b[0] + b[2]) / 2f, (b[1] + b[3]) / 2f};
+            // у срезанной стрелки середина — как у целой (верх + 26 px), чтобы заголовок искался на том же месте
+            return new float[]{(b[0] + b[2]) / 2f, cut ? b[1] + 26 * k : (b[1] + b[3]) / 2f};
         }
         return null;
+    }
+
+    /**
+     * «Зал специализации» Статуи лорда (скриншот игрока 16.12): поперёк шапки идёт золотая полоса (2 px), а всё под
+     * ней затемнено (белое 220,250,255 → серое ~146,154,154) — от белой стрелки «←» остаётся верхняя часть 70×36
+     * (на других окнах стрелка 70×50, середина на 26 px ниже верха). Если сразу под пятном (≤ 6 px при ширине 720)
+     * есть строка такой полосы (≥ половины ширины зоны поиска тёплые: r &gt; 120, r−b &gt; 40, g−b &gt; 15 — с запасом на
+     * JPEG), допускается высота от 30 px и ширина до 2,1 высоты. Остальные проверки формы те же.
+     */
+    private static boolean goldLineBelow(int[] argb, int w, int rw, int rh, int bottom, float k) {
+        for (int y = bottom + 1; y <= Math.min(rh - 1, bottom + Math.round(6 * k)); y++) {
+            int n = 0;
+            for (int x = 0; x < rw; x++) if (gold(argb[y * w + x])) n++;
+            if (n >= rw / 2) return true;
+        }
+        return false;
+    }
+    private static boolean gold(int c) {
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        return r > 120 && r - b > 40 && g - b > 15;
     }
 
     /**
@@ -780,6 +820,68 @@ final class HelperScript {
     static final String T_SURVIVORS = "90:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003662000000000000000000000000000000000000000000000000000000000000000000000000000000000000059552122220120121014300352002112000122200200002021020120210220122200201201202102202101200077000297792290795196506758309275000585832900009058092750753990575932905705707529904818400077000290092292685380008507509681000585922965329008797810757590575912905705707565900797000078000290092296275390008507509683000572842935929039696930777390562842905705707772900797000039873290092297075188705859209257000585842956829066092680793590585832978978707932904818400001221120021121021012200221002112000122101222112021021120220120122101222222202201202102200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
     /** «Усиление» (окно «Щит» Святилища, по крестику) */
     static final String T_BOOST = "40:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000081360000000000000000000000000000000000005472177050650577057715225252732772000000188055007267071708472766727665666500000017303600772718070831075572865566010000003400156054252303026505225171331651000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+
+    /** «Зал специализации» (Статуя лорда → «Специализация»; скриншот игрока 16.12, под шапкой — золотая полоса) */
+    static final String T_LORD = "96:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000057730000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000022680025310122210001451122220035410210210210220035300122211201211452003530021021021022011022000012660025850295820006741297790383740920720753970035830385922906951258003583092095073397055199000025860155870370720009200290090585850920720757470155850560922917750676025585092095073747055559000000120232530340520006200160050242200610410433130332420220511522320234033242051052042313032405000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+    /** «Навык специализации» (дерево узлов лорда; скриншоты игрока 16.12, низ и верх дерева) */
+    static final String T_LORD_TREE = "110:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000270035000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002900570035200222101100012021120000353022221015510110120120221025410022210210220353001541012012012022102012100029558700359209468055000570926600048530987850855705505705708920257600958507539902382015770570570270892190695000295587025592096760587615709891000650009207529579055057057359204579019075075749037710457905705702736920917750002900570852920935805627557096850005600092075293210550570577192482690380750777290127448269057057029719209737500029005708779209777058584560923810039750920750787505878935960923877808507507932905783387890597893296092198075000120012012121022200122201102112100012102102100221012227512102102212020011022012022200221201222751210210210210000000000000000000000000000000000000000000000000000000032000000000000000000000000000000000000003200000000000000";
+
+    /**
+     * Кнопки окна, которые шаг visit может нажать (open.button): одна кнопка, узнанная по шаблону белых ячеек 4×4 px
+     * (при ширине 720) в своей зоне кадра. Не узнана (корреляция ниже {@link #BUTTON_MIN}) — ничего не нажимается.
+     * «lord_skill» — «Навык специализации» справа внизу «Зала специализации» (значок открытой книги и подпись в три
+     * строки). Рядом «Улучшить» (тратит опыт) — его зона левее, шаблон книги с ним не совпадает.
+     */
+    static final String[] BUTTON_NAMES = {"lord_skill"};
+    /** Прокруток дерева лорда за заход (LordReader.Walk): к верху (ряд 60) и, если начало не видно, — к низу (ряд 1). */
+    static final int LORD_DRAGS = 12;
+    static final double BUTTON_MIN = 0.80;
+    /** «Навык специализации»: колонки x строки, ячейки 4 px; книга — верхние 9 строк. */
+    static final String T_BTN_LORD_SKILL = "24x27:000000000000000000000000000000000000000000000000000001797410147961000000000002999980899992000000000024999990999992300000000024999990999992400000000024999990999992400000000024999990999992400000000013999991999992400000002033433620544961200000004262114141221212213000003040325143323312242000002040324052323412203000000000000000000000000000000000000000000000000000100000110000000000210000004242230302030420040224002043110202032222260302212031320223242223240402000000000000200000000000000000000000000000000000101012002101010101010100215002000402020316021400222003130302020212022200322023132303251302031200000000000000002000000000000000000000000000000000";
+    /** Окно, где кнопка должна быть, и куда нажимать от левого верхнего угла шаблона (единицы 720): середина книги. */
+    static String buttonTemplate(String name) { return "lord_skill".equals(name) ? T_BTN_LORD_SKILL : null; }
+    static float[] buttonZone(String name) { return "lord_skill".equals(name) ? new float[]{0.60f, 0.55f, 1f, 0.97f} : null; }
+    static float[] buttonTap(String name) { return "lord_skill".equals(name) ? new float[]{47, 23} : null; }
+
+    /**
+     * Поиск кнопки name в её зоне: {x, y, корреляция} — точка нажатия в пикселях кадра; null — кнопки нет.
+     * Шаг поиска 2 px (720), доли белого по ячейкам считаются через интегральное изображение.
+     */
+    static float[] findButton(int[] argb, int w, int h, String name) {
+        String tpl = buttonTemplate(name); float[] zone = buttonZone(name), tap = buttonTap(name);
+        if (tpl == null || argb == null || w < 200 || h < w) return null;
+        int colon = tpl.indexOf(':'), xi = tpl.indexOf('x');
+        int cols = Integer.parseInt(tpl.substring(0, xi)), rows = Integer.parseInt(tpl.substring(xi + 1, colon));
+        float[] t = new float[cols * rows];
+        for (int i = 0; i < t.length; i++) t[i] = (tpl.charAt(colon + 1 + i) - '0') / 9f;
+        float k = w / 720f, cell = 4 * k;
+        int zx0 = Math.round(zone[0] * w), zy0 = Math.round(zone[1] * h), zx1 = Math.round(zone[2] * w), zy1 = Math.round(zone[3] * h);
+        int zw = zx1 - zx0, zh = zy1 - zy0;
+        if (zw < cols * cell || zh < rows * cell) return null;
+        int[] ii = new int[(zw + 1) * (zh + 1)];
+        for (int y = 0; y < zh; y++) {
+            int run = 0;
+            for (int x = 0; x < zw; x++) {
+                int c = argb[(zy0 + y) * w + zx0 + x];
+                if (Math.min(Math.min((c >> 16) & 255, (c >> 8) & 255), c & 255) > 200) run++;
+                ii[(y + 1) * (zw + 1) + x + 1] = ii[y * (zw + 1) + x + 1] + run;
+            }
+        }
+        float[] v = new float[cols * rows];
+        double best = -1; float bx = 0, by = 0; float step = Math.max(1f, 2 * k);
+        for (float oy = 0; oy + rows * cell <= zh; oy += step) for (float ox = 0; ox + cols * cell <= zw; ox += step) {
+            for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++) {
+                int xa = Math.round(ox + c * cell), xb = Math.round(ox + (c + 1) * cell), ya = Math.round(oy + r * cell), yb = Math.round(oy + (r + 1) * cell);
+                int n = (xb - xa) * (yb - ya);
+                int white = ii[yb * (zw + 1) + xb] - ii[ya * (zw + 1) + xb] - ii[yb * (zw + 1) + xa] + ii[ya * (zw + 1) + xa];
+                v[r * cols + c] = n <= 0 ? 0 : white / (float) n;
+            }
+            double sc = pearson(v, t);
+            if (sc > best) { best = sc; bx = ox; by = oy; }
+        }
+        if (best < BUTTON_MIN) return null;
+        return new float[]{zx0 + bx + tap[0] * k, zy0 + by + tap[1] * k, (float) best};
+    }
 
     /** Доли белого по ячейкам: cols×TITLE_ROWS, левый край left, середина по высоте cy (пиксели кадра). */
     static float[] titleCells(int[] argb, int w, int h, float left, float cy, int cols) {

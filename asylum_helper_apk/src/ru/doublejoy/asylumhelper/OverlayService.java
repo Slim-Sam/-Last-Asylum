@@ -645,6 +645,14 @@ public class OverlayService extends Service {
             ScrollView cs=new ScrollView(this);TextView ct=text(cityStatsText,10,0xffdbeafe);ct.setPadding(dp(4),dp(3),dp(4),dp(3));cs.addView(ct);
             LinearLayout.LayoutParams csp=new LinearLayout.LayoutParams(-1,dp(200));csp.topMargin=dp(2);box.addView(cs,csp);
         }
+        LinearLayout lrow=new LinearLayout(this);LinearLayout.LayoutParams lp2=new LinearLayout.LayoutParams(-1,dp(36));lp2.topMargin=dp(4);box.addView(lrow,lp2);
+        Button lordBtn=button(lordText!=null?"▲ Лорд: навыки специализации":"👑 Лорд: навыки специализации",0xff3b2a0a,0xfffcd34d);
+        lordBtn.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);lrow.addView(lordBtn,new LinearLayout.LayoutParams(-1,-1));
+        lordBtn.setOnClickListener(v->{if(lordText!=null){lordText=null;render();return;}lordText=lordNow(getApplicationContext());render();});
+        if(lordText!=null){
+            ScrollView ls=new ScrollView(this);TextView lt=text(lordText,10,0xfffef3c7);lt.setPadding(dp(4),dp(3),dp(4),dp(3));ls.addView(lt);
+            LinearLayout.LayoutParams lsp=new LinearLayout.LayoutParams(-1,dp(220));lsp.topMargin=dp(2);box.addView(ls,lsp);
+        }
         LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp2=new LinearLayout.LayoutParams(-1,dp(32));dp2.topMargin=dp(4);box.addView(drow,dp2);
         Button dl=button(RemoteScripts.isRunning()?"⏳ Загрузка…":"⬇ Обновить скрипты из GitHub",0xff334155,0xff94a3b8);
         drow.addView(dl,new LinearLayout.LayoutParams(-1,-1));dl.setOnClickListener(v->fetchScripts());
@@ -655,6 +663,16 @@ public class OverlayService extends Service {
     static String cityStatsNow(android.content.Context app){
         try{ProfileDb db=ProfileDb.get(app);return CityStats.text(CityStats.compute(db.routeSummary(),db.cnnVerifiedSummary()));}
         catch(Throwable e){return "Не удалось посчитать город: "+e.getMessage();}
+    }
+    private String lordText;
+    /** Дерево лорда: что увидел обход (account_route.lord) + описания узлов (helper_data.json lord_skills). Только чтение. */
+    static String lordNow(android.content.Context app){
+        try(InputStream in=app.getAssets().open("helper_data.json")){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);
+            JSONObject data=new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));
+            JSONObject route=ProfileDb.get(app).routeSummary();
+            return LordReader.text(route==null?null:route.optJSONObject("lord"),data.optJSONObject("lord_skills"));
+        }catch(Throwable e){return "Не удалось показать дерево лорда: "+e.getMessage();}
     }
     private volatile boolean demonPlanBusy;
     private String demonPlanText;

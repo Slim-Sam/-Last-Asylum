@@ -111,7 +111,7 @@ def static_checks():
     # exactly ring_of, tabs under the title, «›», and the close cross / «←» / empty snow. «Назад» only for «Выйти из игры?».
     visit = runner[runner.index('private final class Visit'):runner.index('// ---------- кадр и анализ ----------')]
     assert runner.index('private interface Looked') < runner.index('private final class Visit')
-    assert visit.count('touch(') == 5, 'visit: drags (nudge, centre, list scroll, «Усиление» list) + one tap helper'
+    assert visit.count('touch(') == 6, 'visit: drags (nudge, centre, list scroll, «Усиление» list, lord tree) + one tap helper'
     assert visit.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 1 and visit.count('pinchGesture(') == 1
     assert 'touch(a0[0], a0[1], a1[0], a1[1], 700, 120' in visit, 'list scroll is a slow drag'
     assert visit.count('back(') == 3 and visit.count('if (a.exitDialog)') == 3, '«Назад» only inside exit-dialog branches'
@@ -120,7 +120,7 @@ def static_checks():
     assert 'a.ringCenters.size() == of' in visit and 'a.ringCenters.get(idx)' in visit, 'ring button only when the count matches exactly'
     assert 'HelperScript.centerDrag(p[0], p[1], a.w, a.h, top)' in visit and 'CityLocator.toScreen(mapX, mapY, a.fix, a.w, a.h)' in visit
     assert 'a.fix == null || !a.fix.ok()' in visit and 'nudges < NUDGE_MAX' in visit, 'unknown camera → small drag, then skip — never a blind tap'
-    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 4, 'title re-checked after every tab/page/scroll/«Усиление» step'
+    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 5 and visit.count('same(a2)') == 1, 'title re-checked after every tab/page/scroll/«Усиление»/lord-button/lord-tree step'
     assert 'stop(false, name + ": экран не узнан' in visit, 'unknown screen → snapshot and stop'
     # route numbers → profile right away (RouteReader); hall mentors are stored by Visit (it knows the tab)
     assert 'readRoute(bm, px, a); // после «Подробностей мощи»' in runner and runner.index('a.powerRows = rows.size();') < runner.index('readRoute(bm, px, a); //')
@@ -140,8 +140,8 @@ def static_checks():
     assert 'static final int SCHEMA = 5;' in hs and 'if (!(dy >= 40 && dy <= 160))' in hs, 'tabs only in the strip under the title'
     city = json.loads((ROOT / 'helper_scripts/city_sweep.json').read_text(encoding='utf-8'))
     ops = [st['op'] for st in city['steps']]
-    assert ops == ['scene', 'profile', 'visit', 'visit', 'visit', 'visit', 'scene'], ops
-    assert [st['key'] for st in city['steps'] if st['op'] == 'visit'] == ['temple', 'hall', 'res', 'sanct'], 'player order 15.12'
+    assert ops == ['scene', 'profile', 'visit', 'visit', 'visit', 'visit', 'visit', 'scene'], ops
+    assert [st['key'] for st in city['steps'] if st['op'] == 'visit'] == ['temple', 'hall', 'res', 'sanct', 'lord'], 'player order 15.12 + Статуя лорда 16.12'
     assert 'sweep' not in ops and 'probe' not in ops, 'no snake and no aimless recon taps (player 15.12)'
     assert (ROOT / 'asylum_helper_apk/assets/scripts/city_sweep.json').read_bytes() == (ROOT / 'helper_scripts/city_sweep.json').read_bytes()
     # Report 1.0.69 (player): no zoom-out after every building, statues not in circles, residence without the survivor
@@ -152,6 +152,13 @@ def static_checks():
     assert res['tabs'] == [[73, 82], [528, 82]] and res['tab_keys'] == ['overview', 'send'] and res['scrolls'] == [40, 40], 'residence: «Обзор» and «Отправить» to the end, no «Все»'
     # Player 16.12 («убирай»): the Sanctuary level table is built in and the level comes from «Отправить» — no «Подробнее»
     assert [o['sub'] for o in vis['sanct']['open']] == ['boost'] and city['version'] >= 11, 'sanctuary: only «Усиление»'
+    # Player 16.12: Статуя лорда → «Специализация» (ring 0 of 2) → «Навык специализации» (one templated button) → tree read
+    lord = vis['lord']['open'][0]
+    assert lord == {'sub': 'tree', 'ring': 0, 'ring_of': 2, 'title': 'lord', 'button': 'lord_skill', 'then_title': 'lord_tree', 'read': 'lord'}, lord
+    assert 'if (cur.has("button")) { pressButton(0); return; }' in visit and 'a.button = HelperScript.findButton(px, bw, bh, "lord_skill");' in runner
+    assert 'LordReader.Walk.Act act = lordWalk.next(a.lord, a.w, a.h);' in visit and 'storeRoute("lord", null, v)' in visit
+    lw = visit[visit.index('private void lordStep'):visit.index('private void lordFlush')]
+    assert 'tapThen' not in lw and 'touch(s0[0], s0[1], s1[0], s1[1], 900, 350' in lw, 'tree: only slow drags, never a tap'
     assert 'closeAll(this::locate);' in visit and 'if (!zoomTried) { bm.recycle(); zoomTried = true; zoomOut(null); return; }' in visit, 'zoom out only when the camera is not recognised'
     assert 'if (a.statue != null && !statuesSeen.add(a.statue))' in visit, 'temple: stop when a statue comes round again'
     # Player 16.12: all statues at max in the profile — the temple is not visited (rechecked weekly)
@@ -231,6 +238,12 @@ def main():
             p = fx / 'route_bs70' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('bs70_' + p.stem + '.raw'))
+        # Player's screenshots 16.12 (BlueStacks): «Зал специализации» of the lord statue and the skill tree (bottom/top).
+        man = json.loads((fx / 'lord_bs16/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'lord_bs16' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('lord16_' + p.stem + '.raw'))
         # Player's video 14.12: Sanctuary «Усиление» tabs (battle/economy lists, two rows expanded, shield tab).
         man = json.loads((fx / 'boost_phone14/manifest.json').read_text(encoding='utf-8'))
         for name, digest in man['sha256'].items():
@@ -249,7 +262,7 @@ def main():
         sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
-        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader')]
         files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',

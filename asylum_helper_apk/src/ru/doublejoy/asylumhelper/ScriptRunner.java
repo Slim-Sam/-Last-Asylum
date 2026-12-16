@@ -821,6 +821,7 @@ final class ScriptRunner {
                 save(bm, base + "_1"); prev = a.grid; first = a.grid;
                 final float[] chev = a.chevron; bm.recycle();
                 ok++;
+                if (cur.has("button")) { pressButton(0); return; }
                 JSONArray tabs = cur.optJSONArray("tabs");
                 if (tabs != null) { tab = 0; nextTab(); return; }
                 if (cur.optInt("pages", 0) > 0) { page = 0; nextPage(chev); return; }
@@ -906,6 +907,65 @@ final class ScriptRunner {
             }), 900));
         }
         private void done() { result("ok"); closes = 0; closeAll(this::nextEntry); }
+
+        /**
+         * Статуя лорда (игрок 16.12): в «Зале специализации» нажать одну кнопку — «Навык специализации», узнанную по
+         * шаблону (HelperScript.findButton); «Улучшить», «Сброс», стрелки профессий не нажимаются. Открылось окно
+         * then_title — читать дерево (read lord), иначе снимок и закрыть.
+         */
+        private void pressButton(final int retry) {
+            look((bm, a) -> {
+                if (!same(a)) { skip(bm, "b_lost", "button_lost"); return; }
+                final String btn = cur.optString("button");
+                if (a.button == null) {
+                    if (retry < LOOK_RETRY) { bm.recycle(); post(() -> pressButton(retry + 1), RETRY_MS); return; }
+                    skip(bm, "nobutton", "nobutton"); return;
+                }
+                note(String.format(Locale.ROOT, "%s button %s %.2f", key, btn, a.button[2]));
+                float fx = a.button[0] / a.w, fy = a.button[1] / a.h; bm.recycle();
+                setStatus(name + ": «Навык специализации»");
+                tapThen(fx, fy, () -> afterButton(0), wait);
+            });
+        }
+        private void afterButton(final int retry) {
+            look((bm, a) -> {
+                String tt = cur.optString("then_title");
+                boolean win = !a.exitDialog && !"CITY".equals(a.scene) && a.arrow != null && a.cross == null;
+                if (!(win && tt.equals(a.title))) {
+                    if (retry < LOOK_RETRY) { bm.recycle(); post(() -> afterButton(retry + 1), RETRY_MS); return; }
+                    note(key + " after button title=" + a.title);
+                    if (!win && !city(a) && !a.exitDialog) { unknown(bm, "b_unknown"); return; }
+                    skip(bm, "b_other", "other:" + a.title); return;
+                }
+                anchor = a.arrow; anchorCross = false; title = tt;
+                save(bm, base + "_b1"); prev = a.grid;
+                if (!"lord".equals(cur.optString("read"))) { bm.recycle(); done(); return; }
+                lordWalk = new LordReader.Walk(); lordShots = 0;
+                lordStep(bm, a);
+            });
+        }
+        LordReader.Walk lordWalk; int lordShots;
+        /** Дерево лорда: решение по кадру — LordReader.Walk (проверен в HelperScriptTest); здесь только свайпы. */
+        private void lordStep(Bitmap bm, Analysis a) {
+            LordReader.Walk.Act act = lordWalk.next(a.lord, a.w, a.h);
+            note(key + " lord " + (a.lord == null ? "-" : a.lord.toString()));
+            if (act.kind != LordReader.Walk.DRAG) { bm.recycle(); lordFlush(); done(); return; }
+            if (lordShots++ > 0) save(bm, base + "_l" + lordShots);
+            bm.recycle();
+            float[] s0 = frac(act.x / a.w, act.y / a.h), s1 = frac(act.x / a.w, act.y1 / a.h);
+            setStatus(name + ": дерево навыков, " + act.why);
+            touch(s0[0], s0[1], s1[0], s1[1], 900, 350, () -> post(() -> look((bm2, a2) -> {
+                if (!same(a2)) { lordFlush(); skip(bm2, "l_lost", "lord_lost"); return; }
+                lordStep(bm2, a2);
+            }), 700)); // медленно и с задержкой — без инерции
+        }
+        private void lordFlush() {
+            if (lordWalk == null) return;
+            note(key + " lord: " + lordWalk.acc.summary());
+            try { JSONObject v = lordWalk.acc.json(); if (v != null) storeRoute("lord", null, v); }
+            catch (Exception e) { note(key + " lord: " + e); }
+            lordWalk = null;
+        }
 
         /**
          * Резиденция (игрок 16.12): «Обзор» — каждое число «Характеристик выжившего», «Отправить» — уровни всех построек.
@@ -1098,6 +1158,8 @@ final class ScriptRunner {
         BoostReader.Page boost; // список вкладки «Усиления» (только пока Visit раскрывает строки)
         // Резиденция (игрок 16.12): строки «Обзора» / плитки «Отправить» этого кадра (только пока Visit на этой вкладке)
         List<ResidenceReader.Item> resOverview; List<ResidenceReader.Slot> resSend;
+        // Статуя лорда (16.12): кнопка «Навык специализации» в «Зале специализации» {x, y, корреляция}; кадр дерева
+        float[] button; LordReader.Page lord;
         int w = 1, h = 1; // размер кадра: cross/arrow — в пикселях кадра, emptySpot — в долях
     }
     private interface FrameDone { void got(Bitmap bm); }
@@ -1167,6 +1229,8 @@ final class ScriptRunner {
                     a.ring = a.ringCenters.size() >= 2;
                     a.title = HelperScript.titleName(px, bw, bh, a.arrow, a.cross);
                     if (a.arrow != null) a.chevron = HelperScript.nextChevron(px, bw, bh);
+                    if ("lord".equals(a.title)) a.button = HelperScript.findButton(px, bw, bh, "lord_skill");
+                    if ("lord_tree".equals(a.title)) a.lord = LordReader.page(bm, px, bw, bh);
                     if (wantVip && "CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog) {
                         try { VipBadge.Read vr = VipBadge.readFull(px, bw, bh, a.avatarTop, RuTextOcrCnn.get(ctx)); a.vip = vr.level; a.vipNote = vr.toString(); } catch (Exception e) { a.vip = -1; }
                     }
