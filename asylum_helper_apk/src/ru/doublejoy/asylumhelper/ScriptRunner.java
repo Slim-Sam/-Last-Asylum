@@ -679,7 +679,7 @@ final class ScriptRunner {
         // Зал реликвий / Лаборатория: склейка кадров (в профиль в конце окна) и открытые нераспознанные плитки
         static final int OPEN_MAX = 8;
         RelicReader.OverviewAcc relOv; final java.util.Map<String, RelicReader.GalleryAcc> relGal = new java.util.TreeMap<>();
-        LabReader.Acc labAcc; final java.util.Set<String> openedKeys = new java.util.HashSet<>(); int opens;
+        LabReader.Acc labAcc; CrowReader.Acc crowAcc; final java.util.Set<String> openedKeys = new java.util.HashSet<>(); int opens;
         final StringBuilder res = new StringBuilder();
         Visit(JSONObject st) {
             this.st = st; key = st.optString("key"); name = st.optString("name", key);
@@ -958,9 +958,9 @@ final class ScriptRunner {
             }), 900));
         }
         private void done() {
-            bldEnd();
             JSONArray bt = cur.optJSONArray("btabs");
-            if (bt != null && btab < bt.length()) { btabPhase = true; nextBtab(); return; }
+            if (bt != null && btab < bt.length()) { btabPhase = true; nextBtab(); return; } // Гнездо ворона: числа вкладок — до bldEnd
+            bldEnd();
             result("ok"); closes = 0; closeAll(this::nextEntry);
         }
         /**
@@ -977,6 +977,7 @@ final class ScriptRunner {
             float fx = (float) xy.optDouble(0) * kk / lastW, fy = (lastH + (float) xy.optDouble(1) * kk) / lastH;
             tapThen(fx, fy, () -> look((bm, a) -> {
                 if (!same(a)) { skip(bm, "n" + (t + 1) + "_lost", "btab_lost"); return; }
+                bldFeed(a);
                 save(bm, base + "_n" + (t + 1)); prev = a.grid; bm.recycle();
                 btab++;
                 nextBtab();
@@ -1052,6 +1053,7 @@ final class ScriptRunner {
             relGal.clear(); openedKeys.clear(); opens = 0;
             if ("relics".equals(title)) { relOv = new RelicReader.OverviewAcc(); buildingRead = "relics"; }
             else if ("lab".equals(title)) { labAcc = new LabReader.Acc(); buildingRead = "lab"; }
+            else if ("crow".equals(title)) { crowAcc = new CrowReader.Acc(); buildingRead = "crow"; }
         }
         private void bldFeed(Analysis a) {
             if (relOv != null && a.relicOv != null) relOv.add(a.relicOv);
@@ -1061,6 +1063,7 @@ final class ScriptRunner {
                 g.add(a.relicGal);
             }
             if (labAcc != null && a.labPage != null) labAcc.add(a.labPage);
+            if (crowAcc != null && a.crowPage != null) crowAcc.add(a.crowPage);
         }
         private void bldEnd() {
             buildingRead = null;
@@ -1082,8 +1085,13 @@ final class ScriptRunner {
                     note(key + " lab: веток " + v.optInt("read") + "/" + v.optInt("of") + ", открыто " + opens);
                     if (v.optInt("read") > 0) storeMerged("lab", null, v, "branches");
                 }
+                if (crowAcc != null) {
+                    final JSONObject v = crowAcc.json();
+                    note(key + " crow: кадров " + crowAcc.frames + ", " + (v == null ? "ничего" : v.toString()) + (crowAcc.conflict.isEmpty() ? "" : ", спорно " + crowAcc.conflict));
+                    if (v != null) storeCrow(v);
+                }
             } catch (Exception e) { note(key + " building: " + e); }
-            relOv = null; labAcc = null; relGal.clear();
+            relOv = null; labAcc = null; crowAcc = null; relGal.clear();
         }
         /** Нераспознанная плитка ветки (LabReader.Tile) или карточка реликвии (RelicReader.Card) этого кадра, которую стоит открыть; null — нечего. */
         private Object pickUnread(Analysis a) {
@@ -1383,7 +1391,7 @@ final class ScriptRunner {
         // Статуя лорда (16.12): кнопка «Навык специализации» в «Зале специализации» {x, y, корреляция}; кадр дерева
         float[] button; LordReader.Page lord;
         // Зал реликвий / Лаборатория (игрок 16.12, «прочитать весь профиль»): вкладка по пикселям и числа кадра
-        String relicTab; RelicReader.Overview relicOv; RelicReader.Gallery relicGal; LabReader.Page labPage;
+        String relicTab; RelicReader.Overview relicOv; RelicReader.Gallery relicGal; LabReader.Page labPage; CrowReader.Page crowPage;
         int w = 1, h = 1; // размер кадра: cross/arrow — в пикселях кадра, emptySpot — в долях
     }
     private interface FrameDone { void got(Bitmap bm); }
@@ -1502,6 +1510,7 @@ final class ScriptRunner {
                 else if (a.relicTab != null) a.relicGal = RelicReader.gallery(bm, px, a.arrow, ocr, a.relicTab);
             }
             else if ("lab".equals(a.title) && "lab".equals(buildingRead)) a.labPage = LabReader.page(bm, px, a.arrow, ocr);
+            else if ("crow".equals(a.title) && "crow".equals(buildingRead)) a.crowPage = CrowReader.page(bm, px, ocr);
             else if ("boost".equals(a.title)) { String tab = boostTab; if (tab != null) a.boost = BoostReader.page(bm, px, a.cross, ocr, tab); }
             else if (a.cross != null && a.title.isEmpty() && a.powerRows == 0) { v = RouteReader.profile(bm, px, a.cross, ocr); section = "profile"; }
             if (v != null) a.routeStored = storeRoute(section, sub, v);
@@ -1520,7 +1529,7 @@ final class ScriptRunner {
     private volatile String boostTab;
     /** Вкладка Резиденции, которую сейчас листает Visit (overview/send — tab_keys); null — плитки не читаются. */
     private volatile String residenceTab;
-    /** Здание, числа которого сейчас читает Visit (relics/lab); null — кадры этих окон не разбираются. */
+    /** Здание, числа которого сейчас читает Visit (relics/lab/crow); null — кадры этих окон не разбираются. */
     private volatile String buildingRead;
     /**
      * В профиль с дозаписью: значения поля field, которых в этом чтении нет (плитка не попала в кадр), берутся из
@@ -1536,6 +1545,18 @@ final class ScriptRunner {
             return RouteReader.apply(root, section, sub, v, now);
         });
         if (change != null) { routeReads++; note("route " + section + (sub == null ? "" : "/" + sub)); }
+        return change;
+    }
+
+    /** Гнездо ворона → account_route.crow; поля, которых нет в этом чтении (вкладка не прочиталась), — из прошлого. */
+    private String storeCrow(final JSONObject v) {
+        final long now = System.currentTimeMillis();
+        String change = ProfileDb.get(ctx).editRoot(root -> {
+            JSONObject route = root.optJSONObject("account_route");
+            CrowReader.mergePrev(route == null ? null : route.optJSONObject("crow"), v);
+            return RouteReader.apply(root, "crow", null, v, now);
+        });
+        if (change != null) { routeReads++; note("route crow"); }
         return change;
     }
 

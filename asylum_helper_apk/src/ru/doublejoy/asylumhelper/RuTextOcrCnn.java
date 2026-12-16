@@ -223,8 +223,12 @@ final class RuTextOcrCnn {
      * Чтение чисто числовой правой колонки STAT_POPUP (инвертированная полярность, CTC-словарь ограничен
      * пустым символом, пробелом, запятой и цифрами 0..9, чтобы боковая тень перед одиночным «0» не давала «б0»).
      */
-    OcrLine readDigitsInverted(Bitmap bm, float x0, float y0, float x1, float y1) {
-        OcrLine base = readBoxInverted(bm, x0, y0, x1, y1);
+    OcrLine readDigitsInverted(Bitmap bm, float x0, float y0, float x1, float y1) { return digitsOnly(readBoxInverted(bm, x0, y0, x1, y1)); }
+
+    /** То же для светлых цифр на тёмном (Гнездо ворона): словарь «только цифры» без инверсии. */
+    OcrLine readDigits(Bitmap bm, float x0, float y0, float x1, float y1) { return digitsOnly(readBox(bm, x0, y0, x1, y1)); }
+
+    static OcrLine digitsOnly(OcrLine base) {
         float[] logits = base.logits;
         int steps = Math.min(TIME_STEPS, base.tValid);
         float[] rowProbs = new float[NUM_CLASSES];
@@ -267,8 +271,12 @@ final class RuTextOcrCnn {
      * инвертированная полярность, CTC-словарь ограничен пробелом, цифрами 0..9 и знаками '.', ',', '%',
      * чтобы исключить подмену цифр кириллицей («б0», «з0») и чисто читать как целые статы, так и проценты (30.0%, 12.5%).
      */
-    OcrLine readStatValueInverted(Bitmap bm, float x0, float y0, float x1, float y1) {
-        OcrLine base = readBoxInverted(bm, x0, y0, x1, y1);
+    OcrLine readStatValueInverted(Bitmap bm, float x0, float y0, float x1, float y1) { return statOnly(readBoxInverted(bm, x0, y0, x1, y1)); }
+
+    /** То же для светлого текста на тёмном (бонусы Гнезда ворона). */
+    OcrLine readStatValue(Bitmap bm, float x0, float y0, float x1, float y1) { return statOnly(readBox(bm, x0, y0, x1, y1)); }
+
+    static OcrLine statOnly(OcrLine base) {
         float[] logits = base.logits;
         int steps = Math.min(TIME_STEPS, base.tValid);
         float[] rowProbs = new float[NUM_CLASSES];

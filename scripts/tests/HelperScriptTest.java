@@ -1147,6 +1147,35 @@ public class HelperScriptTest {
                         && mb.getJSONObject(2).getJSONArray("rows").getInt(0) == 5 && !mb.getJSONObject(2).has("old")
                         && "?".equals(mb.getJSONObject(3).getString("name")) && curR.getInt("kept") == 2,
                         "отчёт 1.0.72: Резиденция с дозаписью — пропущенные и пустые здания из прошлого чтения, новые значения поверх " + mb);
+                // Гнездо ворона (игрок 16.12: «ворона читать будет?»): Lv, мощь, параметры и бонусы снаряжения
+                {
+                    java.util.function.Function<String, Bitmap> B = nm -> { try { return load(new File(raw, nm + ".raw")); } catch (Exception e) { throw new RuntimeException(e); } };
+                    String[][] cc = {
+                        {"bs72_crow_stats", "0", "135", "8872777", "{atk=70463, def=65100, hero_atk=13388, hero_def=12369, hero_hp=1773296, hp=9851646}", "{}"},
+                        {"bld16_crow_phone", "0", "135", "8793739", "{atk=69863, def=64412, hero_atk=13274, hero_def=12238, hero_hp=1747075, hp=9705976}", "{}"},
+                        {"bld16_crow_gear_bs", "1", "-1", "8872777", "{}", "{crit_dmg=3%, hero_atk=10969, hero_atk_pct=5%, hero_def=14693, hero_dmg=5.275%, hero_hp=2046615, hero_hp_pct=8%}"}};
+                    CrowReader.Acc ca = new CrowReader.Acc();
+                    for (String[] c : cc) {
+                        Bitmap f = B.apply(c[0]); int[] px = pixels(f);
+                        CrowReader.Page cp = CrowReader.page(f, px, rocr);
+                        String st = cp == null ? "null" : cp.stats.toString(), bo = cp == null ? "null" : cp.bonus.toString();
+                        ok(cp != null && cp.tab == Integer.parseInt(c[1]) && cp.level == Integer.parseInt(c[2]) && cp.power == Long.parseLong(c[3])
+                                && c[4].equals(st) && c[5].equals(bo) && cp.unread == 0,
+                                "ворон " + c[0] + ": вкладка " + c[1] + ", Lv " + (cp == null ? "?" : cp.level) + ", мощь " + (cp == null ? "?" : cp.power) + " " + st + " " + bo);
+                        if (c[0].startsWith("bs72") || c[0].contains("gear")) ca.add(cp);
+                    }
+                    Bitmap ep = B.apply("bld16_crow_epigraph_bs"); int[] epp = pixels(ep);
+                    ok(CrowReader.tab(epp, ep.getWidth(), ep.getHeight()) == 3 && CrowReader.page(ep, epp, rocr) == null, "ворон: «Чертёж эпиграфа» (вкладка 4) не читается");
+                    Bitmap crg = B.apply("bs71_crow_ring"); int[] crgp = pixels(crg);
+                    ok(CrowReader.tab(crgp, crg.getWidth(), crg.getHeight()) < 0, "ворон: город с кольцом — не окно ворона");
+                    JSONObject cj = ca.json();
+                    ok(cj != null && cj.getInt("level") == 135 && cj.getLong("power") == 8872777L && cj.getJSONObject("stats").length() == 6 && cj.getJSONObject("bonus").length() == 7 && ca.conflict.isEmpty(),
+                            "ворон: две вкладки склеены в account_route.crow " + cj);
+                    JSONObject part = new JSONObject().put("power", 8900000L).put("bonus", new JSONObject().put("crit_dmg", "3%"));
+                    int kept = CrowReader.mergePrev(cj, part);
+                    ok(part.getLong("power") == 8900000L && part.getInt("level") == 135 && part.getJSONObject("stats").length() == 6 && part.getJSONObject("bonus").length() == 7 && kept == 13 && part.getInt("kept") == 13,
+                            "ворон: вкладка не прочиталась — её числа из прошлого чтения, новое поверх " + part);
+                }
             }
             ok(HelperScript.parse(read(new File(repoDir, "city_sweep.json")), "repo").version >= 13, "обход города v13");
         }
