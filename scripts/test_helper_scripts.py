@@ -289,7 +289,7 @@ def main():
         sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
-        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader', 'TextMatch', 'OutlineDigits', 'LabReader', 'RelicReader')]
         files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',

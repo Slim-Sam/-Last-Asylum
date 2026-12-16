@@ -676,6 +676,10 @@ final class ScriptRunner {
         // Резиденция: склейка кадров вкладки (ResidenceReader.Acc) — в профиль в конце вкладки
         ResidenceReader.Acc<ResidenceReader.Item> resOv; ResidenceReader.Acc<ResidenceReader.Slot> resSnd; String resKey;
         boolean zoomTried; // отдаление — только если камера не узнана (игра масштаб при заходе в здание не меняет)
+        // Зал реликвий / Лаборатория: склейка кадров (в профиль в конце окна) и открытые нераспознанные плитки
+        static final int OPEN_MAX = 8;
+        RelicReader.OverviewAcc relOv; final java.util.Map<String, RelicReader.GalleryAcc> relGal = new java.util.TreeMap<>();
+        LabReader.Acc labAcc; final java.util.Set<String> openedKeys = new java.util.HashSet<>(); int opens;
         final StringBuilder res = new StringBuilder();
         Visit(JSONObject st) {
             this.st = st; key = st.optString("key"); name = st.optString("name", key);
@@ -697,6 +701,7 @@ final class ScriptRunner {
             closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null; banners = 0; btab = 0; btabPhase = false;
             zoomTried = false; statuesSeen.clear();
             resOv = null; resSnd = null; resKey = null; residenceTab = null;
+            bldBegin();
             // Игрок 16.12: все статуи в базе на максимуме — в Храм не заходить (раз в неделю — перепроверка).
             if ("temple".equals(title) && RouteReader.templeAllMax(ProfileDb.get(ctx).routeSummary(), System.currentTimeMillis())) {
                 result("max");
@@ -709,6 +714,7 @@ final class ScriptRunner {
         }
         private void result(String r) { res.append(res.length() == 0 ? "" : ",").append(cur.optString("sub", "w")).append('=').append(r); }
         private void skip(Bitmap bm, String tag, String why) {
+            bldEnd();
             if (bm != null) { save(bm, base + "_" + tag); bm.recycle(); }
             result(why);
             closes = 0;
@@ -805,7 +811,7 @@ final class ScriptRunner {
                 unknown(bm, "unknown");
             });
         }
-        private void skipNoShot(String why) { result(why); closes = 0; closeAll(this::nextEntry); }
+        private void skipNoShot(String why) { bldEnd(); result(why); closes = 0; closeAll(this::nextEntry); }
         private void onWindow(final int retry) {
             look((bm, a) -> {
                 boolean win = !a.exitDialog && !"CITY".equals(a.scene) && (a.cross != null || a.arrow != null);
@@ -826,7 +832,8 @@ final class ScriptRunner {
                 JSONArray tabs = cur.optJSONArray("tabs");
                 if (tabs != null) { tab = 0; nextTab(); return; }
                 if (cur.optInt("pages", 0) > 0) { page = 0; nextPage(chev); return; }
-                scrolled = 0; scroll(0, this::done);
+                bldFeed(a);
+                scrolled = 0; openUnread(a, () -> scroll(0, this::done));
             });
         }
 
@@ -843,7 +850,7 @@ final class ScriptRunner {
             resBegin(t);
             tapThen(fx, fy, () -> look((bm, a) -> {
                 if (!same(a)) { resEnd(); skip(bm, "t" + (t + 1) + "_lost", "tab_lost"); return; }
-                resFeed(a);
+                resFeed(a); bldFeed(a);
                 JSONArray tk = cur.optJSONArray("tab_keys");
                 if (a.mentors != null && tk != null) {
                     try { storeRoute("mentors", tk.optString(t), RouteReader.mentorsJson(a.mentors)); } catch (Exception ignored) { }
@@ -852,7 +859,7 @@ final class ScriptRunner {
                 scrolled = 0;
                 String bk = expandKey(t);
                 if (bk != null) { new Expand(bk, t, () -> { tab++; nextTab(); }).step(); return; }
-                scroll(t, () -> { resEnd(); tab++; nextTab(); });
+                openUnread(a, () -> scroll(t, () -> { resEnd(); tab++; nextTab(); }));
             }), GESTURE_SETTLE_MS);
         }
         private void nextPage(final float[] chev) {
@@ -902,12 +909,13 @@ final class ScriptRunner {
                 scrolled++;
                 if (d < 2.5) { bm.recycle(); note(key + " scroll end t" + (t + 1) + "=" + scrolled); then.run(); return; }
                 prev = a.grid;
-                resFeed(a);
+                resFeed(a); bldFeed(a);
                 save(bm, base + (cur.has("tabs") ? "_t" + (t + 1) : "") + "_s" + scrolled); bm.recycle();
-                scroll(t, then);
+                openUnread(a, () -> scroll(t, then));
             }), 900));
         }
         private void done() {
+            bldEnd();
             JSONArray bt = cur.optJSONArray("btabs");
             if (bt != null && btab < bt.length()) { btabPhase = true; nextBtab(); return; }
             result("ok"); closes = 0; closeAll(this::nextEntry);
@@ -989,6 +997,124 @@ final class ScriptRunner {
             try { JSONObject v = lordWalk.acc.json(); if (v != null) storeRoute("lord", null, v); }
             catch (Exception e) { note(key + " lord: " + e); }
             lordWalk = null;
+        }
+
+        /**
+         * Зал реликвий и Лаборатория (игрок 16.12: «прочитать весь профиль»; «заходить в каждую ветку или реликвию —
+         * только если общий снимок не распознан»). Кадры склеиваются по вкладке, которую показывает экран (не по
+         * нажатию); в профиль — account_route.relics.overview|ur|ssr|sr и account_route.lab, с дозаписью прошлого.
+         */
+        private void bldBegin() {
+            bldEnd();
+            relGal.clear(); openedKeys.clear(); opens = 0;
+            if ("relics".equals(title)) { relOv = new RelicReader.OverviewAcc(); buildingRead = "relics"; }
+            else if ("lab".equals(title)) { labAcc = new LabReader.Acc(); buildingRead = "lab"; }
+        }
+        private void bldFeed(Analysis a) {
+            if (relOv != null && a.relicOv != null) relOv.add(a.relicOv);
+            if (relOv != null && a.relicGal != null && a.relicTab != null) {
+                RelicReader.GalleryAcc g = relGal.get(a.relicTab);
+                if (g == null) { g = new RelicReader.GalleryAcc(a.relicTab); relGal.put(a.relicTab, g); }
+                g.add(a.relicGal);
+            }
+            if (labAcc != null && a.labPage != null) labAcc.add(a.labPage);
+        }
+        private void bldEnd() {
+            buildingRead = null;
+            try {
+                if (relOv != null) {
+                    if (relOv.size() > 0) storeRoute("relics", "overview", relOv.json());
+                    StringBuilder sb = new StringBuilder();
+                    for (java.util.Map.Entry<String, RelicReader.GalleryAcc> e : relGal.entrySet()) {
+                        JSONObject v = e.getValue().json();
+                        sb.append(' ').append(e.getKey()).append('=').append(v.optInt("read")).append('/').append(v.optInt("of"));
+                        if (v.optInt("read") > 0) storeMerged("relics", e.getKey(), v, "levels");
+                    }
+                    note(key + " relics: бонусов " + relOv.bonus.size() + ", мощь " + relOv.power + sb + ", открыто " + opens);
+                }
+                if (labAcc != null) {
+                    JSONObject v = labAcc.json();
+                    note(key + " lab: веток " + v.optInt("read") + "/" + v.optInt("of") + ", открыто " + opens);
+                    if (v.optInt("read") > 0) storeMerged("lab", null, v, "branches");
+                }
+            } catch (Exception e) { note(key + " building: " + e); }
+            relOv = null; labAcc = null; relGal.clear();
+        }
+        /** Нераспознанная плитка ветки (LabReader.Tile) или карточка реликвии (RelicReader.Card) этого кадра, которую стоит открыть; null — нечего. */
+        private Object pickUnread(Analysis a) {
+            if (opens >= OPEN_MAX) return null;
+            if (labAcc != null && a.labPage != null) for (LabReader.Tile t : a.labPage.unread) {
+                String k = LabReader.Acc.openKey(t);
+                if (openedKeys.contains(k) || !labAcc.wanted(t)) continue;
+                openedKeys.add(k); labAcc.unread++;
+                return t;
+            }
+            if (relOv != null && a.relicGal != null && a.relicTab != null) {
+                RelicReader.GalleryAcc g = relGal.get(a.relicTab);
+                if (g != null) for (RelicReader.Card c : a.relicGal.unread) {
+                    String k = a.relicTab + RelicReader.GalleryAcc.openKey(c);
+                    if (openedKeys.contains(k) || !g.wanted(c)) continue;
+                    openedKeys.add(k); g.opened++;
+                    return c;
+                }
+            }
+            return null;
+        }
+        /**
+         * Открыть нераспознанное (одно за раз): нажать, прочитать открывшееся окно (заголовок ветки; имя и «Уровень:»
+         * реликвии), закрыть стрелкой или крестиком, убедиться, что вернулись в то же окно с той же картинкой, — и
+         * дальше then. Ничего не открылось — сразу then; вернуться не вышло — снимок и закрыть всё (как потерю окна).
+         * Кнопки окна («Получить», «Исследовать») не нажимаются.
+         */
+        private void openUnread(final Analysis a, final Runnable then) {
+            final Object it = pickUnread(a);
+            if (it == null) { then.run(); return; }
+            final LabReader.Tile tile = it instanceof LabReader.Tile ? (LabReader.Tile) it : null;
+            final RelicReader.Card card = it instanceof RelicReader.Card ? (RelicReader.Card) it : null;
+            final String tabNow = a.relicTab;
+            final float px0 = tile != null ? tile.cx : card.cx, py0 = tile != null ? tile.cy : card.cy;
+            final int n = ++opens; final int[] before = a.grid;
+            setStatus(name + ": открываю нераспознанное · " + n);
+            note(String.format(Locale.ROOT, "%s open unread %d at %.0f,%.0f", key, n, px0, py0));
+            tapThen(px0 / a.w, py0 / a.h, () -> look((bm, b) -> {
+                if (b.exitDialog || city(b)) { skip(bm, "u" + n + "_lost", "open_lost"); return; }
+                boolean opened = !same(b) || HelperScript.gridDiff(before, b.grid) >= 2.5;
+                if (!opened) { bm.recycle(); note(key + " open " + n + ": ничего не открылось"); then.run(); return; }
+                save(bm, base + "_u" + n);
+                float[] c = tile != null ? b.arrow : b.cross;
+                if (c == null && tile != null) { skip(bm, "u" + n + "_noarrow", "open_noclose"); return; }
+                readOpened(bm, b, tile, card, tabNow, n);
+                // подсказка реликвии без ✕ (видео 16.12, кадр перед окном «Панацея»): нажатие по затемнению под ней
+                float fx = c != null ? c[0] / b.w : 0.5f, fy = c != null ? c[1] / b.h : 0.96f; bm.recycle();
+                if (c == null) note(key + " open " + n + ": крестика нет — нажатие по затемнению внизу");
+                setStatus(name + ": закрываю открытое · " + n);
+                tapThen(fx, fy, () -> look((bm2, b2) -> {
+                    if (!same(b2) || HelperScript.gridDiff(before, b2.grid) >= 2.5) { skip(bm2, "u" + n + "_back", "open_back"); return; }
+                    prev = b2.grid; bm2.recycle();
+                    openUnread(a, then); // кадр тот же (сверено) — следующая нераспознанная в нём же, потом дальше
+                }), BACK_SETTLE_MS);
+            }), wait);
+        }
+        /** Числа открытого окна — в накопитель (ветка: название; реликвия: номер и уровень). */
+        private void readOpened(Bitmap bm, Analysis b, LabReader.Tile tile, RelicReader.Card card, String tab, int n) {
+            RuTextOcrCnn ocr;
+            try { ocr = RuTextOcrCnn.get(ctx); } catch (Exception e) { note(key + " open " + n + ": ocr " + e); return; }
+            int w = bm.getWidth(), h = bm.getHeight();
+            int[] px = new int[w * h];
+            bm.getPixels(px, 0, w, 0, 0, w, h);
+            StringBuilder dbg = new StringBuilder();
+            if (tile != null && labAcc != null) {
+                int br = LabReader.branchTitle(bm, px, b.arrow, ocr, tile.ctxLo, tile.ctxHi, dbg);
+                if (br >= 0) labAcc.put(br, tile);
+                note(key + " open " + n + " branch '" + dbg + "' → " + (br < 0 ? "?" : LabReader.BRANCHES[br]));
+            } else if (card != null && tab != null && relGal.get(tab) != null) {
+                RelicReader.GalleryAcc g = relGal.get(tab);
+                int[] r = RelicReader.window(bm, px, b.cross, ocr, g.dict, card.idx >= 0 ? card.idx - 1 : card.ctxLo, card.idx >= 0 ? card.idx + 1 : card.ctxHi, dbg);
+                int idx = r[0]; // известное имя карточки должно совпасть с окном (кандидат один — она сама)
+                int lv = r[1] >= 0 ? r[1] : card.level; // тёмная карточка (0): в окне «Уровень» может не быть
+                if (idx >= 0 && lv >= 0) g.put(idx, lv);
+                note(key + " open " + n + " relic '" + dbg + "' → " + (idx < 0 ? "?" : g.dict[idx]) + " lv " + lv);
+            }
         }
 
         /**
@@ -1184,6 +1310,8 @@ final class ScriptRunner {
         List<ResidenceReader.Item> resOverview; List<ResidenceReader.Slot> resSend;
         // Статуя лорда (16.12): кнопка «Навык специализации» в «Зале специализации» {x, y, корреляция}; кадр дерева
         float[] button; LordReader.Page lord;
+        // Зал реликвий / Лаборатория (игрок 16.12, «прочитать весь профиль»): вкладка по пикселям и числа кадра
+        String relicTab; RelicReader.Overview relicOv; RelicReader.Gallery relicGal; LabReader.Page labPage;
         int w = 1, h = 1; // размер кадра: cross/arrow — в пикселях кадра, emptySpot — в долях
     }
     private interface FrameDone { void got(Bitmap bm); }
@@ -1296,6 +1424,12 @@ final class ScriptRunner {
                 }
             }
             else if ("hall".equals(a.title)) a.mentors = RouteReader.mentors(bm, a.arrow);
+            else if ("relics".equals(a.title) && "relics".equals(buildingRead)) {
+                a.relicTab = RelicReader.screen(px, a.w, a.h, a.arrow);
+                if ("overview".equals(a.relicTab)) a.relicOv = RelicReader.overview(bm, px, a.arrow, ocr);
+                else if (a.relicTab != null) a.relicGal = RelicReader.gallery(bm, px, a.arrow, ocr, a.relicTab);
+            }
+            else if ("lab".equals(a.title) && "lab".equals(buildingRead)) a.labPage = LabReader.page(bm, px, a.arrow, ocr);
             else if ("boost".equals(a.title)) { String tab = boostTab; if (tab != null) a.boost = BoostReader.page(bm, px, a.cross, ocr, tab); }
             else if (a.cross != null && a.title.isEmpty() && a.powerRows == 0) { v = RouteReader.profile(bm, px, a.cross, ocr); section = "profile"; }
             if (v != null) a.routeStored = storeRoute(section, sub, v);
@@ -1314,6 +1448,24 @@ final class ScriptRunner {
     private volatile String boostTab;
     /** Вкладка Резиденции, которую сейчас листает Visit (overview/send — tab_keys); null — плитки не читаются. */
     private volatile String residenceTab;
+    /** Здание, числа которого сейчас читает Visit (relics/lab); null — кадры этих окон не разбираются. */
+    private volatile String buildingRead;
+    /**
+     * В профиль с дозаписью: значения поля field, которых в этом чтении нет (плитка не попала в кадр), берутся из
+     * прошлого чтения — проценты веток и уровни реликвий только растут, прошлое значение — нижняя граница. Сколько
+     * взято — "kept".
+     */
+    private String storeMerged(final String section, final String sub, final JSONObject v, final String field) {
+        final long now = System.currentTimeMillis();
+        String change = ProfileDb.get(ctx).editRoot(root -> {
+            JSONObject route = root.optJSONObject("account_route"), prev = null;
+            if (route != null) { JSONObject sec = route.optJSONObject(section); prev = sec == null ? null : sub == null ? sec : sec.optJSONObject(sub); }
+            RouteReader.mergeKept(prev, v, field);
+            return RouteReader.apply(root, section, sub, v, now);
+        });
+        if (change != null) { routeReads++; note("route " + section + (sub == null ? "" : "/" + sub)); }
+        return change;
+    }
 
     private void save(Bitmap bm, String key) {
         pendingSaves++;

@@ -13,7 +13,8 @@
   "lab_ring_phone.jpg": "1a8bf874892fa0dfe6670ec1d1c2a6bc7bde3c39ed33e61389ef64af09b50201",
   "city_relics_phone.jpg": "90d1cb6708158155c417fde648e5938532f780aa7df0a97d144996f75c593411",
   "city_nest_phone.jpg": "ae3f008fbe2b7354719d550f9fd9ac4e4914412c2d89827c6ad5d51b014ff52c",
-  "city_lab_phone.jpg": "591e6ff41c2f1f3178f13c562b3b42947a0e7a3b67f6335bedbad2c7d15b1681"
+  "city_lab_phone.jpg": "591e6ff41c2f1f3178f13c562b3b42947a0e7a3b67f6335bedbad2c7d15b1681",
+  "relics_window_bs.jpg": "52f7c6a6a6ccf30f7e15fe65619f728e085304bfb9b18c4d7dc658dc237b1a36"
  },
  "titles": {
   "relics_overview_phone.jpg": "relics",
@@ -95,8 +96,8 @@
    },
    "icons": [
     [
-     337,
-     402
+     435,
+     548
     ],
     [
      532,
@@ -148,6 +149,14 @@
      495
     ]
    ]
+  }
+ },
+ "readers": {
+  "note": "читатели 16.12 (Зал реликвий, Лаборатория): вкладка по пикселям и числа общего снимка; окно ветки и окно реликвии — для нераспознанного",
+  "relics_window_bs.jpg": {
+   "tab": "ur",
+   "name": "Панацея",
+   "level": 4
   }
  }
 }

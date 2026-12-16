@@ -335,6 +335,23 @@ final class RouteReader {
         return "Маршрут: " + section + (sub == null ? "" : "/" + sub) + " " + txt;
     }
 
+    /**
+     * Дозапись: ключи поля field прошлого чтения prev, которых нет в новом v (плитка не попала в кадр), переносятся в
+     * v — проценты веток и уровни реликвий только растут, прошлое значение — нижняя граница. Число перенесённых — и в
+     * v."kept" (0 — ключа нет).
+     */
+    static int mergeKept(JSONObject prev, JSONObject v, String field) throws JSONException {
+        JSONObject pf = prev == null ? null : prev.optJSONObject(field), nf = v.optJSONObject(field);
+        int kept = 0;
+        if (pf != null && nf != null) for (java.util.Iterator<String> it = pf.keys(); it.hasNext(); ) {
+            String k = it.next();
+            if (!nf.has(k)) { nf.put(k, pf.get(k)); kept++; }
+        }
+        v.remove("kept");
+        if (kept > 0) v.put("kept", kept);
+        return kept;
+    }
+
     /** Те же ключи (кроме "t") и те же значения (org.json Android без JSONObject.similar). */
     static boolean sameValues(JSONObject a, JSONObject b) {
         int na = 0;
