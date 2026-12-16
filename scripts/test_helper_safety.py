@@ -603,6 +603,17 @@ console.log('PASS: save failures, partial copies, silent error, malformed JSON r
         self.assertNotIn("boolean detailed", capture)
         self.assertIn('o.put("frame_origin", currentFrameReused ? "after_reused" : "fresh_capture")', runner)
 
+    def test_squad_badge_waits_for_top_banner(self):
+        # Report 16.12 (1.0.71): Гриффит and Селия — a game notification covered the card, squad kept unknown.
+        engine = (SRC / "HeroInspectorEngine.java").read_text()
+        squad = engine[engine.index("squadReadRetries++;"):engine.index('squadObservation.put("attempts", squadReadRetries)')]
+        self.assertIn('"banner".equals(squadRead.reason) && squadReadRetries <= SQUAD_BANNER_RETRIES', squad)
+        self.assertIn("PlannedAction.waitFor(seen,", squad)
+        self.assertIn("static final int SQUAD_BANNER_RETRIES = 4;", engine)
+        self.assertIn("static final long SQUAD_BANNER_WAIT_MS = 900L;", engine)
+        # the retry happens before anything is written for the card; unknown never clears a known squad
+        self.assertLess(engine.index('"banner".equals(squadRead.reason)'), engine.index("curHeroCode = code;\n        curHeroId = HeroIdCnn.HERO_IDS[resolvedIdx];"))
+
     def test_skill_failure_diagnostics_do_not_write_verified_hero(self):
         runner = (SRC / "HeroInspectorRunner.java").read_text()
         engine = (SRC / "HeroInspectorEngine.java").read_text()

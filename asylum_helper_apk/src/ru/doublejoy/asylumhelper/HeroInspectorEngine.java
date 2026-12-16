@@ -289,6 +289,8 @@ final class HeroInspectorEngine {
     private int chartOpenWaitRetries = 0;
     private int chartRecoveryAttempts = 0;
     private int squadReadRetries = 0;
+    static final int SQUAD_BANNER_RETRIES = 4;
+    static final long SQUAD_BANNER_WAIT_MS = 900L;
     private int chartToastWaitRetries = 0;
     private int chartCloseRetries = 0;
     private float lastChartTapX = 0f;
@@ -1420,6 +1422,12 @@ final class HeroInspectorEngine {
         if (observedSquad == null && "glyph_ambiguous".equals(squadRead.reason) && squadReadRetries <= 2) {
             return PlannedAction.waitSettle(seen, "Перечитываю значок отряда героя «"
                 + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "»: " + squadRead.reason);
+        }
+        // Уведомление игры сверху закрывает карточку на пару секунд (отчёт 16.12: Гриффит и Селия — «banner», отряд
+        // остался неизвестным): ждём, пока оно уйдёт, — до 4 раз по 900 мс, та же карточка, без нажатий.
+        if (observedSquad == null && "banner".equals(squadRead.reason) && squadReadRetries <= SQUAD_BANNER_RETRIES) {
+            return PlannedAction.waitFor(seen, "Жду, пока уведомление сверху откроет значок отряда героя «"
+                + HeroIdCnn.HERO_NAMES_RU[resolvedIdx] + "»", SQUAD_BANNER_WAIT_MS);
         }
         JSONObject squadObservation = squadRead.toJson();
         try { squadObservation.put("attempts", squadReadRetries); }
