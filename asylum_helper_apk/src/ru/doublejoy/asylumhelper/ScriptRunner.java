@@ -936,7 +936,14 @@ final class ScriptRunner {
          */
         private final class Expand {
             final BoostReader.Walk walk; final int t; final Runnable then; int shots;
-            Expand(String key, int t, Runnable then) { walk = new BoostReader.Walk(key); this.t = t; this.then = then; }
+            Expand(String key, int t, Runnable then) { walk = new BoostReader.Walk(key).prior(stored(key)); this.t = t; this.then = then; }
+            /** Прошлый обход вкладки из базы: строки с тем же значением не раскрываются (игрок 16.12). */
+            private JSONObject stored(String key) {
+                try {
+                    JSONObject r = ProfileDb.get(ctx).routeSummary(), b = r == null ? null : r.optJSONObject("boost");
+                    return b == null ? null : b.optJSONObject(key);
+                } catch (RuntimeException e) { return null; }
+            }
 
             void step() {
                 if (stopped) return;

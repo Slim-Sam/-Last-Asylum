@@ -491,6 +491,13 @@ final class BoostReader {
         if (d.isEmpty() || d.length() > 9) return -1;
         return hundredths(d, integer);
     }
+    /** Значение из профиля («13.50%», «9,481», «0») → сотые доли, как {@link Row#value}; −1 — не то. */
+    static long parseValue(String v, boolean integer) {
+        if (v == null) return -1;
+        v = v.trim();
+        if (integer) return v.matches("\\d{1,3}(,\\d{3})*") ? hundredths(v.replace(",", ""), true) : -1;
+        return v.matches("\\d{1,4}\\.\\d{2}%") ? hundredths(v.replaceAll("[^0-9]", ""), false) : -1;
+    }
     /** Сотые доли значения строки: проценты всегда с двумя знаками («000» = 0.00 %), целые ×100. −1 — не то. */
     static long hundredths(String digits, boolean integer) {
         if (digits == null) return -1;
@@ -598,10 +605,33 @@ final class BoostReader {
         final java.util.Map<Integer, Integer> tries = new java.util.HashMap<>();
         int actions, unread, panelDrags, scrolls, beforeIdx = -2, beforeY, upDrags, upIdx = -2, upY, upStuck, fromTmpl, zeros;
         boolean atEnd, listScrolled, topped;
+        /**
+         * Игрок 16.12: «прежде чем раскрывать группу, сравнить со своей базой — если значения равны, не раскрывать».
+         * Прошлый обход из профиля (account_route.boost.&lt;вкладка&gt;): значение строки и её источники. Значение на экране
+         * совпало с базой и источники там есть — строка не раскрывается, источники берутся из базы.
+         */
+        final java.util.Map<Integer, Long> priorV = new java.util.HashMap<>();
+        final java.util.Map<Integer, JSONObject> priorP = new java.util.HashMap<>(), priorRow = new java.util.HashMap<>();
+        int reused;
         /** Кандидаты «только шаблоны» (Row.tmplValue): {значение, сколько кадров подряд то же}; принят при 2 или по сумме источников. */
         final java.util.Map<Integer, long[]> cand = new java.util.HashMap<>();
         String end = "";
         Walk(String key) { this.key = key; this.lst = list(key); }
+        /** База прошлого обхода этой вкладки ({rows: {подпись: {v, parts?}}}); null — базы нет. */
+        Walk prior(JSONObject stored) {
+            JSONObject rows = stored == null ? null : stored.optJSONObject("rows");
+            if (rows == null) return this;
+            for (int i = 0; i < lst.length; i++) {
+                JSONObject r = rows.optJSONObject(lst[i]);
+                if (r == null) continue;
+                long v = parseValue(r.optString("v", ""), integerRow(lst[i]));
+                if (v < 0) continue;
+                priorV.put(i, v); priorRow.put(i, r);
+                JSONObject pp = r.optJSONObject("parts");
+                if (pp != null) priorP.put(i, pp);
+            }
+            return this;
+        }
 
         Act next(Page p, float k) {
             if (++actions > MAX_ACTIONS) return fin("limit", null);
@@ -619,6 +649,7 @@ final class BoostReader {
             for (Row r : p.rows) if (r.idx >= 0 && r.value < 0 && r.tmplValue >= 0 && !values.containsKey(r.idx)) candidate(r.idx, r.tmplValue);
             resolvePending();
             markZeros();
+            markKnown();
             if (!topped) { // сначала к началу списка: первая строка не первая — тянуть список вниз, пока он движется
                 Row f = p.rows.get(0);
                 boolean moved = upDrags == 0 || f.idx != upIdx || Math.abs(f.y - upY) >= 12 * k;
@@ -697,6 +728,15 @@ final class BoostReader {
             Object[] pd = pending.get(idx);
             if (c[1] >= 2 || (pd != null && v == (long) (Long) pd[1])) { values.put(idx, v); fromTmpl++; cand.remove(idx); }
         }
+        /** Значение совпало с базой, источники в базе есть — не раскрывать (игрок 16.12). */
+        private void markKnown() {
+            for (java.util.Map.Entry<Integer, Long> e : values.entrySet()) {
+                int i = e.getKey();
+                if (done.contains(i) || !priorP.containsKey(i) || !e.getValue().equals(priorV.get(i))) continue;
+                done.add(i); reused++;
+                if (!parts.containsKey(i)) parts.put(i, priorP.get(i));
+            }
+        }
         /** Значение 0 — источников нет: строка не раскрывается (отчёт 1.0.70: «Битва» 156 с, 71 действие). */
         private void markZeros() {
             for (java.util.Map.Entry<Integer, Long> e : values.entrySet())
@@ -724,8 +764,14 @@ final class BoostReader {
                     if (parts.containsKey(e.getKey())) r.put("parts", parts.get(e.getKey()));
                     rows.put(lst[e.getKey()], r);
                 }
+                // строки, что в этот раз не прочитались, не теряются: из базы, с пометкой old
+                int kept = 0;
+                for (java.util.Map.Entry<Integer, JSONObject> e : priorRow.entrySet()) {
+                    if (values.containsKey(e.getKey())) continue;
+                    rows.put(lst[e.getKey()], new JSONObject(e.getValue().toString()).put("old", 1)); kept++;
+                }
                 return new JSONObject().put("rows", rows).put("read", values.size()).put("of", lst.length).put("parts", parts.size())
-                        .put("tmpl", fromTmpl).put("zeros", zeros);
+                        .put("tmpl", fromTmpl).put("zeros", zeros).put("reused", reused).put("kept", kept);
             } catch (JSONException e) { return null; }
         }
         /** Панель прочитана раньше, чем значение строки: источники принимаются, когда значение совпало с их суммой. */
@@ -742,7 +788,8 @@ final class BoostReader {
         String summary() {
             return values.size() + "/" + lst.length + ", источники " + parts.size() + ", действий " + actions + (end.isEmpty() ? "" : ", " + end)
                     + (upDrags > 0 ? ", к началу " + upDrags + (upStuck > 0 ? " (стоял " + upStuck + ")" : "") : "")
-                    + (fromTmpl > 0 ? ", по шаблонам " + fromTmpl : "") + (zeros > 0 ? ", нулей " + zeros : "");
+                    + (fromTmpl > 0 ? ", по шаблонам " + fromTmpl : "") + (zeros > 0 ? ", нулей " + zeros : "")
+                    + (reused > 0 ? ", как в базе " + reused : "");
         }
     }
 }

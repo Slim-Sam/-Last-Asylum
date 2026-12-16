@@ -702,13 +702,70 @@ public class HelperScriptTest {
             // раскрыть следующую) — второе нажатие по новой раскладке; если сворачивание не сработало, оно приходится
             // в панель (безвредно, считается отдельно). Действий на строку — меньше, чем снимков «свернуть, раскрыть».
             for (String zkey : new String[]{"battle", "economy"}) for (float zk : new float[]{1f, 1.5f}) for (int seed = 0; seed < 8; seed++) {
+                boolean bottom = seed >= 4; BoostReader.Walk zw = new BoostReader.Walk(zkey);
+                int[] sr = simWalk(zw, zkey, zk, seed, -1); boolean fin = sr[0] == 1; int badTaps = sr[1], panelTaps = sr[2], looks = sr[3], n = sr[5];
+                java.util.List<Integer> open = new java.util.ArrayList<>(); for (int q = 0; q < sr[4]; q++) open.add(q);
+                ok(fin && badTaps == 0 && open.isEmpty() && zw.values.size() == n && zw.parts.size() == n && zw.actions <= BoostReader.Walk.MAX_ACTIONS && "end".equals(zw.end)
+                        && looks <= 2 * n + 12, // до 16.12: 82–92 снимка на «Битве» (по два на строку)
+                    "обход «" + zkey + "» k=" + zk + " #" + seed + (bottom ? " (открыт у конца)" : "") + ": " + zw.summary() + ", снимков " + looks
+                        + ", мимо кнопок " + badTaps + ", впустую " + panelTaps + ", раскрытых в конце " + open.size());
+            }
+            // Игрок 16.12: «прежде чем раскрывать группу, сравнить со своей базой — если значения равны, не раскрывать».
+            // Второй обход с базой первого: ни одна строка не раскрывается, источники — из базы; одна строка изменилась —
+            // раскрывается только она; строки, не прочитанные во втором обходе, остаются из базы с пометкой old.
+            for (String zkey : new String[]{"battle", "economy"}) for (int seed : new int[]{0, 5}) {
+                BoostReader.Walk w1 = new BoostReader.Walk(zkey); simWalk(w1, zkey, 1f, seed, -1);
+                JSONObject base = w1.result();
+                BoostReader.Walk w2 = new BoostReader.Walk(zkey).prior(base); int[] s2 = simWalk(w2, zkey, 1f, seed, -1);
+                JSONObject r2 = w2.result(); int n = w2.lst.length;
+                ok(s2[0] == 1 && w2.reused == n && w2.parts.size() == n && r2.getInt("parts") == n && w2.actions * 2 < w1.actions
+                        && RouteReader.sameValues(r2.getJSONObject("rows"), base.getJSONObject("rows")),
+                    "«" + zkey + "» #" + seed + " с базой: как в базе " + w2.reused + " из " + n + ", действий " + w2.actions + " (без базы " + w1.actions + ")");
+                BoostReader.Walk w3 = new BoostReader.Walk(zkey).prior(base); int[] s3 = simWalk(w3, zkey, 1f, seed, 3);
+                JSONObject r3 = w3.result(); String l3 = w3.lst[3];
+                ok(s3[0] == 1 && w3.reused == n - 1 && w3.parts.size() == n && !RouteReader.sameValues(r3.getJSONObject("rows").getJSONObject(l3), base.getJSONObject("rows").getJSONObject(l3)),
+                    "«" + zkey + "» #" + seed + ": изменилась строка 4 — раскрыта только она: как в базе " + w3.reused + ", " + r3.getJSONObject("rows").getJSONObject(l3));
+            }
+            {   // не прочитанное во втором обходе не теряется
+                BoostReader.Walk w1 = new BoostReader.Walk("economy"); simWalk(w1, "economy", 1f, 1, -1);
+                BoostReader.Walk w4 = new BoostReader.Walk("economy").prior(w1.result());
+                BoostReader.Page zp = new BoostReader.Page(); zp.aligned = true; zp.listTop = 548; zp.listBottom = 1240;
+                BoostReader.Row r0 = new BoostReader.Row(); r0.idx = 0; r0.y = 600; r0.value = 123400; zp.rows.add(r0);
+                BoostReader.Row r1 = new BoostReader.Row(); r1.idx = 1; r1.y = 676; r1.value = w1.values.get(1); zp.rows.add(r1);
+                w4.topped = true; w4.next(zp, 1f);
+                JSONObject r4 = w4.result(); JSONObject rows4 = r4.getJSONObject("rows");
+                ok(r4.getInt("read") == 2 && rows4.length() == 23 && rows4.getJSONObject(BoostReader.ECONOMY[5]).optInt("old") == 1 && !rows4.getJSONObject(BoostReader.ECONOMY[0]).has("old")
+                        && "1234.00%".equals(rows4.getJSONObject(BoostReader.ECONOMY[0]).getString("v")) && w4.done.contains(1) && !w4.done.contains(0),
+                    "второй обход прочитал 2 строки: остальные 21 — из базы (old), изменённая — к раскрытию " + w4.summary());
+                ok(BoostReader.parseValue("199.05%", false) == 19905 && BoostReader.parseValue("9,481", true) == 948100 && BoostReader.parseValue("0", true) == 0
+                        && BoostReader.parseValue("0.00%", false) == 0 && BoostReader.parseValue("13.5%", false) == -1, "значения из базы → сотые доли");
+            }
+            // запись в профиль
+            BoostReader.Walk zw = new BoostReader.Walk("economy");
+            BoostReader.Page zp = new BoostReader.Page(); zp.aligned = true; zp.listTop = 548; zp.listBottom = 1240;
+            BoostReader.Row r0 = new BoostReader.Row(); r0.idx = 4; r0.y = 600; r0.value = 948100; zp.rows.add(r0);
+            BoostReader.Row r1 = new BoostReader.Row(); r1.idx = 5; r1.y = 676; r1.value = 750; zp.rows.add(r1);
+            zw.next(zp, 1f);
+            JSONObject res = zw.result();
+            ok(res != null && "9,481".equals(res.getJSONObject("rows").getJSONObject("Бесплатное ускорение строительства↑").getString("v"))
+                && "7.50%".equals(res.getJSONObject("rows").getJSONObject("Затраты ресурсов на строительство↓").getString("v")) && res.getInt("of") == 23,
+                "в профиль: подпись → значение как в игре " + res);
+            JSONObject root = new JSONObject();
+            String line = RouteReader.apply(root, "boost", "economy", res, 1);
+            ok(line != null && line.length() < 120 && root.getJSONObject("account_route").getJSONObject("boost").has("economy"), "журнал: коротко — " + line);
+        }
+        System.out.println("HelperScriptTest PASS (" + n + ")");
+    }
+    /** Обход вкладки на модели списка (см. тест «обход»); changeIdx ≥ 0 — у этой строки значение на 1.00 больше.
+     *  {fin, мимо кнопок, впустую, снимков, раскрытых в конце, строк}. */
+    static int[] simWalk(BoostReader.Walk zw, String zkey, float zk, int seed, int changeIdx) throws Exception {
                 boolean bottom = seed >= 4; int panelTaps = 0, looks = 0;
                 String[] lst = BoostReader.list(zkey); int n = lst.length; java.util.Random rnd = new java.util.Random(seed);
                 int[] lines = new int[n]; long[] val = new long[n];
                 for (int i = 0; i < n; i++) { lines[i] = 1 + rnd.nextInt(6); val[i] = 100 * (1 + rnd.nextInt(50)); }
                 int listTop = Math.round(410 * zk + BoostReader.LIST_TOP * zk), listBottom = Math.round(410 * zk + BoostReader.LIST_BOTTOM * zk);
                 int offset = bottom ? 1 << 20 : 0, badTaps = 0; java.util.Set<Integer> open = new java.util.HashSet<>();
-                BoostReader.Walk zw = new BoostReader.Walk(zkey); boolean fin = false;
+                boolean fin = false; if (changeIdx >= 0) val[changeIdx] += 100;
                 for (int step = 0; step < 400 && !fin; step++) {
                     int[] ys = layout(n, lines, open, listTop, zk, 0);
                     int contentEnd = ys[n], maxOff0 = Math.max(0, contentEnd - listBottom + Math.round(10 * zk));
@@ -743,26 +800,7 @@ public class HelperScriptTest {
                     }
                     if (act.kind == BoostReader.Walk.DRAG) { int maxOff = Math.max(0, contentEnd - listBottom + Math.round(10 * zk)); offset = Math.max(0, Math.min(maxOff, offset + act.y - act.y1)); }
                 }
-                ok(fin && badTaps == 0 && open.isEmpty() && zw.values.size() == n && zw.parts.size() == n && zw.actions <= BoostReader.Walk.MAX_ACTIONS && "end".equals(zw.end)
-                        && looks <= 2 * n + 12, // до 16.12: 82–92 снимка на «Битве» (по два на строку)
-                    "обход «" + zkey + "» k=" + zk + " #" + seed + (bottom ? " (открыт у конца)" : "") + ": " + zw.summary() + ", снимков " + looks
-                        + ", мимо кнопок " + badTaps + ", впустую " + panelTaps + ", раскрытых в конце " + open.size());
-            }
-            // запись в профиль
-            BoostReader.Walk zw = new BoostReader.Walk("economy");
-            BoostReader.Page zp = new BoostReader.Page(); zp.aligned = true; zp.listTop = 548; zp.listBottom = 1240;
-            BoostReader.Row r0 = new BoostReader.Row(); r0.idx = 4; r0.y = 600; r0.value = 948100; zp.rows.add(r0);
-            BoostReader.Row r1 = new BoostReader.Row(); r1.idx = 5; r1.y = 676; r1.value = 750; zp.rows.add(r1);
-            zw.next(zp, 1f);
-            JSONObject res = zw.result();
-            ok(res != null && "9,481".equals(res.getJSONObject("rows").getJSONObject("Бесплатное ускорение строительства↑").getString("v"))
-                && "7.50%".equals(res.getJSONObject("rows").getJSONObject("Затраты ресурсов на строительство↓").getString("v")) && res.getInt("of") == 23,
-                "в профиль: подпись → значение как в игре " + res);
-            JSONObject root = new JSONObject();
-            String line = RouteReader.apply(root, "boost", "economy", res, 1);
-            ok(line != null && line.length() < 120 && root.getJSONObject("account_route").getJSONObject("boost").has("economy"), "журнал: коротко — " + line);
-        }
-        System.out.println("HelperScriptTest PASS (" + n + ")");
+                return new int[]{fin ? 1 : 0, badTaps, panelTaps, looks, open.size(), n};
     }
     /** Модель списка «Усиления»: центры кнопок строк (строка 76, панель 38 на источник + 4); [n] — конец содержимого. */
     static int[] layout(int n, int[] lines, java.util.Set<Integer> open, int listTop, float zk, int offset) {
