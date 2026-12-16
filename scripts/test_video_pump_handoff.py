@@ -13,7 +13,7 @@ import java.util.*;import java.io.*;import android.os.SystemClock;
 class CaptureService {
  Handler worker=new Handler(),main=new Handler();SurfaceVideoRecorder video;boolean recording,closing,capturing,videoMode;int videoPart,stops,width=720,height=1280,videoW,videoH,density=320;long videoStartedMs,videoStartedElapsed;
  String videoCategory;List<File> savedParts=new ArrayList<>();Reader reader=new Reader();Display display=new Display();List<String> messages=new ArrayList<>();
- List<String> videoCodecs=new ArrayList<>();int videoCodecIndex;YuvFrames videoYuv;boolean videoYuvReady;long videoFeedMs,videoFeedOrigin;Prefs prefs=new Prefs();int videoEmptySegments,freshReaders;
+ List<String> videoCodecs=new ArrayList<>();int videoCodecIndex;YuvFrames videoYuv;boolean videoYuvReady;long videoFeedMs,videoFeedOrigin;Prefs prefs=new Prefs();int videoEmptySegments,freshReaders;Handler drain=new Handler();int drainsPending;static boolean stopRequested;
  void attachFreshReader(){reader=new Reader();display.setSurface(reader.getSurface());freshReaders++;}
  Prefs getSharedPreferences(String n,int m){return prefs;}
  void endVideo(boolean unused){stops++;recording=false;videoMode=false;video=null;}void toast(String m){messages.add(m);}
@@ -35,6 +35,7 @@ class SurfaceVideoRecorder {interface Part {void accept(File file,int part);}sta
  static int framesPerSegment=1;long startedAt;
  SurfaceVideoRecorder(){}SurfaceVideoRecorder(CaptureService c,File dir,String key,int w,int h,int count,String name,boolean buffer,Part p){this.name=name;this.buffer=buffer;this.part=p;made.add(this);}
  void segmentMode(){segmented=true;}boolean segmented(){return segmented;}long startedAtMs(){return startedAt;}
+ long frames(){return finishes>0&&segmented?framesPerSegment:0;}
  boolean finish(String why){finishes++;if(segmented&&framesPerSegment>0&&part!=null)part.accept(new File("seg"+made.indexOf(this)+".mp4"),1);return true;}
  Object surface(){return buffer?null:surface;}void start(){started=true;startedAt=SystemClock.elapsedRealtime();}void pump() throws Exception {pumps++;if(fail)throw new Exception("fake codec error");}int part(){return 1;}void event(String a,String b){events++;}
  boolean silentSinceStart(long now){return silent;}void abandon(String r){abandoned=true;}boolean buffered(){return buffer;}String codecName(){return name;}
@@ -85,14 +86,24 @@ class VideoPumpHandoffTest {
   ok(s1.segmented&&!s1.buffer&&sc.display.surface==s1.surface&&sc.recording,"silent surface → segments");
   SystemClock.now+=1000;sc.worker.one();ok(sc.video==s1&&s1.finishes==0,"no rotation before SEGMENT_MS");
   SystemClock.now+=VideoCodecs.SEGMENT_MS;sc.worker.one();SurfaceVideoRecorder s2=sc.video;
-  ok(s2!=s1&&s2.segmented&&s2.started&&s1.finishes==1&&sc.display.surface==s2.surface,"rotation: next gets the screen, old drained");
-  ok(sc.savedParts.size()==1&&sc.videoPart==2&&sc.recording,"segment saved as part "+sc.savedParts+" part="+sc.videoPart);
-  SystemClock.now+=VideoCodecs.SEGMENT_MS;sc.worker.one();/* проверка плашки по готовой части */sc.worker.one();ok(sc.savedParts.size()==2&&sc.video!=s2&&s2.finishes==1,"second segment");
+  ok(s2!=s1&&s2.segmented&&s2.started&&sc.display.surface==s2.surface,"rotation: next gets the screen");
+  // 16.12: слив старого куска (до 32 с на BlueStacks) — НЕ на потоке захвата, иначе «Стоп» ждёт его.
+  ok(s1.finishes==0&&sc.drainsPending==1&&sc.drain.q.size()==1,"old segment drains on the drain thread, worker stays free");
+  SystemClock.now+=VideoCodecs.SEGMENT_MS;sc.worker.one();ok(sc.video==s2&&sc.drain.q.size()==1,"no second rotation while previous segment drains");
+  sc.drain.one();ok(s1.finishes==1&&sc.savedParts.size()==1,"drained segment saved "+sc.savedParts);
+  while(!sc.worker.q.isEmpty()&&sc.drainsPending>0)sc.worker.one();
+  ok(sc.drainsPending==0&&sc.videoPart==2&&sc.recording&&sc.video==s2,"after drain: part 2 recording, part="+sc.videoPart);
+  sc.worker.one();ok(sc.video!=s2&&sc.drainsPending==1,"overdue segment rotates once drain finished");
+  sc.drain.one();ok(sc.savedParts.size()==2&&s2.finishes==1,"second segment");
+  while(!sc.worker.q.isEmpty()&&sc.drainsPending>0)sc.worker.one();
   // Пустые куски с самого начала → режим молчит → буфер.
   SurfaceVideoRecorder.framesPerSegment=0;CaptureService ec=new CaptureService();ec.display=new Display();ec.prefs=new Prefs();SystemClock.now=50_000;begin.invoke(ec,"heroes");
   ec.video.silent=true;ec.worker.one();
-  for(int i=0;i<VideoCodecs.SEGMENT_EMPTY_LIMIT;i++){SystemClock.now+=VideoCodecs.SEGMENT_MS;ec.worker.one();}
+  for(int i=0;i<VideoCodecs.SEGMENT_EMPTY_LIMIT;i++){SystemClock.now+=VideoCodecs.SEGMENT_MS;ec.worker.one();ok(ec.drain.q.size()==1,"empty segment queued for drain");ec.drain.one();while(!ec.worker.q.isEmpty()&&ec.drainsPending>0)ec.worker.one();}
   ok(ec.video.buffer&&ec.recording&&ec.prefs.silent.contains("OMX.google.h264.encoder|segment"),"empty segments → buffer, remembered");
+  // Новая запись, пока прошлая ещё сливается, не стартует (не больше двух кодеров).
+  CaptureService bc=new CaptureService();bc.display=new Display();bc.drainsPending=1;begin.invoke(bc,"heroes");
+  ok(!bc.recording&&bc.video==null&&bc.messages.stream().anyMatch(m->m.contains("Сохраняю прошлую запись")),"start refused while draining");
   SurfaceVideoRecorder.framesPerSegment=1;
   System.out.println("PASS actual video pump scheduling: initial/recurrent queue rejection, stale owner, codec failure, silent codec → segments → buffer");
  }

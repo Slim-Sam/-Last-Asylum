@@ -168,8 +168,14 @@ public class OverlayService extends Service {
     }
     /** Обновление таймера записи раз в секунду, пока идёт видео. */
     private final Runnable tick=new Runnable(){public void run(){if(root==null)return;if(CaptureService.isVideoMode()){render();root.postDelayed(this,1000);}}};
+    /** 16.12: плашки «■ Стоп» перерисовываются каждую секунду (таймер записи, статус обхода). Перерисовка
+     *  посреди касания удаляла нажатую View: она получала ACTION_CANCEL, ACTION_UP терялся, «Стоп» не срабатывал.
+     *  Пока палец на плашке — окно не перестраиваем, отложенная перерисовка — после отпускания. */
+    private boolean touchHeld,renderPending;private long touchDownMs;
     private void render(){
         if(root==null||typing)return; // пока вводится название урока, окно не перестраиваем
+        if(touchHeld&&android.os.SystemClock.uptimeMillis()-touchDownMs<8000){renderPending=true;return;} // 8 с — страховка от потерянного UP
+        touchHeld=false;renderPending=false;
         root.removeAllViews();
         if(duty!=null&&duty.isOn())lp.flags|=WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;else lp.flags&=~WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; // дежурство: экран не гаснет
         if(teacher!=null){root.setVisibility(View.GONE);return;} // во время обучения на экране только слой обучения
@@ -201,6 +207,7 @@ public class OverlayService extends Service {
             Button stopBtn=button("■ Стоп",0xffb83228,0xfffca5a5);
             add(bar,stopBtn,dp(64),28);
             stopBtn.setOnClickListener(v->{if(scriptRunner!=null)scriptRunner.stopByUser();});
+            holdRenderWhilePressed(stopBtn);
             attachDrag(lbl,false,()->{if(scriptRunner!=null)scriptRunner.stopByUser();});
             root.addView(bar,new LinearLayout.LayoutParams(-2,-2));
             try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
@@ -216,6 +223,7 @@ public class OverlayService extends Service {
             Button stopBtn=button("■ Стоп",0xffb83228,0xfffca5a5);
             add(bar,stopBtn,dp(64),28);
             stopBtn.setOnClickListener(v->{if(cnnInspector!=null)startOrStopCnnSweep();});
+            holdRenderWhilePressed(stopBtn);
             attachDrag(lbl,false,()->{if(cnnInspector!=null)startOrStopCnnSweep();});
             root.addView(bar,new LinearLayout.LayoutParams(-2,-2));
             try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}
@@ -783,10 +791,17 @@ public class OverlayService extends Service {
     private void attachDrag(View v,boolean expandOnTap){attachDrag(v,expandOnTap,null);}
     private void attachDrag(View v,boolean expandOnTap,Runnable onTap){v.setOnTouchListener(new View.OnTouchListener(){int sx,sy;float tx,ty;boolean moved;
         public boolean onTouch(View view,MotionEvent event){switch(event.getActionMasked()){
-            case MotionEvent.ACTION_DOWN:sx=lp.x;sy=lp.y;tx=event.getRawX();ty=event.getRawY();moved=false;return true;
+            case MotionEvent.ACTION_DOWN:sx=lp.x;sy=lp.y;tx=event.getRawX();ty=event.getRawY();moved=false;touchHeld=true;touchDownMs=android.os.SystemClock.uptimeMillis();return true;
             case MotionEvent.ACTION_MOVE:int dx=Math.round(event.getRawX()-tx),dy=Math.round(event.getRawY()-ty);if(Math.abs(dx)>dp(4)||Math.abs(dy)>dp(4))moved=true;
                 if(moved){int w=getResources().getDisplayMetrics().widthPixels,h=getResources().getDisplayMetrics().heightPixels;lp.x=Math.max(0,Math.min(w-dp(48),sx+dx));lp.y=Math.max(0,Math.min(h-dp(44),sy+dy));try{wm.updateViewLayout(root,lp);}catch(Exception ignored){}}return true;
-            case MotionEvent.ACTION_UP:if(!moved&&onTap!=null){onTap.run();return true;}if(!moved&&expandOnTap){collapsed=false;render();}return true;}return false;}});}
+            case MotionEvent.ACTION_UP:releaseTouch();if(!moved&&onTap!=null){onTap.run();return true;}if(!moved&&expandOnTap){collapsed=false;render();}return true;
+            case MotionEvent.ACTION_CANCEL:releaseTouch();return true;}return false;}});}
+    /** Кнопка «■ Стоп» на перерисовываемой плашке: пока нажата, окно не перестраивается (клик не теряется). */
+    private void holdRenderWhilePressed(View v){v.setOnTouchListener((view,event)->{int m=event.getActionMasked();
+        if(m==MotionEvent.ACTION_DOWN){touchHeld=true;touchDownMs=android.os.SystemClock.uptimeMillis();}
+        else if(m==MotionEvent.ACTION_UP||m==MotionEvent.ACTION_CANCEL){view.post(this::releaseTouch);}
+        return false;});}
+    private void releaseTouch(){touchHeld=false;if(renderPending){renderPending=false;if(root!=null)root.post(this::render);}}
     private String label(String key){for(int i=0;i<keys.length;i++)if(keys[i].equals(key))return labels[i];return "Другое";}
     private int countScans(){return ProfileUploader.pendingCount(this,captureKey());}
     private void openMain(){Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);}

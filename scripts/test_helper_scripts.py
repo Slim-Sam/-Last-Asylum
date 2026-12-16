@@ -167,6 +167,20 @@ def static_checks():
     assert 'result("max");' in skip and 'post(this::nextEntry, 0);' in skip, 'temple skipped before any gesture'
     plates = (SRC / 'BuildingPlates.java').read_text(encoding='utf-8')
     assert 'static boolean hud(' in plates and 'vividBlob(' in plates
+    # Player 16.12: «■ Стоп» во время записи не нажимался — плашка перерисовывалась каждую секунду посреди касания
+    rnd = overlay[overlay.index('    private void render(){'):overlay.index('        if(duty!=null&&duty.isOn())')]
+    assert 'if(touchHeld&&' in rnd and 'renderPending=true;return;' in rnd, 'no rebuild while a finger is on a pill'
+    drag = overlay[overlay.index('    private void attachDrag(View v,boolean expandOnTap,Runnable onTap)'):overlay.index('    private String label(')]
+    assert 'touchHeld=true' in drag and 'case MotionEvent.ACTION_CANCEL:releaseTouch()' in drag and 'case MotionEvent.ACTION_UP:releaseTouch()' in drag
+    assert overlay.count('holdRenderWhilePressed(stopBtn);') == 2, 'script/CNN stop buttons keep their click'
+    # …и «Стоп» ждал слива прошлого куска (до 32 с) на потоке захвата: слив — на своём потоке, экран отключается до конца потока
+    cap = (SRC / 'CaptureService.java').read_text(encoding='utf-8')
+    rot = cap[cap.index('    private void rotateSegment('):cap.index('    private void segmentDrained(')]
+    assert 'drain.post(() -> {' in rot and 'drainsPending++' in rot
+    end = cap[cap.index('    private void endVideo(boolean unused) {'):cap.index('    private void finishVideo(')]
+    assert end.index('restoreReaderSurface()') < end.index('drain.post(') and 'current.finish' in end
+    assert 'drainsPending == 0 && SystemClock.elapsedRealtime() - owner.startedAtMs() >= VideoCodecs.SEGMENT_MS' in cap
+    assert 'SEGMENT_MS = 30_000' in (SRC / 'VideoCodecs.java').read_text(encoding='utf-8')
     print('OK  static checks')
 
 

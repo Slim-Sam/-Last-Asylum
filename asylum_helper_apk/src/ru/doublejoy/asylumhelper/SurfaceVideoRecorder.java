@@ -232,8 +232,10 @@ final class SurfaceVideoRecorder {
         } catch (Exception e) { finishedOk = false; event("drain_failed", e.toString()); }
         finally {
             try { closePart(); } catch (Exception e) { finishedOk = false; event("finalize_failed", e.toString()); }
-            release();
-            event("closed", "frames=" + timeline.frames + " parts=" + part + " finalized=" + finishedOk);
+            long releaseStart = SystemClock.elapsedRealtime();
+            release(); // BlueStacks 16.12: codec.stop() пустого куска висел ~26 с — время в отчёте
+            event("closed", "frames=" + timeline.frames + " parts=" + part + " finalized=" + finishedOk
+                    + " release_ms=" + (SystemClock.elapsedRealtime() - releaseStart));
         }
         return finishedOk;
     }

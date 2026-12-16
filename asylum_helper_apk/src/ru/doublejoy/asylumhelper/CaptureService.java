@@ -48,6 +48,13 @@ public class CaptureService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
     private HandlerThread captureThread;
     private Handler worker;
+    /** 16.12 (BlueStacks): слив старого куска — до 6 с конца потока + до 26 с codec.stop(). На своём потоке:
+     *  поток захвата свободен, «Стоп» исполняется сразу. drainsPending трогается только на потоке захвата. */
+    private HandlerThread drainThread;
+    private Handler drain;
+    private int drainsPending;
+    /** «Стоп» нажат: плашка сразу показывает «останавливаю», даже если поток захвата ещё занят. */
+    private static volatile boolean stopRequested;
     private MediaProjection projection;
     private VirtualDisplay display;
     private ImageReader reader;
@@ -58,7 +65,7 @@ public class CaptureService extends Service {
     private volatile SurfaceVideoRecorder video;
     private volatile int videoPart;
     private volatile boolean videoMode;
-    private final java.util.List<File> savedParts = new java.util.ArrayList<>();
+    private final java.util.List<File> savedParts = java.util.Collections.synchronizedList(new java.util.ArrayList<>()); // части добавляет и поток слива
     private static volatile long videoStartedElapsed;
     private String videoCategory = "scan";
     /** Попытки «кодер|режим» этой записи и текущий номер (смена молчащего кодера, 14.12). */
@@ -111,6 +118,9 @@ public class CaptureService extends Service {
         captureThread = new HandlerThread("helper-capture");
         captureThread.start();
         worker = new Handler(captureThread.getLooper());
+        drainThread = new HandlerThread("helper-video-drain");
+        drainThread.start();
+        drain = new Handler(drainThread.getLooper());
     }
 
     public static boolean isReady() {
@@ -431,6 +441,8 @@ public class CaptureService extends Service {
     public static boolean stopVideo() {
         CaptureService s = instance;
         if (s == null) return false;
+        stopRequested = true;
+        OverlayService.refresh();
         // All state transitions are serialized. No delayed restart can outlive Stop.
         return s.worker.post(() -> s.endVideo(false));
     }
@@ -612,6 +624,8 @@ public class CaptureService extends Service {
         if (closing || display == null || reader == null) { OverlayService.refresh(); return; }
         if (videoMode || recording) { toast("Запись уже идёт"); return; }
         if (capturing) { toast("Снимок ещё создаётся — повтори через секунду"); return; }
+        if (drainsPending > 0) { toast("Сохраняю прошлую запись — повтори через несколько секунд"); OverlayService.refresh(); return; }
+        stopRequested = false;
         videoCategory = key != null && key.matches("[a-z0-9_]{1,60}") ? key : "scan";
         videoW = Math.max(16, (width / 16) * 16);
         videoH = Math.max(16, (height / 16) * 16);
@@ -701,11 +715,11 @@ public class CaptureService extends Service {
             next = null;
             owner.event("segment_overlap_failed", e.toString());
         }
-        int before = savedParts.size();
         video = next; // старый кусок больше не владеет записью: его поздние pump'ы ничего не делают
-        owner.finish("segment");
         if (next == null) {
-            // Два кодера сразу не поднялись — без перекрытия: старый уже слит, теперь новый.
+            // Два кодера сразу не поднялись — без перекрытия: сначала слить старый (здесь же), потом новый.
+            int before = savedParts.size();
+            owner.finish("segment");
             try {
                 next = newRecorder(dir, name.isEmpty() ? null : name, false);
                 next.segmentMode();
@@ -720,15 +734,35 @@ public class CaptureService extends Service {
                 toast("Запись остановлена: не удалось запустить следующий кусок. Готовые части сохранены.");
                 return;
             }
+            segmentDrained(next, savedParts.size() > before);
+            if (video == next && recording) { videoPart = savedParts.size() + 1; scheduleVideoPump(next); }
+            return;
         }
-        videoEmptySegments = savedParts.size() > before ? 0 : videoEmptySegments + 1;
+        // 16.12: старый кусок сливается на потоке слива — поток захвата сразу свободен (и для «Стоп»).
+        drainsPending++;
+        final SurfaceVideoRecorder current = next;
+        if (!drain.post(() -> {
+            boolean got = false;
+            try { owner.finish("segment"); got = owner.frames() > 0; }
+            finally {
+                final boolean produced = got;
+                worker.post(() -> { drainsPending--; segmentDrained(current, produced); });
+            }
+        })) { drainsPending--; owner.finish("segment"); segmentDrained(current, owner.frames() > 0); }
+        videoPart = savedParts.size() + 1;
+        scheduleVideoPump(next);
+    }
+    /** Итог слива куска (поток захвата): пустые куски подряд → режим молчит; предел частей → стоп. */
+    private void segmentDrained(SurfaceVideoRecorder current, boolean produced) {
+        videoEmptySegments = produced ? 0 : videoEmptySegments + 1;
+        if (!VideoTimeline.belongs(video, current, recording)) return; // запись уже остановлена или сменился кодер
         if (videoEmptySegments >= VideoCodecs.SEGMENT_EMPTY_LIMIT && savedParts.isEmpty()) {
-            if (VideoCodecs.hasNext(videoCodecs, videoCodecIndex)) { switchSilentCodec(next); return; }
+            if (VideoCodecs.hasNext(videoCodecs, videoCodecIndex)) { switchSilentCodec(current); return; }
             endVideo(false);
             toast("Запись остановлена: кодер не выдаёт кадры даже по кускам. Диагностика добавлена в отчёт.");
             return;
         }
-        // Кусок — 5 с, обычная часть — до 10 МБ: кусков разрешаем вчетверо больше (видео 24 → 96 = 8 мин).
+        // Кусок — SEGMENT_MS, обычная часть — до 10 МБ: кусков разрешаем вчетверо больше.
         int limit = maxParts() * 4;
         if (savedParts.size() >= limit) {
             endVideo(false);
@@ -736,7 +770,7 @@ public class CaptureService extends Service {
             return;
         }
         videoPart = savedParts.size() + 1;
-        scheduleVideoPump(next);
+        OverlayService.refresh();
     }
     /** Кодер молчит с самого начала: запомнить его как плохой для этого устройства и перейти к следующему. */
     private void switchSilentCodec(SurfaceVideoRecorder owner) {
@@ -802,7 +836,8 @@ public class CaptureService extends Service {
                 if (owner.silentSinceStart(SystemClock.elapsedRealtime()) && VideoCodecs.hasNext(videoCodecs, videoCodecIndex)) {
                     switchSilentCodec(owner); return; // следующая попытка сама планирует свой pump или завершает запись
                 }
-                if (owner.segmented() && SystemClock.elapsedRealtime() - owner.startedAtMs() >= VideoCodecs.SEGMENT_MS) {
+                // Пока прошлый кусок ещё сливается — текущий пишет дальше (не больше двух кодеров сразу).
+                if (owner.segmented() && drainsPending == 0 && SystemClock.elapsedRealtime() - owner.startedAtMs() >= VideoCodecs.SEGMENT_MS) {
                     rotateSegment(owner); return; // следующий кусок сам планирует свой pump или завершает запись
                 }
                 if (owner.buffered()) feedBufferFrame(owner);
@@ -850,6 +885,7 @@ public class CaptureService extends Service {
     public static String videoStatus() {
         CaptureService s = instance;
         SurfaceVideoRecorder current = s == null ? null : s.video;
+        if (stopRequested) return "останавливаю";
         if (current != null && current.segmented()) return s.savedParts.isEmpty() ? "запуск" : "запись";
         return current == null || current.frames() == 0 ? "запуск"
                 : current.waitingForFrames() ? "ожидание кадров" : "запись";
@@ -887,9 +923,26 @@ public class CaptureService extends Service {
         recording = false; videoMode = false;
         SurfaceVideoRecorder current = video;
         video = null; // queued pumps and part callbacks no longer own the session
-        long seconds = recordingElapsedSeconds();
-        boolean finalized = current == null || current.finish(closing ? "service_closing" : "stop");
+        final long seconds = recordingElapsedSeconds();
+        // 16.12: экран — сразу обратно на ImageReader, ДО конца потока. Кусок, у которого экран забрали, отдаёт
+        // кадры (как при смене куска); кусок, ещё подключённый к экрану, на «Стоп» не отдал ни одного (−32 с).
         if (!closing) restoreReaderSurface();
+        OverlayService.refresh();
+        if (closing || drain == null) { finishVideo(current, seconds); return; }
+        // Последний кусок сливается после всех прежних (поток слива последовательный); поток захвата свободен.
+        drainsPending++;
+        if (current != null) toast("Запись остановлена — сохраняю последний кусок…");
+        if (!drain.post(() -> {
+            final boolean ok = current == null || current.finish("stop");
+            worker.post(() -> { drainsPending--; summarizeVideo(ok, seconds); });
+        })) { drainsPending--; finishVideo(current, seconds); }
+    }
+    private void finishVideo(SurfaceVideoRecorder current, long seconds) {
+        boolean finalized = current == null || current.finish(closing ? "service_closing" : "stop");
+        summarizeVideo(finalized, seconds);
+    }
+    private void summarizeVideo(boolean finalized, long seconds) {
+        stopRequested = false;
         if (!savedParts.isEmpty()) {
             toast("Видео сохранено: " + videoCategory + ", частей: " + savedParts.size());
             checkRecordedLength(seconds);
@@ -902,7 +955,7 @@ public class CaptureService extends Service {
     private void checkRecordedLength(long seconds) {
         if (seconds < 20) return;
         long ms = 0;
-        for (File f : savedParts) {
+        for (File f : new java.util.ArrayList<>(savedParts)) {
             MediaMetadataRetriever m = new MediaMetadataRetriever();
             try {
                 m.setDataSource(f.getAbsolutePath());
@@ -943,7 +996,7 @@ public class CaptureService extends Service {
             if (activeShot != null) finishShot(activeShot, false);
         }
         if (instance == this) instance = null;
-        worker.post(() -> { cleanup(); captureThread.quitSafely(); });
+        worker.post(() -> { cleanup(); captureThread.quitSafely(); if (drainThread != null) drainThread.quitSafely(); });
         super.onDestroy();
     }
     @Override public IBinder onBind(Intent i) { return null; }

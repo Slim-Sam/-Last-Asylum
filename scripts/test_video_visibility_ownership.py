@@ -11,16 +11,24 @@ import java.io.*;import java.util.*;
 class CaptureService {
  boolean videoMode=true,recording=true,closing;SurfaceVideoRecorder video=new SurfaceVideoRecorder();
  List<File> savedParts=new ArrayList<>();String videoCategory="heroes";
- long recordingElapsedSeconds(){return 1;}void restoreReaderSurface(){}void toast(String s){}void checkRecordedLength(long s){}
+ Handler drain=null,worker=new Handler();int drainsPending;static boolean stopRequested;
+ long recordingElapsedSeconds(){return 1;}void restoreReaderSurface(){SurfaceVideoRecorder.order.add("reader");}void toast(String s){}void checkRecordedLength(long s){}
  void stop(){endVideo(false);}
 ''' + end + '''
 }
-class SurfaceVideoRecorder {boolean finish(String why){return true;}}
+class SurfaceVideoRecorder {static List<String> order=new ArrayList<>();boolean finish(String why){order.add("finish");return true;}}
+class Handler {boolean queue;java.util.ArrayDeque<Runnable> q=new java.util.ArrayDeque<>();boolean post(Runnable r){if(queue)q.add(r);else r.run();return true;}}
 class OverlayService {static boolean otherHide;static int renders;static void restore(){otherHide=false;renders++;}static void refresh(){renders++;}}
 class VideoVisibilityOwnershipTest {public static void main(String[]args){
  OverlayService.otherHide=true;new CaptureService().stop();
  if(!OverlayService.otherHide)throw new AssertionError("video stop released another operation's hide");
- if(OverlayService.renders!=1)throw new AssertionError("video controls must refresh");
+ if(OverlayService.renders<1)throw new AssertionError("video controls must refresh");
+ // 16.12: «Стоп» не ждёт слива последнего куска; экран отключается от кодера ДО конца потока.
+ CaptureService c=new CaptureService();c.drain=new Handler();c.drain.queue=true;SurfaceVideoRecorder.order.clear();c.stop();
+ if(c.recording||c.videoMode||c.video!=null||c.drainsPending!=1||c.drain.q.size()!=1)throw new AssertionError("stop must return at once, last segment drains on its own thread");
+ if(!SurfaceVideoRecorder.order.equals(Arrays.asList("reader")))throw new AssertionError("display detached before finish "+SurfaceVideoRecorder.order);
+ c.drain.q.remove().run();
+ if(!SurfaceVideoRecorder.order.equals(Arrays.asList("reader","finish"))||c.drainsPending!=0)throw new AssertionError("drained after detach "+SurfaceVideoRecorder.order);
  System.out.println("PASS actual video stop: refresh does not release another operation's hide");
 }}
 '''
