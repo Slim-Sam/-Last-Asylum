@@ -636,10 +636,25 @@ public class OverlayService extends Service {
             ScrollView ks=new ScrollView(this);TextView kt=text(demonPlanText,10,0xffe9d5ff);kt.setPadding(dp(4),dp(3),dp(4),dp(3));ks.addView(kt);
             LinearLayout.LayoutParams ksp=new LinearLayout.LayoutParams(-1,dp(220));ksp.topMargin=dp(2);box.addView(ks,ksp);
         }
+        // 16.12 (игрок): после обхода сказать, сколько солдат за раз и как быстро, скорость лечения, дерево в час (CityStats).
+        LinearLayout crow=new LinearLayout(this);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(36));cp.topMargin=dp(4);box.addView(crow,cp);
+        Button cityBtn=button(cityStatsText!=null?"▲ Город: обучение, лечение, добыча":"🏙 Город: обучение, лечение, добыча",0xff1e3a8a,0xff93c5fd);
+        cityBtn.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);crow.addView(cityBtn,new LinearLayout.LayoutParams(-1,-1));
+        cityBtn.setOnClickListener(v->{if(cityStatsText!=null){cityStatsText=null;render();return;}cityStatsText=cityStatsNow(getApplicationContext());render();});
+        if(cityStatsText!=null){
+            ScrollView cs=new ScrollView(this);TextView ct=text(cityStatsText,10,0xffdbeafe);ct.setPadding(dp(4),dp(3),dp(4),dp(3));cs.addView(ct);
+            LinearLayout.LayoutParams csp=new LinearLayout.LayoutParams(-1,dp(200));csp.topMargin=dp(2);box.addView(cs,csp);
+        }
         LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp2=new LinearLayout.LayoutParams(-1,dp(32));dp2.topMargin=dp(4);box.addView(drow,dp2);
         Button dl=button(RemoteScripts.isRunning()?"⏳ Загрузка…":"⬇ Обновить скрипты из GitHub",0xff334155,0xff94a3b8);
         drow.addView(dl,new LinearLayout.LayoutParams(-1,-1));dl.setOnClickListener(v->fetchScripts());
         TextView hint=text("Запуск с карточки героя (герои) или из города (город). Нажатие на идущий скрипт — стоп.",9,0xff94a3b8);hint.setPadding(dp(3),dp(3),0,0);box.addView(hint);
+    }
+    private String cityStatsText;
+    /** Расчёт города по профилю (только чтение базы, ничего не нажимает). */
+    static String cityStatsNow(android.content.Context app){
+        try{return CityStats.text(CityStats.compute(ProfileDb.get(app).routeSummary()));}
+        catch(Throwable e){return "Не удалось посчитать город: "+e.getMessage();}
     }
     private volatile boolean demonPlanBusy;
     private String demonPlanText;
@@ -718,6 +733,7 @@ public class OverlayService extends Service {
                 if(scriptRunner!=owner[0])return;
                 scriptRunner=null;
                 if(instance!=OverlayService.this)return;
+                if("city_sweep".equals(sc.id))cityStatsText=cityStatsNow(getApplicationContext()); // игрок 16.12: сказать сразу после обхода
                 if(root!=null)render();
                 Toast.makeText(OverlayService.this,(clean?"✓ ":"⏹ ")+msg+" · снимков: "+shots,Toast.LENGTH_LONG).show();
                 if(shots>0&&AutoRoute.autoSend(OverlayService.this)&&ProfileUploader.hasToken(OverlayService.this)){

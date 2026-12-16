@@ -266,7 +266,11 @@ public final class ProfileUploader {
         }catch(Throwable ignored){}
         try{
             JSONObject route=(JSONObject)db.getClass().getMethod("routeSummary").invoke(db);
-            if(route!=null&&route.length()>0)pr.put("route",route);
+            if(route!=null&&route.length()>0){
+                pr.put("route",route);
+                JSONObject cs=CityStats.compute(route); // обучение, лечение, добыча — то, что видит игрок
+                if(cs!=null)pr.put("city_stats",cs);
+            }
         }catch(Throwable ignored){}
         try{
             String plan=c.getSharedPreferences(OverlayService.DEMON_PLAN_PREFS,0).getString("last","");

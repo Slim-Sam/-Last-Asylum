@@ -189,6 +189,7 @@ final class HelperScript {
      * <li>tabs — до 5 вкладок [dx, dy] в единицах ширины 720 от стрелки «←» или крестика окна; только полоса под
      *     заголовком (dy 40…160), чтобы скрипт не мог нажать «Купить», «Наем», «Улучшить» и подобное;</li>
      * <li>pages — до 8 нажатий на «›» (следующая статуя); scrolls — прокруток на вкладку (число или массив по вкладкам, до 40);</li>
+     * <li>swipe — длина свайпа прокрутки в единицах 720 (число или массив по вкладкам, 120…420; 0 или нет — обычный свайп окна);</li>
      * <li>tab_keys — имена вкладок для профиля (Зал чести: warrior/warlock/ranger — уровни наставников по вкладкам);</li>
      * <li>expand — вкладки «Усиления» (battle/economy), где каждая строка раскрывается своей кнопкой, панель источников
      *     читается и строка сворачивается (BoostReader); вместо scrolls — прокрутка до конца списка.</li>
@@ -265,6 +266,15 @@ final class HelperScript {
                 scrollSum += (int) v;
             }
         } else scrollSum = (int) num(e, "scrolls", 0, 40, 0) * Math.max(1, tabs);
+        Object sw = e.opt("swipe");
+        if (sw instanceof JSONArray) {
+            JSONArray a = (JSONArray) sw;
+            if (a.length() != Math.max(1, tabs)) throw new IllegalArgumentException("swipe: массив по числу вкладок");
+            for (int i = 0; i < a.length(); i++) {
+                double v = a.optDouble(i, Double.NaN);
+                if (!(v == 0 || (v >= 120 && v <= 420))) throw new IllegalArgumentException("swipe[" + i + "] вне 120…420 (0 — обычный)");
+            }
+        } else if (e.has("swipe")) num(e, "swipe", 120, 420, 360);
         // Закрыть до города (≤ 6 × 2), отдаление (≤ 6 × 2 + 1), сдвиги к зданию (≤ 6 × 2), нажатие и до 3 кадров,
         // кнопка кольца и до 3 кадров, вкладки (жест + кадр), страницы и прокрутки (жест + кадр), закрытие (≤ 6 × 2).
         return 12 + 13 + 12 + 4 + 4 + 1 + 2 * tabs + 2 * pages + 2 * scrollSum + 12 + 2 * 140 * expand; // раскрытие: ≤ 140 действий (жест + кадр) на вкладку (BoostReader.Walk.MAX_ACTIONS)

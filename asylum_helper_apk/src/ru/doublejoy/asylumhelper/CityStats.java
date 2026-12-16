@@ -1,0 +1,281 @@
+package ru.doublejoy.asylumhelper;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Расчёт города по тому, что «Обход города» записал в профиль (игрок 16.12: «после обхода сказать, с какой скоростью и
+ * сколько солдат он может обучить за раз, с какой скоростью идёт лечение, сколько дерева он получает в час»).
+ * <p>
+ * Источники (account_route): residence.send — уровни всех копий зданий, residence.overview — бонусы выживших по копиям,
+ * boost.economy — «Усиление» Святилища → «Экономика» (итог всех источников, кроме выживших; у «Скорости лечения» —
+ * вместе с выжившими).
+ * <p>
+ * Формулы — из клиента 1.0.124 (Lua 5.4, декомпиляция 16.12):
+ * <ul>
+ * <li>Полигон (ARMY_CAMP, BFInfantryBattalion): за раз {@code floor(upgradeCount × (1 + % без выживших + % выживших
+ *     копии) + выжившие копии)} — SoldierUtils.GetBarrackTrainLimit → BenefitData.GetBarrackNumber;</li>
+ * <li>время обучения {@code ceil(N × soldierCostTime / (1 + скорость обучения))} — UIBarrackPreparePart → GetBarrackTime;
+ *     уровень солдат — самый высокий с unLockCampLevel ≤ уровня полигона (T10 ещё и по условию);</li>
+ * <li>лечение одного солдата {@code hospitalCostTime / (1 + скорость лечения)} — GetHealTime;</li>
+ * <li>вместимость лазаретов {@code Σ floor(cureCount × (1 + %)) + выжившие копии} — GetTotalHospitalCapcity;</li>
+ * <li>продукция в час {@code speed × (1 + % без выживших и построек + % выживших копии)} — BuildingUtils.GetResProductSpeed
+ *     (Ферма — BFFarm, Лесопилка — BFSawmill, Цветник — BFIronMine);</li>
+ * <li>Казарма (PARADE_GROUND): лимит войска {@code Σ floor(soldierCap × (1 + %) + выжившие)} — GetSoldiersLimit.</li>
+ * </ul>
+ * Копии одного здания в «Обзоре» и в «Отправить» идут в одном порядке; если бонусов выживших меньше, чем копий,
+ * у недостающих бонус считается нулём и это пишется в notes (число — нижняя граница).
+ */
+final class CityStats {
+    private CityStats() {}
+
+    // Уровни 1…30 (индекс = уровень − 1), клиент 1.0.124.
+    static final int[] TRAIN_COUNT = {33, 52, 104, 155, 203, 254, 304, 351, 363, 371, 381, 393, 402, 411, 425, 434, 445,
+        453, 463, 475, 484, 492, 502, 512, 524, 531, 544, 553, 561, 573}; // BFInfantryBattalion.upgradeCount
+    static final int[] ARMY_CAP = {2027, 2275, 2549, 2784, 3014, 3221, 3429, 3612, 3813, 4034, 4218, 4449, 4639, 4815,
+        5025, 5224, 5416, 5650, 5830, 6023, 6233, 6417, 6621, 6829, 7017, 7225, 7437, 7626, 7837, 8033}; // BFParadeGround.soldierCap
+    static final int[] CURE_COUNT = {677, 726, 789, 847, 891, 922, 997, 1018, 1080, 1131, 1199, 1219, 1278, 1346, 1374,
+        1411, 1464, 1543, 1592, 1639, 1661, 1694, 1760, 1793, 1835, 1871, 1924, 1954, 1975, 2030}; // BFHospitalBaseInfo
+    static final int[] FOOD_WOOD_SPEED = {144, 2190, 3646, 4374, 5827, 6554, 8009, 9455, 10180, 11630, 12366, 13817,
+        14540, 15997, 17443, 18179, 19630, 20350, 21803, 23252, 23987, 25440, 26165, 27619, 28345, 29790, 31246, 31972,
+        33428, 34158}; // BFFarm.speed = BFSawmill.speed, в час
+    static final int[] HERB_SPEED = {72, 1474, 2206, 2930, 3669, 4396, 5128, 5852, 6590, 7319, 8048, 8770, 9510, 10231,
+        10960, 11696, 12426, 13152, 13885, 14613, 15340, 16070, 16800, 17533, 18263, 18990, 19730, 20457, 21186, 21912}; // BFIronMine
+    /** Солдаты T1…T10: уровень полигона для открытия, секунд обучения и лечения одного (SoldierAttr). */
+    static final int[] SOLDIER_UNLOCK = {1, 3, 6, 10, 14, 17, 20, 24, 27, 30};
+    static final int[] SOLDIER_TRAIN_SEC = {40, 60, 80, 100, 120, 140, 160, 180, 200, 220};
+    static final int[] SOLDIER_HEAL_SEC = {12, 18, 24, 30, 36, 42, 48, 54, 60, 66};
+
+    static int at(int[] t, int level) { return level >= 1 && level <= t.length ? t[level - 1] : -1; }
+    static int tierFor(int campLevel) {
+        int tier = 0;
+        for (int i = 0; i < SOLDIER_UNLOCK.length; i++) if (campLevel >= SOLDIER_UNLOCK[i]) tier = i + 1;
+        return tier;
+    }
+
+    /** Бонусы выживших одной копии здания: подпись (у процентов — с «%» в конце) → значение (проценты — доли). */
+    static final class Copy {
+        final java.util.Map<String, Double> v = new java.util.LinkedHashMap<>();
+        double get(String label) { Double d = v.get(label); return d == null ? 0 : d; }
+    }
+
+    /** Строки здания из «Обзора» → копии: новая копия, когда подпись повторилась. null — здания в «Обзоре» нет. */
+    static List<Copy> copies(JSONObject overview, String building) {
+        if (overview == null) return null;
+        JSONArray bs = overview.optJSONArray("buildings");
+        if (bs == null) return null;
+        List<Copy> out = null; Copy cur = null;
+        for (int i = 0; i < bs.length(); i++) {
+            JSONObject b = bs.optJSONObject(i);
+            if (b == null || !building.equals(b.optString("name"))) continue;
+            if (out == null) out = new ArrayList<>();
+            cur = null; // новая группа (повтор здания после разрыва) — с новой копии
+            JSONArray rows = b.optJSONArray("rows");
+            for (int j = 0; rows != null && j < rows.length(); j++) {
+                JSONObject r = rows.optJSONObject(j);
+                String label = r == null ? "?" : r.optString("label", "?");
+                if ("?".equals(label) || !r.has("value")) continue;
+                double val = r.optDouble("value");
+                if ("%".equals(r.optString("unit"))) { val /= 100.0; label += "%"; } // «Вместимость лазарета↑» бывает и целым, и %
+                if (cur == null || cur.v.containsKey(label)) { cur = new Copy(); out.add(cur); }
+                cur.v.put(label, val);
+            }
+        }
+        return out;
+    }
+
+    /** Уровни копий здания из «Отправить» (порядок экрана); пусто — здания нет. */
+    static List<Integer> levels(JSONObject send, String building) {
+        List<Integer> out = new ArrayList<>();
+        JSONArray bs = send == null ? null : send.optJSONArray("buildings");
+        for (int i = 0; bs != null && i < bs.length(); i++) {
+            JSONObject b = bs.optJSONObject(i);
+            if (b == null || !building.equals(b.optString("name"))) continue;
+            JSONArray lv = b.optJSONArray("levels");
+            for (int j = 0; lv != null && j < lv.length(); j++) out.add(lv.optInt(j, -1));
+        }
+        return out;
+    }
+
+    /** Значение строки «Экономики» («39.00%» → 0.39); NaN — не прочитано. */
+    static double econ(JSONObject economy, String label) {
+        JSONObject rows = economy == null ? null : economy.optJSONObject("rows");
+        JSONObject r = rows == null ? null : rows.optJSONObject(label);
+        if (r == null) return Double.NaN;
+        String s = r.optString("v", "").replace(",", "").trim();
+        try {
+            if (s.endsWith("%")) return Double.parseDouble(s.substring(0, s.length() - 1)) / 100.0;
+            return Double.parseDouble(s);
+        } catch (NumberFormatException e) { return Double.NaN; }
+    }
+
+    /** Сумма строки по всем зданиям «Обзора» (общий бонус выживших, например «Скорость обучения↑»). */
+    static double overviewSum(JSONObject overview, String label) {
+        double s = 0;
+        JSONArray bs = overview == null ? null : overview.optJSONArray("buildings");
+        for (int i = 0; bs != null && i < bs.length(); i++) {
+            JSONArray rows = bs.optJSONObject(i) == null ? null : bs.optJSONObject(i).optJSONArray("rows");
+            for (int j = 0; rows != null && j < rows.length(); j++) {
+                JSONObject r = rows.optJSONObject(j);
+                if (r != null && label.equals(r.optString("label")) && r.has("value"))
+                    s += "%".equals(r.optString("unit")) ? r.optDouble("value") / 100.0 : r.optDouble("value");
+            }
+        }
+        return s;
+    }
+
+    /**
+     * Расчёт по account_route. null — уровней зданий («Отправить») ещё нет.
+     * {"train":{"per_camp":[{"level","tier","count","sec"}],"count","speed"},"heal":{…},"hospital_cap",
+     *  "production":{"food","wood","herb"},"army_cap","notes":[…]}
+     */
+    static JSONObject compute(JSONObject route) throws JSONException {
+        if (route == null) return null;
+        JSONObject res = route.optJSONObject("residence");
+        JSONObject send = res == null ? null : res.optJSONObject("send");
+        if (send == null) return null;
+        JSONObject ov = res.optJSONObject("overview");
+        JSONObject boost = route.optJSONObject("boost");
+        JSONObject eco = boost == null ? null : boost.optJSONObject("economy");
+        JSONArray notes = new JSONArray();
+        if (ov == null) notes.put("нет «Обзора» Резиденции — бонусы выживших не учтены");
+        if (eco == null) notes.put("нет «Экономики» Святилища — общие бонусы не учтены");
+        JSONObject out = new JSONObject();
+
+        // --- обучение ---
+        double trainSpeed = nz(econ(eco, "Скорость обучения↑")) + overviewSum(ov, "Скорость обучения↑");
+        double trainPct = nz(econ(eco, "Вместимость обучения↑"));
+        List<Integer> camps = levels(send, "Полигон");
+        List<Copy> campW = copies(ov, "Полигон");
+        note(notes, "Полигон", camps.size(), campW);
+        JSONArray per = new JSONArray(); int total = 0;
+        for (int i = 0; i < camps.size(); i++) {
+            int lv = camps.get(i), base = at(TRAIN_COUNT, lv);
+            if (base < 0) continue;
+            Copy c = campW != null && i < campW.size() ? campW.get(i) : new Copy();
+            int n = (int) Math.max(0, Math.floor(base * (1 + trainPct + c.get("Вместимость обучения↑%")) + Math.floor(c.get("Вместимость обучения"))));
+            int tier = tierFor(lv);
+            long sec = (long) Math.ceil(n * (double) SOLDIER_TRAIN_SEC[tier - 1] / Math.max(0.01, 1 + trainSpeed));
+            per.put(new JSONObject().put("level", lv).put("tier", tier).put("count", n).put("sec", sec)
+                .put("sec_one", SOLDIER_TRAIN_SEC[tier - 1] / Math.max(0.01, 1 + trainSpeed)));
+            total += n;
+        }
+        out.put("train", new JSONObject().put("per_camp", per).put("count", total).put("speed", trainSpeed).put("cap_pct", trainPct));
+
+        // --- лечение ---
+        double healSpeed = econ(eco, "Скорость лечения↑"); // «Экономика» уже с выжившими (PlayerBenefitDisplay: 601)
+        if (Double.isNaN(healSpeed)) healSpeed = overviewSum(ov, "Скорость лечения↑");
+        double capPct = nz(econ(eco, "Вместимость лазарета↑"));
+        List<Integer> hosp = levels(send, "Лазарет");
+        List<Copy> hospW = copies(ov, "Лазарет");
+        note(notes, "Лазарет", hosp.size(), hospW);
+        // проценты вместимости от выживших идут в общий бонус (GetHealCapacity берёт все источники)
+        if (hospW != null) for (Copy c : hospW) if (c.v.containsKey("Вместимость лазарета↑%")) capPct += c.get("Вместимость лазарета↑%");
+        int cap = 0;
+        for (int i = 0; i < hosp.size(); i++) {
+            int base = at(CURE_COUNT, hosp.get(i));
+            if (base < 0) continue;
+            Copy c = hospW != null && i < hospW.size() ? hospW.get(i) : new Copy();
+            cap += (int) Math.floor(base * (1 + capPct)) + (int) Math.floor(c.get("Вместимость лазарета↑"));
+        }
+        int topTier = 0; for (int lv : camps) topTier = Math.max(topTier, tierFor(lv));
+        JSONObject heal = new JSONObject().put("speed", healSpeed).put("capacity", cap);
+        if (topTier > 0) {
+            double one = SOLDIER_HEAL_SEC[topTier - 1] / Math.max(0.01, 1 + healSpeed);
+            heal.put("tier", topTier).put("sec_one", one).put("per_hour", (int) Math.floor(3600 / one));
+            if (cap > 0) heal.put("full_sec", (long) Math.ceil(cap * one));
+        }
+        out.put("heal", heal);
+
+        // --- продукция ---
+        JSONObject prod = new JSONObject();
+        prod.put("food", production(send, ov, eco, "Ферма", "Продукция зерна↑", FOOD_WOOD_SPEED, notes));
+        prod.put("wood", production(send, ov, eco, "Лесопилка", "Продукция древесины↑", FOOD_WOOD_SPEED, notes));
+        prod.put("herb", production(send, ov, eco, "Цветник", "Продукция травы↑", HERB_SPEED, notes));
+        out.put("production", prod);
+
+        // --- лимит войска ---
+        double armyPct = nz(econ(eco, "Вместимость солдат в казармах↑"));
+        List<Integer> bar = levels(send, "Казарма");
+        List<Copy> barW = copies(ov, "Казарма");
+        note(notes, "Казарма", bar.size(), barW);
+        int army = 0;
+        for (int i = 0; i < bar.size(); i++) {
+            int base = at(ARMY_CAP, bar.get(i));
+            if (base < 0) continue;
+            Copy c = barW != null && i < barW.size() ? barW.get(i) : new Copy();
+            army += (int) Math.floor(base * (1 + armyPct + c.get("Вместимость солдат в казармах↑%")) + c.get("Вместимость казарм"));
+        }
+        out.put("army_cap", army);
+        out.put("notes", notes);
+        return out;
+    }
+
+    private static long production(JSONObject send, JSONObject ov, JSONObject eco, String building, String label, int[] speed, JSONArray notes) {
+        List<Integer> lv = levels(send, building);
+        List<Copy> w = copies(ov, building);
+        note(notes, building, lv.size(), w);
+        double pct = nz(econ(eco, label)), sum = 0;
+        for (int i = 0; i < lv.size(); i++) {
+            int base = at(speed, lv.get(i));
+            if (base < 0) continue;
+            Copy c = w != null && i < w.size() ? w.get(i) : new Copy();
+            sum += base * (1 + pct + c.get(label + "%"));
+        }
+        return Math.round(sum);
+    }
+
+    private static void note(JSONArray notes, String building, int n, List<Copy> w) {
+        if (w == null || n == 0) return;
+        if (w.size() < n) notes.put(building + ": бонусы выживших прочитаны у " + w.size() + " из " + n + " — у остальных не учтены");
+        else if (w.size() > n) notes.put(building + ": бонусов выживших " + w.size() + ", а копий " + n + " — лишние не учтены");
+    }
+    private static double nz(double d) { return Double.isNaN(d) ? 0 : d; }
+
+    static String dur(double sec) {
+        long s = Math.round(sec);
+        if (s < 60) return s + " с";
+        long d = s / 86400, h = s % 86400 / 3600, m = s % 3600 / 60;
+        if (d > 0) return d + " д " + h + " ч " + m + " мин";
+        if (h > 0) return h + " ч " + String.format(Locale.ROOT, "%02d", m) + " мин";
+        return m + " мин " + (s % 60) + " с";
+    }
+    static String num(long v) { return String.format(Locale.ROOT, "%,d", v).replace(',', ' '); }
+    static String pct(double v) { return String.format(Locale.ROOT, "%.1f%%", v * 100).replace(".0%", "%"); }
+
+    /** Текст для игрока (по-русски, коротко). */
+    static String text(JSONObject s) {
+        if (s == null) return "Расчёта нет: сначала пройди «Обход города» до Резиденции (вкладка «Отправить» даёт уровни зданий).";
+        StringBuilder b = new StringBuilder();
+        JSONObject tr = s.optJSONObject("train");
+        JSONArray per = tr == null ? null : tr.optJSONArray("per_camp");
+        if (per != null && per.length() > 0) {
+            b.append("Обучение (скорость +").append(pct(tr.optDouble("speed"))).append("): за раз ").append(num(tr.optInt("count"))).append(" солдат на ").append(per.length()).append(" полигонах\n");
+            for (int i = 0; i < per.length(); i++) {
+                JSONObject p = per.optJSONObject(i);
+                b.append("  · полигон ур. ").append(p.optInt("level")).append(": ").append(num(p.optInt("count"))).append(" × T").append(p.optInt("tier"))
+                    .append(" за ").append(dur(p.optDouble("sec"))).append(" (1 солдат ").append(String.format(Locale.ROOT, "%.0f", p.optDouble("sec_one"))).append(" с)")
+                    .append(p.optInt("tier") == 10 ? " — T10, если он открыт" : "").append('\n');
+            }
+        }
+        JSONObject h = s.optJSONObject("heal");
+        if (h != null) {
+            b.append("Лечение (скорость +").append(pct(h.optDouble("speed"))).append(")");
+            if (h.has("sec_one")) b.append(": T").append(h.optInt("tier")).append(" — ").append(String.format(Locale.ROOT, "%.1f", h.optDouble("sec_one"))).append(" с на солдата, ~").append(num(h.optInt("per_hour"))).append(" в час");
+            b.append("\n  · вместимость лазаретов ").append(num(h.optInt("capacity")));
+            if (h.has("full_sec")) b.append(", полный лазарет — ").append(dur(h.optDouble("full_sec")));
+            b.append('\n');
+        }
+        JSONObject p = s.optJSONObject("production");
+        if (p != null) b.append("В час: дерево ").append(num(p.optLong("wood"))).append(", зерно ").append(num(p.optLong("food"))).append(", трава ").append(num(p.optLong("herb"))).append('\n');
+        if (s.optInt("army_cap") > 0) b.append("Лимит войска (казармы): ").append(num(s.optInt("army_cap"))).append('\n');
+        JSONArray n = s.optJSONArray("notes");
+        for (int i = 0; n != null && i < n.length(); i++) b.append("⚠ ").append(n.optString(i)).append('\n');
+        return b.toString().trim();
+    }
+}

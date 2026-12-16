@@ -314,6 +314,10 @@ public class HelperScriptTest {
             ok(rejects(String.format(v5, vOk.replace("\"x\":845,", "")), "обязательны"), "visit без точки здания — отказ");
             ok(rejects(String.format(v5, vOk.replace("\"y\":672", "\"y\":9000")), "y вне"), "точка вне карты — отказ");
             ok(rejects(String.format(v5, vOk.replace("\"scrolls\":[3,2]", "\"scrolls\":[3,41]")), "вне 0…40"), "больше 40 прокруток — отказ");
+            // Свайп по вкладкам: «Обзор» Резиденции — короткий (200), 0 — обычный; вне 120…420 и не по числу вкладок — отказ
+            ok(HelperScript.parse(String.format(v5, vOk.replace("\"scrolls\":[3,2]", "\"scrolls\":[3,2],\"swipe\":[200,0]")), "test").steps.length() == 1, "swipe [200, 0] — принят");
+            ok(rejects(String.format(v5, vOk.replace("\"scrolls\":[3,2]", "\"scrolls\":[3,2],\"swipe\":[500,0]")), "вне 120…420"), "свайп длиннее 420 — отказ");
+            ok(rejects(String.format(v5, vOk.replace("\"scrolls\":[3,2]", "\"scrolls\":[3,2],\"swipe\":[200]")), "массив по числу вкладок"), "swipe-массив не по числу вкладок — отказ");
 
             // Шаблоны заголовков: свой ≥ TITLE_MIN, чужие окна — "" (по ним шаг visit не читает и закрывает).
             JSONObject rm = new JSONObject(read(new File(repoDir.getAbsoluteFile().getParentFile(), "scripts/fixtures/route_phone14/manifest.json")));
@@ -477,6 +481,49 @@ public class HelperScriptTest {
                 BoostReader.Walk.Act act = pg == null ? null : zw.next(pg, zf.getWidth() / 720f);
                 ok(pg != null && pg.aligned && pg.rows.get(0).idx == 14 && act != null && act.kind == BoostReader.Walk.DRAG && act.y1 > act.y,
                     "«Экономика» у конца: первая строка " + (pg == null || pg.rows.isEmpty() ? "?" : pg.rows.get(0).idx) + ", действие " + (act == null ? "-" : act.why));
+            }
+            {   // Резиденция 1.0.70 (игрок 16.12): «Обзор» — каждое число, «Отправить» — уровни всех зданий; расчёт города
+                ResidenceReader.Acc<ResidenceReader.Item> rov = ResidenceReader.overviewAcc();
+                ResidenceReader.Acc<ResidenceReader.Slot> rsd = ResidenceReader.sendAcc();
+                for (int i = 0; i <= 14; i++) {
+                    for (String tb : i <= 6 ? new String[]{"t1", "t2"} : new String[]{"t2"}) {
+                        Bitmap zf = load(new File(raw, "bs70_res_surv_" + tb + (i == 0 ? "" : "_s" + i) + ".raw")); int[] zp = pixels(zf);
+                        float[] ar = HelperScript.backArrow(zp, zf.getWidth(), zf.getHeight());
+                        if ("t1".equals(tb)) rov.add(ResidenceReader.overview(zf, zp, ar, ocr)); else rsd.add(ResidenceReader.send(zf, zp, ar, ocr));
+                    }
+                }
+                JSONObject sj = ResidenceReader.sendJson(rsd), oj = ResidenceReader.overviewJson(rov);
+                StringBuilder sb = new StringBuilder();
+                JSONArray sbs = sj.getJSONArray("buildings");
+                for (int i = 0; i < sbs.length(); i++) sb.append(sbs.getJSONObject(i).getString("name")).append(sbs.getJSONObject(i).getJSONArray("levels")).append(';');
+                String wantSend = "Исследовательская лаборатория[30];Зал альянса[28];Святилище[30];Хижина строителя[20];Полигон[27,27,27,30];"
+                    + "Лазарет[22,21,21,21];Казарма[25,26,26,27];Ферма[24,24,24,24,24];Лесопилка[25,25,25,25,24];Цветник[30,30,30,30];"
+                    + "Таверна[14];Мастерская снаряжения[20];Лагерь исследователя[1];Зерновой склад[16];Древесный склад[16];Травяной склад[17];";
+                ok(wantSend.equals(sb.toString()) && sj.getInt("unread") == 0 && sj.getInt("gaps") == 0, "Резиденция «Отправить»: уровни всех зданий " + sb + " " + sj.optInt("unread") + "/" + sj.optInt("gaps"));
+                java.util.Map<String, String> ovs = new java.util.HashMap<>();
+                JSONArray obs = oj.getJSONArray("buildings");
+                for (int i = 0; i < obs.length(); i++) {
+                    JSONObject b = obs.getJSONObject(i); StringBuilder vb = new StringBuilder();
+                    JSONArray rr = b.getJSONArray("rows");
+                    for (int j = 0; j < rr.length(); j++) vb.append(rr.getJSONObject(j).has("value") ? String.valueOf(rr.getJSONObject(j).getDouble("value")) : "?").append(',');
+                    ovs.merge(b.getString("name"), vb.toString(), String::concat);
+                }
+                ok("266.5,262.0,266.0,263.5,262.0,".equals(ovs.get("Лесопилка")) && "8.0,44.0,14.0,44.0,15.0,36.05,8.0,44.0,".equals(ovs.get("Лазарет"))
+                    && "3600.0,93600.0,".equals(ovs.get("Таверна")) && "8580.0,".equals(ovs.get("Хижина строителя"))
+                    && "1545.0,12.0,".equals(ovs.get("Зал альянса")) && "52.6,220000.0,".equals(ovs.get("Травяной склад"))
+                    && oj.getInt("rows") >= 45 && oj.getInt("unread") == 0, "Резиденция «Обзор»: числа выживших " + ovs + " rows " + oj.optInt("rows") + " unread " + oj.optInt("unread"));
+                // Расчёт (формулы клиента): «Экономика» Святилища — как прочитана 15.12
+                JSONObject eco = new JSONObject("{\"rows\":{\"Продукция зерна↑\":{\"v\":\"95.00%\"},\"Продукция древесины↑\":{\"v\":\"87.50%\"},"
+                    + "\"Продукция травы↑\":{\"v\":\"100.00%\"},\"Вместимость обучения↑\":{\"v\":\"15.50%\"},\"Скорость обучения↑\":{\"v\":\"39.00%\"},"
+                    + "\"Вместимость солдат в казармах↑\":{\"v\":\"24.00%\"},\"Вместимость лазарета↑\":{\"v\":\"20.00%\"},\"Скорость лечения↑\":{\"v\":\"198.30%\"}}}");
+                JSONObject rroute = new JSONObject().put("residence", new JSONObject().put("overview", oj).put("send", sj)).put("boost", new JSONObject().put("economy", eco));
+                JSONObject cs = CityStats.compute(rroute);
+                JSONObject c0 = cs.getJSONObject("train").getJSONArray("per_camp").getJSONObject(0);
+                ok(cs.getJSONObject("production").getLong("wood") == 636625 && cs.getJSONObject("heal").getInt("capacity") == 8056
+                    && c0.getInt("count") == 803 && c0.getInt("tier") == 9 && c0.getLong("sec") == 115540
+                    && Math.abs(cs.getJSONObject("heal").getDouble("sec_one") - 66 / 2.983) < 1e-6,
+                    "Расчёт города: дерево/ч " + cs.getJSONObject("production").opt("wood") + ", лазареты " + cs.getJSONObject("heal").opt("capacity") + ", полигон 1 " + c0);
+                ok(CityStats.text(cs).contains("дерево 636 625") && CityStats.text(null).startsWith("Расчёта нет"), "Расчёт города: текст для игрока");
             }
             // Чужие окна: ничего не пишется (сомнительное — не в профиль).
             for (String nm : new String[]{"prof14_power_top", "prof14_boost_top", "prof14_popup_barracks", "route14_boost_shield", "route14_survivors_all", "prof14_arrow_lab", "prof14_arrow_squad", "phone66_win_camp", "bs67_probe_base", "prof14_city"}) {

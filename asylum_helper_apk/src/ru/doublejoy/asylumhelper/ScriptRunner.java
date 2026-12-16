@@ -656,6 +656,8 @@ final class ScriptRunner {
         int entry, closes, zooms, nudges, centers, tab, scrolled, page, ok, banners;
         JSONObject cur; String base = "", title = ""; float[] anchor; boolean anchorCross; int[] prev, first;
         final java.util.Set<String> statuesSeen = new java.util.HashSet<>(); // Храм: статуй три, «›» ходит по кругу
+        // Резиденция: склейка кадров вкладки (ResidenceReader.Acc) — в профиль в конце вкладки
+        ResidenceReader.Acc<ResidenceReader.Item> resOv; ResidenceReader.Acc<ResidenceReader.Slot> resSnd; String resKey;
         boolean zoomTried; // отдаление — только если камера не узнана (игра масштаб при заходе в здание не меняет)
         final StringBuilder res = new StringBuilder();
         Visit(JSONObject st) {
@@ -677,6 +679,7 @@ final class ScriptRunner {
             title = cur.optString("title", "");
             closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null; banners = 0;
             zoomTried = false; statuesSeen.clear();
+            resOv = null; resSnd = null; resKey = null; residenceTab = null;
             // Игрок 16.12: все статуи в базе на максимуме — в Храм не заходить (раз в неделю — перепроверка).
             if ("temple".equals(title) && RouteReader.templeAllMax(ProfileDb.get(ctx).routeSummary(), System.currentTimeMillis())) {
                 result("max");
@@ -819,8 +822,10 @@ final class ScriptRunner {
             // anchor — пиксели кадра; смещение вкладки — в единицах ширины 720
             float kk = lastW / 720f;
             float fx = (anchor[0] + (float) xy.optDouble(0) * kk) / lastW, fy = (anchor[1] + (float) xy.optDouble(1) * kk) / lastH;
+            resBegin(t);
             tapThen(fx, fy, () -> look((bm, a) -> {
-                if (!same(a)) { skip(bm, "t" + (t + 1) + "_lost", "tab_lost"); return; }
+                if (!same(a)) { resEnd(); skip(bm, "t" + (t + 1) + "_lost", "tab_lost"); return; }
+                resFeed(a);
                 JSONArray tk = cur.optJSONArray("tab_keys");
                 if (a.mentors != null && tk != null) {
                     try { storeRoute("mentors", tk.optString(t), RouteReader.mentorsJson(a.mentors)); } catch (Exception ignored) { }
@@ -829,7 +834,7 @@ final class ScriptRunner {
                 scrolled = 0;
                 String bk = expandKey(t);
                 if (bk != null) { new Expand(bk, t, () -> { tab++; nextTab(); }).step(); return; }
-                scroll(t, () -> { tab++; nextTab(); });
+                scroll(t, () -> { resEnd(); tab++; nextTab(); });
             }), GESTURE_SETTLE_MS);
         }
         private void nextPage(final float[] chev) {
@@ -847,6 +852,17 @@ final class ScriptRunner {
                 nextPage(c);
             }), GESTURE_SETTLE_MS);
         }
+        /**
+         * Длина свайпа прокрутки (единицы 720); 0 — обычный свайп окна (с крестиком 360, со стрелкой 74 % → 36 % экрана).
+         * «Обзор» Резиденции (окно со стрелкой) — 200: список там всего ~440 px, а обычный свайп с инерцией уносил
+         * ~480 — кадры не перекрывались, строки между ними терялись (1.0.70: одна ферма, один полигон). ResidenceReader
+         * для склейки нужно хотя бы две общие строки.
+         */
+        private int swipeFor(int t) {
+            Object sw = cur.opt("swipe");
+            int v = sw instanceof JSONArray ? ((JSONArray) sw).optInt(t, 0) : cur.optInt("swipe", 0);
+            return v <= 0 ? 0 : Math.max(120, Math.min(420, v));
+        }
         private int scrollsFor(int t) {
             Object sc = cur.opt("scrolls");
             if (sc instanceof JSONArray) return ((JSONArray) sc).optInt(t, 0);
@@ -856,22 +872,54 @@ final class ScriptRunner {
         private void scroll(final int t, final Runnable then) {
             if (scrolled >= scrollsFor(t)) { then.run(); return; }
             float kk = lastW / 720f, yA, yB;
-            if (anchorCross) { yA = (anchor[1] + 640 * kk) / lastH; yB = (anchor[1] + 280 * kk) / lastH; }
-            else { yA = 0.74f; yB = 0.36f; }
+            int sw = swipeFor(t);
+            if (anchorCross) { yA = (anchor[1] + 640 * kk) / lastH; yB = (anchor[1] + (640 - (sw > 0 ? sw : 360)) * kk) / lastH; }
+            else { yA = 0.74f; yB = sw > 0 ? yA - sw * kk / lastH : 0.36f; }
             if (yA > 0.95f || yB < 0.05f) { then.run(); return; }
             float[] a0 = frac(0.5, yA), a1 = frac(0.5, yB);
             setStatus(name + ": прокрутка · " + (scrolled + 1));
             touch(a0[0], a0[1], a1[0], a1[1], 700, 120, () -> post(() -> look((bm, a) -> {
-                if (!same(a)) { skip(bm, "s_lost", "scroll_lost"); return; }
+                if (!same(a)) { resEnd(); skip(bm, "s_lost", "scroll_lost"); return; }
                 double d = HelperScript.gridDiff(prev, a.grid);
                 scrolled++;
                 if (d < 2.5) { bm.recycle(); note(key + " scroll end t" + (t + 1) + "=" + scrolled); then.run(); return; }
                 prev = a.grid;
+                resFeed(a);
                 save(bm, base + (cur.has("tabs") ? "_t" + (t + 1) : "") + "_s" + scrolled); bm.recycle();
                 scroll(t, then);
             }), 900));
         }
         private void done() { result("ok"); closes = 0; closeAll(this::nextEntry); }
+
+        /**
+         * Резиденция (игрок 16.12): «Обзор» — каждое число «Характеристик выжившего», «Отправить» — уровни всех построек.
+         * Кадры вкладки склеиваются ResidenceReader.Acc; в профиль (account_route.residence.overview|send) — в конце
+         * вкладки и при потере окна (что успели склеить, с числом разрывов).
+         */
+        private void resBegin(int t) {
+            resEnd();
+            JSONArray tk = cur.optJSONArray("tab_keys");
+            String k = "survivors".equals(title) && tk != null ? tk.optString(t, "") : "";
+            if ("overview".equals(k)) resOv = ResidenceReader.overviewAcc();
+            else if ("send".equals(k)) resSnd = ResidenceReader.sendAcc();
+            else return;
+            resKey = k; residenceTab = k;
+        }
+        private void resFeed(Analysis a) {
+            if (resOv != null && a.resOverview != null) resOv.add(a.resOverview);
+            if (resSnd != null && a.resSend != null) resSnd.add(a.resSend);
+        }
+        private void resEnd() {
+            residenceTab = null;
+            if (resKey == null) return;
+            try {
+                JSONObject v = resOv != null ? ResidenceReader.overviewJson(resOv) : ResidenceReader.sendJson(resSnd);
+                int n = v.optInt(resOv != null ? "rows" : "levels", 0);
+                note(key + " " + resKey + ": " + n + " чисел, не прочитано " + v.optInt("unread") + ", разрывов " + v.optInt("gaps"));
+                if (n > 0) storeRoute("residence", resKey, v);
+            } catch (Exception e) { note(key + " " + resKey + ": " + e); }
+            resOv = null; resSnd = null; resKey = null;
+        }
 
         /** Ключ вкладки, строки которой раскрываются (open.expand + tab_keys battle/economy); null — обычная прокрутка. */
         private String expandKey(int t) {
@@ -1017,6 +1065,8 @@ final class ScriptRunner {
         // 16.12 (RouteReader): уровни наставников вкладки Зала чести (пишет Visit — он знает вкладку); что записано в профиль
         Integer[] mentors; String routeStored; String statue; // statue — какая статуя Храма (warrior/ranger/warlock) или null
         BoostReader.Page boost; // список вкладки «Усиления» (только пока Visit раскрывает строки)
+        // Резиденция (игрок 16.12): строки «Обзора» / плитки «Отправить» этого кадра (только пока Visit на этой вкладке)
+        List<ResidenceReader.Item> resOverview; List<ResidenceReader.Slot> resSend;
         int w = 1, h = 1; // размер кадра: cross/arrow — в пикселях кадра, emptySpot — в долях
     }
     private interface FrameDone { void got(Bitmap bm); }
@@ -1115,7 +1165,14 @@ final class ScriptRunner {
             try { ocr = RuTextOcrCnn.get(ctx); } catch (Exception e) { ocr = null; }
             JSONObject v = null; String section = null, sub = null;
             if ("temple".equals(a.title)) { a.statue = RouteReader.statueKind(px, a.w, a.h, a.arrow); v = RouteReader.statue(bm, px, a.arrow, ocr); section = "statues"; if (v != null) { sub = v.optString("statue"); v.remove("statue"); } }
-            else if ("survivors".equals(a.title)) { v = RouteReader.survivors(bm, a.arrow, ocr); section = "survivors"; }
+            else if ("survivors".equals(a.title)) {
+                String rt = residenceTab;
+                if ("send".equals(rt)) a.resSend = ResidenceReader.send(bm, px, a.arrow, ocr);
+                else { // лента мощи/числа выживших — сверху «Обзора»; строки «Характеристик» — пока Visit листает «Обзор»
+                    v = RouteReader.survivors(bm, a.arrow, ocr); section = "survivors";
+                    if ("overview".equals(rt)) a.resOverview = ResidenceReader.overview(bm, px, a.arrow, ocr);
+                }
+            }
             else if ("hall".equals(a.title)) a.mentors = RouteReader.mentors(bm, a.arrow);
             else if ("boost".equals(a.title)) { String tab = boostTab; if (tab != null) a.boost = BoostReader.page(bm, px, a.cross, ocr, tab); }
             else if (a.cross != null && a.title.isEmpty() && a.powerRows == 0) { v = RouteReader.profile(bm, px, a.cross, ocr); section = "profile"; }
@@ -1131,6 +1188,8 @@ final class ScriptRunner {
     private int routeReads;
     /** Вкладка «Усиления», список которой сейчас раскрывает Visit (battle/economy); null — списки не читаются. */
     private volatile String boostTab;
+    /** Вкладка Резиденции, которую сейчас листает Visit (overview/send — tab_keys); null — плитки не читаются. */
+    private volatile String residenceTab;
 
     private void save(Bitmap bm, String key) {
         pendingSaves++;
