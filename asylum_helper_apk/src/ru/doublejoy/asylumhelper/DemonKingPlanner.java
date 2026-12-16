@@ -26,19 +26,27 @@ import java.util.Map;
  *   Фракция: 5 одного класса +20%, 4 → +15%, 3+2 → +10%, 3 → +5%.
  * Король почти не бьёт (ЗНАНИЯ/37): броня, сапоги, танки и лечение в расчёт не входят.
  *
+ * Из диаграммы характеристик героя (chart_sections обхода), если она прочитана:
+ *   шанс крита = 5% (Formula 50002) + «Шанс крита↑» без своего снаряжения + назначенный меч + свои пассивы;
+ *   крит бьёт ×(2 + «Урон крита↑») (Formula 50004), сопротивления у короля нет;
+ *   ожидание прямого удара = 1 + шанс × (1 + урон крита); горение и кровотечение без крита (Formula 50007);
+ *   «Скорость перезарядки навыков» делит КД навыков 2 и 3; «Урон монстрам↑» и «Урон героя-класса↑» — множители.
+ *
  * Это только план: ничего не нажимает. Переодевание по плану — отдельный этап (нужна запись смены героя в отряде).
  */
 final class DemonKingPlanner {
     /** Король → класс, которому событие даёт +50% урона (AbyssBoss.benefitType, экраны игрока 01–03.12). */
     static final String[][] KINGS = {{"Колдун", "Воин"}, {"Рейнджер", "Колдун"}, {"Воин", "Рейнджер"}};
-    static final double CRIT_DAMAGE = 0.5;   // прибавка крита к урону — не прочитана, допущение
+    static final double BASE_CRIT = 0.05;      // Formula 50002: max(0, 0.05 + n1 − n2)
+    static final double CRIT_BASE_MULT = 2.0;  // Formula 50004: крит ×(2 + урон крита − сопротивление)
     static final double LEVEL_GAMMA = 1.0;
     static final double CAST_SECONDS = 1.5;  // автоатака не идёт, пока герой применяет навык (допущение)
     static final double CLOSE_MARGIN = 0.10; // второй вариант ближе 10% — «проверить ударом»
 
     static final class Item {
         final String owner, slot, label;
-        final double atk, crit;
+        final double atk;
+        double crit;   // меч: из диаграммы героя (со звёздами и вехами), иначе из base_stats_summary
         final long bm;
         Item(String owner, String slot, JSONObject g) {
             this.owner = owner;
@@ -64,6 +72,8 @@ final class DemonKingPlanner {
     static final class Hero {
         final String name, key, cls, squad;
         final double atk, atkCd;
+        final double critOther, critDmg, cdr, monsterChart, classDmg;
+        final boolean hasChart;
         final int[] levels = new int[10], stars = new int[10];
         final int awaken;
         final JSONObject entry, kit;
@@ -87,6 +97,53 @@ final class DemonKingPlanner {
             JSONObject eq = raw.optJSONObject("equipment_slots");
             this.tl = item(eq, "tl");
             this.bl = item(eq, "bl");
+            Map<String, double[]> totals = new HashMap<>();
+            Map<String, Map<String, Double>> rows = new HashMap<>();
+            JSONArray ch = raw.optJSONArray("chart_sections");
+            for (int i = 0; ch != null && i < ch.length(); i++) {
+                JSONObject sec = ch.optJSONObject(i);
+                if (sec == null) continue;
+                String title = sec.optString("title", "");
+                totals.put(title, new double[]{pct(sec.opt("total"))});
+                Map<String, Double> r = new HashMap<>();
+                JSONArray rr = sec.optJSONArray("rows");
+                for (int k = 0; rr != null && k < rr.length(); k++) {
+                    JSONObject o = rr.optJSONObject(k);
+                    if (o != null) r.put(o.optString("label", ""), pct(o.opt("value")));
+                }
+                rows.put(title, r);
+            }
+            double[] critTotal = totals.get("Шанс крита ↑");
+            Double gearCrit = rows.containsKey("Шанс крита ↑") ? rows.get("Шанс крита ↑").get("Снаряжение") : null;
+            if (gearCrit != null && tl != null) tl.crit = Math.max(0.0, gearCrit - (bl == null ? 0.0 : bl.crit));
+            this.critOther = critTotal == null ? 0.0 : Math.max(0.0, critTotal[0] - (gearCrit == null ? 0.0 : gearCrit));
+            this.critDmg = total(totals, "Урон крита ↑");
+            this.cdr = total(totals, "Скорость перезарядки навыков");
+            this.monsterChart = total(totals, "Урон монстрам ↑");
+            double cd = 0.0;
+            if (ch != null) for (int i = 0; i < ch.length(); i++) {
+                JSONObject sec = ch.optJSONObject(i);
+                String t = sec == null ? "" : sec.optString("title", "");
+                if (t.startsWith("Урон героя-") && t.endsWith("↑")) { cd = totals.get(t)[0]; break; }
+            }
+            this.classDmg = cd;
+            this.hasChart = critTotal != null;
+        }
+        private static double total(Map<String, double[]> totals, String title) {
+            double[] v = totals.get(title);
+            return v == null ? 0.0 : v[0];
+        }
+        double cd(double cd) { return cd / (1 + cdr); }
+        double critMult(double chance) { return 1 + Math.min(1.0, Math.max(0.0, chance)) * (CRIT_BASE_MULT - 1 + critDmg); }
+        double selfCrit() {
+            double c = 0;
+            JSONArray pas = passives();
+            for (int k = 0; k < pas.length(); k++) {
+                JSONObject p = pas.optJSONObject(k);
+                if ("self_crit".equals(p.optString("kind")))
+                    c += sval(p.optInt("slot"), p.has("comp") ? p.optInt("comp") : -1) / 100.0 * p.optDouble("uptime", 1.0);
+            }
+            return c;
         }
         private Item item(JSONObject eq, String slot) {
             JSONObject g = eq == null ? null : eq.optJSONObject(slot);
@@ -201,19 +258,19 @@ final class DemonKingPlanner {
             JSONObject row = sk == null ? null : sk.optJSONObject(String.valueOf(slot));
             double cd = row != null && row.optDouble("cd", 0) > 0 ? row.optDouble("cd") : (s.optDouble("cd", 0) > 0 ? s.optDouble("cd") : 5.0);
             double init = row != null && row.optDouble("init", 0) > 0 ? row.optDouble("init") : cd;
-            n += casts(cd, init, fight);
+            n += casts(h.cd(cd), h.cd(init), fight);
         }
         return n;
     }
 
-    /** {сумма «% атаки × попадания» за бой / 100, личный множитель от зарядов}. */
+    /** {сумма «% атаки × попадания» за бой / 100 — прямые удары, то же — горение/кровотечение, личный множитель}. */
     private double[] heroMultiplier(int idx, int same) {
         double[] cached = baseCache[idx][same];
         if (cached != null) return cached;
         Hero h = heroes.get(idx);
         JSONObject sk = h.kit.optJSONObject("sk");
         JSONObject aw = h.awakenKit();
-        double total = 0;
+        double total = 0, dots = 0;
         java.util.Iterator<String> it = sk.keys();
         List<String> slots = new ArrayList<>();
         while (it.hasNext()) slots.add(it.next());
@@ -230,22 +287,23 @@ final class DemonKingPlanner {
             double dot = dotArr == null ? 0 : byTier(dotArr, tier);
             double n;
             if (slot == 1) n = Math.max(0.0, fight - CAST_SECONDS * castCount(h)) / h.atkCd;
-            else n = casts(row.optDouble("cd"), row.optDouble("init"), fight);
-            total += n * hits * (perHit + dot);
+            else n = casts(h.cd(row.optDouble("cd")), h.cd(row.optDouble("init")), fight);
+            total += n * hits * perHit;
+            dots += n * hits * dot;
         }
         JSONArray opening = aw.optJSONArray("lv20_opening");
         if (h.awaken >= 20 && opening != null) total += opening.optDouble(0) * opening.optDouble(1);
         JSONArray ultExtra = aw.optJSONArray("lv20_ult_extra");
         JSONObject ult = sk.optJSONObject("2");
         if (h.awaken >= 20 && ultExtra != null && ult != null)
-            total += casts(ult.optDouble("cd"), ult.optDouble("init"), fight) * ultExtra.optDouble(0)
+            total += casts(h.cd(ult.optDouble("cd")), h.cd(ult.optDouble("init")), fight) * ultExtra.optDouble(0)
                 * Math.min(ultExtra.optDouble(1), aw.optDouble("charges_per_class", 0) * same);
         if (h.awaken >= 1 && aw.optDouble("burn_stack_per_class", 0) > 0)
-            total += aw.optDouble("burn_stack_per_class") * same * aw.optDouble("burn_uptime", 1) * fight;
+            dots += aw.optDouble("burn_stack_per_class") * same * aw.optDouble("burn_uptime", 1) * fight;
         double mult = 1.0;
         if (h.awaken >= 1 && aw.optDouble("charges_per_class", 0) > 0)
             mult *= 1 + aw.optDouble("charges_per_class") * same * aw.optDouble("charge_pct", 1) / 100.0 * 0.6;
-        double[] r = {total / 100.0, mult};
+        double[] r = {total / 100.0, dots / 100.0, mult};
         baseCache[idx][same] = r;
         return r;
     }
@@ -271,12 +329,12 @@ final class DemonKingPlanner {
         List<String> classes = new ArrayList<>();
         for (int i = 0; i < n; i++) { team[i] = heroes.get(idx[i]); classes.add(team[i].cls); }
         double fb = factionBonus(classes);
-        double[] m = new double[n], pm = new double[n], atkBuff = new double[n], monster = new double[n];
+        double[] m = new double[n], dm = new double[n], pm = new double[n], atkBuff = new double[n], monster = new double[n];
         for (int i = 0; i < n; i++) {
             int same = 0;
             for (Hero x : team) if (x.cls.equals(team[i].cls)) same++;
             double[] b = heroMultiplier(idx[i], same);
-            m[i] = b[0]; pm[i] = b[1]; atkBuff[i] = fb;
+            m[i] = b[0]; dm[i] = b[1]; pm[i] = b[2]; atkBuff[i] = fb;
         }
         for (Hero src : team) {
             JSONArray pas = src.passives();
@@ -305,7 +363,8 @@ final class DemonKingPlanner {
         final double[] vpa = new double[n];
         for (int i = 0; i < n; i++) {
             order[i] = i;
-            vpa[i] = m[i] * pm[i] * (team[i].cls.equals(bonusCls) ? 1.5 : 1.0) * (1 + atkBuff[i]);
+            double e = team[i].critMult(BASE_CRIT + team[i].critOther + team[i].selfCrit());
+            vpa[i] = (m[i] * e + dm[i]) * pm[i] * (team[i].cls.equals(bonusCls) ? 1.5 : 1.0) * (1 + atkBuff[i]);
         }
         java.util.Arrays.sort(order, (a, b) -> Double.compare(vpa[b], vpa[a]));
         Item[] tl = new Item[n], bl = new Item[n];
@@ -351,11 +410,11 @@ final class DemonKingPlanner {
                 String kind = p.optString("kind");
                 double v = h.sval(p.optInt("slot"), p.has("comp") ? p.optInt("comp") : -1) / 100.0;
                 if ("self_dmg".equals(kind) || "self_atk".equals(kind)) self *= 1 + v;
-                else if ("self_crit".equals(kind)) self *= 1 + v * p.optDouble("uptime", 1.0) * CRIT_DAMAGE;
             }
-            self *= (1 + critNow[i] * CRIT_DAMAGE) / (1 + h.ownCrit() * CRIT_DAMAGE);
+            double e = h.critMult(BASE_CRIT + h.critOther + critNow[i] + h.selfCrit());
             double cls = h.cls.equals(bonusCls) ? 1.5 : 1.0;
-            double d = atkNow[i] * (1 + atkBuff[i]) * m[i] * self * cls * (1 + monster[i]);
+            double d = atkNow[i] * (1 + atkBuff[i]) * (m[i] * e + dm[i]) * self * cls
+                * (1 + monster[i] + h.monsterChart) * (1 + h.classDmg);
             total += d;
             if (out != null) {
                 out.per.put(h.name, d);
@@ -439,7 +498,11 @@ final class DemonKingPlanner {
         for (Plan p : plans) b.append(format(p)).append('\n');
         b.append("Учтено героев: ").append(heroes.size());
         if (!skipped.isEmpty()) b.append(" · без данных: ").append(String.join(", ", skipped));
-        b.append("\nОценка по навыкам, атаке и вещам из обхода; броня и сапоги не трогаются (король почти не бьёт).");
+        int noChart = 0;
+        for (Hero h : heroes) if (!h.hasChart) noChart++;
+        b.append("\nОценка по навыкам, атаке и вещам из обхода; крит, перезарядка и урон — из диаграммы характеристик");
+        if (noChart > 0) b.append(" (без диаграммы: ").append(noChart).append(" — крит 5%)");
+        b.append("; броня и сапоги не трогаются (король почти не бьёт).");
         return b.toString();
     }
 
@@ -473,6 +536,12 @@ final class DemonKingPlanner {
             if (!skipped.isEmpty()) o.put("skipped", new JSONArray(skipped));
         } catch (Exception ignored) {}
         return o;
+    }
+
+    /** «41.0%» → 0.41. */
+    static double pct(Object v) {
+        if (v == null || v == JSONObject.NULL) return 0;
+        return parseDouble(String.valueOf(v).replace("%", "")) / 100.0;
     }
 
     static double parseDouble(Object v) {

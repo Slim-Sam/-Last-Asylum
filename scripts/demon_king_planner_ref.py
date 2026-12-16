@@ -11,13 +11,20 @@
                × (1 + бонус фракции + баффы атаки отряда).
   Бонус фракции: 5 одного класса +20%, 4 → +15%, 3+2 → +10%, 3 → +5%.
 Король почти не бьёт (ЗНАНИЯ/37) — броня, сапоги, лечение и танки в расчёт не идут.
+
+Из диаграммы характеристик героя (chart_sections обхода), если она прочитана:
+  шанс крита = 5% (база Formula 50002) + «Шанс крита↑» без своего снаряжения + назначенный меч;
+  крит бьёт ×(2 + «Урон крита↑») (Formula 50004: max(1, n9·(2+n10−n11))), сопротивления у короля нет;
+  ожидание прямого удара = 1 + шанс × (1 + урон крита); на горение и кровотечение крит не действует (50007);
+  «Скорость перезарядки навыков» делит КД навыков 2 и 3; «Урон монстрам↑» и «Урон героя-класса↑» — множители.
 """
 import itertools
 import json
 import sys
 
 KING_BONUS = {"Колдун": "Воин", "Рейнджер": "Колдун", "Воин": "Рейнджер"}  # король -> класс с +50%
-CRIT_DAMAGE = 0.5  # прибавка крита к урону (не прочитана; допущение)
+BASE_CRIT = 0.05   # Formula 50002: max(0, 0.05 + n1 − n2)
+CRIT_BASE_MULT = 2.0  # Formula 50004: крит ×(2 + урон крита − сопротивление)
 LEVEL_GAMMA = 1.0
 CAST_SECONDS = 1.5  # время применения навыка, автоатака в это время не идёт (допущение)
 
@@ -46,6 +53,21 @@ def scale_value(skill, level, tier, comp=None):
     if comp is not None:
         return vals[min(comp, len(vals) - 1)]
     return max(vals)
+
+
+def pct(v):
+    try:
+        return float(str(v).replace("%", "").replace(",", ".").strip()) / 100
+    except ValueError:
+        return 0.0
+
+
+def chart(raw):
+    """Нужные строки диаграммы характеристик: {заголовок: (итог, {источник: значение})}."""
+    out = {}
+    for sec in raw.get("chart_sections") or []:
+        out[sec.get("title", "")] = (pct(sec.get("total")), {r.get("label"): pct(r.get("value")) for r in sec.get("rows") or []})
+    return out
 
 
 def by_tier(arr, tier):
@@ -77,6 +99,17 @@ class Hero:
             g = (raw.get("equipment_slots") or {}).get(slot) or {}
             if g.get("equipped"):
                 self.gear[slot] = Item(self.name, slot, g)
+        ch = chart(raw)
+        crit_total, crit_rows = ch.get("Шанс крита ↑", (None, {}))
+        gear_crit = crit_rows.get("Снаряжение")
+        if gear_crit is not None and "tl" in self.gear:
+            # в диаграмме — меч целиком, со звёздами и вехами уровней (в base_stats_summary их нет)
+            self.gear["tl"].crit = max(0.0, gear_crit - (self.gear["bl"].crit if "bl" in self.gear else 0.0))
+        self.crit_other = max(0.0, crit_total - (gear_crit or 0.0)) if crit_total is not None else 0.0
+        self.crit_dmg = ch.get("Урон крита ↑", (0.0, {}))[0]
+        self.cdr = ch.get("Скорость перезарядки навыков", (0.0, {}))[0]
+        self.monster_chart = ch.get("Урон монстрам ↑", (0.0, {}))[0]
+        self.class_dmg = next((v[0] for k, v in ch.items() if k.startswith("Урон героя-") and k.endswith("↑")), 0.0)
 
     def skill(self, slot):
         return next((x for x in self.entry["skills"] if x["slot"] == slot), None)
@@ -92,6 +125,12 @@ class Hero:
 
     def own_gear_crit(self):
         return sum(i.crit for i in self.gear.values())
+
+    def cd(self, cd):
+        return cd / (1 + self.cdr)
+
+    def crit_mult(self, chance):
+        return 1 + min(1.0, max(0.0, chance)) * (CRIT_BASE_MULT - 1 + self.crit_dmg)
 
 
 class Item:
@@ -119,14 +158,15 @@ def cast_count(h, fight):
         row = h.kit["sk"].get(str(slot))
         cd = (row or {}).get("cd") or s.get("cd") or 5.0
         init = (row or {}).get("init") or cd
-        n += casts(cd, init, fight)
+        n += casts(h.cd(cd), h.cd(init), fight)
     return n
 
 
 def hero_multiplier(h, team, kit):
-    """Сумма «% атаки × попадания» за бой (без атаки) и личный множитель."""
+    """Сумма «% атаки × попадания» за бой (без атаки): прямые удары, горение/кровотечение; личный множитель."""
     fight = kit["fight_s"]
     total = 0.0
+    dots = 0.0
     for slot_s, row in h.kit["sk"].items():
         slot = int(slot_s)
         tier = h.stars[slot - 1]
@@ -141,8 +181,9 @@ def hero_multiplier(h, team, kit):
         if slot == 1:
             n = max(0.0, fight - CAST_SECONDS * cast_count(h, fight)) / h.entry.get("atkCd", 1.0)
         else:
-            n = casts(row["cd"], row["init"], fight)
-        total += n * hits * (per_hit + dot)
+            n = casts(h.cd(row["cd"]), h.cd(row["init"]), fight)
+        total += n * hits * per_hit
+        dots += n * hits * dot
     aw = h.kit.get("aw") or {}
     same = sum(1 for x in team if x.cls == h.cls)
     if h.awaken >= 20 and aw.get("lv20_opening"):
@@ -150,13 +191,18 @@ def hero_multiplier(h, team, kit):
     if h.awaken >= 20 and aw.get("lv20_ult_extra"):
         ult = h.kit["sk"].get("2")
         if ult:
-            total += casts(ult["cd"], ult["init"], fight) * aw["lv20_ult_extra"][0] * min(aw["lv20_ult_extra"][1], aw.get("charges_per_class", 0) * same)
+            total += casts(h.cd(ult["cd"]), h.cd(ult["init"]), fight) * aw["lv20_ult_extra"][0] * min(aw["lv20_ult_extra"][1], aw.get("charges_per_class", 0) * same)
     if h.awaken >= 1 and aw.get("burn_stack_per_class"):
-        total += aw["burn_stack_per_class"] * same * aw.get("burn_uptime", 1) * fight
+        dots += aw["burn_stack_per_class"] * same * aw.get("burn_uptime", 1) * fight
     mult = 1.0
     if h.awaken >= 1 and aw.get("charges_per_class"):
         mult *= 1 + aw["charges_per_class"] * same * aw.get("charge_pct", 1) / 100 * 0.6
-    return total / 100.0, mult
+    return total / 100.0, dots / 100.0, mult
+
+
+def self_crit(h):
+    """Шанс крита от своих пассивов (средний по времени действия)."""
+    return sum(h.sval(p["slot"], p.get("comp")) / 100 * p.get("uptime", 1.0) for p in h.kit.get("pas", []) if p["kind"] == "self_crit")
 
 
 def evaluate(team, king, kit, items_tl, items_bl, fixed=None):
@@ -166,8 +212,7 @@ def evaluate(team, king, kit, items_tl, items_bl, fixed=None):
     fb = faction_bonus(classes)
     base = {}
     for h in team:
-        m, pm = hero_multiplier(h, team, kit)
-        base[h.name] = (m, pm)
+        base[h.name] = hero_multiplier(h, team, kit)
     # баффы атаки отряда (в процентах)
     atk_buff = {h.name: fb for h in team}
     monster = {h.name: 0.0 for h in team}
@@ -194,9 +239,10 @@ def evaluate(team, king, kit, items_tl, items_bl, fixed=None):
                         monster[h.name] += v * min(1.0, dur / p["cd"])
     # раскладка: лучшие предметы — героям с наибольшим уроном на единицу атаки
     def value_per_atk(h):
-        m, pm = base[h.name]
+        m, dm, pm = base[h.name]
         cls_bonus = 1.5 if h.cls == bonus_cls else 1.0
-        return m * pm * cls_bonus * (1 + atk_buff[h.name])
+        e = h.crit_mult(BASE_CRIT + h.crit_other + self_crit(h))
+        return (m * e + dm) * pm * cls_bonus * (1 + atk_buff[h.name])
     order = sorted(team, key=value_per_atk, reverse=True)
     assign = {}
     for slot, pool in (() if fixed is not None else (("tl", items_tl), ("bl", items_bl))):
@@ -230,7 +276,7 @@ def evaluate(team, king, kit, items_tl, items_bl, fixed=None):
     per = {}
     total = 0.0
     for h in team:
-        m, pm = base[h.name]
+        m, dm, pm = base[h.name]
         self_mult = pm
         for p in h.kit.get("pas", []):
             v = h.sval(p["slot"], p.get("comp")) / 100
@@ -238,11 +284,10 @@ def evaluate(team, king, kit, items_tl, items_bl, fixed=None):
                 self_mult *= 1 + v
             elif p["kind"] == "self_atk":
                 self_mult *= 1 + v
-            elif p["kind"] == "self_crit":
-                self_mult *= 1 + v * p.get("uptime", 1.0) * CRIT_DAMAGE
-        self_mult *= (1 + crit_now[h.name] * CRIT_DAMAGE) / (1 + h.own_gear_crit() * CRIT_DAMAGE)
+        e = h.crit_mult(BASE_CRIT + h.crit_other + crit_now[h.name] + self_crit(h))
         cls_bonus = 1.5 if h.cls == bonus_cls else 1.0
-        d = atk_now[h.name] * (1 + atk_buff[h.name]) * m * self_mult * cls_bonus * (1 + monster[h.name])
+        d = (atk_now[h.name] * (1 + atk_buff[h.name]) * (m * e + dm) * self_mult * cls_bonus
+             * (1 + monster[h.name] + h.monster_chart) * (1 + h.class_dmg))
         per[h.name] = d
         total += d
     return total, assign, per
