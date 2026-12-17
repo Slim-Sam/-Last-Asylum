@@ -9,6 +9,7 @@ import android.util.DisplayMetrics;
 import android.view.WindowManager;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -708,6 +709,16 @@ final class ScriptRunner {
         static final int OPEN_MAX = 8;
         RelicReader.OverviewAcc relOv; final java.util.Map<String, RelicReader.GalleryAcc> relGal = new java.util.TreeMap<>();
         LabReader.Acc labAcc; CrowReader.Acc crowAcc; final java.util.Set<String> openedKeys = new java.util.HashSet<>(); int opens;
+        // Игрок 17.12: ветка, процент которой не сходится с базой (прошлое чтение дерева), открывается и читается по
+        // узлам (LabTreeReader); реликвия на уровне с частями — окно (фрагменты «N/M»), если «Обзор» не объяснён.
+        static final int TREE_MAX = 18, FRAG_MAX = 16;
+        int unreadOpens, trees, frags;
+        LabTreeReader.Walk treeWalk; String treeName; int treeShots, treePct;
+        final java.util.Map<String, JSONObject> treeRes = new java.util.TreeMap<>();
+        JSONObject labBase; // account_route.lab_tree.techs прошлого чтения
+        final java.util.Map<String, Integer> relBaseLv = new java.util.TreeMap<>();
+        final java.util.Map<String, int[]> relFrag = new java.util.TreeMap<>(); // имя → {уровень, N}: прошлое + этот заход
+        final java.util.Set<String> relFragRead = new java.util.TreeSet<>();
         final StringBuilder res = new StringBuilder();
         Visit(JSONObject st) {
             this.st = st; key = st.optString("key"); name = st.optString("name", key);
@@ -1103,7 +1114,12 @@ final class ScriptRunner {
          */
         private void bldBegin() {
             bldEnd();
-            relGal.clear(); openedKeys.clear(); opens = 0;
+            relGal.clear(); openedKeys.clear(); opens = 0; unreadOpens = 0; trees = 0; frags = 0;
+            treeRes.clear(); relBaseLv.clear(); relFrag.clear(); relFragRead.clear(); labBase = null; treeWalk = null;
+            JSONObject rs = null;
+            try { rs = ProfileDb.get(ctx).routeSummary(); } catch (RuntimeException ignored) { }
+            if (rs != null && "lab".equals(title)) { JSONObject lt = rs.optJSONObject("lab_tree"); labBase = lt == null ? null : lt.optJSONObject("techs"); }
+            if (rs != null && "relics".equals(title)) relBase(rs);
             if ("relics".equals(title)) { relOv = new RelicReader.OverviewAcc(); buildingRead = "relics"; }
             else if ("lab".equals(title)) { labAcc = new LabReader.Acc(); buildingRead = "lab"; }
             else if ("crow".equals(title)) { crowAcc = new CrowReader.Acc(); buildingRead = "crow"; }
@@ -1132,11 +1148,13 @@ final class ScriptRunner {
                         if (v.optInt("read") > 0) storeMerged("relics", e.getKey(), v, "levels");
                     }
                     note(key + " relics: бонусов " + relOv.bonus.size() + ", мощь " + relOv.power + sb + ", открыто " + opens);
+                    relicSumStore();
                 }
                 if (labAcc != null) {
                     JSONObject v = labAcc.json();
-                    note(key + " lab: веток " + v.optInt("read") + "/" + v.optInt("of") + ", открыто " + opens);
+                    note(key + " lab: веток " + v.optInt("read") + "/" + v.optInt("of") + ", открыто " + opens + ", деревьев " + trees);
                     if (v.optInt("read") > 0) storeMerged("lab", null, v, "branches");
+                    labTreeStore();
                 }
                 if (crowAcc != null) {
                     final JSONObject v = crowAcc.json();
@@ -1146,25 +1164,126 @@ final class ScriptRunner {
             } catch (Exception e) { note(key + " building: " + e); }
             relOv = null; labAcc = null; crowAcc = null; relGal.clear();
         }
+        /**
+         * Деревья веток → account_route.lab_tree.techs (имя ветки → levels {id: уровень}, read/of, sum/pct, pct_tile,
+         * pct_ok). Ветки MAX и закрытые не открываются: у MAX все узлы на максимуме, у закрытой — нули. Прочих веток,
+         * не открытых в этот раз, — прошлое чтение (дозапись).
+         */
+        private void labTreeStore() throws JSONException {
+            LabTreeReader.Table tb = LabTreeReader.table(ctx);
+            if (tb == null) return;
+            for (java.util.Map.Entry<Integer, String> e : labAcc.vals.entrySet()) {
+                if (labAcc.conflict.contains(e.getKey())) continue;
+                LabTreeReader.Branch br = tb.byName(LabReader.BRANCHES[e.getKey()]);
+                if (br == null || treeRes.containsKey(br.name)) continue;
+                if ("max".equals(e.getValue()) || "locked".equals(e.getValue())) treeRes.put(br.name, LabTreeReader.all(br, "max".equals(e.getValue())));
+                else if ("0%".equals(e.getValue())) treeRes.put(br.name, LabTreeReader.all(br, false).put("from", "zero"));
+            }
+            if (treeRes.isEmpty()) return;
+            JSONObject t = new JSONObject();
+            for (java.util.Map.Entry<String, JSONObject> e : treeRes.entrySet()) t.put(e.getKey(), e.getValue());
+            storeMerged("lab_tree", null, new JSONObject().put("techs", t), "techs");
+        }
+        /**
+         * Реликвии → account_route.relic_frag: frags (имя → [уровень, N, M]) — прочитанные в окне и выведенные из
+         * «Обзора» однозначно (inferred); calc — «Детали бонусов» по таблице игры; match — все строки «Обзора» сошлись;
+         * unknown — уровни с частями, у которых N не узнан (бонус по ним не выдумывается).
+         */
+        private void relicSumStore() throws JSONException {
+            RelicBonus rb = RelicBonus.get(ctx);
+            if (rb == null) return;
+            java.util.Map<String, Integer> lv = relLevels();
+            java.util.Map<String, String> ov = relOv.conflict.isEmpty() && !relOv.bonus.isEmpty() ? relOv.bonus : null;
+            RelicBonus.Sum sm = rb.sum(lv, relFrag, ov);
+            JSONObject fr = new JSONObject(), inf = new JSONObject(), calc = new JSONObject();
+            for (java.util.Map.Entry<String, int[]> e : relFrag.entrySet()) {
+                Integer L = lv.get(e.getKey()); RelicBonus.Relic r = rb.byName.get(e.getKey());
+                if (L == null || r == null || L != e.getValue()[0] || r.parts(L) == 0) continue; // уровень с тех пор сменился
+                fr.put(e.getKey(), new JSONArray().put(L).put(e.getValue()[1]).put(r.parts(L)));
+            }
+            for (java.util.Map.Entry<String, Integer> e : sm.inferred.entrySet()) {
+                int L = lv.get(e.getKey());
+                fr.put(e.getKey(), new JSONArray().put(L).put(e.getValue()).put(rb.byName.get(e.getKey()).parts(L)));
+                inf.put(e.getKey(), e.getValue());
+            }
+            for (java.util.Map.Entry<String, String> e : sm.calc.entrySet()) calc.put(e.getKey(), e.getValue());
+            JSONObject v = new JSONObject().put("frags", fr).put("calc", calc).put("match", sm.match);
+            if (inf.length() > 0) v.put("inferred", inf);
+            if (!sm.unknown.isEmpty()) v.put("unknown", new JSONArray(sm.unknown));
+            if (!sm.mismatch.isEmpty()) v.put("mismatch", new JSONArray(sm.mismatch));
+            if (relFragRead.size() > 0) v.put("windows", relFragRead.size());
+            note(key + " relics: по таблице " + calc + (sm.match ? " — «Обзор» сошёлся" : ", неизвестно " + sm.unknown + ", не сошлось " + sm.mismatch) + ", выведено " + inf);
+            storeRoute("relic_frag", null, v);
+        }
         /** Нераспознанная плитка ветки (LabReader.Tile) или карточка реликвии (RelicReader.Card) этого кадра, которую стоит открыть; null — нечего. */
         private Object pickUnread(Analysis a) {
-            if (opens >= OPEN_MAX) return null;
-            if (labAcc != null && a.labPage != null) for (LabReader.Tile t : a.labPage.unread) {
-                String k = LabReader.Acc.openKey(t);
-                if (openedKeys.contains(k) || !labAcc.wanted(t)) continue;
-                openedKeys.add(k); labAcc.unread++;
-                return t;
+            if (labAcc != null && a.labPage != null) {
+                if (unreadOpens < OPEN_MAX) for (LabReader.Tile t : a.labPage.unread) {
+                    String k = LabReader.Acc.openKey(t);
+                    if (openedKeys.contains(k) || !labAcc.wanted(t)) continue;
+                    openedKeys.add(k); labAcc.unread++; unreadOpens++;
+                    return t;
+                }
+                // процент ветки не сходится с базой — внутрь, читать каждое исследование
+                if (trees < TREE_MAX) for (LabReader.Tile t : a.labPage.tiles) {
+                    if (t.branch < 0 || !"pct".equals(t.state) || t.pct < 0) continue;
+                    String k = "t" + t.branch;
+                    if (openedKeys.contains(k) || !treeWanted(t.branch, t.pct)) continue;
+                    openedKeys.add(k);
+                    return t;
+                }
             }
             if (relOv != null && a.relicGal != null && a.relicTab != null) {
                 RelicReader.GalleryAcc g = relGal.get(a.relicTab);
-                if (g != null) for (RelicReader.Card c : a.relicGal.unread) {
+                if (g != null && unreadOpens < OPEN_MAX) for (RelicReader.Card c : a.relicGal.unread) {
                     String k = a.relicTab + RelicReader.GalleryAcc.openKey(c);
                     if (openedKeys.contains(k) || !g.wanted(c)) continue;
-                    openedKeys.add(k); g.opened++;
+                    openedKeys.add(k); g.opened++; unreadOpens++;
+                    return c;
+                }
+                // уровень с частями, а «Детали бонусов» им не объяснены — окно реликвии (фрагменты «N/M»)
+                if (g != null && frags < FRAG_MAX) for (RelicReader.Card c : a.relicGal.cards) {
+                    if (!c.ok() || c.level <= 0) continue;
+                    String nm = g.dict[c.idx], k = "f" + nm;
+                    if (openedKeys.contains(k) || !relWanted(nm, c.level)) continue;
+                    openedKeys.add(k); frags++;
                     return c;
                 }
             }
             return null;
+        }
+        /** База ветки (прошлое чтение дерева) даёт другой процент, чем плитка обзора, — или базы нет. */
+        private boolean treeWanted(int branch, int pct) {
+            LabTreeReader.Table tb = LabTreeReader.table(ctx);
+            LabTreeReader.Branch br = tb == null ? null : tb.byName(LabReader.BRANCHES[branch]);
+            if (br == null || pct == 0) return false; // 0% — все узлы нули, заходить незачем (как закрытая)
+            JSONObject b = labBase == null ? null : labBase.optJSONObject(br.name);
+            return LabTreeReader.basePct(br, b == null ? null : b.optJSONObject("levels")) != pct;
+        }
+        /** Уровни реликвий: прошлое чтение, поверх — этот заход. */
+        private java.util.Map<String, Integer> relLevels() {
+            java.util.Map<String, Integer> lv = new java.util.TreeMap<>(relBaseLv);
+            for (RelicReader.GalleryAcc g : relGal.values())
+                for (java.util.Map.Entry<Integer, Integer> e : g.levels.entrySet()) if (!g.conflict.contains(e.getKey())) lv.put(g.dict[e.getKey()], e.getValue());
+            return lv;
+        }
+        private boolean relWanted(String name, int level) {
+            RelicBonus rb = RelicBonus.get(ctx);
+            if (rb == null || relFragRead.contains(name)) return false;
+            java.util.Map<String, Integer> lv = relLevels(); lv.put(name, level);
+            return rb.wantWindow(name, level, lv, relFrag, relOv.conflict.isEmpty() ? relOv.bonus : null);
+        }
+        private void relBase(JSONObject rs) {
+            JSONObject r = rs.optJSONObject("relics");
+            for (String q : new String[]{"ur", "ssr", "sr"}) {
+                JSONObject g = r == null ? null : r.optJSONObject(q), lv = g == null ? null : g.optJSONObject("levels");
+                if (lv != null) for (java.util.Iterator<String> it = lv.keys(); it.hasNext(); ) { String k = it.next(); relBaseLv.put(k, lv.optInt(k)); }
+            }
+            JSONObject f = rs.optJSONObject("relic_frag"), fr = f == null ? null : f.optJSONObject("frags");
+            if (fr != null) for (java.util.Iterator<String> it = fr.keys(); it.hasNext(); ) {
+                String k = it.next(); JSONArray v = fr.optJSONArray(k);
+                if (v != null && v.length() >= 2) relFrag.put(k, new int[]{v.optInt(0), v.optInt(1)});
+            }
         }
         /**
          * Открыть нераспознанное (одно за раз): нажать, прочитать открывшееся окно (заголовок ветки; имя и «Уровень:»
@@ -1189,43 +1308,93 @@ final class ScriptRunner {
                 save(bm, base + "_u" + n);
                 float[] c = tile != null ? b.arrow : b.cross;
                 if (c == null && tile != null) { skip(bm, "u" + n + "_noarrow", "open_noclose"); return; }
-                readOpened(bm, b, tile, card, tabNow, n);
+                int br = readOpened(bm, b, tile, card, tabNow, n);
                 // подсказка реликвии без ✕ (видео 16.12, кадр перед окном «Панацея»): нажатие по затемнению под ней
-                float fx = c != null ? c[0] / b.w : 0.5f, fy = c != null ? c[1] / b.h : 0.96f; bm.recycle();
+                final float fx = c != null ? c[0] / b.w : 0.5f, fy = c != null ? c[1] / b.h : 0.96f;
                 if (c == null) note(key + " open " + n + ": крестика нет — нажатие по затемнению внизу");
-                setStatus(name + ": закрываю открытое · " + n);
-                final int t = tab, sc = scrolled;
-                tapThen(fx, fy, () -> look((bm2, b2) -> {
-                    if (same(b2) && HelperScript.gridDiff(before, b2.grid) < 2.5) {
-                        prev = b2.grid; bm2.recycle();
-                        openUnread(a, then); // кадр тот же (сверено) — следующая нераспознанная в нём же, потом дальше
-                        return;
-                    }
-                    if (!same(b2) || sc == 0 || b2.exitDialog || city(b2)) { skip(bm2, "u" + n + "_back", "open_back"); return; }
-                    // Отчёт 1.0.71: после «←» из окна ветки игра показывает Лабораторию с начала списка — те же
-                    // проводки ещё раз, свежий кадр (читается заново) и дальше с него.
-                    bm2.recycle();
-                    note(key + " open " + n + ": список вернулся к началу — повторяю прокрутку " + sc);
-                    replay(t, sc, () -> look((bm3, b3) -> {
-                        if (!same(b3) || b3.exitDialog || city(b3)) { skip(bm3, "u" + n + "_replay", "open_back"); return; }
-                        prev = b3.grid; bldFeed(b3); bm3.recycle();
-                        openUnread(b3, then);
-                    }));
-                }), BACK_SETTLE_MS);
+                final Runnable close = () -> closeOpened(a, then, before, fx, fy, n);
+                LabTreeReader.Table tb = tile != null && br >= 0 ? LabTreeReader.table(ctx) : null;
+                LabTreeReader.Branch lb = tb == null ? null : tb.byName(LabReader.BRANCHES[br]);
+                if (lb != null && "pct".equals(tile.state) && tile.pct >= 0 && trees < TREE_MAX && treeWanted(br, tile.pct)) {
+                    trees++; openedKeys.add("t" + br);
+                    treeWalk = new LabTreeReader.Walk(lb); treeName = lb.name; treePct = tile.pct; treeShots = 0;
+                    note(key + " open " + n + ": ветка «" + lb.name + "» " + tile.pct + "% не сходится с базой — читаю узлы");
+                    treeStep(bm, b, n, close);
+                    return;
+                }
+                bm.recycle();
+                close.run();
             }), wait);
         }
-        /** Числа открытого окна — в накопитель (ветка: название; реликвия: номер и уровень). */
-        private void readOpened(Bitmap bm, Analysis b, LabReader.Tile tile, RelicReader.Card card, String tab, int n) {
+        /**
+         * Дерево ветки: решение по кадру — LabTreeReader.Walk (проверен в HelperScriptTest); здесь только медленные
+         * свайпы в промежутке между колонками. «Исследовать» не нажимается: касаний, кроме свайпов, нет.
+         */
+        private void treeStep(Bitmap bm, Analysis a, final int n, final Runnable after) {
+            int w = bm.getWidth(), h = bm.getHeight();
+            int[] px = new int[w * h];
+            bm.getPixels(px, 0, w, 0, 0, w, h);
+            LabTreeReader.Page p = LabTreeReader.page(bm, px, a.arrow);
+            LabTreeReader.Walk.Act act = treeWalk.next(p, w, h);
+            note(key + " tree " + n + " " + p);
+            if (act.kind != LabTreeReader.Walk.DRAG) { bm.recycle(); treeFlush(n, act.why); after.run(); return; }
+            if (treeShots++ > 0) save(bm, base + "_u" + n + "_t" + treeShots);
+            bm.recycle();
+            float[] s0 = frac(act.x / a.w, act.y / a.h), s1 = frac(act.x / a.w, act.y1 / a.h);
+            setStatus(name + ": ветка «" + treeName + "», " + act.why);
+            touch(s0[0], s0[1], s1[0], s1[1], 900, 350, () -> post(() -> look((bm2, a2) -> {
+                if (a2.exitDialog || city(a2) || a2.arrow == null) { treeFlush(n, "окно ветки пропало"); skip(bm2, "u" + n + "_tlost", "tree_lost"); return; }
+                treeStep(bm2, a2, n, after);
+            }), 700)); // медленно и с задержкой — без инерции
+        }
+        private void treeFlush(int n, String why) {
+            if (treeWalk == null) return;
+            LabTreeReader.Result r = treeWalk.res;
+            note(key + " tree " + n + " «" + treeName + "»: " + why + "; " + (r == null ? "не прочитано " + treeWalk.acc.why : r.toString())
+                + ", свайпов " + treeWalk.drags + (treeWalk.acc.breaks > 0 ? ", разрывов " + treeWalk.acc.breaks : ""));
+            if (r != null) try {
+                JSONObject v = r.json().put("pct_tile", treePct);
+                if (r.complete()) v.put("pct_ok", r.pct() == treePct);
+                treeRes.put(treeName, v);
+            } catch (JSONException ignored) { }
+            treeWalk = null;
+        }
+        /** Закрыть открытое окно стрелкой или крестиком и вернуться к тому же кадру списка (или повторить прокрутку). */
+        private void closeOpened(final Analysis a, final Runnable then, final int[] before, float fx, float fy, final int n) {
+            setStatus(name + ": закрываю открытое · " + n);
+            final int t = tab, sc = scrolled;
+            tapThen(fx, fy, () -> look((bm2, b2) -> {
+                if (same(b2) && HelperScript.gridDiff(before, b2.grid) < 2.5) {
+                    prev = b2.grid; bm2.recycle();
+                    openUnread(a, then); // кадр тот же (сверено) — следующая нераспознанная в нём же, потом дальше
+                    return;
+                }
+                if (!same(b2) || sc == 0 || b2.exitDialog || city(b2)) { skip(bm2, "u" + n + "_back", "open_back"); return; }
+                // Отчёт 1.0.71: после «←» из окна ветки игра показывает Лабораторию с начала списка — те же
+                // проводки ещё раз, свежий кадр (читается заново) и дальше с него.
+                bm2.recycle();
+                note(key + " open " + n + ": список вернулся к началу — повторяю прокрутку " + sc);
+                replay(t, sc, () -> look((bm3, b3) -> {
+                    if (!same(b3) || b3.exitDialog || city(b3)) { skip(bm3, "u" + n + "_replay", "open_back"); return; }
+                    prev = b3.grid; bldFeed(b3); bm3.recycle();
+                    openUnread(b3, then);
+                }));
+            }), BACK_SETTLE_MS);
+        }
+        /** Числа открытого окна — в накопитель (ветка: название; реликвия: номер, уровень и фрагменты). Ветка — номер в BRANCHES (−1 — не ветка или не узнана). */
+        private int readOpened(Bitmap bm, Analysis b, LabReader.Tile tile, RelicReader.Card card, String tab, int n) {
             RuTextOcrCnn ocr;
-            try { ocr = RuTextOcrCnn.get(ctx); } catch (Exception e) { note(key + " open " + n + ": ocr " + e); return; }
+            try { ocr = RuTextOcrCnn.get(ctx); } catch (Exception e) { note(key + " open " + n + ": ocr " + e); return -1; }
             int w = bm.getWidth(), h = bm.getHeight();
             int[] px = new int[w * h];
             bm.getPixels(px, 0, w, 0, 0, w, h);
             StringBuilder dbg = new StringBuilder();
             if (tile != null && labAcc != null) {
-                int br = LabReader.branchTitle(bm, px, b.arrow, ocr, tile.ctxLo, tile.ctxHi, dbg);
-                if (br >= 0) labAcc.put(br, tile);
+                int br = tile.branch >= 0 ? LabReader.branchTitle(bm, px, b.arrow, ocr, -9, -9, dbg) : LabReader.branchTitle(bm, px, b.arrow, ocr, tile.ctxLo, tile.ctxHi, dbg);
+                if (br >= 0 && tile.branch < 0) labAcc.put(br, tile);
+                if (br >= 0 && tile.branch >= 0 && br != tile.branch) { note(key + " open " + n + " branch '" + dbg + "' ≠ плитка " + LabReader.BRANCHES[tile.branch]); br = -1; }
                 note(key + " open " + n + " branch '" + dbg + "' → " + (br < 0 ? "?" : LabReader.BRANCHES[br]));
+                return br;
             } else if (card != null && tab != null && relGal.get(tab) != null) {
                 RelicReader.GalleryAcc g = relGal.get(tab);
                 int[] r = RelicReader.window(bm, px, b.cross, ocr, g.dict, card.idx >= 0 ? card.idx - 1 : card.ctxLo, card.idx >= 0 ? card.idx + 1 : card.ctxHi, dbg);
@@ -1233,7 +1402,20 @@ final class ScriptRunner {
                 int lv = r[1] >= 0 ? r[1] : card.level; // тёмная карточка (0): в окне «Уровень» может не быть
                 if (idx >= 0 && lv >= 0) g.put(idx, lv);
                 note(key + " open " + n + " relic '" + dbg + "' → " + (idx < 0 ? "?" : g.dict[idx]) + " lv " + lv);
+                RelicBonus rb = idx >= 0 && lv > 0 ? RelicBonus.get(ctx) : null;
+                RelicBonus.Relic rel = rb == null ? null : rb.byName.get(g.dict[idx]);
+                int tc = rel == null ? 0 : rel.parts(lv);
+                if (tc > 0) {
+                    // фрагменты уровня «N/M» и строки бонусов окна: берутся, только если таблица игры даёт ровно эти строки
+                    StringBuilder fd = new StringBuilder(), bd = new StringBuilder();
+                    int[] f = RelicReader.fragments(bm, px, b.cross, ocr, tc, fd);
+                    java.util.Map<String, String> shown = RelicReader.cardBonus(bm, px, b.cross, ocr, bd);
+                    boolean ok = f != null && rb.matchesWindow(rel, lv, f[0], shown);
+                    if (ok) { relFrag.put(rel.name, new int[]{lv, f[0]}); relFragRead.add(rel.name); }
+                    note(key + " open " + n + " relic parts " + (f == null ? "?" : f[0] + "/" + f[1]) + " " + shown + (ok ? " — сходится с таблицей" : " — не принято") + " |" + fd);
+                }
             }
+            return -1;
         }
 
         /**

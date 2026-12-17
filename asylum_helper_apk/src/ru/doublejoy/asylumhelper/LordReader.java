@@ -166,7 +166,7 @@ final class LordReader {
     }
 
     /** Цифра глифа {цифра, отказ}, если уверенно (отказ ≤ 25 и отрыв от второй ≥ 5); иначе null. */
-    private static float[] digit(DigitOcr.Mask m, DigitOcr.Glyph g) {
+    static float[] digit(DigitOcr.Mask m, DigitOcr.Glyph g) {
         if (g.w() > g.h() * 0.95f || g.h() < 8) return null;
         float[] f = DigitOcr.feat(m, g);
         float best = Float.MAX_VALUE, second = Float.MAX_VALUE; int bd = -1;
@@ -178,7 +178,7 @@ final class LordReader {
     }
 
     /** Косая черта: узкая, чернила вверху справа и внизу слева, а не наоборот. */
-    private static boolean slash(DigitOcr.Mask m, DigitOcr.Glyph g) {
+    static boolean slash(DigitOcr.Mask m, DigitOcr.Glyph g) {
         if (g.w() > g.h() * 0.75f || g.h() < 8) return false;
         int tl = 0, tr = 0, bl = 0, br = 0, mx = (g.x0 + g.x1) / 2, my = (g.y0 + g.y1) / 2;
         for (int x = g.x0; x < g.x1; x++) for (int y = g.y0; y < g.y1; y++) if (m.get(x, y)) {

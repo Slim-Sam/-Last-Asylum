@@ -113,7 +113,7 @@ def static_checks():
     # exactly ring_of, tabs under the title, «›», and the close cross / «←» / empty snow. «Назад» only for «Выйти из игры?».
     visit = runner[runner.index('private final class Visit'):runner.index('// ---------- кадр и анализ ----------')]
     assert runner.index('private interface Looked') < runner.index('private final class Visit')
-    assert visit.count('touch(') == 8, 'visit: drags (nudge, centre, list scroll, list replay after «←», list to top, «Усиление» list, lord tree) + one tap helper'
+    assert visit.count('touch(') == 9, 'visit: drags (nudge, centre, list scroll, list replay after «←», list to top, «Усиление» list, lord tree, lab branch tree) + one tap helper'
     assert visit.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 1 and visit.count('pinchGesture(') == 1
     assert 'touch(a0[0], a0[1], a1[0], a1[1], 700, 120' in visit, 'list scroll is a slow drag'
     assert visit.count('back(') == 3 and visit.count('if (a.exitDialog)') == 3, '«Назад» only inside exit-dialog branches'
@@ -172,6 +172,12 @@ def static_checks():
     assert 'LordReader.Walk.Act act = lordWalk.next(a.lord, a.w, a.h);' in visit and 'storeRoute("lord", null, v)' in visit
     lw = visit[visit.index('private void lordStep'):visit.index('private void lordFlush')]
     assert 'tapThen' not in lw and 'touch(s0[0], s0[1], s1[0], s1[1], 900, 350' in lw, 'tree: only slow drags, never a tap'
+    # Player 17.12: a lab branch whose % differs from the base is read node by node — only slow drags inside it, no taps
+    tw = visit[visit.index('private void treeStep'):visit.index('private void treeFlush')]
+    assert 'tapThen' not in tw and 'touch(s0[0], s0[1], s1[0], s1[1], 900, 350' in tw and 'LabTreeReader.Walk.Act act = treeWalk.next(p, w, h);' in tw, 'branch tree: only slow drags, never a tap'
+    assert 'treeWanted(br, tile.pct)' in visit and 'trees < TREE_MAX' in visit and 'storeMerged("lab_tree", null' in visit
+    # Player 17.12: relic parts — the window opens only when «Детали бонусов» are not explained; «Получить» is never tapped
+    assert 'rb.wantWindow(name, level, lv, relFrag' in visit and 'frags < FRAG_MAX' in visit and 'rb.matchesWindow(rel, lv, f[0], shown)' in visit
     assert 'closeAll(this::locate);' in visit and 'if (!zoomTried) { bm.recycle(); zoomTried = true; zoomOut(null); return; }' in visit, 'zoom out only when the camera is not recognised'
     assert 'if (a.statue != null && !statuesSeen.add(a.statue))' in visit, 'temple: stop when a statue comes round again'
     # Player 16.12: all statues at max in the profile — the temple is not visited (rechecked weekly)
@@ -295,6 +301,12 @@ def main():
             p = fx / 'report_phone72' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('ph72_' + p.stem + '.raw'))
+        # Helper snapshots 02.12 (lab branch trees, relic windows) and report r75 16.12: player 17.12 — every branch node, relic parts.
+        man = json.loads((fx / 'lab_tree17/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'lab_tree17' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('lt17_' + p.stem + '.raw'))
         # Player's video 14.12: Sanctuary «Усиление» tabs (battle/economy lists, two rows expanded, shield tab).
         man = json.loads((fx / 'boost_phone14/manifest.json').read_text(encoding='utf-8'))
         for name, digest in man['sha256'].items():
@@ -313,7 +325,7 @@ def main():
         sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
-        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader', 'TextMatch', 'OutlineDigits', 'LabReader', 'RelicReader', 'CrowReader', 'PowerDetailsReader', 'ProfileDb')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader', 'TextMatch', 'OutlineDigits', 'LabReader', 'RelicReader', 'CrowReader', 'PowerDetailsReader', 'ProfileDb', 'LabTreeReader', 'RelicBonus')]
         files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',

@@ -1,0 +1,26 @@
+{
+ "source": "Снимки Помощника 02.12.2026 (screens_20261202_200028_160604a9 — ветки Лаборатории, телефон 720x1560; screens_20261202_184023_b4332dc5 — окна реликвий, 1080x2340) и отчёт r75 16.12 (lab_research_u1/u2). Истина — ЗНАНИЯ/02 (уровни по pos 02.12) и строки окон реликвий.",
+ "sha256": {
+  "attack02_1.jpg": "1002e8c9d21626df52238972bf9e3f31aebbfbc9a98ba4ed26f8a846caca760a",
+  "attack02_2.jpg": "3ab6d18ccb3fb7f6e38e0ff7e2d64202efa15f5ef80afe806b7db1bae97592eb",
+  "attack02_3.jpg": "72f20d3651f61734bf5a18f11134cfc76a3c4475aea93017e36124e2e96b36d1",
+  "attack02_4.jpg": "7820c943e1ad7cfacaa8e79da35b6bccacb19f5a3eb1da82eebbf64899b70c10",
+  "attack_r75.jpg": "ab3dfd6d48f0739d07b2f2ab78d5740d3393660aa9f13cccad92bd718c5f8be7",
+  "caravan02_1.jpg": "4f76b698e8b05944b08d16ef9470894f5152d7dc7e6753e94187b667292a1fa8",
+  "caravan02_2.jpg": "1d42f30f137d0a666736bea673e2469fe0198d10deb56714d2ec32850a705cd3",
+  "econ02_1.jpg": "e0afe01c11eb6866cf668fe40b90c7e53f66b51d100acecd15e131c1482710e6",
+  "econ02_2.jpg": "ad78b32c525118b00920e995c0015b9a157f746d2436db717a3361af4af5df0b",
+  "econ02_3.jpg": "af21dcc127caeff9a144b11cf834a74b161dd4cf0cd20eb1ccbf692cab1ae3e2",
+  "econ02_4.jpg": "c0b3911e1147a054e077c1a52b4231a5da2b29283382f4c294b6de942e21bc40",
+  "econ02_5.jpg": "b2b7c074424b96e8c32988e4116dc09ba53e681fcf86c92701ae7969a5d77d19",
+  "ranger_r75.jpg": "8c2d627112a1ef1ba2ffb7fbd0d39f60aeeb919cca9c2ceb1e748a92e89dcbd1",
+  "relic_epaulet_warlock02.jpg": "628551d92630f6d3092c83bdf3ad0e5201d2bcae6d1f2c6e256d790a90d926b2",
+  "relic_epaulet_warrior02.jpg": "e0ae6b7246cb074781effc2ce84aee03ccd16ff711ad30dbb50f6c1edda1574b",
+  "relic_panacea02.jpg": "f39182a307225bfa14645ecb85afe42c1378298b44e2cddd362c3f21bd3af8f8",
+  "squad2_02_1.jpg": "a4b7fa541b0b69cc02b0eec5d830fe92b9e1643d94ba17d412d64b4f35e63670",
+  "squad2_02_2.jpg": "5292d6ba4a66321666689cc4ae055a270be995742b5188576e2cfb2e778cc0f8",
+  "squad2_02_3.jpg": "45164b3552985fd01f22ec2d419760820950f1c33f23f41f5d98c233b0cbba28",
+  "squad2_02_4.jpg": "868067d2bd6a7c824fa1efd6bb6ab5ebeb19071a3f4a9356e99f4d4d1d538db4",
+  "squad2_02_5.jpg": "f1a58ad4152d1fc636e7f5a795b8903908277a1d4dc4e3f4e6d03cd3bc4e930d"
+ }
+}

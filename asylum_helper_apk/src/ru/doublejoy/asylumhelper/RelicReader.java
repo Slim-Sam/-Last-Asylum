@@ -409,6 +409,78 @@ final class RelicReader {
         return out;
     }
 
+    // ---------- окно реликвии: фрагменты уровня и бонусы ----------
+
+    /** От крестика ✕ окна: дробь фрагментов «16/54» (x 40…200, dy +309), строки бонусов (dy +395…+660, через 64; до 4 строк). */
+    static final float FRAG_DY = 309, FRAG_X0 = 40, FRAG_X1 = 200, CARD_ROWS_DY0 = 395, CARD_ROWS_DY1 = 660;
+    static final float CARD_LABEL_X0 = 48, CARD_LABEL_X1 = 470, CARD_VALUE_X0 = 470, CARD_VALUE_X1 = 692;
+
+    /**
+     * Фрагменты внутри уровня «N/M» над полосой звёзд (игрок 17.12: «реликвия с какого-то уровня начинает
+     * исследоваться частями и потихоньку прибавляет бонус»). Тёмные цифры на светлой панели. Модель не знает «/» и
+     * читает её как «7» (02.12: «457162» = 45/162, «8754» = 8/54), поэтому разбор такой: знаков в строке (столбцы с
+     * тёмным) ровно N + 1 + M; цифры режима «только цифры» и полной модели совпали; хвост — M из таблицы игры (tc);
+     * перед ним один знак косой черты; N — остальное. В двух рамках из трёх одно и то же. {N, M}; null — сомнительно
+     * или полосы нет (уровень без звёзд).
+     */
+    static int[] fragments(Bitmap bm, int[] px, float[] cross, RuTextOcrCnn ocr, int tc, StringBuilder dbg) {
+        if (cross == null || ocr == null || tc <= 0) return null;
+        int w = bm.getWidth(), h = bm.getHeight();
+        float k = w / 720f;
+        int x0 = Math.round(FRAG_X0 * k), x1 = Math.round(FRAG_X1 * k);
+        int cy = Math.round(cross[1] + FRAG_DY * k);
+        if (cy + 30 * k >= h) return null;
+        List<int[]> ls = darkLines(px, w, x0, x1, Math.round(cy - 24 * k), Math.round(cy + 24 * k), k, 110);
+        if (ls.size() != 1) { if (dbg != null) dbg.append(" frag lines ").append(ls.size()); return null; }
+        int[] ln = ls.get(0);
+        int glyphs = 0; boolean on = false;
+        for (int x = ln[2]; x <= ln[3]; x++) {
+            boolean ink = false;
+            if (x < ln[3]) for (int y = ln[0]; y < ln[1] && !ink; y++) ink = lum(px[y * w + x]) < 110;
+            if (ink && !on) glyphs++;
+            on = ink;
+        }
+        String m = String.valueOf(tc);
+        if (dbg != null) dbg.append(" glyphs ").append(glyphs);
+        Map<Integer, Integer> votes = new TreeMap<>();
+        float c = (ln[0] + ln[1]) / 2f;
+        for (int dy : new int[]{0, -2, 2}) {
+            float a = Math.max(0, ln[2] - 8 * k) / w, b = Math.min(w, ln[3] + 8 * k) / w, y0 = Math.max(0, c + (dy - 15) * k) / h, y1 = Math.min(h, c + (dy + 15) * k) / h;
+            RuTextOcrCnn.OcrLine full = ocr.readBoxInverted(bm, a, y0, b, y1), dg = ocr.readDigitsInverted(bm, a, y0, b, y1);
+            String f = full.rawText.replaceAll("[^0-9]", ""), d = dg.rawText.trim();
+            if (dbg != null) dbg.append(String.format(java.util.Locale.ROOT, " [%s %.2f / %s %.2f]", full.rawText, full.confidence, d, dg.confidence));
+            if (full.confidence < 0.85f || dg.confidence < 0.85f || !f.equals(d) || !d.endsWith(m) || d.length() < m.length() + 2) continue;
+            char sl = d.charAt(d.length() - m.length() - 1);
+            String n = d.substring(0, d.length() - m.length() - 1);
+            if ((sl != '7' && sl != '1') || n.length() > 3 || glyphs != n.length() + 1 + m.length()) continue;
+            int v = Integer.parseInt(n);
+            if (v <= tc) votes.merge(v, 1, Integer::sum);
+        }
+        for (Map.Entry<Integer, Integer> e : votes.entrySet()) if (e.getValue() >= 2) return new int[]{e.getKey(), tc};
+        return null;
+    }
+
+    /** Строки бонусов окна реликвии: подпись (BONUS) → значение как на экране («2266», «1.57%»). Сомнительные — мимо. */
+    static Map<String, String> cardBonus(Bitmap bm, int[] px, float[] cross, RuTextOcrCnn ocr, StringBuilder dbg) {
+        Map<String, String> out = new TreeMap<>();
+        if (cross == null || ocr == null) return out;
+        int w = bm.getWidth(), h = bm.getHeight();
+        float k = w / 720f;
+        int lx0 = Math.round(CARD_LABEL_X0 * k), lx1 = Math.round(CARD_LABEL_X1 * k), vx0 = Math.round(CARD_VALUE_X0 * k), vx1 = Math.round(CARD_VALUE_X1 * k);
+        int top = Math.round(cross[1] + CARD_ROWS_DY0 * k), bot = Math.min(h, Math.round(cross[1] + CARD_ROWS_DY1 * k));
+        for (int[] ln : darkLines(px, w, lx0, lx1, top, bot, k)) {
+            int[] val = valueBox(px, w, vx0, vx1, ln[0] - Math.round(6 * k), ln[1] + Math.round(6 * k), k);
+            if (val == null) continue;
+            List<int[]> one = new ArrayList<>(); one.add(ln);
+            StringBuilder d = new StringBuilder();
+            int b = LabReader.readNameDark(bm, px, ocr, one, lx0, lx1, k, BONUS, d);
+            String v = value(bm, ocr, vx0, vx1, val, k, d);
+            if (dbg != null) dbg.append(" {").append(d).append('}');
+            if (b >= 0 && v != null) out.put(BONUS[b], v);
+        }
+        return out;
+    }
+
     static boolean white(int c) { return ((c >> 16) & 255) > 200 && ((c >> 8) & 255) > 200 && (c & 255) > 200; }
 
     static int[] lvBox(int c, int bottom, float k) {

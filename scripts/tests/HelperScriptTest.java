@@ -1031,6 +1031,136 @@ public class HelperScriptTest {
                     "окно реликвии: крестик ✕ найден (им и закрывается), заголовка здания нет — общий снимок не читается");
             int[] win = RelicReader.window(rw, rwp, HelperScript.closeCross(rwp, rw.getWidth(), rw.getHeight()), rocr, urd, -9, 0, null);
             ok(win[0] >= 0 && "Панацея".equals(urd[win[0]]) && win[1] == 4, "окно реликвии: «Панацея», «Уровень: 4 → 5» → уровень 4");
+            {
+            // --- игрок 17.12: «заходить в каждую ветку и смотреть уровень каждого исследования» (LabTreeReader) ---
+            JSONObject hdata = new JSONObject(read(new File(a[0], "helper_data.json")));
+            LabTreeReader.Table ltab = new LabTreeReader.Table(hdata);
+            int lnodes = 0, llev = 0;
+            for (LabTreeReader.Branch b : ltab.branches) { lnodes += b.nodes(); for (int ri = 1; ri <= b.rows; ri++) for (int c = 0; c < 3; c++) llev += b.max[ri][c]; ok(llev > 0, "ветка " + b.name + ": рядов " + b.rows); }
+            ok(ltab.branches.size() == 18 && lnodes == 348, "таблица CollegeTech: 18 веток, 348 узлов с рядом и колонкой (pos)");
+            boolean lvOk = true;
+            for (LabTreeReader.Branch b : ltab.branches) { int s2 = 0; for (int ri = 1; ri <= b.rows; ri++) for (int c = 0; c < 3; c++) s2 += b.max[ri][c]; lvOk &= s2 == b.levels; }
+            ok(lvOk, "сумма максимумов узлов = уровней ветки (процент = сумма / уровни, вниз до целого)");
+            // кадры 02.12 (свайпы старого Помощника ≈ 690 px): склейка, прикладывание к рядам таблицы, сумма = процент обзора
+            String[][] trees = {{"Процветающая экономика", "econ02_", "5", "43", "56", "2016=3,2018=2,2019=2,2023=4,2027=4,2028=0,2030=0"},
+                    {"Отряд 2", "squad2_02_", "5", "10", "10", "6001=2,6002=2,6003=1,6004=1,6005=2,6006=1,6007=1,6008=0,6020=0"},
+                    {"Перевозка каравана", "caravan02_", "2", "40", "93", "10002=9,10003=9,10007=1,10008=0,10009=1"},
+                    {"Атакующая тактика", "attack02_", "4", "43", "28", "12001=10,12004=10,12005=1,12006=1,12007=1,12008=0,12016=0"}};
+            for (String[] e : trees) {
+                LabTreeReader.Acc acc = new LabTreeReader.Acc(ltab.byName(e[0]));
+                for (int i = 1; i <= Integer.parseInt(e[2]); i++) {
+                    Bitmap f = load(new File(raw, "lt17_" + e[1] + i + ".raw")); int[] px = pixels(f);
+                    acc.add(LabTreeReader.page(f, px, HelperScript.backArrow(px, f.getWidth(), f.getHeight())), 690);
+                }
+                LabTreeReader.Result tr = acc.result();
+                boolean lv = tr != null;
+                if (lv) for (String kv : e[5].split(",")) { String[] q = kv.split("="); lv &= Integer.valueOf(q[1]).equals(tr.levels.get(Integer.parseInt(q[0]))); }
+                ok(tr != null && tr.complete() && tr.sum() == Integer.parseInt(e[3]) && tr.pct() == Integer.parseInt(e[4]) && lv && acc.breaks == 0,
+                        "ветка «" + e[0] + "» 02.12: все узлы, сумма " + e[3] + " = " + e[4] + "% как на плитке обзора — " + tr);
+            }
+            // r75 (16.12): «Атакующая тактика» открылась не с начала — золотая «MAX» (Доп. казарма) на рамке читается по сетке рядов
+            Bitmap atk = load(new File(raw, "lt17_attack_r75.raw")); int[] atkp = pixels(atk);
+            LabTreeReader.Page ap = LabTreeReader.page(atk, atkp, HelperScript.backArrow(atkp, atk.getWidth(), atk.getHeight()));
+            ok("[0@209=1/10, 0@823=0/10, 1@516=MAX, 1@823=0/10, 1@1130=0/10, 2@209=1/10, 2@823=0/10]".equals(ap.toString()), "r75: подписи кадра ветки, золотая MAX — " + ap);
+            LabTreeReader.Acc aac = new LabTreeReader.Acc(ltab.byName("Атакующая тактика")); aac.add(ap, 0);
+            LabTreeReader.Result ar = aac.result();
+            ok(ar != null && ar.firstRow == 3 && ar.lastRow == 6 && Integer.valueOf(1).equals(ar.levels.get(12006)) && Integer.valueOf(1).equals(ar.levels.get(12007)) && Integer.valueOf(1).equals(ar.levels.get(12005))
+                    && Integer.valueOf(0).equals(ar.levels.get(12011)) && !ar.levels.containsKey(12001) && !ar.complete(), "r75: кадр лёг на ряды 3–6 таблицы (пара 1/10, Доп. казарма MAX 1/1, тройка, центр) — " + ar);
+            Bitmap rng = load(new File(raw, "lt17_ranger_r75.raw")); int[] rngp = pixels(rng);
+            LabTreeReader.Acc rac = new LabTreeReader.Acc(ltab.byName("Мастерство рейнджера"));
+            rac.add(LabTreeReader.page(rng, rngp, HelperScript.backArrow(rngp, rng.getWidth(), rng.getHeight())), 0);
+            ok(rac.result() != null && rac.result().firstRow == 1 && rac.result().sum() == 0, "r75: «Мастерство рейнджера» с начала — ряды 1–3, всё 0");
+            Bitmap lbt = load(new File(raw, "bld16_lab_branch_bs.raw")); int[] lbtp = pixels(lbt);
+            LabTreeReader.Page bp = LabTreeReader.page(lbt, lbtp, HelperScript.backArrow(lbtp, lbt.getWidth(), lbt.getHeight()));
+            ok("[0@285=MAX, 0@901=2/5, 1@593=MAX, 2@287=3/5, 2@901=2/5]".equals(bp.toString()), "BlueStacks 720x1280: те же колонки и шаг рядов 307 — " + bp);
+            LabTreeReader.Acc bac = new LabTreeReader.Acc(ltab.byName("Процветающая экономика")); bac.add(bp, 0);
+            ok(bac.result() == null && bac.why.contains("способами"), "один кадр с повторяющимся узором ложится несколько раз — не выдумываем: " + bac.why);
+            // обход на модели: все 18 веток, начало в случайном месте, свайп сдвигает на свою длину без 10 px — дочитывает всё
+            java.util.Random lrnd = new java.util.Random(17);
+            int walksOk = 0, walksAll = 0, maxDrags = 0;
+            for (LabTreeReader.Branch b : ltab.branches) for (int rep = 0; rep < 4; rep++) {
+                walksAll++;
+                java.util.Map<Integer, Integer> truth = new java.util.TreeMap<>();
+                for (int ri = 1; ri <= b.rows; ri++) for (int c = 0; c < 3; c++) if (b.id[ri][c] != 0) truth.put(b.id[ri][c], lrnd.nextInt(b.max[ri][c] + 1));
+                float top = 163, bottom = 1267, y0 = 356;
+                float maxOff = Math.max(0, y0 + (b.rows - 1) * 307 - (bottom - 90));
+                float off = lrnd.nextFloat() * maxOff;
+                LabTreeReader.Walk wk = new LabTreeReader.Walk(b);
+                for (int step = 0; step < 60; step++) {
+                    LabTreeReader.Page pg = new LabTreeReader.Page(); pg.top = top; pg.bottom = bottom; pg.k = 1;
+                    for (int ri = 1; ri <= b.rows; ri++) for (int c = 0; c < 3; c++) {
+                        if (b.id[ri][c] == 0) continue;
+                        float y = y0 + (ri - 1) * 307 - off;
+                        if (y - 13 <= top || y + 13 >= bottom) continue;
+                        int n = truth.get(b.id[ri][c]);
+                        pg.labels.add(n == b.max[ri][c] ? new LabTreeReader.Label(c, y, -1, -1, true) : new LabTreeReader.Label(c, y, n, b.max[ri][c], false));
+                    }
+                    LabTreeReader.Walk.Act act = wk.next(pg, 720, 1560);
+                    if (act.kind != LabTreeReader.Walk.DRAG) break;
+                    float d = act.y - act.y1; d -= Math.signum(d) * 10;
+                    off = Math.max(0, Math.min(maxOff, off + d));
+                }
+                maxDrags = Math.max(maxDrags, wk.drags);
+                if (wk.res != null && wk.res.complete() && wk.res.levels.equals(truth)) walksOk++;
+            }
+            ok(walksOk == walksAll, "обход ветки на модели: " + walksOk + "/" + walksAll + " веток дочитаны до последнего узла и совпали, свайпов не больше " + maxDrags);
+            ok(maxDrags <= LabTreeReader.Walk.MAX_DRAGS, "обход ветки укладывается в лимит свайпов");
+            JSONObject prevTree = new JSONObject().put("6001", 2).put("6002", 2);
+            LabTreeReader.Branch sq2 = ltab.byName("Отряд 2");
+            JSONObject fullSq2 = new JSONObject(); for (int ri = 1; ri <= sq2.rows; ri++) for (int c = 0; c < 3; c++) if (sq2.id[ri][c] != 0) fullSq2.put(String.valueOf(sq2.id[ri][c]), sq2.id[ri][c] <= 6007 ? (sq2.id[ri][c] <= 6002 || sq2.id[ri][c] == 6005 ? 2 : 1) : 0);
+            ok(LabTreeReader.basePct(sq2, prevTree) == -1 && LabTreeReader.basePct(sq2, fullSq2) == 10 && LabTreeReader.basePct(sq2, null) == -1,
+                    "база ветки: процент по прошлому чтению всех узлов (неполное — базы нет, ветку открыть)");
+            JSONObject maxAll = LabTreeReader.all(ltab.byName("Развитие"), true);
+            ok(maxAll.getInt("pct") == 100 && "max".equals(maxAll.getString("from")) && LabTreeReader.all(ltab.byName("Отряд 3"), false).getInt("sum") == 0, "MAX — все узлы на максимуме, закрытая ветка — нули, без захода");
+            // --- игрок 17.12: бонус реликвий по таблице игры, уровень «частями» (RelicBonus) ---
+            RelicBonus rbon = new RelicBonus(hdata);
+            RelicBonus.Relic pan = rbon.byName.get("Панацея");
+            ok(rbon.byName.size() == 42 && pan.parts(3) == 0 && pan.parts(4) == 54 && pan.parts(5) == 162 && pan.parts(7) == 0, "таблица реликвий: 42 штуки; Панацея — ур. 4 из 54 частей, 5 — из 162, 3 и 7 — без частей");
+            String[][] relw = {{"Эполет воина", "5", "45", "Здоровье героя=60066"}, {"Зуб зверя", "5", "43", "Здоровье героя=59814"},
+                    {"Эполет колдуна", "5", "24", "Атака героя=409"}, {"Эполет рейнджера", "5", "19", "Защита героя=403"},
+                    {"Панацея", "4", "8", "Защита героя=2153,Урон по монстрам↑=1.54%"}, {"Панацея", "4", "16", "Защита героя=2266,Урон по монстрам↑=1.57%"}};
+            for (String[] e : relw) {
+                java.util.Map<String, String> sh = new java.util.TreeMap<>();
+                for (String kv : e[3].split(",")) { String[] q = kv.split("="); sh.put(q[0], q[1]); }
+                RelicBonus.Relic rr = rbon.byName.get(e[0]); int L = Integer.parseInt(e[1]), f = Integer.parseInt(e[2]);
+                ok(rbon.matchesWindow(rr, L, f, sh) && !rbon.matchesWindow(rr, L, f + 9, sh), "формула клиента: " + e[0] + " ур. " + L + " · " + f + "/" + rr.parts(L) + " → " + e[3] + " (как в окне)");
+            }
+            String[][] relf = {{"lt17_relic_epaulet_warrior02", "Эполет воина", "5", "45", "Здоровье героя=60066"}, {"lt17_relic_panacea02", "Панацея", "4", "8", "Защита героя=2153"},
+                    {"lt17_relic_epaulet_warlock02", "Эполет колдуна", "5", "24", "Атака героя=409"}, {"bld16_relics_window_bs", "Панацея", "4", "16", "Защита героя=2266"}};
+            for (String[] e : relf) {
+                Bitmap f = load(new File(raw, e[0] + ".raw")); int[] px = pixels(f);
+                float[] cr = HelperScript.closeCross(px, f.getWidth(), f.getHeight());
+                RelicBonus.Relic rr = rbon.byName.get(e[1]); int L = Integer.parseInt(e[2]);
+                int[] fr = RelicReader.fragments(f, px, cr, rocr, rr.parts(L), null);
+                java.util.Map<String, String> sh = RelicReader.cardBonus(f, px, cr, rocr, null);
+                String[] q = e[4].split("=");
+                ok(fr != null && fr[0] == Integer.parseInt(e[3]) && fr[1] == rr.parts(L) && q[1].equals(sh.get(q[0])) && rbon.matchesWindow(rr, L, fr[0], sh),
+                        e[0] + ": части «" + e[3] + "/" + rr.parts(L) + "» над полосой звёзд, " + sh + " — сходится с таблицей");
+                ok(RelicReader.fragments(f, px, cr, rocr, rr.parts(L) == 54 ? 162 : 54, null) == null, e[0] + ": чужое M (не из таблицы для этого уровня) — отказ");
+            }
+            // r75 (16.12): «Детали бонусов» + уровни галереи; колдун один в «Атаке» — его части выводятся, остальные — окно
+            java.util.Map<String, Integer> r75lv = new java.util.TreeMap<>();
+            for (String kv : ("Священная чаша=4,Камень воина=4,Камень рейнджера=4,Камень колдуна=4,Эполет воина=5,Эполет рейнджера=5,Эполет колдуна=5,Зуб зверя=5,"
+                    + "Рыбный амулет=2,Лунный пряник единства=1,Тыквенный призрак=2,Желудёвый домик=3,Золотое перо=3,Звездные кубики=3,Печать воина=3,Печать рейнджера=3,"
+                    + "Печать колдуна=3,Карта пророчества=3,Утерянный свиток=3,Карманные часы=4,Кровь дракона=2,Панацея=4,Светоч эпохи=1,Тяжелый рыцарь=2,Сфинкс=0").split(",")) {
+                String[] q = kv.split("="); r75lv.put(q[0], Integer.parseInt(q[1]));
+            }
+            java.util.Map<String, String> r75ov = new java.util.TreeMap<>();
+            for (String kv : "Атака героя=3146,Защита героя=4563,Здоровье героя=495818,Лидерство=2,Очередь отправки на Тайные операции=3,Прирост наград за задания секретных операций=7,Урон по монстрам↑=1.57%".split(",")) {
+                String[] q = kv.split("="); r75ov.put(q[0], q[1]);
+            }
+            RelicBonus.Sum rs75 = rbon.sum(r75lv, new java.util.TreeMap<>(), r75ov);
+            ok(Integer.valueOf(36).equals(rs75.inferred.get("Эполет колдуна")) && rs75.unknown.size() == 4 && !rs75.match && rs75.mismatch.isEmpty()
+                    && "3146".equals(rs75.calc.get("Атака героя")) && !rs75.calc.containsKey("Защита героя"), "r75: колдун 36/162 выведен из «Атаки 3146»; 4 неизвестных — их бонус не выдумывается — " + rs75.calc);
+            ok(rbon.wantWindow("Зуб зверя", 5, r75lv, new java.util.TreeMap<>(), r75ov) && rbon.wantWindow("Панацея", 4, r75lv, new java.util.TreeMap<>(), r75ov)
+                    && !rbon.wantWindow("Эполет колдуна", 5, r75lv, new java.util.TreeMap<>(), r75ov) && !rbon.wantWindow("Камень воина", 4, r75lv, new java.util.TreeMap<>(), r75ov),
+                    "окно реликвии — только у уровней с частями, не объяснённых «Обзором» (колдун выведен, Камень воина без частей)");
+            java.util.Map<String, int[]> kn = new java.util.TreeMap<>();
+            kn.put("Панацея", new int[]{4, 16}); kn.put("Эполет рейнджера", new int[]{5, 25}); kn.put("Эполет воина", new int[]{5, 60}); kn.put("Зуб зверя", new int[]{4, 10});
+            RelicBonus.Sum rk = rbon.sum(r75lv, kn, r75ov);
+            ok(rk.unknown.contains("Зуб зверя") && !rk.unknown.contains("Эполет воина") && rk.calc.containsKey("Защита героя") && rk.calc.containsKey("Урон по монстрам↑"),
+                    "части прошлого уровня (Зуб зверя 4 → теперь 5) не годятся; известные — в сумму — " + rk.calc);
+            }
             String[][] labs = {{"lab_bs", "Экономика=85,Герой=42,Процветающая экономика=56,Солдат=93,Отряд 2=11,Полное развитие=77"},
                     {"lab_phone", "Атакующая тактика=28,Защитная тактика=2,Мастерство воина=12,Мастерство рейнджера=0,Мастерство колдуна=0,Развитие=max,Дуэль альянсов=max,Отряд 1=max"}}; // «Отряд 1» (MAX) — с 1.0.72 и без «1»
             LabReader.Page lp = null; LabReader.Acc la = null;
