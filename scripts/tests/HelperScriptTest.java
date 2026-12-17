@@ -1180,6 +1180,25 @@ public class HelperScriptTest {
                         && lj.getJSONObject("nodes").getInt("3206") == 1,
                         "дерево лорда 17.12: 35 из 35 (ряд 60 над плашкой 55, «0/5» со снегом/краем значка) — " + lj);
             }
+            { // игрок 17.12 (скрин «Подробностей мощи»): строки под заголовками читаются, сумма строк = заголовок; «Солдат»
+              // принимается, хотя запятая на одном кадре прочитана как «0» в заголовке, на другом — в строке
+                RuTextOcrCnn pocr = RuTextOcrCnn.fromBytes(Files.readAllBytes(new File(a[0], "ru_ocr_cnn.bin").toPath()));
+                JSONObject proot = new JSONObject();
+                for (int i = 1; i <= 2; i++) PowerDetailsReader.apply(proot, PowerDetailsReader.readPage(load(new File(raw, "r17_power_" + i + ".raw")), pocr), 1000L * i);
+                JSONArray pk = proot.getJSONObject("account").getJSONObject("header").getJSONArray("kpis");
+                StringBuilder pg = new StringBuilder();
+                for (int i = 0; i < pk.length(); i++) {
+                    JSONObject pko = pk.getJSONObject(i); pg.append(pko.optString("k")).append('=').append(pko.optString("v"));
+                    JSONArray pkr = pko.optJSONArray("rows"); if (pkr != null) for (int j = 0; j < pkr.length(); j++) pg.append(',').append(pkr.getJSONObject(j).optString("k")).append('=').append(pkr.getJSONObject(j).optString("v"));
+                    pg.append(';');
+                }
+                ok(pg.toString().equals("Герой=67 168 468,Уровень героя=46 319 551,Навык героя=4 308 500,Диковинка=5 763 408,Звездный рейтинг героя=3 796 686,Снаряжение=6 980 323;"
+                        + "Солдат=47 599 050,Солдат=47 599 050;Здание=10 168 200,Здание=6 840 400,Выживший=3 327 800;Технология=5 816 186,Технология=5 816 186;"
+                        + "Ворон=8 874 947,Уровень ворона=4 106 857,Снаряжение ворона=2 260 790,Набор Ворона=97 300,Навык эпиграфа Ворона=2 410 000;") && !proot.has("account_power_pending"),
+                        "«Подробности мощи» 17.12: все 5 частей и 13 строк под ними, «Солдат» с запятой-«0» принят — " + pg);
+                ok(PowerDetailsReader.oneExtraDigit(47599050L, 475990560L) && !PowerDetailsReader.oneExtraDigit(47599050L, 47599051L) && !PowerDetailsReader.oneExtraDigit(4759905L, 475990560L),
+                        "лишняя цифра на месте запятой: 47 599 050 ↔ 475990560, а не любые разные числа");
+            }
             { // игрок 17.12: простой отчёт по шагам — каждый кадр проверки, жест с причиной, снимок под текстом, один HTML
                 StepJournal sj = new StepJournal("Обход города", 1797490440000L);
                 Object frA = new Object(), frB = new Object();

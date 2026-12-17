@@ -461,6 +461,7 @@ final class PowerDetailsReader {
         }
         if (cand.isEmpty()) return null;
         long[] found = null; int matches = 0;
+        List<long[]> all = new ArrayList<long[]>();
         int[] pos = new int[cand.size()];
         while (true) {
             long sum = 0;
@@ -472,13 +473,33 @@ final class PowerDetailsReader {
                     java.util.Arrays.fill(found, -1L);
                     found[0] = sum;
                     for (int k = 0; k < pos.length; k++) found[1 + idx.get(k)] = cand.get(k).optLong(pos[k]);
+                    all.add(found);
                 }
             }
             int k = 0;
             while (k < pos.length && ++pos[k] >= cand.get(k).length()) { pos[k] = 0; k++; }
             if (k == pos.length) break;
         }
-        return matches == 1 ? found : null;
+        if (matches == 1) return found;
+        // Отчёт 1.0.73 (17.12): «Солдат 47,599,050» — на одном кадре запятая прочиталась как «0» в заголовке
+        // (475990560), на другом — в строке. Обе суммы сходятся, и часть не принималась. Лишняя цифра от
+        // запятой — единственное объяснение такой пары: берём решение, из которого любое другое получается
+        // вставкой одной цифры в каждое отличающееся число (и только если такое решение ровно одно).
+        long[] best = null;
+        for (long[] c : all) {
+            boolean base = true;
+            for (long[] o : all) if (o != c) for (int i = 0; i < c.length && base; i++) if (c[i] != o[i] && !oneExtraDigit(c[i], o[i])) base = false;
+            if (base) { if (best != null) return null; best = c; }
+        }
+        return best;
+    }
+    /** longer = shorter с одной вставленной цифрой (лишняя «цифра» на месте запятой разделителя разрядов). */
+    static boolean oneExtraDigit(long shorter, long longer) {
+        if (shorter < 0 || longer < 0) return false;
+        String a = Long.toString(shorter), b = Long.toString(longer);
+        if (b.length() != a.length() + 1) return false;
+        for (int i = 0; i < b.length(); i++) if ((b.substring(0, i) + b.substring(i + 1)).equals(a)) return true;
+        return false;
     }
 
     private static void putKpi(JSONObject account, String group, long[] picked, long now) throws org.json.JSONException {
