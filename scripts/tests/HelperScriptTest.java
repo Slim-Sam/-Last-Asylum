@@ -860,6 +860,14 @@ public class HelperScriptTest {
                     ok(Math.abs(VipWindow.anchor(px, f.getWidth(), f.getHeight(), null) - (ar == null ? 118 : ar[1])) <= 4 && nr.level == 11 && nr.points == 547980 && nr.leftS == shl[i],
                             sh[i] + " без стрелки «←»: опора по полосе очков ±4 px от стрелки, VIP 11 читается — " + nr);
                 }
+                { // отчёт 1.0.73 (17.12): экран 720×1280 — шапка выше (стрелка y≈34), окно то же
+                    Bitmap f = load(new File(raw, "vip17_vip_1280_phone.raw")); int[] px = pixels(f);
+                    float[] ar = HelperScript.backArrow(px, f.getWidth(), f.getHeight());
+                    VipWindow.Read r1 = VipWindow.read(f, px, ar, vocr), r0 = VipWindow.read(f, px, null, vocr);
+                    ok(ar != null && r1.level == 11 && r1.points == 548310 && r1.next == 550000 && r1.leftS == 3835159 && !r1.packReady && !r1.activate
+                            && r0.level == 11 && r0.leftS == 3835159 && Math.abs(VipWindow.anchor(px, f.getWidth(), f.getHeight(), null) - ar[1]) <= 4,
+                            "окно VIP 720×1280: VIP 11, 548 310 / 550 000, 44d 09:19:19, набор забран (и без стрелки) — " + r1);
+                }
                 {
                     Bitmap f = load(new File(raw, "vip17_vip_phone.raw")); int[] px = pixels(f);
                     VipWindow.Read nr = VipWindow.read(f, px, null, vocr);

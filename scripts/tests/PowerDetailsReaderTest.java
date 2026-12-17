@@ -95,6 +95,10 @@ public class PowerDetailsReaderTest {
         String ch1 = PowerDetailsReader.store(pdb, PowerDetailsReader.readPage(loadRaw(new File(frames, "top_1080.raw")), ocr), 20L);
         String ch2 = PowerDetailsReader.store(pdb, PowerDetailsReader.readPage(loadRaw(new File(frames, "bottom_1080.raw")), ocr), 30L);
         check("Подробности мощи: Герой, Солдат, Здание, Технология".equals(ch1) && ch2 != null && ch2.endsWith("Ворон"), "журнал: " + ch1 + " / " + ch2);
+        check("Подробности мощи: Ворон".equals(ch2), "низ окна: в журнал только новая часть «Ворон», а не уже принятые — " + ch2);
+        check(PowerDetailsReader.store(pdb, PowerDetailsReader.readPage(loadRaw(new File(frames, "bottom_1080.raw")), ocr), 40L) == null
+            && PowerDetailsReader.store(pdb, PowerDetailsReader.readPage(loadRaw(new File(frames, "top_1080.raw")), ocr), 50L) == null,
+            "тот же кадр ещё раз (отчёт 1.0.73: 3 одинаковые записи) — значения не изменились, в журнал не пишется");
         check(new JSONObject(pdb.accountObservationsJson()).toString().equals(new JSONObject(PowerDetailsReader.observationsJson(new JSONObject().put("account", new JSONObject(pdb.accountObservationsJson())))).toString()),
             "мост ProfileDb и правило PowerDetailsReader совпадают");
         java.lang.reflect.Field inst = ProfileDb.class.getDeclaredField("instance");

@@ -527,12 +527,37 @@ final class PowerDetailsReader {
     static String store(ProfileDb db, final List<Item> items, final long now) {
         if (items == null || items.isEmpty()) return null;
         return db.editRoot(root -> {
+            java.util.Map<String, String> was = kpiSigs(root);
             List<String> done = apply(root, items, now);
-            if (done.isEmpty()) return null;
+            // отчёт 1.0.73 (17.12): окно читается на каждом кадре (до прокрутки, после неё, перед закрытием) — в журнал
+            // только части, у которых значения изменились, а не одни и те же «Солдат, Здание, Технология, Ворон» 3 раза
+            java.util.Map<String, String> now2 = kpiSigs(root);
+            List<String> changed = new ArrayList<String>();
+            for (String g : done) if (!java.util.Objects.equals(was.get(g), now2.get(g))) changed.add(g);
+            if (changed.isEmpty()) return null;
             StringBuilder b = new StringBuilder("Подробности мощи: ");
-            for (int i = 0; i < done.size(); i++) { if (i > 0) b.append(", "); b.append(done.get(i)); }
+            for (int i = 0; i < changed.size(); i++) { if (i > 0) b.append(", "); b.append(changed.get(i)); }
             return b.toString();
         });
+    }
+
+    /** Часть → «значение|строки» принятых KPI (без времени) — для сравнения до и после записи. */
+    private static java.util.Map<String, String> kpiSigs(JSONObject root) {
+        java.util.Map<String, String> m = new java.util.HashMap<String, String>();
+        JSONObject account = root.optJSONObject("account"), header = account == null ? null : account.optJSONObject("header");
+        JSONArray kpis = header == null ? null : header.optJSONArray("kpis");
+        if (kpis != null) for (int i = 0; i < kpis.length(); i++) {
+            JSONObject k = kpis.optJSONObject(i);
+            if (k == null) continue;
+            JSONArray rows = k.optJSONArray("rows");
+            StringBuilder b = new StringBuilder(k.optString("v"));
+            if (rows != null) for (int j = 0; j < rows.length(); j++) {
+                JSONObject r = rows.optJSONObject(j);
+                if (r != null) b.append('|').append(r.optString("k")).append('=').append(r.optString("v"));
+            }
+            m.put(k.optString("k"), b.toString());
+        }
+        return m;
     }
 
     /** Ответ моста getAccountObservations() (то же правило, что ProfileDb.accountObservationsJson). */

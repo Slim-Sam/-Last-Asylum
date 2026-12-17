@@ -1865,6 +1865,10 @@ final class ScriptRunner {
 
     // ---------- жесты ----------
 
+    /** Отмен жеста системой за запуск, после которых шаг ещё продолжается (см. gestureGuarded). */
+    static final int CANCEL_MAX = 2;
+    static final long CANCEL_WAIT_MS = 1500;
+    private int cancels;
     private final Object touchLock = new Object();
     private Object activeTouch;
 
@@ -1885,7 +1889,16 @@ final class ScriptRunner {
             boolean sent = sender.send(ok -> {
                 endTouch(owner);
                 if (stopped) return;
-                if (!ok) { stop(false, "Жест отменён системой — остановлено"); return; }
+                if (!ok) {
+                    // Отчёт 1.0.73 (17.12, 720×1280): проводка камеры к Залу наставников отменена системой — весь обход
+                    // остановился. Отмена бывает и от постороннего касания. Жест не повторяется: дальше шаг сам смотрит
+                    // кадр (камера, окно, прокрутка — всё перепроверяется), и только повторные отмены — стоп.
+                    if (cancels < CANCEL_MAX) {
+                        cancels++; note("жест отменён системой → смотрю заново " + cancels + "/" + CANCEL_MAX);
+                        post(then, CANCEL_WAIT_MS); return;
+                    }
+                    stop(false, "Жест отменён системой — остановлено"); return;
+                }
                 then.run();
             });
             if (!sent) { endTouch(owner); stop(false, "Не удалось отправить жест в игру"); }
