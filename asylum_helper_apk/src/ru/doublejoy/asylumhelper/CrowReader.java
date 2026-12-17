@@ -18,9 +18,16 @@ import java.util.TreeMap;
  *
  * <ul>
  * <li>вкладка 0 «Характеристики»: Lv ворона, мощь, параметры ворона (атака, здоровье, защита) и их перевод героям;
- * <li>вкладка 1 «Снаряжение ворона»: мощь и строки «Бонусных характеристик» (сумма вклада снаряжения героям).
+ * <li>вкладка 1 «Снаряжение ворона»: мощь и строки «Бонусных характеристик» (сумма вклада снаряжения героям);
+ * <li>вкладка 2 «Развитие Ворона» (игрок 17.12: «почему не сделать?»): здоровье, атака, защита ворона от развития,
+ * «Бонус эпиграфа» и «Уровень продвижения» Lv. Панель закрыта (BlueStacks 16.12: на месте панели синяя кнопка
+ * «Развитие Ворона») — {@link Page#growButton}: обход нажимает эту кнопку один раз; «Развить» и «Быстрое добавление»
+ * не нажимаются никогда;
+ * <li>вкладка 3 «Чертёж эпиграфа»: выбранный этап (I…IV; номер чертежа), сколько этапов открыто, мощь чертежа
+ * («30.6M» — как на экране) и звёзды (золотые ромбы из 5) четырёх эпиграфов. Этапы не нажимаются: выбор этапа —
+ * настройка игрока, читается только показанный чертёж.
  * </ul>
- * Уровни и прогресс предметов («Lv.8», жёлтые «67%» на красных плитках) не читаются: мелкие цифры с обводкой ни
+ * Уровни и прогресс предметов «Снаряжения» («Lv.8», жёлтые «67%» на красных плитках) не читаются: мелкие цифры с обводкой ни
  * модель, ни шаблоны уверенно не берут (стенд 16.12) — догадка в профиль не пишется.
  */
 final class CrowReader {
@@ -59,6 +66,14 @@ final class CrowReader {
         final Map<String, Long> stats = new TreeMap<>();
         /** «Бонусные характеристики»: ключ BONUS_KEYS (+ «_pct» для «↑»), значение как на экране («5.275%», «2046615»). */
         final Map<String, String> bonus = new TreeMap<>();
+        /** «Развитие Ворона»: lv, hp, atk, def, epigraph. */
+        final Map<String, Long> grow = new TreeMap<>();
+        /** Панель развития закрыта — середина синей кнопки «Развитие Ворона» (px), иначе null. */
+        float[] growButton;
+        /** «Чертёж эпиграфа»: выбранный этап 1…4, открытых этапов, мощь «30.6M», звёзды EP_KEYS (−1 — не прочитано). */
+        int epStage = -1, epOpen = -1;
+        String epPower;
+        final int[] epStars = {-1, -1, -1, -1};
         int unread;
         final List<String> debug = new ArrayList<>();
     }
@@ -193,14 +208,199 @@ final class CrowReader {
         if (ocr == null) return null;
         int w = bm.getWidth(), h = bm.getHeight();
         int t = tab(px, w, h);
-        if (t != 0 && t != 1) return null;
+        if (t < 0) return null;
+        if (t == 3) return epigraphTab(bm, px, ocr);
         Page p = new Page();
         p.tab = t;
         StringBuilder d = new StringBuilder();
         p.power = power(bm, px, ocr, d);
         p.debug.add("power" + d);
-        if (t == 0) stats(bm, px, ocr, p); else gearTab(bm, px, ocr, p);
+        if (t == 0) stats(bm, px, ocr, p); else if (t == 1) gearTab(bm, px, ocr, p); else growTab(bm, px, ocr, p);
         return p;
+    }
+
+    /** Lv на светлом/синем фоне: «Lv.N» полной моделью в трёх рамках (≥ 2 совпали) и шаблоны белых цифр — то же число. */
+    static int level(Bitmap bm, int[] px, RuTextOcrCnn ocr, float lx0, float lx1, float lvDy, StringBuilder d) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        float k = w / 720f;
+        float cy = h + lvDy * k;
+        int x0 = Math.round(lx0 * k), x1 = Math.round(lx1 * k);
+        int[] band = band(px, w, h, x0, x1, Math.round(cy - 22 * k), Math.round(cy + 22 * k), CrowReader::white, 12 * k, 34 * k);
+        int[] ext = band == null ? null : extent(px, w, x0, x1, band[0], band[1], CrowReader::white);
+        if (ext == null) return -1;
+        float c = (band[0] + band[1]) / 2f, hh = (band[1] - band[0]) / 2f + 6 * k;
+        Map<Integer, Integer> votes = new TreeMap<>();
+        for (int dy : new int[]{0, -2, 2}) {
+            RuTextOcrCnn.OcrLine l = ocr.readBox(bm, (ext[0] - 6 * k) / w, (c - hh + dy * k) / h, (ext[1] + 6 * k) / w, (c + hh + dy * k) / h);
+            String s = l.rawText.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
+            d.append(" [").append(s).append(']');
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^[l1i]?[vу]\\.?(\\d{1,3})$").matcher(s);
+            if (l.confidence >= 0.85f && m.find()) votes.merge(Integer.parseInt(m.group(1)), 1, Integer::sum);
+        }
+        float[] rej = new float[1];
+        String dg = DigitOcr.read(bm, (ext[0] - 6 * k) / w, (c - hh) / h, (ext[1] + 6 * k) / w, (c + hh) / h, 1, rej);
+        d.append(" dg ").append(dg);
+        for (Map.Entry<Integer, Integer> e : votes.entrySet())
+            if (e.getValue() >= 2 && e.getKey() >= 1 && dg != null && dg.endsWith(String.valueOf(e.getKey()))) return e.getKey();
+        return -1;
+    }
+
+    // ---------- «Чертёж эпиграфа» ----------
+
+    /**
+     * Окно вкладки стоит по середине экрана: y = h/2 + (yBS − 640)·k, где yBS — место на BlueStacks 720×1280 (телефон
+     * 720×1560 — те же места на 140 ниже). Эпиграфы: верхний, левый, центральный, правый — ряд ромбов и x-полоса.
+     */
+    static final String[] EP_KEYS = {"top", "left", "center", "right"};
+    static final float[][] EP_ROWS = {{190, 295, 425}, {520, 100, 235}, {412, 280, 440}, {520, 490, 625}};
+    static final float[] STAGE_X = {180, 303, 425, 547};
+    static final float STAGE_Y = 1138, EP_POWER_Y = 728, EP_POWER_X0 = 330, EP_POWER_X1 = 470;
+
+    static float midY(int h, float k, float yBs) { return h / 2f + (yBs - 640) * k; }
+
+    static boolean slate(int c) {
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        return r >= 40 && r <= 80 && g >= 45 && g <= 85 && b >= 55 && b <= 100 && b - r >= 5;
+    }
+    static boolean starGold(int c) {
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        return r >= 215 && g >= 165 && b <= 125 && r - b >= 100 && g - b >= 60;
+    }
+
+    static Page epigraphTab(Bitmap bm, int[] px, RuTextOcrCnn ocr) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        float k = w / 720f;
+        Page p = new Page();
+        p.tab = 3;
+        // этапы: оранжевый — выбран, голубой — открыт, серый — под замком; иначе вкладка не узнана
+        int sel = -1, open = 0;
+        StringBuilder sd = new StringBuilder("ep_stages");
+        int sy = Math.round(midY(h, k, STAGE_Y));
+        for (int i = 0; i < STAGE_X.length; i++) {
+            int x = Math.round((STAGE_X[i] - 25) * k), r = 0, g = 0, b = 0, n = 0;
+            if (sy < 3 || sy >= h - 3) return null;
+            for (int dy = -2; dy <= 2; dy++) for (int dx = -3; dx <= 3; dx++) { int c = px[(sy + dy) * w + x + dx]; r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255; n++; }
+            r /= n; g /= n; b /= n;
+            char st;
+            if (r >= 225 && g >= 140 && g <= 215 && b <= 110) { st = 's'; if (sel >= 0) return null; sel = i; open++; }
+            else if (b >= 195 && g >= 160 && r <= 140) { st = 'o'; open++; }
+            else if (Math.abs(r - g) <= 14 && Math.abs(g - b) <= 14 && r >= 135 && r <= 195) st = 'x';
+            else st = '?';
+            sd.append(' ').append(st);
+            if (st == '?') { p.debug.add(sd.toString()); p.unread = 1; return p; }
+        }
+        p.debug.add(sd.toString());
+        if (sel < 0) { p.unread = 1; return p; }
+        p.epStage = sel + 1; p.epOpen = open;
+        // мощь чертежа: золотые «30.6M» — полная модель в пяти рамках, два одинаковых чтения
+        {
+            StringBuilder d = new StringBuilder("ep_power");
+            int x0 = Math.round(EP_POWER_X0 * k), x1 = Math.round(EP_POWER_X1 * k);
+            float cy = midY(h, k, EP_POWER_Y);
+            int[] band = band(px, w, h, x0, x1, Math.round(cy - 30 * k), Math.round(cy + 30 * k), CrowReader::gold, 16 * k, 48 * k);
+            int[] ext = band == null ? null : extent(px, w, x0, x1, band[0], band[1], CrowReader::gold);
+            if (ext != null) {
+                Map<String, Integer> votes = new TreeMap<>();
+                float c = (band[0] + band[1]) / 2f, hh = (band[1] - band[0]) / 2f + 6 * k;
+                for (int dy : new int[]{0, -2, 2, -1, 1}) {
+                    RuTextOcrCnn.OcrLine l = ocr.readBox(bm, Math.max(0, ext[0] - 6 * k) / w, (c - hh + dy * k) / h, Math.min(w, ext[1] + 6 * k) / w, (c + hh + dy * k) / h);
+                    String v = l.rawText.replace(" ", "").replace(',', '.').replace('М', 'M').replace('м', 'M').replace('К', 'K').replace('к', 'K').replace('m', 'M').replace('k', 'K');
+                    d.append(" [").append(v).append(String.format(java.util.Locale.ROOT, " %.2f]", l.confidence));
+                    if (l.confidence >= 0.85f && v.matches("\\d{1,3}(\\.\\d{1,2})?[MKB]")) votes.merge(v, 1, Integer::sum);
+                }
+                for (Map.Entry<String, Integer> e : votes.entrySet()) if (e.getValue() >= 2) p.epPower = e.getKey();
+            }
+            p.debug.add(d.toString());
+            if (p.epPower == null) p.unread++;
+        }
+        for (int i = 0; i < EP_KEYS.length; i++) {
+            StringBuilder d = new StringBuilder("ep_" + EP_KEYS[i]);
+            p.epStars[i] = stars(px, w, h, k, EP_ROWS[i], d);
+            p.debug.add(d.toString());
+            if (p.epStars[i] < 0) p.unread++;
+        }
+        return p;
+    }
+
+    /**
+     * Звёзды эпиграфа: ряд из ровно пяти ромбов (золотые слева, тёмно-синие справа), шаг ровный. Ряд ищется в ±12
+     * (720) вокруг места; каждый ряд с ровно пятью ромбами — голос; разные счёты в разных рядах — −1.
+     */
+    static int stars(int[] px, int w, int h, float k, float[] row, StringBuilder d) {
+        int x0 = Math.max(0, Math.round(row[1] * k)), x1 = Math.min(w, Math.round(row[2] * k));
+        int yc = Math.round(midY(h, k, row[0])), found = -1;
+        int minW = Math.round(6 * k), maxW = Math.round(22 * k);
+        for (int y = yc - Math.round(12 * k); y <= yc + Math.round(12 * k); y++) {
+            if (y < 2 || y >= h - 2) continue;
+            List<int[]> runs = new ArrayList<>(); // {x0, x1, gold?1:0}
+            int s = -1, kind = -1;
+            for (int x = x0; x <= x1; x++) {
+                int ks = -1;
+                if (x < x1) {
+                    int ns = 0, ng = 0;
+                    for (int dy = -2; dy <= 2; dy++) { int c = px[(y + dy) * w + x]; if (slate(c)) ns++; else if (starGold(c)) ng++; }
+                    ks = ns >= 3 ? 0 : ng >= 3 ? 1 : -1;
+                }
+                if (ks != kind) {
+                    if (kind >= 0 && s >= 0) runs.add(new int[]{s, x, kind});
+                    s = x; kind = ks;
+                }
+            }
+            List<int[]> rh = new ArrayList<>();
+            boolean bad = false;
+            for (int[] r : runs) { int rw = r[1] - r[0]; if (rw >= minW && rw <= maxW) rh.add(r); else if (rw > maxW) bad = true; }
+            if (bad || rh.size() != 5) continue;
+            int gold = 0; boolean order = true; float p0 = -1, pMin = 1e9f, pMax = 0;
+            for (int i = 0; i < 5; i++) {
+                int[] r = rh.get(i);
+                if (r[2] == 1) { if (gold != i) order = false; gold++; }
+                if (i > 0) { float pt = (r[0] + r[1]) / 2f - (rh.get(i - 1)[0] + rh.get(i - 1)[1]) / 2f; pMin = Math.min(pMin, pt); pMax = Math.max(pMax, pt); }
+            }
+            if (!order || pMin < 15 * k || pMax > 34 * k || pMax - pMin > 6 * k) continue;
+            if (found >= 0 && found != gold) { d.append(" спор ").append(found).append('/').append(gold); return -1; }
+            found = gold;
+        }
+        d.append(' ').append(found);
+        return found;
+    }
+
+    // ---------- «Развитие Ворона» ----------
+
+    /** Строки панели (телефон 720×1560, 17.12): здоровье, атака, защита, «Бонус эпиграфа» — значения x 240…420. */
+    static final float[] GROW_DY = {-801, -752, -704, -655};
+    static final String[] GROW_KEYS = {"hp", "atk", "def", "epigraph"};
+    static final float GROW_X0 = 240, GROW_X1 = 420, GROW_LV_X0 = 100, GROW_LV_X1 = 260, GROW_LV_DY = -534;
+    /** Закрытая панель (BlueStacks 16.12): синяя кнопка «Развитие Ворона» x 230…495, dy −430…−350. */
+    static final float GROW_BTN_X0 = 230, GROW_BTN_X1 = 495, GROW_BTN_DY0 = -430, GROW_BTN_DY1 = -350;
+
+    static boolean blue(int c) {
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        return b >= 200 && b - r >= 90 && g >= 110 && g <= 200;
+    }
+
+    static void growTab(Bitmap bm, int[] px, RuTextOcrCnn ocr, Page p) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        float k = w / 720f;
+        for (int i = 0; i < GROW_DY.length; i++) {
+            float cy = h + GROW_DY[i] * k;
+            StringBuilder d = new StringBuilder("grow_" + GROW_KEYS[i]);
+            String v = number(bm, px, ocr, Math.round(GROW_X0 * k), Math.round(GROW_X1 * k), Math.round(cy - 20 * k), Math.round(cy + 20 * k), k, false, false, d);
+            if (v != null && v.matches("\\d+")) p.grow.put(GROW_KEYS[i], Long.parseLong(v));
+            p.debug.add(d.toString());
+        }
+        StringBuilder d = new StringBuilder("grow_lv");
+        int lv = p.grow.isEmpty() ? -1 : level(bm, px, ocr, GROW_LV_X0, GROW_LV_X1, GROW_LV_DY, d);
+        if (lv > 0) p.grow.put("lv", (long) lv);
+        p.debug.add(d.toString());
+        if (!p.grow.isEmpty()) { p.unread = 5 - p.grow.size(); return; }
+        // панели нет: синяя кнопка «Развитие Ворона» посередине (больше половины рамки — синее)
+        int x0 = Math.round(GROW_BTN_X0 * k), x1 = Math.round(GROW_BTN_X1 * k);
+        int y0 = Math.max(0, Math.round(h + GROW_BTN_DY0 * k)), y1 = Math.min(h, Math.round(h + GROW_BTN_DY1 * k));
+        int n = 0, all = 0;
+        for (int y = y0; y < y1; y += 2) for (int x = x0; x < x1; x += 2) { all++; if (blue(px[y * w + x])) n++; }
+        p.debug.add("grow_button " + n + "/" + all);
+        if (all > 0 && n * 2 > all) p.growButton = new float[]{(x0 + x1) / 2f, (y0 + y1) / 2f};
+        p.unread = 5;
     }
 
     static void stats(Bitmap bm, int[] px, RuTextOcrCnn ocr, Page p) {
@@ -209,26 +409,7 @@ final class CrowReader {
         // Lv: «Lv.» и цифры — полная модель в трёх рамках; цифры шаблонов белых цифр кончаются тем же числом
         {
             StringBuilder d = new StringBuilder("lv");
-            float cy = h + LV_DY * k;
-            int x0 = Math.round(LV_X0 * k), x1 = Math.round(LV_X1 * k);
-            int[] band = band(px, w, h, x0, x1, Math.round(cy - 22 * k), Math.round(cy + 22 * k), CrowReader::white, 12 * k, 34 * k);
-            int[] ext = band == null ? null : extent(px, w, x0, x1, band[0], band[1], CrowReader::white);
-            if (ext != null) {
-                float c = (band[0] + band[1]) / 2f, hh = (band[1] - band[0]) / 2f + 6 * k;
-                Map<Integer, Integer> votes = new TreeMap<>();
-                for (int dy : new int[]{0, -2, 2}) {
-                    RuTextOcrCnn.OcrLine l = ocr.readBox(bm, (ext[0] - 6 * k) / w, (c - hh + dy * k) / h, (ext[1] + 6 * k) / w, (c + hh + dy * k) / h);
-                    String s = l.rawText.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
-                    d.append(" [").append(s).append(']');
-                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("^[l1i]?[vу]\\.?(\\d{1,3})$").matcher(s);
-                    if (l.confidence >= 0.85f && m.find()) votes.merge(Integer.parseInt(m.group(1)), 1, Integer::sum);
-                }
-                float[] rej = new float[1];
-                String dg = DigitOcr.read(bm, (ext[0] - 6 * k) / w, (c - hh) / h, (ext[1] + 6 * k) / w, (c + hh) / h, 1, rej);
-                d.append(" dg ").append(dg);
-                for (Map.Entry<Integer, Integer> e : votes.entrySet())
-                    if (e.getValue() >= 2 && e.getKey() >= 1 && dg.endsWith(String.valueOf(e.getKey()))) p.level = e.getKey();
-            }
+            p.level = level(bm, px, ocr, LV_X0, LV_X1, LV_DY, d);
             if (p.level < 0) p.unread++;
             p.debug.add(d.toString());
         }
@@ -257,6 +438,11 @@ final class CrowReader {
      * число цифр должно совпасть с разметкой. Возврат — цифры (dots: с точкой по разметке) и «%»; null — сомнительно.
      */
     static String number(Bitmap bm, int[] px, RuTextOcrCnn ocr, int x0, int x1, int ya, int yb, float k, boolean dots, StringBuilder d) {
+        return number(bm, px, ocr, x0, x1, ya, yb, k, dots, true, d);
+    }
+
+    /** То же; pct=false — «%» в строке не бывает («Развитие Ворона»: широкая «4» в конце — цифра, не «%»). */
+    static String number(Bitmap bm, int[] px, RuTextOcrCnn ocr, int x0, int x1, int ya, int yb, float k, boolean dots, boolean pct0, StringBuilder d) {
         int w = bm.getWidth(), h = bm.getHeight();
         int[] band = null;
         for (int[] b : bands(px, w, h, x0, x1, ya, yb, CrowReader::white, 9 * k, 34 * k)) if (band == null || b[1] - b[0] > band[1] - band[0]) band = b;
@@ -273,9 +459,9 @@ final class CrowReader {
             int[] g = gs.get(i), rr = rows(px, w, g[0], g[1], y0, y1, CrowReader::white);
             int gh = rr[1] - rr[0], gw = g[1] - g[0];
             char c;
-            if (i == l && gh * 5 < H * 4 && rr[0] >= y0 + 2 && gw * 2 >= gh && gw * 4 <= gh * 5) c = '+';
+            if (i == l && (gh * 5 < H * 4 && rr[0] >= y0 + 2 && gw * 2 >= gh && gw * 4 <= gh * 5 || cross(px, w, g[0], g[1], rr[0], rr[1]))) c = '+';
             else if (gh * 5 <= H * 2 && rr[0] >= y0 + H / 2) c = '.';
-            else if (i == r && gw * 5 >= H * 4) c = '%';
+            else if (pct0 && i == r && gw * 5 >= H * 4) c = '%';
             else { c = 'd'; digits++; if (dx0 < 0) dx0 = g[0]; dx1 = g[1]; }
             if (c == '+' && i != l) return null;
             if (c == '%') pct = true;
@@ -305,6 +491,26 @@ final class CrowReader {
         }
         String v = out.toString();
         return v.matches("\\d+(\\.\\d+)?%?") ? v : null;
+    }
+
+    /**
+     * «+» во всю высоту строки (телефон 17.12, «Бонус эпиграфа +1»): самый широкий ряд — почти вся ширина знака и лежит
+     * в средней части (35…65 % высоты), верхний и нижний ряды — узкая палочка (≤ ⅓ ширины). У «4» широкий ряд ниже, у
+     * «7» — сверху, у «1» — снизу.
+     */
+    static boolean cross(int[] px, int w, int x0, int x1, int y0, int y1) {
+        int gw = x1 - x0, gh = y1 - y0;
+        if (gw < 5 || gh < 6) return false;
+        int best = -1, bw = 0, top = 0, bot = 0;
+        for (int y = y0; y < y1; y++) {
+            int n = 0;
+            for (int x = x0; x < x1; x++) if (white(px[y * w + x])) n++;
+            if (y == y0) top = n;
+            if (y == y1 - 1) bot = n;
+            if (n > bw) { bw = n; best = y; }
+        }
+        float at = (best - y0) / (float) gh;
+        return bw * 5 >= gw * 4 && at >= 0.35f && at <= 0.65f && top * 3 <= gw && bot * 3 <= gw;
     }
 
     // ---------- «Снаряжение ворона» ----------
@@ -372,6 +578,10 @@ final class CrowReader {
         int level = -1; long power = -1;
         final Map<String, Long> stats = new TreeMap<>();
         final Map<String, String> bonus = new TreeMap<>();
+        final Map<String, Long> grow = new TreeMap<>();
+        /** «Чертёж эпиграфа»: открытых этапов и по номеру чертежа — {power, stars{top,left,center,right}}. */
+        int epOpen = -1;
+        final Map<Integer, JSONObject> blueprints = new TreeMap<>();
         final java.util.Set<String> conflict = new java.util.TreeSet<>();
         int frames;
 
@@ -382,6 +592,21 @@ final class CrowReader {
             if (p.power > 0) { if (power > 0 && power != p.power) conflict.add("power"); else power = p.power; }
             for (Map.Entry<String, Long> e : p.stats.entrySet()) { Long o = stats.put(e.getKey(), e.getValue()); if (o != null && !o.equals(e.getValue())) conflict.add(e.getKey()); }
             for (Map.Entry<String, String> e : p.bonus.entrySet()) { String o = bonus.put(e.getKey(), e.getValue()); if (o != null && !o.equals(e.getValue())) conflict.add("b." + e.getKey()); }
+            for (Map.Entry<String, Long> e : p.grow.entrySet()) { Long o = grow.put(e.getKey(), e.getValue()); if (o != null && !o.equals(e.getValue())) conflict.add("g." + e.getKey()); }
+            if (p.epOpen > 0) { if (epOpen > 0 && epOpen != p.epOpen) conflict.add("ep_open"); else epOpen = p.epOpen; }
+            if (p.epStage > 0) {
+                try {
+                    JSONObject bp = blueprints.get(p.epStage);
+                    if (bp == null) { bp = new JSONObject(); blueprints.put(p.epStage, bp); }
+                    if (p.epPower != null) { String o = bp.optString("power", null); if (o != null && !o.equals(p.epPower)) conflict.add("ep" + p.epStage + ".power"); else bp.put("power", p.epPower); }
+                    JSONObject st = bp.optJSONObject("stars");
+                    if (st == null) { st = new JSONObject(); bp.put("stars", st); }
+                    for (int i = 0; i < EP_KEYS.length; i++) if (p.epStars[i] >= 0) {
+                        int o = st.optInt(EP_KEYS[i], -1);
+                        if (o >= 0 && o != p.epStars[i]) conflict.add("ep" + p.epStage + "." + EP_KEYS[i]); else st.put(EP_KEYS[i], p.epStars[i]);
+                    }
+                } catch (JSONException ignored) { }
+            }
         }
 
         /** account_route.crow; null — ничего не прочитано. Спорные поля (кадры разошлись) не пишутся. */
@@ -395,6 +620,21 @@ final class CrowReader {
             JSONObject b = new JSONObject();
             for (Map.Entry<String, String> e : bonus.entrySet()) if (!conflict.contains("b." + e.getKey())) b.put(e.getKey(), e.getValue());
             if (b.length() > 0) o.put("bonus", b);
+            JSONObject g = new JSONObject();
+            for (Map.Entry<String, Long> e : grow.entrySet()) if (!conflict.contains("g." + e.getKey())) g.put(e.getKey(), e.getValue());
+            if (g.length() > 0) o.put("grow", g);
+            JSONObject ep = new JSONObject();
+            if (epOpen > 0 && !conflict.contains("ep_open")) ep.put("stages_open", epOpen);
+            for (Map.Entry<Integer, JSONObject> e : blueprints.entrySet()) {
+                JSONObject src = e.getValue(), bp = new JSONObject();
+                String pre = "ep" + e.getKey() + ".";
+                if (src.has("power") && !conflict.contains(pre + "power")) bp.put("power", src.getString("power"));
+                JSONObject st = src.optJSONObject("stars"), so = new JSONObject();
+                if (st != null) for (String kk : EP_KEYS) if (st.has(kk) && !conflict.contains(pre + kk)) so.put(kk, st.getInt(kk));
+                if (so.length() > 0) bp.put("stars", so);
+                if (bp.length() > 0) ep.put(String.valueOf(e.getKey()), bp);
+            }
+            if (ep.length() > 0) o.put("epigraph", ep);
             return o.length() == 0 ? null : o;
         }
     }
@@ -408,7 +648,7 @@ final class CrowReader {
         if (prev == null) return 0;
         int kept = 0;
         for (String f : new String[]{"level", "power"}) if (!v.has(f) && prev.has(f)) { v.put(f, prev.get(f)); kept++; }
-        for (String f : new String[]{"stats", "bonus"}) {
+        for (String f : new String[]{"stats", "bonus", "grow"}) {
             JSONObject pf = prev.optJSONObject(f);
             if (pf == null) continue;
             JSONObject nf = v.optJSONObject(f);
@@ -416,6 +656,16 @@ final class CrowReader {
             for (java.util.Iterator<String> it = pf.keys(); it.hasNext(); ) {
                 String k = it.next();
                 if (!nf.has(k)) { nf.put(k, pf.get(k)); kept++; }
+            }
+        }
+        // «Чертёж эпиграфа»: чертежи, которых в этом чтении нет (показан другой этап), — из прошлого чтения целиком
+        JSONObject pe = prev.optJSONObject("epigraph");
+        if (pe != null) {
+            JSONObject ne = v.optJSONObject("epigraph");
+            if (ne == null) { ne = new JSONObject(); v.put("epigraph", ne); }
+            for (java.util.Iterator<String> it = pe.keys(); it.hasNext(); ) {
+                String k = it.next();
+                if (!ne.has(k)) { ne.put(k, pe.get(k)); kept++; }
             }
         }
         if (kept > 0) v.put("kept", kept);

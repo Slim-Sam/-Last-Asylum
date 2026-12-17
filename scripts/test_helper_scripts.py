@@ -122,7 +122,8 @@ def static_checks():
     assert 'a.ringCenters.size() == of' in visit and 'a.ringCenters.get(idx)' in visit, 'ring button only when the count matches exactly'
     assert 'HelperScript.centerDrag(p[0], p[1], a.w, a.h, top)' in visit and 'CityLocator.toScreen(mapX, mapY, a.fix, a.w, a.h)' in visit
     assert 'a.fix == null || !a.fix.ok()' in visit and 'nudges < NUDGE_MAX' in visit, 'unknown camera → small drag, then skip — never a blind tap'
-    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 8 and visit.count('same(a2)') == 1, 'title re-checked after every tab/page/scroll/list-to-top/«Усиление»/lord-button/lord-tree/bottom-tab step'
+    assert 'title.isEmpty() || title.equals(a.title)' in visit and visit.count('same(a)') == 9 and visit.count('same(a2)') == 1, 'title re-checked after every tab/page/scroll/list-to-top/«Усиление»/lord-button/lord-tree/bottom-tab/crow-growth-button step'
+    assert visit.count('growTapped = true') == 1 and 'if (gb != null && !growTapped)' in visit, 'crow growth panel: the blue «Развитие Ворона» button is tapped at most once per visit'
     assert 'stop(false, name + ": экран не узнан' in visit, 'unknown screen → snapshot and stop'
     # route numbers → profile right away (RouteReader); hall mentors are stored by Visit (it knows the tab)
     assert 'readRoute(bm, px, a); // после «Подробностей мощи»' in runner and runner.index('a.powerRows = rows == null ? 0 : rows.size();') < runner.index('readRoute(bm, px, a); //')

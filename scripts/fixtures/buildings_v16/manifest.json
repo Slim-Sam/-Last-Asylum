@@ -14,7 +14,8 @@
   "city_relics_phone.jpg": "90d1cb6708158155c417fde648e5938532f780aa7df0a97d144996f75c593411",
   "city_nest_phone.jpg": "ae3f008fbe2b7354719d550f9fd9ac4e4914412c2d89827c6ad5d51b014ff52c",
   "city_lab_phone.jpg": "591e6ff41c2f1f3178f13c562b3b42947a0e7a3b67f6335bedbad2c7d15b1681",
-  "relics_window_bs.jpg": "52f7c6a6a6ccf30f7e15fe65619f728e085304bfb9b18c4d7dc658dc237b1a36"
+  "relics_window_bs.jpg": "52f7c6a6a6ccf30f7e15fe65619f728e085304bfb9b18c4d7dc658dc237b1a36",
+  "crow_grow_closed_bs.jpg": "5ef35f5169e34cc471cc9601580146550a4abf5e3c872f07932a7366a5c82e63"
  },
  "titles": {
   "relics_overview_phone.jpg": "relics",
@@ -158,5 +159,8 @@
    "name": "Панацея",
    "level": 4
   }
+ },
+ "notes": {
+  "crow_grow_closed_bs.jpg": "Гнездо ворона, «Развитие Ворона» (BlueStacks 16.12): панель закрыта — только синяя кнопка «Развитие Ворона» посередине; обход нажимает её один раз"
  }
 }

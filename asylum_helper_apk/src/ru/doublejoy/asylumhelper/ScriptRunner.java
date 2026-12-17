@@ -697,6 +697,7 @@ final class ScriptRunner {
         final JSONObject st; final String key, name; final float mapX, mapY; final long wait; final JSONArray open;
         int entry, closes, zooms, nudges, centers, tab, scrolled, page, ok, banners, btab;
         boolean btabPhase; // нижние вкладки (Гнездо ворона): заголовок меняется, сверяется только стрелка
+        boolean growTapped; // «Развитие Ворона»: синяя кнопка, открывающая панель, нажимается не больше одного раза
         JSONObject cur; String base = "", title = ""; float[] anchor; boolean anchorCross; int[] prev, first;
         final java.util.Set<String> statuesSeen = new java.util.HashSet<>(); // Храм: статуй три, «›» ходит по кругу
         // Резиденция: склейка кадров вкладки (ResidenceReader.Acc) — в профиль в конце вкладки
@@ -725,7 +726,7 @@ final class ScriptRunner {
             cur = open.optJSONObject(entry++);
             base = key + "_" + cur.optString("sub", "w" + entry);
             title = cur.optString("title", "");
-            closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null; banners = 0; btab = 0; btabPhase = false;
+            closes = 0; zooms = 0; nudges = 0; centers = 0; tab = 0; scrolled = 0; page = 0; anchor = null; banners = 0; btab = 0; btabPhase = false; growTapped = false;
             zoomTried = false; statuesSeen.clear(); strays = 0;
             resOv = null; resSnd = null; resKey = null; residenceTab = null;
             bldBegin();
@@ -1013,6 +1014,24 @@ final class ScriptRunner {
                 if (!same(a)) { skip(bm, "n" + (t + 1) + "_lost", "btab_lost"); return; }
                 bldFeed(a);
                 save(bm, base + "_n" + (t + 1)); prev = a.grid; bm.recycle();
+                final float[] gb = a.crowPage == null ? null : a.crowPage.growButton;
+                if (gb != null && !growTapped) { growTapped = true; tapGrow(gb, t); return; }
+                btab++;
+                nextBtab();
+            }), GESTURE_SETTLE_MS);
+        }
+
+        /**
+         * «Развитие Ворона» (игрок 17.12: «почему не сделать?»): панель с числами закрыта — один раз нажать синюю кнопку
+         * «Развитие Ворона» посередине (CrowReader нашёл её по цвету) и прочитать открывшуюся панель. Кнопки панели
+         * («Развить», «Быстрое добавление») не нажимаются: после этого нажатия — сразу следующая нижняя вкладка.
+         */
+        private void tapGrow(float[] at, final int t) {
+            setStatus(name + ": Развитие Ворона");
+            tapThen(at[0] / lastW, at[1] / lastH, () -> look((bm, a) -> {
+                if (!same(a)) { skip(bm, "n" + (t + 1) + "g_lost", "btab_lost"); return; }
+                bldFeed(a);
+                save(bm, base + "_n" + (t + 1) + "g"); prev = a.grid; bm.recycle();
                 btab++;
                 nextBtab();
             }), GESTURE_SETTLE_MS);
@@ -1545,7 +1564,7 @@ final class ScriptRunner {
                 else if (a.relicTab != null) a.relicGal = RelicReader.gallery(bm, px, a.arrow, ocr, a.relicTab);
             }
             else if ("lab".equals(a.title) && "lab".equals(buildingRead)) a.labPage = LabReader.page(bm, px, a.arrow, ocr);
-            else if ("crow".equals(a.title) && "crow".equals(buildingRead)) a.crowPage = CrowReader.page(bm, px, ocr);
+            else if ("crow".equals(buildingRead) && ("crow".equals(a.title) || a.title.isEmpty() && a.cross == null)) a.crowPage = CrowReader.page(bm, px, ocr); // «Чертёж эпиграфа» — свой заголовок (не «crow»): узнаётся по полосе вкладок и этапам
             else if ("boost".equals(a.title)) { String tab = boostTab; if (tab != null) a.boost = BoostReader.page(bm, px, a.cross, ocr, tab); }
             else if (a.cross != null && a.title.isEmpty() && a.powerRows == 0) { v = RouteReader.profile(bm, px, a.cross, ocr); section = "profile"; }
             if (v != null) a.routeStored = storeRoute(section, sub, v);

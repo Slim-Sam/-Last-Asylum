@@ -1114,6 +1114,13 @@ public class HelperScriptTest {
                 JSONObject crowOpen = null;
                 for (int i = 0; i < cs14.steps.length(); i++) if ("crow".equals(cs14.steps.getJSONObject(i).optString("key"))) crowOpen = cs14.steps.getJSONObject(i).getJSONArray("open").getJSONObject(0);
                 ok(cs14.version >= 14 && crowOpen != null && crowOpen.getInt("ring") == 1 && crowOpen.getInt("ring_of") == 2, "обход v14: Гнездо ворона — кольцо, кнопка «Ворон» (2-я из 2)");
+                JSONObject boostOpen = null;
+                for (int i = 0; i < cs14.steps.length(); i++) if ("sanct".equals(cs14.steps.getJSONObject(i).optString("key")))
+                    for (int j = 0; j < cs14.steps.getJSONObject(i).getJSONArray("open").length(); j++)
+                        if ("boost".equals(cs14.steps.getJSONObject(i).getJSONArray("open").getJSONObject(j).optString("title"))) boostOpen = cs14.steps.getJSONObject(i).getJSONArray("open").getJSONObject(j);
+                ok(cs14.version >= 15 && boostOpen != null && "[\"battle\",\"economy\"]".equals(boostOpen.getJSONArray("tab_keys").toString())
+                        && boostOpen.getJSONArray("tabs").length() == 2 && "[0,1]".equals(boostOpen.getJSONArray("expand").toString()),
+                        "обход v15: «Усиление» — только «Битва» и «Экономика», «Щит» не открывается (игрок 17.12: «там ничего нет») " + boostOpen);
             }
             // --- отчёт 1.0.72 (BlueStacks 16.12, два обхода подряд) ---
             {
@@ -1204,15 +1211,41 @@ public class HelperScriptTest {
                     ok(pss.toString().contains("Ферма[24,24,24,24,24];Лесопилка[25,25,25,25,24];Цветник[30,30,30,30,30];Таверна[14];"),
                             "Резиденция (телефон): пять Ферм и пять Цветников " + pss);
                     Bitmap ep = B.apply("bld16_crow_epigraph_bs"); int[] epp = pixels(ep);
-                    ok(CrowReader.tab(epp, ep.getWidth(), ep.getHeight()) == 3 && CrowReader.page(ep, epp, rocr) == null, "ворон: «Чертёж эпиграфа» (вкладка 4) не читается");
+                    // игрок 17.12: «Чертёж эпиграфа» — этап, мощь чертежа и звёзды; верхний эпиграф BlueStacks закрыт плашкой записи
+                    CrowReader.Page epg = CrowReader.page(ep, epp, rocr);
+                    ok(CrowReader.tab(epp, ep.getWidth(), ep.getHeight()) == 3 && epg != null && epg.epStage == 2 && epg.epOpen == 2 && "23.3M".equals(epg.epPower)
+                            && "[-1, 5, 1, 2]".equals(java.util.Arrays.toString(epg.epStars)),
+                            "ворон: «Чертёж эпиграфа» (BlueStacks) — этап II из 2, 23.3M, звёзды [верх закрыт, 5, 1, 2] " + (epg == null ? "null" : epg.epStage + "/" + epg.epOpen + " " + epg.epPower + " " + java.util.Arrays.toString(epg.epStars) + " " + epg.debug));
+                    Bitmap ep2 = B.apply("ph72_crow_epigraph"); int[] ep2p = pixels(ep2);
+                    CrowReader.Page epq = CrowReader.page(ep2, ep2p, rocr);
+                    ok(epq != null && epq.epStage == 1 && epq.epOpen == 2 && "30.6M".equals(epq.epPower) && "[2, 2, 2, 2]".equals(java.util.Arrays.toString(epq.epStars)) && epq.unread == 0,
+                            "ворон: «Чертёж эпиграфа» (телефон) — этап I из 2, 30.6M, по 2 звезды " + (epq == null ? "null" : epq.epStage + "/" + epq.epOpen + " " + epq.epPower + " " + java.util.Arrays.toString(epq.epStars) + " " + epq.debug));
+                    ca.add(epg); ca.add(epq);
+                    // игрок 17.12: «Развитие Ворона» — числа открытой панели; закрытая панель — только синяя кнопка (нажать раз)
+                    Bitmap gr = B.apply("ph72_crow_grow"); int[] grp = pixels(gr);
+                    CrowReader.Page gp = CrowReader.page(gr, grp, rocr);
+                    ok(gp != null && gp.tab == 2 && "{atk=8674, def=8675, epigraph=1, hp=1470586, lv=263}".equals(gp.grow.toString()) && gp.growButton == null && gp.unread == 0,
+                            "ворон: «Развитие Ворона» (телефон) — здоровье, атака, защита, бонус эпиграфа, Lv " + (gp == null ? "null" : gp.grow + " " + gp.debug));
+                    Bitmap gc = B.apply("bld16_crow_grow_closed_bs"); int[] gcp = pixels(gc);
+                    CrowReader.Page gq = CrowReader.page(gc, gcp, rocr);
+                    ok(gq != null && gq.tab == 2 && gq.grow.isEmpty() && gq.growButton != null && Math.abs(gq.growButton[0] - 362) < 30 && Math.abs(gq.growButton[1] - 890) < 30,
+                            "ворон: «Развитие Ворона» закрыто (BlueStacks) — кнопка посередине " + (gq == null || gq.growButton == null ? "нет" : gq.growButton[0] + "," + gq.growButton[1]));
+                    for (String nm : new String[]{"bs72_crow_stats", "ph72_crow_gear", "bld16_crow_epigraph_bs", "bs71_crow_ring"}) {
+                        Bitmap f = B.apply(nm); int[] px = pixels(f);
+                        CrowReader.Page q = CrowReader.page(f, px, rocr);
+                        ok(q == null || q.growButton == null && q.grow.isEmpty(), "ворон " + nm + ": кнопки «Развитие Ворона» нет — нажимать нечего");
+                    }
+                    ca.add(gp);
                     Bitmap crg = B.apply("bs71_crow_ring"); int[] crgp = pixels(crg);
                     ok(CrowReader.tab(crgp, crg.getWidth(), crg.getHeight()) < 0, "ворон: город с кольцом — не окно ворона");
                     JSONObject cj = ca.json();
-                    ok(cj != null && cj.getInt("level") == 135 && cj.getLong("power") == 8872777L && cj.getJSONObject("stats").length() == 6 && cj.getJSONObject("bonus").length() == 7 && ca.conflict.isEmpty(),
-                            "ворон: две вкладки склеены в account_route.crow " + cj);
+                    ok(cj != null && cj.getInt("level") == 135 && cj.getLong("power") == 8872777L && cj.getJSONObject("stats").length() == 6 && cj.getJSONObject("bonus").length() == 7 && cj.getJSONObject("grow").length() == 5 && ca.conflict.isEmpty()
+                            && cj.getJSONObject("epigraph").getInt("stages_open") == 2 && "30.6M".equals(cj.getJSONObject("epigraph").getJSONObject("1").getString("power"))
+                            && cj.getJSONObject("epigraph").getJSONObject("2").getJSONObject("stars").length() == 3,
+                            "ворон: четыре вкладки склеены в account_route.crow " + cj);
                     JSONObject part = new JSONObject().put("power", 8900000L).put("bonus", new JSONObject().put("crit_dmg", "3%"));
                     int kept = CrowReader.mergePrev(cj, part);
-                    ok(part.getLong("power") == 8900000L && part.getInt("level") == 135 && part.getJSONObject("stats").length() == 6 && part.getJSONObject("bonus").length() == 7 && kept == 13 && part.getInt("kept") == 13,
+                    ok(part.getLong("power") == 8900000L && part.getInt("level") == 135 && part.getJSONObject("stats").length() == 6 && part.getJSONObject("bonus").length() == 7 && part.getJSONObject("grow").length() == 5 && part.getJSONObject("epigraph").length() == 3 && kept == 21 && part.getInt("kept") == 21,
                             "ворон: вкладка не прочиталась — её числа из прошлого чтения, новое поверх " + part);
                 }
             }
