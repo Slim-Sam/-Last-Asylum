@@ -2400,6 +2400,22 @@ public class RouteE2ETestMain {
             && sp209.getJSONObject("defense").getLong("total") == 74717L
             && sp209.getJSONObject("leadership").getLong("total") == 454L,
             "All 4 stat popup totals must be verified on 20:9, got: " + sp209);
+        // The 03.12 popup crops carry Marlena's real «Бонус снаряжения», while the warm H01 cache holds synthetic
+        // table rows (see the warm-path setup above). Since 4992dfc cached slots that cannot add up to «Бонус
+        // снаряжения» are rejected as stale and re-read (EquipmentBonusResolveTest). This block tests 20:9 geometry
+        // and the warm skip, so the composite's equipment-bonus values are hidden, as the totals are aligned below.
+        {
+            java.lang.reflect.Field rej209 = HeroInspectorEngine.class.getDeclaredField("curHeroEquipCacheRejected");
+            rej209.setAccessible(true);
+            check(EquipmentTable.extractPopupEquipmentBonus(eng209.currentPartialHeroRecord()) != null && !rej209.getBoolean(eng209),
+                "20:9 composite popups carry «Бонус снаряжения»; cache not yet checked against it");
+            for (String sk : new String[]{"attack", "health", "defense"}) {
+                org.json.JSONArray rows = sp209.getJSONObject(sk).getJSONArray("rows");
+                for (int r = 0; r < rows.length(); r++)
+                    if ("Бонус снаряжения".equals(rows.getJSONObject(r).optString("label"))) rows.getJSONObject(r).remove("value");
+            }
+            check(EquipmentTable.extractPopupEquipmentBonus(eng209.currentPartialHeroRecord()) == null, "20:9 composite equipment-bonus values hidden");
+        }
 
         // Complete Hero #1 on eng209 (warm eqCache skips 4 slots -> subtabs -> '>' to Hero #2 Daskal),
         // then verify Hero #2 opens HERO_STATS_DIALOG AT THE BOTTOM (remembered by game!) and scrolls BOTTOM->TOP!
