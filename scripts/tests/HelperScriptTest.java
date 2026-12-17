@@ -538,6 +538,18 @@ public class HelperScriptTest {
                 BoostReader.Walk.Act za = bw.next(zpg, 1f);
                 ok(bw.done.contains(14) && bw.done.contains(18) && bw.parts.containsKey(14) && bw.parts.get(14).length() == 0 && za.kind == BoostReader.Walk.TAP && za.why.contains(BoostReader.BATTLE[11]),
                     "нули (строки 15, 19) не раскрываются, первое действие — «" + BoostReader.BATTLE[11] + "»: " + za.why + ", " + bw.summary());
+                { // отчёт 1.0.73 (17.12 13:54, 720×1280): первая прокрутка не сдвинула список — не конец (было: 9 из 32 и 9 из 23)
+                    for (String bk : new String[]{"battle", "economy"}) {
+                        Bitmap f = load(new File(raw, "vip17_boost_" + bk + "_1280.raw")); int[] px = pixels(f);
+                        BoostReader.Page pg = BoostReader.page(f, px, HelperScript.closeCross(px, f.getWidth(), f.getHeight()), ocr, bk);
+                        BoostReader.Walk sw = new BoostReader.Walk(bk); sw.topped = true;
+                        for (int i = 0; i < 9; i++) sw.done.add(i);
+                        StringBuilder seq = new StringBuilder();
+                        for (int i = 0; i < 8 && pg != null; i++) { BoostReader.Walk.Act sa = sw.next(pg, f.getWidth() / 720f); seq.append(sa.kind); if (sa.kind == BoostReader.Walk.FINISH) break; }
+                        ok(pg != null && pg.aligned && pg.rows.get(0).idx == 0 && sw.values.size() >= 9 && "202023".equals(seq.toString()) && "end".equals(sw.end),
+                                "«Усиление» 720×1280 «" + bk + "»: список не сдвинулся — ещё " + BoostReader.Walk.LIST_STUCK + " прокрутки, потом конец: " + seq + ", " + sw.summary());
+                    }
+                }
                 // тяга к началу не сдвинула список — ещё 2 попытки с другой точки (со снимком), потом читать что есть
                 BoostReader.Walk uw = new BoostReader.Walk("economy"); StringBuilder ua = new StringBuilder();
                 for (int i = 0; i < 4; i++) { BoostReader.Walk.Act ua1 = uw.next(e1, 1f); ua.append(ua1.kind).append(ua1.shot == null ? "" : ua1.shot).append(' '); }

@@ -604,6 +604,9 @@ final class BoostReader {
         final java.util.Set<Integer> done = new java.util.HashSet<>();
         final java.util.Map<Integer, Integer> tries = new java.util.HashMap<>();
         int actions, unread, panelDrags, scrolls, beforeIdx = -2, beforeY, upDrags, upIdx = -2, upY, upStuck, fromTmpl, zeros;
+        /** Прокрутка не сдвинула список, а последняя строка не видна: повторить столько раз, потом — конец. */
+        static final int LIST_STUCK = 2;
+        int listStuck;
         boolean atEnd, listScrolled, topped;
         /**
          * Игрок 16.12: «прежде чем раскрывать группу, сравнить со своей базой — если значения равны, не раскрывать».
@@ -649,7 +652,12 @@ final class BoostReader {
             if (listScrolled) {
                 listScrolled = false;
                 Row f = p.rows.get(0);
-                if (f.idx == beforeIdx && Math.abs(f.y - beforeY) < 12 * k) atEnd = true;
+                // отчёт 1.0.73 (17.12 13:54, 720×1280): первая прокрутка сразу после вкладки не сдвинула список — это
+                // не конец: прочитано 9 строк из 32 и 23. Конец — когда видна последняя строка или список стоит LIST_STUCK раз
+                if (f.idx == beforeIdx && Math.abs(f.y - beforeY) < 12 * k) {
+                    if (p.maxIdx() >= lst.length - 1 || ++listStuck > LIST_STUCK) atEnd = true;
+                    else return new Act(RETRY, 0, 0, "список не сдвинулся — ещё раз", "stuck" + listStuck);
+                } else listStuck = 0;
             }
             for (Row r : p.rows) if (r.idx >= 0 && r.value >= 0 && !values.containsKey(r.idx)) values.put(r.idx, r.value);
             for (Row r : p.rows) if (r.idx >= 0 && r.value < 0 && r.tmplValue >= 0 && !values.containsKey(r.idx)) candidate(r.idx, r.tmplValue);

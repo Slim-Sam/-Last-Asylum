@@ -1865,10 +1865,10 @@ final class ScriptRunner {
 
     // ---------- жесты ----------
 
-    /** Отмен жеста системой за запуск, после которых шаг ещё продолжается (см. gestureGuarded). */
-    static final int CANCEL_MAX = 2;
-    static final long CANCEL_WAIT_MS = 1500;
-    private int cancels;
+    /** Жест отменён касанием экрана: во время жеста панель не ловит нажатия, «Стоп» уходит в игру и отменяет жест. */
+    static final String USER_TOUCH_STOP = "Остановлено тобой: касание экрана во время жеста (кнопка «Стоп» в этот момент отменяет жест)";
+    /** Журнал шагов в записи «Скрипт …» (до 1.0.73 — 1500 знаков: конец обхода в отчёт не попадал). */
+    static final int LOG_MAX = 8000;
     private final Object touchLock = new Object();
     private Object activeTouch;
 
@@ -1890,14 +1890,9 @@ final class ScriptRunner {
                 endTouch(owner);
                 if (stopped) return;
                 if (!ok) {
-                    // Отчёт 1.0.73 (17.12, 720×1280): проводка камеры к Залу наставников отменена системой — весь обход
-                    // остановился. Отмена бывает и от постороннего касания. Жест не повторяется: дальше шаг сам смотрит
-                    // кадр (камера, окно, прокрутка — всё перепроверяется), и только повторные отмены — стоп.
-                    if (cancels < CANCEL_MAX) {
-                        cancels++; note("жест отменён системой → смотрю заново " + cancels + "/" + CANCEL_MAX);
-                        post(then, CANCEL_WAIT_MS); return;
-                    }
-                    stop(false, "Жест отменён системой — остановлено"); return;
+                    // Игрок 17.12 (отчёт 1.0.73): «Я нажал стоп». Пока идёт жест, панель Помощника пропускает касания в
+                    // игру (passTouches) — нажатие «Стоп» попадает в игру и отменяет жест. Это остановка игроком, а не сбой.
+                    stop(false, USER_TOUCH_STOP); return;
                 }
                 then.run();
             });
@@ -1929,7 +1924,7 @@ final class ScriptRunner {
     private float[] frac(double fx, double fy) { DisplayMetrics dm = metrics(); return new float[]{(float) (fx * dm.widthPixels), (float) (fy * dm.heightPixels)}; }
     private void post(Runnable r, long delay) { if (!stopped && !main.postDelayed(r, delay)) stop(false, "Не удалось запланировать шаг скрипта"); }
     private void setStatus(String s) { status = s; main.post(() -> cb.onStatusChanged(s)); }
-    private void note(String s) { if (log.length() < 1500) log.append(log.length() == 0 ? "" : "; ").append(s); }
+    private void note(String s) { if (log.length() < LOG_MAX) log.append(log.length() == 0 ? "" : "; ").append(s); }
     static String sceneName(String scene) {
         if ("CITY".equals(scene)) return "город";
         if ("WORLD_MAP".equals(scene)) return "карта мира";

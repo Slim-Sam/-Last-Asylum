@@ -35,9 +35,10 @@ def static_checks():
     assert runner.count('AutoTapService.swipeHold(') == 1 and runner.count('AutoTapService.pinch(') == 1, 'gestures only via gestureGuarded'
     guarded = runner[runner.index('private void gestureGuarded'):runner.index('private void endTouch')]
     assert guarded.count('safe()') >= 2 and 'passTouches(true' in guarded, 'environment re-checked before and at the gesture'
-    # report 1.0.73 (17.12): a system-cancelled gesture is not re-sent; the step re-looks, only repeated cancels stop
-    assert guarded.count('sender.send(') == 1 and 'if (cancels < CANCEL_MAX)' in guarded and 'post(then, CANCEL_WAIT_MS)' in guarded
-    assert 'static final int CANCEL_MAX = 2;' in runner and guarded.count('stop(false, "Жест отменён системой — остановлено")') == 1
+    # player 17.12: «Я нажал стоп» — during a gesture the panel passes touches to the game, so «Стоп» cancels the
+    # gesture; a cancelled gesture is a stop by the player (reported as such), never re-sent or continued
+    assert guarded.count('sender.send(') == 1 and guarded.count('stop(false, USER_TOUCH_STOP); return;') == 1 and 'Жест отменён системой' not in runner
+    assert 'private void note(String s) { if (log.length() < LOG_MAX)' in runner and 'static final int LOG_MAX = 8000;' in runner
     assert 'AutoRoute.GAME.equals(fg)' in runner and 'isVideoMode()' in runner, 'game foreground + no recording'
     assert 'AutoTapService.gesture(' not in runner and 'Runtime.getRuntime' not in runner and 'exec(' not in runner
     # mutual exclusion with the other automation modes

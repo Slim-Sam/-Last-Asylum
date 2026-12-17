@@ -623,8 +623,9 @@ final class HeroInspectorRunner {
                     public void done(boolean ok) {
                         endTouch(touchOwner);
                         if (!ok) {
-                            finishReportNotDispatched(stepNum, "Жест отменён системой Android");
-                            stopInternal(false, "Жест автопрохода был отменён системой");
+                            // Пока идёт жест, панель пропускает касания в игру: «Стоп» игрока отменяет жест (17.12).
+                            finishReportNotDispatched(stepNum, "Жест отменён касанием экрана (вероятно, «Стоп»)");
+                            stopInternal(false, "Остановлено тобой: касание экрана во время жеста (кнопка «Стоп» в этот момент отменяет жест)");
                             return;
                         }
                         afterGestureCompleted(stepNum, plan);
