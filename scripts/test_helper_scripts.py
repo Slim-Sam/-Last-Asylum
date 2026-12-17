@@ -38,12 +38,20 @@ def static_checks():
     # player 17.12: «Я нажал стоп» — during a gesture the panel passes touches to the game, so «Стоп» cancels the
     # gesture; a cancelled gesture is a stop by the player (reported as such), never re-sent or continued
     assert guarded.count('sender.send(') == 1 and guarded.count('stop(false, USER_TOUCH_STOP); return;') == 1 and 'Жест отменён системой' not in runner
-    assert 'private void note(String s) { if (log.length() < LOG_MAX)' in runner and 'static final int LOG_MAX = 8000;' in runner
+    assert 'if (log.length() < LOG_MAX) log.append(' in runner and 'static final int LOG_MAX = 8000;' in runner
     # report 1.0.73 (17.12): lab — a toast over the tiles after closing a branch does not abandon the lab (list at start:
     # re-read the fresh frame); an unread branch title falls back to the tapped tile; one still scroll is not the list end
     assert 'if (sc == 0) {' in runner and 'openUnread(b2, then);' in runner and 'if (!same(b2) || sc == 0 ||' not in runner
     assert 'if (br < 0 && tile.branch >= 0) {' in runner and 'return tile.branch; }' in runner
     assert 'static final int STILL_SCROLLS = 2;' in runner and '++stillScrolls < STILL_SCROLLS' in runner
+    # player 17.12: a plain step report — every checked frame, gesture with its reason, saved shot inline, one HTML file
+    assert 'journal = new StepJournal(script.title, startedAt);' in runner and 'journal.look(System.currentTimeMillis(), StepJournal.seen(' in runner
+    assert 'journal.shot(System.currentTimeMillis(), key, journalJpeg(bm), bm)' in runner and 'StepJournal.saved(je, saved);' in runner
+    assert 'journal.tap(now, x0, y0' in runner and 'journal.swipe(now, x0, y0, x1, y1' in runner and 'journal.back(System.currentTimeMillis());' in runner
+    assert 'if (journal != null) journal.step(System.currentTimeMillis(), s);' in runner and 'journal.note(System.currentTimeMillis(), s);' in runner
+    assert '"steps_" + id + "_"' in runner and 'boolean wrote = writeSteps(j, head);' in runner
+    assert 'n.endsWith(".html")' in (SRC / 'ProfileUploader.java').read_text(encoding='utf-8')
+    assert 'java.util.Base64' not in (SRC / 'StepJournal.java').read_text(encoding='utf-8')  # minSdk 24
     assert 'AutoRoute.GAME.equals(fg)' in runner and 'isVideoMode()' in runner, 'game foreground + no recording'
     assert 'AutoTapService.gesture(' not in runner and 'Runtime.getRuntime' not in runner and 'exec(' not in runner
     # mutual exclusion with the other automation modes
@@ -352,7 +360,7 @@ def main():
         sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
-        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader', 'TextMatch', 'OutlineDigits', 'LabReader', 'RelicReader', 'CrowReader', 'PowerDetailsReader', 'ProfileDb', 'LabTreeReader', 'RelicBonus', 'VipWindow')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader', 'TextMatch', 'OutlineDigits', 'LabReader', 'RelicReader', 'CrowReader', 'PowerDetailsReader', 'ProfileDb', 'LabTreeReader', 'RelicBonus', 'VipWindow', 'StepJournal')]
         files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',

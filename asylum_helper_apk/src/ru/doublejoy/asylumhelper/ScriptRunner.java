@@ -54,6 +54,8 @@ final class ScriptRunner {
     private String status = "Запуск…";
     private long startedAt;
     private final StringBuilder log = new StringBuilder();
+    /** Простой отчёт по шагам для игрока (17.12): что увидел, что нажал и зачем, снимок шага — один файл HTML. */
+    private StepJournal journal;
 
     ScriptRunner(Context ctx, HelperScript script, Callback cb) {
         this.ctx = ctx.getApplicationContext();
@@ -71,6 +73,7 @@ final class ScriptRunner {
         workerThread.start();
         worker = new Handler(workerThread.getLooper());
         startedAt = System.currentTimeMillis();
+        journal = new StepJournal(script.title, startedAt);
         note("start " + script.id + " v" + script.version + " (" + script.source + ")");
         setStatus("Запуск: " + script.title);
         if (!main.postDelayed(this::nextStep, 600)) { stop(false, "Не удалось запланировать скрипт"); return false; }
@@ -1800,7 +1803,12 @@ final class ScriptRunner {
                     readRoute(bm, px, a); // после «Подробностей мощи»: их окно тоже с крестиком, профиль по нему не читается
                 }
             } catch (Throwable e) { a.scene = "UNKNOWN"; a.plates = new ArrayList<>(); a.noTap = null; }
-            if (!main.post(() -> { if (stopped) { bm.recycle(); return; } done.got(a); })) bm.recycle();
+            if (!main.post(() -> {
+                if (stopped) { bm.recycle(); return; }
+                if (journal != null) journal.look(System.currentTimeMillis(), StepJournal.seen(a.scene, a.exitDialog, a.avatarTop, a.ticker,
+                        a.cross != null, a.arrow != null, a.ringCenters.size(), a.title), bm);
+                done.got(a);
+            })) bm.recycle();
         });
         if (!posted) { bm.recycle(); stop(false, "Рабочий поток скрипта остановлен"); }
     }
@@ -1882,12 +1890,25 @@ final class ScriptRunner {
 
     private void save(Bitmap bm, String key) {
         pendingSaves++;
+        final StepJournal.Event je = journal == null ? null : journal.shot(System.currentTimeMillis(), key, journalJpeg(bm), bm);
         boolean queued = CaptureService.saveVerifiedFrame(bm, key, saved -> {
             pendingSaves--;
             if (saved) shots++; else saveFailures++;
+            StepJournal.saved(je, saved);
             maybeFinish();
         });
-        if (!queued) { pendingSaves--; saveFailures++; }
+        if (!queued) { pendingSaves--; saveFailures++; StepJournal.saved(je, false); }
+    }
+    /** Уменьшенная (½) копия снимка для отчёта по шагам; null — не удалось. */
+    private static byte[] journalJpeg(Bitmap bm) {
+        Bitmap sm = null;
+        try {
+            if (bm == null || bm.isRecycled()) return null;
+            sm = Bitmap.createScaledBitmap(bm, Math.max(1, bm.getWidth() / 2), Math.max(1, bm.getHeight() / 2), true);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(48 * 1024);
+            return sm.compress(Bitmap.CompressFormat.JPEG, 70, out) ? out.toByteArray() : null;
+        } catch (RuntimeException | OutOfMemoryError e) { return null; }
+        finally { if (sm != null && sm != bm) sm.recycle(); }
     }
 
     // ---------- жесты ----------
@@ -1900,9 +1921,16 @@ final class ScriptRunner {
     private Object activeTouch;
 
     private void touch(final float x0, final float y0, final float x1, final float y1, final long ms, final long hold, final Runnable then) {
+        if (journal != null && !stopped) {
+            DisplayMetrics dm = metrics(); long now = System.currentTimeMillis();
+            if (Math.abs(x1 - x0) < 8 && Math.abs(y1 - y0) < 8) journal.tap(now, x0, y0, dm.widthPixels, dm.heightPixels);
+            else journal.swipe(now, x0, y0, x1, y1, ms, hold, dm.widthPixels, dm.heightPixels);
+        }
         gestureGuarded(done -> AutoTapService.swipeHold(x0, y0, x1, y1, ms, hold, done), then);
     }
     private void pinchGesture(final float[][] s, final long ms, final Runnable then) {
+        if (journal != null && !stopped) journal.pinch(System.currentTimeMillis(),
+                Math.hypot(s[0][2] - s[1][2], s[0][3] - s[1][3]) < Math.hypot(s[0][0] - s[1][0], s[0][1] - s[1][1]));
         gestureGuarded(done -> AutoTapService.pinch(s[0], s[1], ms, done), then);
     }
     private interface Sender { boolean send(AutoTapService.Done done); }
@@ -1932,6 +1960,7 @@ final class ScriptRunner {
     private void back(final Runnable then) {
         if (!safe()) return;
         gestures++;
+        if (journal != null) journal.back(System.currentTimeMillis());
         if (!AutoTapService.back()) { stop(false, "Не удалось нажать «Назад»"); return; }
         then.run();
     }
@@ -1950,8 +1979,11 @@ final class ScriptRunner {
     private DisplayMetrics metrics() { DisplayMetrics dm = new DisplayMetrics(); wm.getDefaultDisplay().getRealMetrics(dm); return dm; }
     private float[] frac(double fx, double fy) { DisplayMetrics dm = metrics(); return new float[]{(float) (fx * dm.widthPixels), (float) (fy * dm.heightPixels)}; }
     private void post(Runnable r, long delay) { if (!stopped && !main.postDelayed(r, delay)) stop(false, "Не удалось запланировать шаг скрипта"); }
-    private void setStatus(String s) { status = s; main.post(() -> cb.onStatusChanged(s)); }
-    private void note(String s) { if (log.length() < LOG_MAX) log.append(log.length() == 0 ? "" : "; ").append(s); }
+    private void setStatus(String s) { status = s; if (journal != null) journal.step(System.currentTimeMillis(), s); main.post(() -> cb.onStatusChanged(s)); }
+    private void note(String s) {
+        if (log.length() < LOG_MAX) log.append(log.length() == 0 ? "" : "; ").append(s);
+        if (journal != null) journal.note(System.currentTimeMillis(), s);
+    }
     static String sceneName(String scene) {
         if ("CITY".equals(scene)) return "город";
         if ("WORLD_MAP".equals(scene)) return "карта мира";
@@ -1960,6 +1992,7 @@ final class ScriptRunner {
 
     private boolean finalClean; private String finalMessage;
     private void stop(boolean clean, String msg) {
+        if (journal != null && !stopped) journal.step(System.currentTimeMillis(), "Остановка: " + msg);
         synchronized (hideLock) {
             if (stopped) return;
             stopped = true;
@@ -1983,6 +2016,27 @@ final class ScriptRunner {
             script.id, script.version, script.source, finalMessage, shots, saveFailures == 0 ? "" : ", не сохранено " + saveFailures, gestures, routeReads, log);
         try { ProfileDb.get(ctx).addChange(summary); } catch (RuntimeException ignored) { }
         final String msg = finalMessage + (saveFailures == 0 ? "" : " · не сохранено снимков: " + saveFailures);
-        main.post(() -> cb.onFinished(finalClean && saveFailures == 0, msg, shots));
+        final StepJournal j = journal;
+        if (j == null) { main.post(() -> cb.onFinished(finalClean && saveFailures == 0, msg, shots)); return; }
+        j.end(System.currentTimeMillis(), msg, finalClean && saveFailures == 0);
+        final String head = String.format(Locale.ROOT, "Итог: %s. Снимков сохранено %d, жестов %d, в профиль записано %d.", msg, shots, gestures, routeReads);
+        // Отчёт по шагам — файл steps_<скрипт>_… в папке снимков: уходит в архив вместе с ними (и в «Экспорт»)
+        new Thread(() -> {
+            boolean wrote = writeSteps(j, head);
+            main.post(() -> cb.onFinished(finalClean && saveFailures == 0, msg, shots + (wrote ? 1 : 0)));
+        }, "helper-steps-report").start();
+    }
+    private boolean writeSteps(StepJournal j, String head) {
+        java.io.File tmp = null;
+        try {
+            java.io.File dir = ctx.getExternalFilesDir("scan");
+            if (dir == null) return false;
+            String id = script.id.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+            java.io.File out = new java.io.File(dir, "steps_" + id + "_" + System.currentTimeMillis() + "_" + java.util.UUID.randomUUID().toString().substring(0, 8) + ".html");
+            tmp = new java.io.File(dir, out.getName() + ".tmp");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) { o.write(j.htmlBytes(head, java.util.TimeZone.getDefault())); }
+            return tmp.renameTo(out);
+        } catch (Exception | OutOfMemoryError e) { return false; }
+        finally { if (tmp != null && tmp.exists()) tmp.delete(); }
     }
 }

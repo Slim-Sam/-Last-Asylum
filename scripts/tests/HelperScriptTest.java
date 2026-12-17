@@ -1180,6 +1180,43 @@ public class HelperScriptTest {
                         && lj.getJSONObject("nodes").getInt("3206") == 1,
                         "дерево лорда 17.12: 35 из 35 (ряд 60 над плашкой 55, «0/5» со снегом/краем значка) — " + lj);
             }
+            { // игрок 17.12: простой отчёт по шагам — каждый кадр проверки, жест с причиной, снимок под текстом, один HTML
+                StepJournal sj = new StepJournal("Обход города", 1797490440000L);
+                Object frA = new Object(), frB = new Object();
+                sj.step(1797490441000L, "Лаборатория: нажимаю здание");
+                sj.look(1797490442000L, StepJournal.seen("CITY", false, 120, false, false, false, 0, ""), frA);
+                sj.tap(1797490443000L, 360, 640, 720, 1280);
+                sj.step(1797490444000L, "Лаборатория: прокрутка · 1");
+                sj.look(1797490445000L, StepJournal.seen("UNKNOWN", false, -1, false, false, true, 0, "lab"), frB);
+                byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3, 4};
+                StepJournal.Event se = sj.shot(1797490445100L, "lab_research_1", jpg, frB);
+                StepJournal.saved(se, true);
+                StepJournal.Event lost = sj.shot(1797490445200L, "lab_research_u9", null, null);
+                StepJournal.saved(lost, false);
+                sj.swipe(1797490446000L, 360, 1000, 360, 600, 600, 0, 720, 1280);
+                sj.note(1797490447000L, "lab scroll end t1=3");
+                sj.note(1797490447100L, "start city_sweep v15");
+                sj.end(1797490448000L, "«Обход города» выполнен", true);
+                String sh = sj.html("Итог: проверка", java.util.TimeZone.getTimeZone("Asia/Novosibirsk"));
+                ok(sh.startsWith("<!DOCTYPE html>") && sh.contains("<meta charset=\"utf-8\">")
+                        && sh.contains("Лаборатория: нажимаю здание") && sh.contains("Снимок экрана для проверки — вижу: город") && sh.contains("в архив не сохранялся")
+                        && sh.contains("📷 Снимок экрана — вижу: окно «Лаборатория»") && sh.contains("data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(jpg))
+                        && sh.contains("lab_research_1 — сохранён в архив") && sh.contains("снимок «lab_research_u9» — НЕ сохранился") && sh.contains("Нажатие: в середине по центру (360, 640)")
+                        && sh.contains("зачем: Лаборатория: нажимаю здание") && sh.contains("Свайп снизу вверх") && sh.contains("зачем: Лаборатория: прокрутка · 1")
+                        && sh.contains("Конец списка на вкладке 1: после прокрутки 3") && !sh.contains("start city_sweep") && sh.contains("✅ «Обход города» выполнен")
+                        && sh.contains("13:54:01") && sh.contains("снимков сохранено 1 из 2"),
+                        "отчёт по шагам: шаги, «что вижу» на каждом кадре (даже несохранённом), жест + зачем, снимок внутри файла");
+                boolean b64ok = true; java.util.Random rnd = new java.util.Random(17);
+                for (int len = 0; len < 40; len++) { byte[] d = new byte[len]; rnd.nextBytes(d); b64ok &= StepJournal.b64(d).equals(java.util.Base64.getEncoder().encodeToString(d)); }
+                ok(b64ok, "base64 отчёта по шагам = java.util.Base64 (своя реализация: minSdk 24)");
+                ok("окно игры «Выйти из игры?»".equals(StepJournal.seen("CITY", true, 1, false, false, false, 0, ""))
+                        && "кольцо кнопок вокруг здания (3), сверху бегущая строка".equals(StepJournal.seen("CITY", false, -1, true, false, false, 3, ""))
+                        && "окно «Дерево навыков лорда»".equals(StepJournal.seen("UNKNOWN", false, -1, false, false, true, 0, "lord_tree")),
+                        "«что вижу» простыми словами: диалог выхода, кольцо, окно по заголовку");
+                ok("Здание пройдено: статуи — не заходил: по прошлому чтению всё на максимуме (перепроверка раз в неделю)".equals(StepJournal.human("visit temple: statue=max"))
+                        && "Здание пройдено: наставники — прочитано".equals(StepJournal.human("visit hall: mentors=ok")),
+                        "заметка «visit …» простыми словами (Храм на максимуме — не заходил)");
+            }
             // r75 (16.12): «Атакующая тактика» открылась не с начала — золотая «MAX» (Доп. казарма) на рамке читается по сетке рядов
             Bitmap atk = load(new File(raw, "lt17_attack_r75.raw")); int[] atkp = pixels(atk);
             LabTreeReader.Page ap = LabTreeReader.page(atk, atkp, HelperScript.backArrow(atkp, atk.getWidth(), atk.getHeight()));

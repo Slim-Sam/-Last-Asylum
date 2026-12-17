@@ -49,7 +49,7 @@ public final class ProfileUploader {
     static boolean clearToken(Context c){return c.getSharedPreferences(SETTINGS,0).edit().remove("verified_override").commit();}
     public static boolean hasToken(Context c){return !token(c).isEmpty();}
     public static boolean isRunning(){return RUNNING.get();}
-    private static boolean isScan(File f){String n=f.getName().toLowerCase(Locale.US);return f.isFile()&&(n.endsWith(".png")||n.endsWith(".jpg")||n.endsWith(".jpeg")||n.endsWith(".webp")||n.endsWith(".img")||n.endsWith(".mp4"));}
+    private static boolean isScan(File f){String n=f.getName().toLowerCase(Locale.US);return f.isFile()&&(n.endsWith(".png")||n.endsWith(".jpg")||n.endsWith(".jpeg")||n.endsWith(".webp")||n.endsWith(".img")||n.endsWith(".mp4")||n.endsWith(".html"));} // .html — отчёт по шагам (StepJournal)
     private static boolean isVideo(File f){return isScan(f)&&f.getName().toLowerCase(Locale.US).endsWith(".mp4");}
     private static JSONObject verified(SharedPreferences p){try{return "private_v2".equals(p.getString("verified_route",""))?new JSONObject(p.getString("verified","{}")):new JSONObject();}catch(Exception e){return new JSONObject();}}
     private static Set<String> legacy(SharedPreferences p){return new HashSet<>(p.getStringSet("files",Collections.emptySet()));}
