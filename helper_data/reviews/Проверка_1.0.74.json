@@ -2,7 +2,7 @@
   "version": "1.0.74",
   "version_code": 74,
   "baseline_release": "helper-v1.0.73",
-  "status": "checked",
+  "status": "published",
   "checks": [
     {
       "suite": "scripts/test_account_observations.py",
@@ -732,5 +732,18 @@
     "VIP bonus rows are not OCR-read (scrolling list, «2.5%» vs «25%»): bonuses come from the game table for the level read from ribbon + title.",
     "test_cnn_vision_and_route: 20:9 composite popups' «Бонус снаряжения» hidden in the test (synthetic warm cache rows would be rejected as stale since 4992dfc)."
   ],
-  "publication_status": "pending"
+  "publication_status": "published_verified",
+  "publication": {
+    "source_sha": "32427ffa1455227cd50f071573b77964f378f749",
+    "run_id": 50045409101,
+    "publish_job_id": 154278046353,
+    "courier_run_id": 50048358532,
+    "run_conclusion": "success",
+    "release": "helper-v1.0.74",
+    "asset": "Asylum_Helper_1.0.74.apk",
+    "size": 3433146,
+    "sha256": "999a0fe70eda65694cc65834ee3822cf905267f78a9c8dfea8b2cd04d4326bd7",
+    "signing_cert_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "verified_by": "GitHub API asset digest + publish job step conclusions (Actions log host not reachable from sandbox)"
+  }
 }
