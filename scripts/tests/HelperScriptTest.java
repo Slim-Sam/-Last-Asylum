@@ -763,7 +763,7 @@ public class HelperScriptTest {
         {
             RuTextOcrCnn vocr = RuTextOcrCnn.fromBytes(Files.readAllBytes(new File(a[0], "ru_ocr_cnn.bin").toPath()));
             File[] vfs = raw.listFiles(); java.util.Arrays.sort(vfs);
-            int vRead = 0, vSeen = 0; StringBuilder vBad = new StringBuilder();
+            int vRead = 0, vSeen = 0, vTap = 0; StringBuilder vBad = new StringBuilder(), vTapBad = new StringBuilder();
             for (File vf : vfs) {
                 String vn = vf.getName();
                 if (!vn.endsWith(".raw") || !(vn.startsWith("sweep65_") || vn.startsWith("phone66_") || vn.startsWith("bs67_")
@@ -774,7 +774,17 @@ public class HelperScriptTest {
                 vSeen++;
                 VipBadge.Read vr = VipBadge.readFull(vpx, vb.getWidth(), vb.getHeight(), vtop, vocr);
                 if (vr.level == 11) vRead++; else if (vr.level >= 0) vBad.append(vn).append(' ').append(vr).append("; ");
+                if (vr.level == 11) { // нажатие короны (игрок 17.12): в окрестности точки — тёплые пиксели короны, а не снег
+                    float[] vt = HelperScript.vipTap(vtop, vb.getWidth()); int warm = 0, all = 0, rr = Math.max(3, Math.round(8 * vb.getWidth() / 720f));
+                    for (int dy = -rr; dy <= rr; dy += 2) for (int dx = -rr; dx <= rr; dx += 2) {
+                        int c = vpx[Math.round(vt[1] + dy) * vb.getWidth() + Math.round(vt[0] + dx)], cr = (c >> 16) & 255, cg = (c >> 8) & 255, cb = c & 255;
+                        all++; if (cr >= 150 && cr - cb >= 60) warm++;
+                    }
+                    if (warm * 2 < all) vTapBad.append(vn).append(' ').append(warm).append('/').append(all).append("; ");
+                    vTap++;
+                }
             }
+            ok(vTap >= 20 && vTapBad.length() == 0, "корона VIP: точка нажатия на короне на " + vTap + " кадрах " + vTapBad);
             // игрок — VIP 11 на всех кадрах; значок под баннером/портретом — «не прочитан», но не другое число
             ok(vBad.length() == 0 && vRead >= 20 && vRead * 10 >= vSeen * 7, "значок VIP: 11 на " + vRead + " из " + vSeen + " кадров города, ошибок нет " + vBad);
             ok(VipBadge.share("Здоровье героя-колдуна↑", 11) == 250 && VipBadge.share("Скорость создания снаряжения героя↑", 11) == 3000

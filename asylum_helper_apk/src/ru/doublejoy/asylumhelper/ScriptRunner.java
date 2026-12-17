@@ -495,7 +495,7 @@ final class ScriptRunner {
      * «Подробности мощи» (снимок сверху и после прокрутки; строки сразу идут в профиль мощи) → крестики до города.
      * Окно «Усиление» (рейтинг SSS, «лучше, чем …%») игрок 15.12 убрал: для расчётов не нужно — не открывается.
      *
-     * Нажимает ТОЛЬКО: аватар, число мощи и белый крестик окна. «Усиление!», лайки, правка имени, «Аккаунт»,
+     * Нажимает ТОЛЬКО: аватар, число мощи, корону VIP (только если значок не прочитался) и белый крестик окна. «Усиление!», лайки, правка имени, «Аккаунт»,
      * «Настройки» не нажимаются; список прокручивается проведением в левой половине окна, вдали от кнопок. Закрытие — крестиком (игрок 15.12); «Назад» —
      * только когда открыто окно без крестика (не на городе: там «Назад» спрашивает «Выйти из игры?»), окно выхода
      * закрывается одним «Назад» (= «Отмена»). Что-то пошло не так — снимок и переход к следующему шагу, если город
@@ -508,7 +508,7 @@ final class ScriptRunner {
         int closes, backsUsed, scrolled, banners; int[] prev; float[] cross0;
         Profile(JSONObject st) { this.st = st; key = st.optString("key"); scrolls = st.optInt("scrolls", 4); wait = st.optLong("wait", 1800); }
 
-        int vip1 = -1;
+        int vip1 = -1; boolean vipDone, vipNeedTap, vipTapped;
         void begin() { wantVip = true; find(0); }
         /**
          * Уровень VIP (игрок 16.12: «его же видно в городе»): значок читается на двух кадрах города — перед аватаром и
@@ -517,10 +517,35 @@ final class ScriptRunner {
         private void vipSeen(Analysis a, boolean second) {
             if (a.vipNote != null) note("profile " + a.vipNote);
             if (!second) { vip1 = a.vip; return; }
-            wantVip = false;
+            wantVip = false; vipDone = true;
             if (a.vip >= 0 && a.vip == vip1) {
                 try { storeRoute("vip", null, new JSONObject().put("level", a.vip)); } catch (Exception ignored) { }
-            } else if (a.vip >= 0 || vip1 >= 0) note("profile VIP не подтверждён: " + vip1 + " / " + a.vip);
+            } else {
+                if (a.vip >= 0 || vip1 >= 0) note("profile VIP не подтверждён: " + vip1 + " / " + a.vip);
+                vipNeedTap = true; // игрок 17.12: «если VIP не читается, на него можно нажать»
+            }
+        }
+        /**
+         * Значок VIP в городе не прочитался (телефон 16.12: «нет текста» на обоих кадрах) — нажать корону и снять окно
+         * VIP (снимок prof_vip, рядом prof_vip_city — сам значок, по нему разобрать, почему не читается). Окно
+         * закрывается крестиком/«←», как остальные. Уровень из окна в базу пока не пишется: образца окна ещё нет.
+         */
+        private void tapVip(Bitmap bm, Analysis a) {
+            vipTapped = true;
+            save(bm, key + "_vip_city");
+            float[] p = HelperScript.vipTap(a.avatarTop, bm.getWidth());
+            float fx = p[0] / bm.getWidth(), fy = p[1] / bm.getHeight(); bm.recycle();
+            setStatus("Профиль: VIP на значке не читается — нажимаю корону VIP");
+            tapThen(fx, fy, () -> onVip(0));
+        }
+        private void onVip(final int retry) {
+            look((bm, a) -> {
+                boolean win = !"CITY".equals(a.scene) && (a.cross != null || a.arrow != null);
+                note("profile VIP window cross=" + (a.cross != null) + " arrow=" + (a.arrow != null) + " scene=" + a.scene);
+                if (!win && retry == 0 && !a.exitDialog) { bm.recycle(); post(() -> onVip(1), 1200); return; }
+                save(bm, key + (win ? "_vip" : "_vip_none")); bm.recycle();
+                closeAll(this::openPower);
+            });
         }
         private void find(final int attempt) {
             setStatus("Профиль: ищу аватар");
@@ -561,7 +586,8 @@ final class ScriptRunner {
         private void openPower() {
             look((bm, a) -> {
                 if (!"CITY".equals(a.scene) || a.avatarTop < 0) { save(bm, key + "_nopower"); bm.recycle(); finish("мощь под аватаром не видна"); return; }
-                vipSeen(a, true);
+                if (!vipDone) vipSeen(a, true);
+                if (vipNeedTap && !vipTapped) { tapVip(bm, a); return; }
                 float[] p = HelperScript.powerTap(a.avatarTop, bm.getWidth());
                 float fx = p[0] / bm.getWidth(), fy = p[1] / bm.getHeight(); bm.recycle();
                 setStatus("Профиль: нажимаю общую мощь");

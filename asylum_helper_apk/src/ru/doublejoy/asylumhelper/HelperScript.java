@@ -610,6 +610,8 @@ final class HelperScript {
     /** Центр аватара (пиксели) по верху рамки. */
     static float[] avatarTap(int top, int w) { float k = w / 720f; return new float[]{57 * k, top + 47 * k}; }
     /** Число общей мощи под аватаром (на кадрах: BlueStacks «143,106,098» y 112, телефон «141,542,585» y 188). */
+    /** Корона VIP под аватаром (лента «VIP N» ≈ top+212…262, x 15…105 при 720): середина короны над лентой. */
+    static float[] vipTap(int top, int w) { float k = w / 720f; return new float[]{55 * k, top + 195 * k}; }
     static float[] powerTap(int top, int w) { float k = w / 720f; return new float[]{205 * k, top + 102 * k}; }
 
     /**

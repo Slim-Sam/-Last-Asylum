@@ -98,7 +98,9 @@ def static_checks():
     # profile (15.12): taps only the avatar, the power number and the close cross; «Усиление» removed by the player (not needed)
     prof = runner[runner.index('private final class Profile'):runner.index('private interface Looked')]
     assert prof.count('touch(') == 2 and prof.count('touch(px[0], px[1], px[0], px[1], 60, 0') == 1, 'profile: one tap helper + one list drag'
-    assert prof.count('tapThen(') == 6, 'profile taps: avatar, power, cross (+ 2 helper definitions and 1 delegation)'
+    assert prof.count('tapThen(') == 7, 'profile taps: avatar, power, VIP crown, cross (+ 2 helper definitions and 1 delegation)'
+    # player 17.12: the VIP crown is tapped only when the city badge was not confirmed, once per sweep
+    assert 'vipNeedTap = true; // игрок 17.12' in prof and 'if (vipNeedTap && !vipTapped) { tapVip(bm, a); return; }' in prof
     assert 'HelperScript.avatarTap(a.avatarTop' in prof and 'HelperScript.powerTap(a.avatarTop' in prof
     assert 'boost' not in prof.lower() and 'boostButton' not in runner, 'the «Усиление» window is never opened'
     assert 'float[] p = a.cross != null ? a.cross : a.arrow;' in prof and 'Вперед' not in prof.replace('«Вперед»', ''), 'close: the window cross (or «←») only'
