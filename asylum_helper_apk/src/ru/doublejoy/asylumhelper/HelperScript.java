@@ -32,7 +32,13 @@ final class HelperScript {
      * заголовком, «›» следующей страницы, прокрутка), закрывает крестиком/стрелкой/пустым снегом. APK 1.0.68 знает
      * схему 4 и такой скрипт отклонит.
      */
-    static final int SCHEMA = 5;
+    /**
+     * 6 (17.12) — шаг run: набор скриптов. Скрипт-набор не содержит жестов сам по себе: каждый шаг run называет id
+     * другого скрипта из доступных (подскрипты обхода города, «Обход города», другие наборы), и Помощник выполняет
+     * их по порядку — один за другим. Это данные, не код: APK выполняет только известные шаги. Глубина вложенности
+     * ограничена ({@link ScriptRunner#MAX_RUN_DEPTH}), циклы отклоняются.
+     */
+    static final int SCHEMA = 6;
     static final int MAX_BYTES = 64 * 1024;
     static final int MAX_STEPS = 60;
     /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
@@ -74,6 +80,7 @@ final class HelperScript {
             if (schema < 3 && "probe".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": probe — только в схеме 3 (старая разведка собирала ресурсы)");
             if (schema < 4 && "profile".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": profile — только в схеме 4");
             if (schema < 5 && "visit".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": visit — только в схеме 5");
+            if (schema < 6 && "run".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": run — только в схеме 6 (наборы скриптов)");
             try { actions += validateStep(st); }
             catch (IllegalArgumentException e) { throw new IllegalArgumentException("шаг " + (i + 1) + ": " + e.getMessage()); }
         }
@@ -150,6 +157,11 @@ final class HelperScript {
                 return (corner + 1) * 2 + c * rows * 3;
             }
             case "visit": return validateVisit(st);
+            case "run": {
+                String rid = st.optString("id", "");
+                if (!rid.matches(ID_RE)) throw new IllegalArgumentException("run.id: [a-z0-9_], до 40 символов");
+                return 1;
+            }
             default:
                 throw new IllegalArgumentException("неизвестный шаг «" + op + "»");
         }

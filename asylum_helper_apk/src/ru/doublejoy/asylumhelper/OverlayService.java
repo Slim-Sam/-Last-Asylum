@@ -91,6 +91,11 @@ public class OverlayService extends Service {
     /** Уроки: название вводит игрок; ключ файлов lesson_<латиница>_<хеш>. typing — открыта клавиатура, окно временно фокусируемое. */
     private String lesson,lessonKey;
     private boolean typing,customLesson;
+    /** Наборы скриптов (17.12): источник «Обхода города» — "auto" (как раньше) или id набора. Редактор набора. */
+    private String citySweepSource="auto";
+    private boolean setEditor;
+    private String setTitle="";
+    private final List<String> setOrder=new ArrayList<>();
     /** Каталог уроков ассистента (03.12.2026): каждый урок — путь к экрану с данными; из урока делается маршрут, по которому Помощник сам снимает и шлёт эти данные.
      *  Ключ постоянный (lesson_<код>), чтобы повторные записи одного урока складывались вместе. Последний пункт — «Своё…» с полем ввода. */
     static final String[] LESSON_KEYS={"lesson_heroes","lesson_squads","lesson_troops","lesson_buildings","lesson_research","lesson_crow","lesson_relics","lesson_bag","lesson_power",
@@ -151,6 +156,7 @@ public class OverlayService extends Service {
         if(Build.VERSION.SDK_INT>=28)lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         loadHeroes();
         JSONArray ls=ProfileUploader.lessons(this);JSONObject last=ls.optJSONObject(0);if(last!=null){lesson=last.optString("title",null);lessonKey=last.optString("key",null);}
+        citySweepSource=getSharedPreferences("script_settings",0).getString("city_sweep_source","auto");
         duty=new Duty(this,new Duty.Host(){
             public boolean runRoute(JSONObject route,Duty.Done done){org.json.JSONArray one=new org.json.JSONArray();one.put(route);return play(one,done,false);}
             public void changed(){render();}
@@ -320,6 +326,7 @@ public class OverlayService extends Service {
                 options(card,names,catLabel(heroCat),i->{heroCat=hcats.get(i);menu=0;render();});}
             else if(menu==5)autoMenu(card,path);
             else if(menu==7)scriptList(card);
+            else if(menu==8)setsMenu(card);
             else if(menu==6&&lessonPath){final List<String> titles=new ArrayList<>(),lkeys=new ArrayList<>();
                 for(int i=0;i<LESSON_KEYS.length;i++){titles.add(LESSON_TITLES[i]);lkeys.add(LESSON_KEYS[i]);}
                 JSONArray ls=ProfileUploader.lessons(this); // свои уроки игрока, записанные раньше
@@ -615,7 +622,7 @@ public class OverlayService extends Service {
      * GitHub) и с 16.12 «Король демонов» (пока только план состава и вещей). Чужие id в список не попадают.
      * Повторное нажатие на идущий — стоп.
      */
-    static final String[] SCRIPT_IDS={"city_sweep"};
+    static final String[] SCRIPT_IDS={"city_sweep","city_profile","city_temple","city_hall","city_res","city_sanct","city_lord","city_relics","city_crow","city_lab"};
     private void scriptList(LinearLayout card){
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(4);card.addView(box,bp);
         boolean runningCnn=cnnInspector!=null&&cnnInspector.running(),finishingCnn=cnnInspector!=null&&!runningCnn;
@@ -632,7 +639,14 @@ public class OverlayService extends Service {
             boolean mine=scriptRunner!=null&&scriptRunner.running()&&sc.title.equals(scriptRunner.title());
             Button run=button(mine?"■ Остановить: "+sc.title:"▶ "+sc.title+" · v"+sc.version,mine?0xff7f1d1d:0xff166534,mine?0xfff87171:0xff86efac);
             run.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);row.addView(run,new LinearLayout.LayoutParams(-1,-1));
-            run.setOnClickListener(v->startOrStopScript(sc));
+            run.setOnClickListener(v->{
+                // Источник «Обход города»: если задан набор — запускаем его, иначе сам city_sweep (как раньше).
+                HelperScript toRun=sc;
+                if("city_sweep".equals(sc.id)&&!"auto".equals(citySweepSource)){
+                    for(HelperScript s:ScriptSets.load(this)) if(s.id.equals(citySweepSource)){toRun=s;break;}
+                }
+                startOrStopScript(toRun);
+            });
         }
         if(!city){TextView t=text("«Обход города» не загружен (скрипт новее этого APK) — обнови скрипты или APK",10,0xfffca5a5);t.setPadding(dp(3),dp(4),0,0);box.addView(t);}
         // 16.12 (игрок): «Король демонов» — Помощник сам решает пятёрку отряда 1 и раскладку мечей/наручей.
@@ -664,8 +678,124 @@ public class OverlayService extends Service {
         LinearLayout drow=new LinearLayout(this);LinearLayout.LayoutParams dp2=new LinearLayout.LayoutParams(-1,dp(32));dp2.topMargin=dp(4);box.addView(drow,dp2);
         Button dl=button(RemoteScripts.isRunning()?"⏳ Загрузка…":"⬇ Обновить скрипты из GitHub",0xff334155,0xff94a3b8);
         drow.addView(dl,new LinearLayout.LayoutParams(-1,-1));dl.setOnClickListener(v->fetchScripts());
+        LinearLayout setrow=new LinearLayout(this);LinearLayout.LayoutParams spr=new LinearLayout.LayoutParams(-1,dp(34));spr.topMargin=dp(4);box.addView(setrow,spr);
+        Button setsBtn=button(setsMenuLabel(),0xff334155,0xff94a3b8);setsBtn.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);setrow.addView(setsBtn,new LinearLayout.LayoutParams(-1,-1));
+        setsBtn.setOnClickListener(v->{menu=8;render();});
         TextView hint=text("Запуск с карточки героя (герои) или из города (город). Нажатие на идущий скрипт — стоп.",9,0xff94a3b8);hint.setPadding(dp(3),dp(3),0,0);box.addView(hint);
     }
+    /** Подпись кнопки «Наборы скриптов»: сколько наборов + текущий источник обхода города. */
+    private String setsMenuLabel(){
+        List<HelperScript> sets=ScriptSets.load(this);
+        String src=ScriptSets.sourceLabel(this,citySweepSource);
+        return "🧩 Наборы скриптов · "+sets.size()+" · обход города: "+src;
+    }
+    /** Все запускаемые скрипты: загруженные (подскрипты города, «Обход города») + наборы игрока. */
+    private List<HelperScript> runnableScripts(){
+        List<HelperScript> out=new ArrayList<>(RemoteScripts.available(this));
+        for(HelperScript s:ScriptSets.load(this)) if(!containsId(out,s.id)) out.add(s);
+        return out;
+    }
+    private static boolean containsId(List<HelperScript> l,String id){for(HelperScript s:l)if(s.id.equals(id))return true;return false;}
+
+    /** «Настройки скриптов»: источник обхода города, список наборов (запуск/редактирование/удаление), создание. */
+    private void setsMenu(LinearLayout card){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(4);card.addView(box,bp);
+        if(setEditor){setEditorBox(box);return;}
+        // Источник «Обход города»
+        TextView srcLbl=text("Источник «Обход города»:",11,0xffcbd5e1);srcLbl.setPadding(dp(3),dp(3),0,0);box.addView(srcLbl);
+        String[] srcNames=new String[ScriptSets.load(this).size()+1];
+        srcNames[0]="Авто (как раньше)";
+        List<HelperScript> sets=ScriptSets.load(this);
+        for(int i=0;i<sets.size();i++)srcNames[i+1]=sets.get(i).title;
+        String curSrc="auto".equals(citySweepSource)?"Авто (как раньше)":String.valueOf(citySweepSource);
+        final String[] curSrcArr={curSrc};
+        for(int i=0;i<srcNames.length;i++){final int idx=i;
+            LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(32));rp.topMargin=dp(2);box.addView(row,rp);
+            boolean on=srcNames[i].equals(curSrcArr[0]);
+            Button b=button(srcNames[i]+(on?" ✓":""),on?0xff065f46:0xff171f30,0xff64748b);b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);row.addView(b,new LinearLayout.LayoutParams(-1,-1));
+            b.setOnClickListener(v->{
+                if(idx==0)citySweepSource="auto";else citySweepSource=sets.get(idx-1).id;
+                saveCitySweepSource();Toast.makeText(this,"Источник обхода города: "+ScriptSets.sourceLabel(this,citySweepSource),Toast.LENGTH_SHORT).show();render();
+            });
+        }
+        // Список наборов
+        TextView lbl=text("Наборы (запускаются по порядку):",11,0xffcbd5e1);lbl.setPadding(dp(3),dp(6),0,dp(2));box.addView(lbl);
+        List<HelperScript> all=ScriptSets.load(this);
+        if(all.isEmpty()){TextView e=text("Наборов ещё нет. Жми «＋ Создать набор».",10,0xff94a3b8);e.setPadding(dp(3),dp(3),0,0);box.addView(e);}
+        for(HelperScript s:all){
+            final String sid=s.id;
+            LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(34));rp.topMargin=dp(3);box.addView(row,rp);
+            Button run=button("▶ "+s.title,0xff166534,0xff86efac);run.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);row.addView(run,new LinearLayout.LayoutParams(0,-1,1.4f));
+            run.setOnClickListener(v->startOrStopScript(s));
+            Button edit=button("✎",0xff334155,0xff94a3b8);add(row,edit,dp(40),34);
+            edit.setOnClickListener(v->{setEditor=true;setTitle=s.title;setOrder.clear();loadSetOrder(sid);menu=8;render();});
+            Button del=button("✕",0xff7f1d1d,0xfff87171);add(row,del,dp(40),34);
+            del.setOnClickListener(v->{ScriptSets.remove(this,sid);Toast.makeText(this,"Набор «"+s.title+"» удалён",Toast.LENGTH_SHORT).show();render();});
+        }
+        LinearLayout crow=new LinearLayout(this);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(34));cp.topMargin=dp(6);box.addView(crow,cp);
+        Button add=button("＋ Создать набор",0xff065f46,0xff6ee7b7);add.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);crow.addView(add,new LinearLayout.LayoutParams(-1,-1));
+        add.setOnClickListener(v->{setEditor=true;setTitle="";setOrder.clear();menu=8;render();});
+        TextView hint=text("Подскрипты обхода города — в списке «Скрипт ▼» выше. Набор — это упорядоченный список скриптов.",9,0xff94a3b8);hint.setPadding(dp(3),dp(4),0,0);box.addView(hint);
+    }
+    /** Редактор набора: название + список скриптов в порядке выполнения. */
+    private void setEditorBox(LinearLayout box){
+        LinearLayout trow=new LinearLayout(this);trow.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,dp(36));tp.topMargin=dp(4);box.addView(trow,tp);
+        final EditText edit=new EditText(this);edit.setText(setTitle);edit.setHint("Название набора");edit.setTextSize(12);edit.setTextColor(0xfff8fafc);edit.setHintTextColor(0xff94a3b8);
+        edit.setSingleLine(true);edit.setImeOptions(EditorInfo.IME_ACTION_NEXT);edit.setBackground(bg(0xff0f172a,0xff64748b,7));edit.setPadding(dp(8),0,dp(8),0);
+        Button back=button("← Наборы",0xff171f30,0xff64748b);trow.addView(back,new LinearLayout.LayoutParams(dp(70),dp(36)));
+        trow.addView(edit,new LinearLayout.LayoutParams(0,-1,1f));
+        back.setOnClickListener(v->{setEditor=false;menu=8;render();});
+        edit.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_UP&&!typing)startTyping(edit);return false;});
+        // Список скриптов в порядке: перемещение вверх/вниз, удаление
+        TextView lbl=text("Порядок выполнения (▲▼ — порядок, ✕ — убрать):",11,0xffcbd5e1);lbl.setPadding(dp(3),dp(6),0,dp(2));box.addView(lbl);
+        for(int i=0;i<setOrder.size();i++){final int idx=i;final String sid=setOrder.get(i);
+            LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(32));rp.topMargin=dp(2);box.addView(row,rp);
+            HelperScript h=findScript(sid);
+            Button up=button("▲",0xff334155,0xff94a3b8),dn=button("▼",0xff334155,0xff94a3b8),rm=button("✕",0xff7f1d1d,0xfff87171);
+            row.addView(up,new LinearLayout.LayoutParams(dp(34),dp(32)));row.addView(dn,new LinearLayout.LayoutParams(dp(34),dp(32)));
+            Button nm=button((h==null?sid:h.title),0xff171f30,0xff64748b);nm.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);row.addView(nm,new LinearLayout.LayoutParams(0,-1,1f));
+            row.addView(rm,new LinearLayout.LayoutParams(dp(34),dp(32)));
+            up.setOnClickListener(v->{if(idx>0){setOrder.add(idx-1,setOrder.remove(idx));render();}});
+            dn.setOnClickListener(v->{if(idx<setOrder.size()-1){setOrder.add(idx+1,setOrder.remove(idx));render();}});
+            rm.setOnClickListener(v->{setOrder.remove(idx);render();});
+        }
+        // Доступные скрипты для добавления
+        TextView addLbl=text("Добавить скрипт:",11,0xffcbd5e1);addLbl.setPadding(dp(3),dp(6),0,dp(2));box.addView(addLbl);
+        ScrollView sv=new ScrollView(this);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(150));sp.topMargin=dp(2);box.addView(sv,sp);
+        LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);sv.addView(grid);
+        for(HelperScript h:runnableScripts()){final String sid=h.id;
+            if(setOrder.contains(sid))continue;
+            Button b=button("＋ "+h.title,0xff1e3a8a,0xff60a5fa);b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,dp(28));gp.topMargin=dp(2);grid.addView(b,gp);
+            b.setOnClickListener(v->{setOrder.add(sid);render();});
+        }
+        // Сохранить / отмена
+        LinearLayout srow=new LinearLayout(this);LinearLayout.LayoutParams sp2=new LinearLayout.LayoutParams(-1,dp(34));sp2.topMargin=dp(6);box.addView(srow,sp2);
+        Button save=button("💾 Сохранить набор",0xff059669,0xff6ee7b7);save.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);srow.addView(save,new LinearLayout.LayoutParams(0,-1,1.3f));
+        Button cancel=button("Отмена",0xff334155,0xff94a3b8);add(srow,cancel,dp(70),34);
+        save.setOnClickListener(v->{
+            String t=edit.getText().toString().trim();
+            if(t.isEmpty()){Toast.makeText(this,"Название набора пустое",Toast.LENGTH_SHORT).show();return;}
+            if(setOrder.isEmpty()){Toast.makeText(this,"Сначала добавьте скрипты в набор",Toast.LENGTH_SHORT).show();return;}
+            HelperScript ns=ScriptSets.create(t,new ArrayList<>(setOrder));
+            List<HelperScript> all=ScriptSets.load(this);all.add(ns);ScriptSets.save(this,all);
+            setEditor=false;Toast.makeText(this,"Набор «"+ns.title+"» создан ("+setOrder.size()+" скриптов)",Toast.LENGTH_LONG).show();render();
+        });
+        cancel.setOnClickListener(v->{setEditor=false;menu=8;render();});
+    }
+    /** Загрузить порядок существующего набора (id скриптов из его шагов run). */
+    private void loadSetOrder(String setId){
+        for(HelperScript s:ScriptSets.load(this)) if(s.id.equals(setId)){
+            org.json.JSONArray st=s.steps;
+            for(int i=0;i<st.length();i++){org.json.JSONObject o=st.optJSONObject(i);if(o!=null&&"run".equals(o.optString("op")))setOrder.add(o.optString("id",""));}
+            return;
+        }
+    }
+    private HelperScript findScript(String id){
+        for(HelperScript s:runnableScripts())if(s.id.equals(id))return s;
+        return null;
+    }
+    private void saveCitySweepSource(){getSharedPreferences("script_settings",0).edit().putString("city_sweep_source",citySweepSource).apply();}
     private String cityStatsText;
     /** Расчёт города по профилю (только чтение базы, ничего не нажимает). */
     static String cityStatsNow(android.content.Context app){

@@ -1,0 +1,47 @@
+{
+  "schema": 5,
+  "id": "city_hall",
+  "title": "Зал чести",
+  "version": 1,
+  "steps": [
+    {
+      "op": "scene",
+      "want": "CITY",
+      "tries": 5
+    },
+    {
+      "op": "visit",
+      "key": "hall",
+      "name": "Зал чести",
+      "x": 577,
+      "y": 376,
+      "wait": 2200,
+      "open": [
+        {
+          "sub": "mentors",
+          "title": "hall",
+          "tabs": [
+            [
+              61,
+              86
+            ],
+            [
+              271,
+              86
+            ],
+            [
+              481,
+              86
+            ]
+          ],
+          "tab_keys": [
+            "warrior",
+            "warlock",
+            "ranger"
+          ],
+          "scrolls": 2
+        }
+      ]
+    }
+  ]
+}

@@ -62,14 +62,28 @@ public class HelperScriptTest {
         ok("temple,hall,res,sanct,lord,relics,crow,lab".equals(route.toString()), "маршрут: Храм → Зал чести → Резиденция → Святилище → Статуя лорда → Зал реликвий → Гнездо ворона → Лаборатория (" + route + ")");
         // 15.12: «Обход города» — один большой скрипт (разведка зданий слита в него), отдельной разведки нет.
         ok(!new File(repoDir, "city_buildings_recon.json").exists(), "отдельного скрипта разведки нет — всё в «Обходе города»");
+        // 17.12: «Обход города» разбит на подскрипты (profile + 8 зданий) + сам city_sweep для «Авто».
+        ok(new File(repoDir, "city_profile.json").exists(), "подскрипт «Профиль» есть");
+        String[] subIds = {"city_profile","city_temple","city_hall","city_res","city_sanct","city_lord","city_relics","city_crow","city_lab"};
+        for (String sid : subIds) {
+            HelperScript sub = HelperScript.parse(read(new File(repoDir, sid + ".json")), "repo");
+            ok(sid.equals(sub.id) && sub.steps.length() == 2, "подскрипт " + sid + ": 2 шага (город → заход)");
+            ok("scene".equals(sub.steps.getJSONObject(0).getString("op")) && "CITY".equals(sub.steps.getJSONObject(0).getString("want")), "подскрипт " + sid + " начинается с города");
+            ok("visit".equals(sub.steps.getJSONObject(1).getString("op")) || "profile".equals(sub.steps.getJSONObject(1).getString("op")), "подскрипт " + sid + ": второй шаг — visit/profile");
+        }
         int scriptFiles = 0;
         for (File f : repoDir.listFiles()) if (f.getName().endsWith(".json")) scriptFiles++;
-        ok(scriptFiles == 1, "в helper_scripts один скрипт города (обход героев встроен в APK)");
+        ok(scriptFiles == subIds.length + 1, "в helper_scripts: «Обход города» + " + subIds.length + " подскриптов (обход героев встроен в APK)");
         ok(new JSONObject(read(new File(repoDir, "city_sweep.json"))).getInt("schema") == 5, "обход города — схема 5 (шаг visit; APK 1.0.68 его отклонит и оставит встроенный)");
+        // 17.12: схема 6 — шаг run (наборы скриптов).
+        ok(rejects(wrap("{\"op\":\"run\",\"id\":\"city_temple\"}"), "схеме 6"), "run в схеме 1 — отказ (нужен APK с наборами)");
+        ok(HelperScript.parse(wrap("{\"op\":\"run\",\"id\":\"city_temple\"}").replace("\"schema\":1", "\"schema\":6"), "test").steps.length() == 1, "run в схеме 6 — принят");
+        ok(rejects(wrap("{\"op\":\"run\"}").replace("\"schema\":1", "\"schema\":6"), "run.id"), "run без id — отказ");
+        ok(rejects(wrap("{\"op\":\"run\",\"id\":\"bad id!\"}").replace("\"schema\":1", "\"schema\":6"), "run.id"), "run с недопустимым id — отказ");
         ok("profile".equals(city.steps.getJSONObject(1).getString("op")), "обход города: сразу после «город» — профиль (аватар → мощь → «Подробности мощи»), до отдаления");
 
         // --- отказы ---
-        ok(rejects("{\"schema\":6,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
+        ok(rejects("{\"schema\":7,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
         // --- разведка зданий (схема 2, шаг probe) ---
         String probeOk = "{\"op\":\"probe\",\"key\":\"bld\",\"max\":6}";
         ok(rejects(wrap(probeOk), "схеме 3"), "probe в схеме 1 — отказ (старый APK такой скрипт не знает)");

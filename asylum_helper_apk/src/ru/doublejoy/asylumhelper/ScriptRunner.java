@@ -40,6 +40,9 @@ final class ScriptRunner {
     private final Context ctx;
     private final Callback cb;
     private final HelperScript script;
+    /** Пул скриптов для шага run (набор): по id берётся подскрипт. Загружаются раз в start(). */
+    private java.util.List<HelperScript> pool;
+    private static boolean containsId(java.util.List<HelperScript> l, String id) { for (HelperScript s : l) if (s.id.equals(id)) return true; return false; }
     private final Handler main = new Handler(Looper.getMainLooper());
     private final WindowManager wm;
     private HandlerThread workerThread;
@@ -48,6 +51,10 @@ final class ScriptRunner {
     private volatile boolean stopped;
     private boolean finishing;
     private int stepIndex = -1, shots, pendingSaves, saveFailures, gestures, backs, probes, tickerWaits;
+    /** Стек шага run: {HelperScript, stepIndex} — вложенные наборы. Пуст — текущий скрипт — корень. */
+    private final java.util.Deque<Object[]> runStack = new java.util.ArrayDeque<>();
+    /** Текущий скрипт выполнения (корень или подскрипт из шага run). */
+    private HelperScript cur;
     /** Бегущая строка поверх города (отчёт 1.0.70): ждать её ухода, а не «Назад» — до 12 × 2,5 с на запуск. */
     private static final int TICKER_WAITS = 12; private static final long TICKER_WAIT_MS = 2500L;
     private String expectScene = "";
@@ -75,10 +82,20 @@ final class ScriptRunner {
         startedAt = System.currentTimeMillis();
         journal = new StepJournal(script.title, startedAt);
         note("start " + script.id + " v" + script.version + " (" + script.source + ")");
+        // Пул скриптов для шага run (наборы): подскрипты обхода города + другие доступные скрипты + наборы игрока.
+        try {
+            List<HelperScript> all = new ArrayList<>(RemoteScripts.available(ctx));
+            for (HelperScript s : ScriptSets.load(ctx)) if (!containsId(all, s.id)) all.add(s);
+            pool = all;
+        } catch (RuntimeException ignored) { pool = null; }
+        cur = script;
         setStatus("Запуск: " + script.title);
         if (!main.postDelayed(this::nextStep, 600)) { stop(false, "Не удалось запланировать скрипт"); return false; }
         return true;
     }
+
+    /** Максимальная глубина вложенности шага run: защита от циклов наборов. */
+    static final int MAX_RUN_DEPTH = 8;
 
     void stopByUser() { stop(false, "Скрипт остановлен тобой"); }
 
@@ -87,9 +104,16 @@ final class ScriptRunner {
     private void nextStep() {
         if (stopped) return;
         if (System.currentTimeMillis() - startedAt > RUN_TIMEOUT_MS) { stop(false, "Скрипт идёт дольше 20 минут — остановлен"); return; }
-        stepIndex++;
-        if (stepIndex >= script.steps.length()) { stop(true, "«" + script.title + "» выполнен"); return; }
-        final JSONObject st = script.steps.optJSONObject(stepIndex);
+        // Цикл: шаг++ → если конец текущего (под)скрипта — поднять вложенный набор (пропустить его шаг run) или закончить корень.
+        while (true) {
+            stepIndex++;
+            if (stepIndex >= cur.steps.length()) {
+                if (!runStack.isEmpty()) { Object[] top = runStack.pop(); cur = (HelperScript) top[0]; stepIndex = (int) top[1]; continue; }
+                stop(true, "«" + script.title + "» выполнен"); return;
+            }
+            break;
+        }
+        final JSONObject st = cur.steps.optJSONObject(stepIndex);
         String op = st.optString("op");
         switch (op) {
             case "scene": sceneStep(st, 0); break;
@@ -121,8 +145,24 @@ final class ScriptRunner {
             case "probe": new Probe(st, ++probes).begin(); break;
             case "profile": new Profile(st).begin(); break;
             case "visit": new Visit(st).begin(); break;
+            case "run": runStep(st); break;
             default: stop(false, "Неизвестный шаг «" + op + "»"); // parse() already refuses these
         }
+    }
+
+    /** Шаг run (схема 6): взять скрипт из пула по id и выполнять его; по окончанию — следующий шаг набора. */
+    private void runStep(JSONObject st) {
+        String rid = st.optString("id", "");
+        if (runStack.size() >= MAX_RUN_DEPTH) { stop(false, "Глубина вложенности наборов больше " + MAX_RUN_DEPTH + " — остановлено"); return; }
+        HelperScript sub = null;
+        if (pool != null) for (HelperScript h : pool) if (h.id.equals(rid)) { sub = h; break; }
+        if (sub == null) { stop(false, "Набор: скрипт «" + rid + "» не найден среди доступных"); return; }
+        note("run → " + sub.id + " v" + sub.version);
+        setStatus("Набор: «" + sub.title + "»");
+        runStack.push(new Object[]{cur, stepIndex});
+        cur = sub;
+        stepIndex = -1;
+        after(st.optLong("wait", 400));
     }
 
     private void after(long waitMs) { post(this::nextStep, Math.max(0, waitMs)); }
@@ -141,7 +181,7 @@ final class ScriptRunner {
                 return;
             }
             if (attempt + 1 >= tries) {
-                save(bm, script.id + "_scene_fail");
+                save(bm, cur.id + "_scene_fail");
                 bm.recycle();
                 stop(false, "Не удалось перейти: " + sceneName(want) + " (вижу: " + sceneName(a.scene) + ")");
                 return;
@@ -186,7 +226,7 @@ final class ScriptRunner {
         final int times = st.optInt("times", 4);
         final String zoom = st.optString("zoom");
         if (untilStatic && prev == null) { // baseline before the first pinch
-            frame(bm -> analyze(bm, a -> { boolean ok = sceneAllowed(a, bm, script.id + "_pinch"); bm.recycle(); if (ok) pinchStep(st, done, a.grid); }));
+            frame(bm -> analyze(bm, a -> { boolean ok = sceneAllowed(a, bm, cur.id + "_pinch"); bm.recycle(); if (ok) pinchStep(st, done, a.grid); }));
             return;
         }
         if (done >= times) { note("pinch=" + done + " (limit)"); after(st.optLong("wait", 600)); return; }
@@ -198,7 +238,7 @@ final class ScriptRunner {
         pinchGesture(s, st.optLong("ms", 700), () -> post(() -> {
             if (!untilStatic) { pinchStep(st, done + 1, null); return; }
             frame(bm -> analyze(bm, a -> {
-                boolean ok = sceneAllowed(a, bm, script.id + "_pinch");
+                boolean ok = sceneAllowed(a, bm, cur.id + "_pinch");
                 bm.recycle();
                 if (!ok) return;
                 double d = HelperScript.gridDiff(prev, a.grid);
@@ -1697,7 +1737,7 @@ final class ScriptRunner {
         if (stopped) { bm.recycle(); return false; }
         if (expectScene.isEmpty() || expectScene.equals(a.scene)) return true;
         note("lost " + what + " scene=" + a.scene);
-        save(bm, script.id + "_unexpected");
+        save(bm, cur.id + "_unexpected");
         bm.recycle();
         stop(false, "Экран сменился (" + sceneName(a.scene) + " вместо «" + sceneName(expectScene) + "») — остановлено, снимок сохранён");
         return false;

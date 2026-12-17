@@ -1,0 +1,32 @@
+{
+  "schema": 5,
+  "id": "city_lord",
+  "title": "Статуя лорда",
+  "version": 1,
+  "steps": [
+    {
+      "op": "scene",
+      "want": "CITY",
+      "tries": 5
+    },
+    {
+      "op": "visit",
+      "key": "lord",
+      "name": "Статуя лорда",
+      "x": 1166,
+      "y": 955,
+      "wait": 2200,
+      "open": [
+        {
+          "sub": "tree",
+          "ring": 0,
+          "ring_of": 2,
+          "title": "lord",
+          "button": "lord_skill",
+          "then_title": "lord_tree",
+          "read": "lord"
+        }
+      ]
+    }
+  ]
+}

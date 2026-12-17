@@ -1,0 +1,49 @@
+{
+  "schema": 5,
+  "id": "city_res",
+  "title": "Резиденция",
+  "version": 1,
+  "steps": [
+    {
+      "op": "scene",
+      "want": "CITY",
+      "tries": 5
+    },
+    {
+      "op": "visit",
+      "key": "res",
+      "name": "Резиденция",
+      "x": 734,
+      "y": 880,
+      "wait": 2600,
+      "open": [
+        {
+          "sub": "surv",
+          "title": "survivors",
+          "tabs": [
+            [
+              73,
+              82
+            ],
+            [
+              528,
+              82
+            ]
+          ],
+          "tab_keys": [
+            "overview",
+            "send"
+          ],
+          "scrolls": [
+            40,
+            40
+          ],
+          "swipe": [
+            200,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

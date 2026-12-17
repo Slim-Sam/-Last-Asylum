@@ -1,0 +1,19 @@
+{
+  "schema": 5,
+  "id": "city_profile",
+  "title": "Профиль (VIP, аватар, общий БМ)",
+  "version": 1,
+  "steps": [
+    {
+      "op": "scene",
+      "want": "CITY",
+      "tries": 5
+    },
+    {
+      "op": "profile",
+      "key": "prof",
+      "scrolls": 4,
+      "wait": 1800
+    }
+  ]
+}

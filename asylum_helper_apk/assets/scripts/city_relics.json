@@ -1,0 +1,63 @@
+{
+  "schema": 5,
+  "id": "city_relics",
+  "title": "Зал реликвий",
+  "version": 1,
+  "steps": [
+    {
+      "op": "scene",
+      "want": "CITY",
+      "tries": 5
+    },
+    {
+      "op": "visit",
+      "key": "relics",
+      "name": "Зал реликвий",
+      "x": 2393,
+      "y": 961,
+      "wait": 2600,
+      "open": [
+        {
+          "sub": "hall",
+          "title": "relics",
+          "tabs": [
+            [
+              134,
+              124
+            ],
+            [
+              467,
+              124
+            ],
+            [
+              79,
+              211
+            ],
+            [
+              302,
+              211
+            ],
+            [
+              524,
+              211
+            ]
+          ],
+          "tab_keys": [
+            "overview",
+            "gallery",
+            "ur",
+            "ssr",
+            "sr"
+          ],
+          "scrolls": [
+            2,
+            0,
+            8,
+            5,
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

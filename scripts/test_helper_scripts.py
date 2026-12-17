@@ -63,11 +63,15 @@ def static_checks():
     assert 'button(menu==7?"Скрипт ▲":"Скрипт ▼"' in overlay and 'else if(menu==7)scriptList(card);' in overlay
     assert 'Герои (авто' not in overlay, 'old hero-sweep buttons removed'
     lst = overlay[overlay.index('private void scriptList'):overlay.index('private void modelsMenu')]
-    assert lst.count('startOrStopCnnSweep()') == 1 and lst.count('startOrStopScript(sc)') == 1 and '"▶ Обход героев"' in lst
-    assert 'static final String[] SCRIPT_IDS={"city_sweep"};' in overlay and 'contains(sc0.id))continue;' in lst, 'only our scripts are listed'
+    assert lst.count('startOrStopCnnSweep()') == 1 and lst.count('startOrStopScript(toRun)') == 1 and '"▶ Обход героев"' in lst, 'heroes + city-sweep run from the «Скрипт» list'
+    assert 'static final String[] SCRIPT_IDS={"city_sweep","city_profile","city_temple","city_hall","city_res","city_sanct","city_lord","city_relics","city_crow","city_lab"};' in overlay and 'contains(sc0.id))continue;' in lst, 'our city scripts are listed'
+    # 17.12: наборы скриптов — источник обхода города и запуск набора
+    assert 'HelperScript toRun=sc;' in lst and '"city_sweep".equals(sc.id)&&!"auto".equals(citySweepSource)' in lst, 'city sweep respects the configured source (auto or a set)'
+    assert 'else if(menu==8)setsMenu(card);' in overlay and 'private void setsMenu(LinearLayout card)' in overlay, '«Наборы скриптов» menu exists'
+    assert 'ScriptSets.create(t,new ArrayList<>(setOrder))' in overlay, 'set editor saves an ordered set'
     auto = overlay[overlay.index('private void autoMenu'):overlay.index('private boolean play(')]
     assert 'startOrStopScript' not in auto and 'startOrStopCnnSweep' not in auto and 'fetchScripts' not in auto, '«Ещё» has no script buttons'
-    assert overlay.count('startOrStopScript(') == 2 and overlay.count('RemoteScripts.available(') == 1, 'scripts start only from the «Скрипт» list'
+    assert overlay.count('startOrStopScript(') == 3 and overlay.count('RemoteScripts.available(') == 2, 'scripts start only from the «Скрипт» list and sets menu'
     assert overlay.count('v->startOrStopCnnSweep()') == 1, 'hero sweep starts only from the «Скрипт» list (stop bar uses its own lambda)'
     # loader: private repo check, sha, schema validation; no raw.githubusercontent / arbitrary URLs
     assert 'ProfileUploader.checkPrivate(token)' in remote
@@ -163,7 +167,9 @@ def static_checks():
     assert 'case "visit": new Visit(st).begin(); break;' in runner
     assert 'a.fix = CityLocator.get(ctx).locate(px, bw, bh, CityLocator.uiTop(a.avatarTop, bw));' in runner
     hs = (SRC / 'HelperScript.java').read_text(encoding='utf-8')
-    assert 'static final int SCHEMA = 5;' in hs and 'double dyMax = "relics".equals(e.optString("title")) ? 220 : 160;' in hs and 'if (!(dy >= 40 && dy <= dyMax))' in hs, 'tabs only in the strip(s) under the title'
+    assert 'static final int SCHEMA = 6;' in hs and 'double dyMax = "relics".equals(e.optString("title")) ? 220 : 160;' in hs and 'if (!(dy >= 40 && dy <= dyMax))' in hs, 'tabs only in the strip(s) under the title'
+    # 17.12: schema 6 — step run (script sets)
+    assert 'case "run":' in hs and 'run.id: [a-z0-9_]' in hs, 'step run is validated'
     assert 'if (!(dy >= -70 && dy <= -20))' in hs and 'if (!"crow".equals(e.optString("title"))) throw' in hs, 'raven nest: only the bottom tab strip, never «Улучшить»'
     city = json.loads((ROOT / 'helper_scripts/city_sweep.json').read_text(encoding='utf-8'))
     ops = [st['op'] for st in city['steps']]
