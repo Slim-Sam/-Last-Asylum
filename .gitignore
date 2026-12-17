@@ -11,6 +11,7 @@ double_joy_ssh_key
 # Прочее
 uploads/
 __pycache__/
+.cache/
 
 # Reproducible scene-training intermediates/checkpoints (not deliverables)
 .cache/scene_training/
