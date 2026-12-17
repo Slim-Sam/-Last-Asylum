@@ -112,6 +112,20 @@ final class LordReader {
                 if (nm != null) p.nodes.add(new Node(e.getKey(), c, nm[0], nm[1]));
             }
         }
+        // 4) ряд над верхней плашкой: его плашка уже под шапкой, а подписи узлов видны (отчёт 1.0.73, 17.12: ряд 60 у
+        // самого верха — 1026 «Эксперт первой помощи» не прочитан, 33 из 35). Место — по шагу 207 от принятой плашки;
+        // подпись берётся, только если её максимум совпал с таблицей (как и все подписи).
+        if (!p.rows.isEmpty()) {
+            int topRow = p.rows.lastKey(), ri = rowIndex(topRow) + 1;
+            if (ri < ROWS.length) {
+                float ly = p.rows.get(topRow) - ROW_DY * k + LABEL_DY * k;
+                if (ly >= yTop && ly + LABEL_H * k <= yBot)
+                    for (int c = 0; c < 3; c++) {
+                        int[] nm = label(bm, w, h, COL_X[c] * k, ly, k);
+                        if (nm != null) p.nodes.add(new Node(ROWS[ri], c, nm[0], nm[1]));
+                    }
+            }
+        }
         p.level = level(bm, px, w, h, k);
         return p;
     }
@@ -129,6 +143,36 @@ final class LordReader {
     static int[] label(Bitmap bm, int w, int h, float cx, float ly, float k) {
         float fx0 = (cx - LABEL_HALF_W * k) / w, fx1 = (cx + LABEL_HALF_W * k) / w, fy0 = (ly - 1 * k) / h, fy1 = (ly + (LABEL_H - 1) * k) / h;
         DigitOcr.Mask m = DigitOcr.band(bm, fx0, fy0, fx1, fy1, 1);
+        int[] r = label(m, k);
+        // отчёт 1.0.73 (17.12): у верхних серых узлов (ряды 55–60) над «0/5» белый край значка или снег — по столбцам он
+        // сливается с цифрой или косой. Цифры и косая доходят до низа рамки, а украшение — только верх: без пятен, не
+        // доходящих до нижней части рамки, подпись читается
+        if (r != null && r[0] < 0) { int[] t = label(dropTop(m), k); if (t != null && t[0] >= 0) return t; }
+        return r;
+    }
+    /** Маска без связных (8-соседство) пятен, целиком лежащих в верхних 60 % рамки. */
+    static DigitOcr.Mask dropTop(DigitOcr.Mask m) {
+        DigitOcr.Mask o = new DigitOcr.Mask(m.w, m.h);
+        boolean[] seen = new boolean[m.w * m.h];
+        int[] stack = new int[m.w * m.h], comp = new int[m.w * m.h];
+        for (int i = 0; i < m.p.length; i++) {
+            if (!m.p[i] || seen[i]) continue;
+            int sp = 0, n = 0, bottom = 0; stack[sp++] = i; seen[i] = true;
+            while (sp > 0) {
+                int j = stack[--sp]; comp[n++] = j;
+                int x = j / m.h, y = j % m.h; bottom = Math.max(bottom, y);
+                for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
+                    int xx = x + dx, yy = y + dy;
+                    if (xx < 0 || yy < 0 || xx >= m.w || yy >= m.h) continue;
+                    int q = xx * m.h + yy;
+                    if (m.p[q] && !seen[q]) { seen[q] = true; stack[sp++] = q; }
+                }
+            }
+            if (bottom >= 0.6f * m.h) for (int t = 0; t < n; t++) o.p[comp[t]] = true;
+        }
+        return o;
+    }
+    private static int[] label(DigitOcr.Mask m, float k) {
         List<DigitOcr.Glyph> gs = columns(m);
         if (gs.isEmpty()) return null;
         int sl = -1; float bestD = Float.MAX_VALUE;

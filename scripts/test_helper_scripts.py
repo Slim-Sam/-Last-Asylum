@@ -39,6 +39,11 @@ def static_checks():
     # gesture; a cancelled gesture is a stop by the player (reported as such), never re-sent or continued
     assert guarded.count('sender.send(') == 1 and guarded.count('stop(false, USER_TOUCH_STOP); return;') == 1 and 'Жест отменён системой' not in runner
     assert 'private void note(String s) { if (log.length() < LOG_MAX)' in runner and 'static final int LOG_MAX = 8000;' in runner
+    # report 1.0.73 (17.12): lab — a toast over the tiles after closing a branch does not abandon the lab (list at start:
+    # re-read the fresh frame); an unread branch title falls back to the tapped tile; one still scroll is not the list end
+    assert 'if (sc == 0) {' in runner and 'openUnread(b2, then);' in runner and 'if (!same(b2) || sc == 0 ||' not in runner
+    assert 'if (br < 0 && tile.branch >= 0) {' in runner and 'return tile.branch; }' in runner
+    assert 'static final int STILL_SCROLLS = 2;' in runner and '++stillScrolls < STILL_SCROLLS' in runner
     assert 'AutoRoute.GAME.equals(fg)' in runner and 'isVideoMode()' in runner, 'game foreground + no recording'
     assert 'AutoTapService.gesture(' not in runner and 'Runtime.getRuntime' not in runner and 'exec(' not in runner
     # mutual exclusion with the other automation modes
@@ -317,6 +322,12 @@ def main():
             p = fx / 'vip17' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('vip17_' + p.stem + '.raw'))
+        # Report 1.0.73 (17.12 13:52–13:59, 720x1280): lab «Economy» tree frames, lab overview toast, lord tree bottom→top
+        man = json.loads((fx / 'report17/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'report17' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('r17_' + p.stem + '.raw'))
         # Helper snapshots 02.12 (lab branch trees, relic windows) and report r75 16.12: player 17.12 — every branch node, relic parts.
         man = json.loads((fx / 'lab_tree17/manifest.json').read_text(encoding='utf-8'))
         for name, digest in man['sha256'].items():

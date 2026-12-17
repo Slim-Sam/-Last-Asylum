@@ -1141,6 +1141,45 @@ public class HelperScriptTest {
                 ok(tr != null && tr.complete() && tr.sum() == Integer.parseInt(e[3]) && tr.pct() == Integer.parseInt(e[4]) && lv && acc.breaks == 0,
                         "ветка «" + e[0] + "» 02.12: все узлы, сумма " + e[3] + " = " + e[4] + "% как на плитке обзора — " + tr);
             }
+            { // отчёт 1.0.73 (17.12 13:58, 720×1280): «Экономика» — те же 12 кадров, что видел обход (было 6 из 23)
+                LabTreeReader.Walk ew = new LabTreeReader.Walk(ltab.byName("Экономика"));
+                StringBuilder ek = new StringBuilder(); LabTreeReader.Walk.Act ea = null;
+                for (int i = 1; i <= 12; i++) {
+                    Bitmap f = load(new File(raw, String.format("r17_lab_eco_%02d.raw", i))); int[] px = pixels(f);
+                    ea = ew.next(LabTreeReader.page(f, px, HelperScript.backArrow(px, f.getWidth(), f.getHeight())), f.getWidth(), f.getHeight());
+                    ek.append(ea.kind);
+                    if (ea.kind != LabTreeReader.Walk.DRAG) break;
+                }
+                ok(ew.res != null && ew.res.complete() && ew.res.sum() == 91 && ew.res.pct() == 85 && ea != null && ea.kind == LabTreeReader.Walk.FINISH && ek.length() == 12
+                        && Integer.valueOf(5).equals(ew.res.levels.get(2036)) && Integer.valueOf(2).equals(ew.res.levels.get(2039)),
+                        "«Экономика» 17.12: 23 из 23 узлов, сумма 91 = 85% как на плитке (склейка не уезжает против свайпа, разрыв не теряет прочитанное) — " + ew.res + " " + ek);
+                // склейка против направления свайпа не принимается: t6 → t7 при свайпе «к концу» — +385, не −536
+                Bitmap f6 = load(new File(raw, "r17_lab_eco_06.raw")), f7 = load(new File(raw, "r17_lab_eco_07.raw")); int[] p6 = pixels(f6), p7 = pixels(f7);
+                float d67 = LabTreeReader.Acc.shift(LabTreeReader.page(f6, p6, HelperScript.backArrow(p6, 720, 1280)), LabTreeReader.page(f7, p7, HelperScript.backArrow(p7, 720, 1280)), 420);
+                ok(Math.abs(d67 - 385) < 12, "склейка t6→t7 «к концу»: сдвиг " + d67 + " (≈ +385)");
+                // «Полное развитие»: заголовок не читается — ветка берётся по нажатой плитке (ScriptRunner.readOpened)
+                RuTextOcrCnn tocr = RuTextOcrCnn.fromBytes(Files.readAllBytes(new File(a[0], "ru_ocr_cnn.bin").toPath()));
+                Bitmap fu = load(new File(raw, "r17_lab_full_u2.raw")); int[] pu = pixels(fu);
+                LabTreeReader.Walk.Act ua = new LabTreeReader.Walk(ltab.byName("Полное развитие")).next(LabTreeReader.page(fu, pu, HelperScript.backArrow(pu, 720, 1280)), 720, 1280);
+                ok(LabReader.branchTitle(fu, pu, HelperScript.backArrow(pu, 720, 1280), tocr, -9, -9, null) < 0 && ua.kind == LabTreeReader.Walk.DRAG,
+                        "«Полное развитие» 17.12: заголовок OCR не узнаёт, а кадр — дерево ветки (обход идёт по плитке)");
+                // после закрытия ветки поверх плиток всплыла строка альянса: то же окно, кадр другой (обход бросал Лабораторию)
+                Bitmap fo = load(new File(raw, "r17_lab_overview.raw")), fb = load(new File(raw, "r17_lab_back_toast.raw")); int[] po = pixels(fo), pb = pixels(fb);
+                ok("lab".equals(HelperScript.titleName(pb, 720, 1280, HelperScript.backArrow(pb, 720, 1280), HelperScript.closeCross(pb, 720, 1280)))
+                        && HelperScript.gridDiff(HelperScript.lumaGrid(po, 720, 1280), HelperScript.lumaGrid(pb, 720, 1280)) >= 2.5,
+                        "Лаборатория 17.12: строка альянса поверх плиток — окно то же, кадр «не тот» (теперь читается заново, а не бросается)");
+            }
+            { // отчёт 1.0.73 (17.12 13:56): дерево лорда «Умелец» снизу вверх — было 33 из 35 (1026 и 3208)
+                LordReader.Walk lw = new LordReader.Walk();
+                for (int i = 1; i <= 5; i++) {
+                    Bitmap f = load(new File(raw, "r17_lord_" + i + ".raw")); int[] px = pixels(f);
+                    lw.next(LordReader.page(f, px, f.getWidth(), f.getHeight()), f.getWidth(), f.getHeight());
+                }
+                JSONObject lj = lw.acc.json();
+                ok(lj != null && lj.getInt("read") == 35 && lj.getInt("of") == 35 && lj.getJSONObject("nodes").getInt("1026") == 0 && lj.getJSONObject("nodes").getInt("3208") == 0
+                        && lj.getJSONObject("nodes").getInt("3206") == 1,
+                        "дерево лорда 17.12: 35 из 35 (ряд 60 над плашкой 55, «0/5» со снегом/краем значка) — " + lj);
+            }
             // r75 (16.12): «Атакующая тактика» открылась не с начала — золотая «MAX» (Доп. казарма) на рамке читается по сетке рядов
             Bitmap atk = load(new File(raw, "lt17_attack_r75.raw")); int[] atkp = pixels(atk);
             LabTreeReader.Page ap = LabTreeReader.page(atk, atkp, HelperScript.backArrow(atkp, atk.getWidth(), atk.getHeight()));

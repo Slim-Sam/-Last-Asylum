@@ -323,10 +323,14 @@ final class LabTreeReader {
             for (Label la : a.labels) for (Label lb : b.labels) {
                 if (la.col != lb.col || !la.sameText(lb) || la.n < 0 && !la.max) continue;
                 float d = la.y - lb.y;
+                // отчёт 1.0.73 (17.12, «Экономика»): направление свайпа известно — кадр не может уехать в другую сторону
+                // или дальше длины свайпа (там «склеилось» на −536 вместо +385, и всё прочитанное пропало)
+                if (expected != 0 && (d * expected < 0 && Math.abs(d) > tol || Math.abs(d) > Math.abs(expected) + win)) continue;
                 int s = score(a, b, d);
                 if (s <= 0) continue;
                 int overlap = 0;
-                for (Label l : a.labels) { float y = l.y - d; if (y >= b.top + 2 * tol && y <= b.bottom - 2 * tol) overlap++; }
+                float edge = 2 * tol + LABEL_MAX_H * a.k;
+                for (Label l : a.labels) { float y = l.y - d; if (y >= b.top + edge && y <= b.bottom - edge) overlap++; }
                 if (s < Math.min(2, overlap)) continue;
                 float e = expected == 0 ? 0 : Math.abs(d - expected);
                 boolean in = expected != 0 && e <= win;
@@ -338,10 +342,12 @@ final class LabTreeReader {
 
         /** Число совпавших подписей при сдвиге d; −1 — противоречие (в общей полосе подпись в одном кадре есть, в другом другая или нет). */
         static int score(Page a, Page b, float d) {
-            float tol = 10 * a.k; int ok = 0;
+            float tol = 10 * a.k, edge = 2 * tol + LABEL_MAX_H * a.k; int ok = 0;
             for (Label la : a.labels) {
                 float y = la.y - d;
-                if (y < b.top + 2 * tol || y > b.bottom - 2 * tol) continue;
+                // у края поля подпись может быть под шапкой или плашкой и не прочитаться (17.12: «MAX» на y 103 под
+                // заголовком) — там её отсутствие не противоречие
+                if (y < b.top + edge || y > b.bottom - edge) continue;
                 Label m = null;
                 for (Label lb : b.labels) if (lb.col == la.col && Math.abs(lb.y - y) <= tol) m = lb;
                 if (m == null) return -1;
@@ -479,8 +485,26 @@ final class LabTreeReader {
         static final float DRAG_PX = 420;
         final Acc acc;
         boolean down; int drags; float lastExpected;
+        /** Итог захода: узлы всех кусков склейки (после разрыва прочитанное раньше не теряется), спорные — выброшены. */
         Result res;
+        final Map<Integer, Integer> got = new TreeMap<>();
+        final java.util.Set<Integer> disputed = new java.util.TreeSet<>();
+        int firstRow = Integer.MAX_VALUE, lastRow;
         Walk(Branch br) { acc = new Acc(br); }
+        /** Кусок, приложенный к таблице, — в общий итог. Узел с разными уровнями в разных кусках — не записывается. */
+        private void merge(Result r) {
+            if (r == null) return;
+            for (Map.Entry<Integer, Integer> e : r.levels.entrySet()) {
+                Integer was = got.get(e.getKey());
+                if (was != null && !was.equals(e.getValue())) disputed.add(e.getKey());
+                got.put(e.getKey(), e.getValue());
+            }
+            firstRow = Math.min(firstRow, r.firstRow); lastRow = Math.max(lastRow, r.lastRow);
+            Result m = new Result(acc.br);
+            for (Map.Entry<Integer, Integer> e : got.entrySet()) if (!disputed.contains(e.getKey())) m.levels.put(e.getKey(), e.getValue());
+            m.firstRow = firstRow; m.lastRow = lastRow;
+            res = m;
+        }
         static final class Act {
             final int kind; final float x, y, y1; final String why;
             Act(int kind, float x, float y, float y1, String why) { this.kind = kind; this.x = x; this.y = y; this.y1 = y1; this.why = why; }
@@ -490,8 +514,9 @@ final class LabTreeReader {
             Page last = acc.pages.isEmpty() ? null : acc.pages.get(acc.pages.size() - 1);
             boolean moved = last == null || !Acc.still(last, p);
             if (moved) acc.add(p, lastExpected);
-            res = acc.result();
-            boolean atTop = res != null && res.firstRow == 1;
+            Result cur = acc.result();
+            merge(cur);
+            boolean atTop = cur != null && cur.firstRow == 1;
             if (res != null && res.complete()) return new Act(FINISH, 0, 0, 0, "ветка прочитана");
             if (!down && (atTop || !moved && last != null)) down = true;
             else if (down && !moved) return new Act(FINISH, 0, 0, 0, "конец ветки");

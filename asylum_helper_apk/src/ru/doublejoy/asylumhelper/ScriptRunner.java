@@ -1041,7 +1041,11 @@ final class ScriptRunner {
             setStatus(name + ": возвращаю прокрутку · " + left);
             touch(a0[0], a0[1], a1[0], a1[1], 700, 120, () -> post(() -> replay(t, left - 1, then), 900));
         }
+        /** Кадр не сдвинулся столько прокруток подряд — конец списка (одна неподвижная — ещё не конец). */
+        static final int STILL_SCROLLS = 2;
+        int stillScrolls;
         private void scroll(final int t, final Runnable then) {
+            if (scrolled == 0) stillScrolls = 0;
             if (scrolled >= scrollsFor(t)) { then.run(); return; }
             float[] y = swipe(t);
             if (y == null) { then.run(); return; }
@@ -1052,7 +1056,18 @@ final class ScriptRunner {
                 if (!same(a)) { resEnd(); skip(bm, "s_lost", "scroll_lost"); return; }
                 double d = HelperScript.gridDiff(prev, a.grid);
                 scrolled++;
-                if (d < 2.5) { bm.recycle(); note(key + " scroll end t" + (t + 1) + "=" + scrolled); then.run(); return; }
+                if (d < 2.5) {
+                    // отчёт 1.0.73 (17.12, 720×1280): «Обзор» Резиденции встал на «Полигоне» — кадр почти не изменился
+                    // (портрет сверху неподвижен, строки «Вместимость обучения» одинаковые), а список не кончился:
+                    // Таверна, Хижина, склады не прочитаны. Конец — только когда кадр стоит после двух прокруток подряд.
+                    if (++stillScrolls < STILL_SCROLLS && scrolled < scrollsFor(t)) {
+                        bm.recycle(); note(key + " scroll still t" + (t + 1) + "=" + scrolled + " → ещё раз");
+                        scroll(t, then); return;
+                    }
+                    stillScrolls = 0;
+                    bm.recycle(); note(key + " scroll end t" + (t + 1) + "=" + scrolled); then.run(); return;
+                }
+                stillScrolls = 0;
                 prev = a.grid;
                 resFeed(a); bldFeed(a);
                 save(bm, base + (cur.has("tabs") ? "_t" + (t + 1) : "") + "_s" + scrolled); bm.recycle();
@@ -1425,7 +1440,16 @@ final class ScriptRunner {
                     openUnread(a, then); // кадр тот же (сверено) — следующая нераспознанная в нём же, потом дальше
                     return;
                 }
-                if (!same(b2) || sc == 0 || b2.exitDialog || city(b2)) { skip(bm2, "u" + n + "_back", "open_back"); return; }
+                if (!same(b2) || b2.exitDialog || city(b2)) { skip(bm2, "u" + n + "_back", "open_back"); return; }
+                if (sc == 0) {
+                    // отчёт 1.0.73 (17.12 13:59): то же окно, но поверх плиток всплыло «Получен сундук… от участника
+                    // альянса» — кадр «не тот», и Лаборатория бросалась после второй ветки (11 из 18 не открыты, прокрутки
+                    // не было). Список и так в начале — свежий кадр читается, и дальше с него.
+                    note(key + " open " + n + ": кадр списка изменился (всплывающая строка?) — читаю заново");
+                    prev = b2.grid; bldFeed(b2); bm2.recycle();
+                    openUnread(b2, then);
+                    return;
+                }
                 // Отчёт 1.0.71: после «←» из окна ветки игра показывает Лабораторию с начала списка — те же
                 // проводки ещё раз, свежий кадр (читается заново) и дальше с него.
                 bm2.recycle();
@@ -1448,7 +1472,10 @@ final class ScriptRunner {
             if (tile != null && labAcc != null) {
                 int br = tile.branch >= 0 ? LabReader.branchTitle(bm, px, b.arrow, ocr, -9, -9, dbg) : LabReader.branchTitle(bm, px, b.arrow, ocr, tile.ctxLo, tile.ctxHi, dbg);
                 if (br >= 0 && tile.branch < 0) labAcc.put(br, tile);
-                if (br >= 0 && tile.branch >= 0 && br != tile.branch) { note(key + " open " + n + " branch '" + dbg + "' ≠ плитка " + LabReader.BRANCHES[tile.branch]); br = -1; }
+                if (br >= 0 && tile.branch >= 0 && br != tile.branch) { note(key + " open " + n + " branch '" + dbg + "' ≠ плитка " + LabReader.BRANCHES[tile.branch]); return -1; }
+                // отчёт 1.0.73 (17.12): заголовок «Полное развитие» прочитан как «плла иия» — ветка не читалась, хотя
+                // нажата узнанная плитка. Не прочитан (а не другой) — ветка по плитке; дерево всё равно должно лечь на её таблицу
+                if (br < 0 && tile.branch >= 0) { note(key + " open " + n + " branch '" + dbg + "' не прочитан — по плитке " + LabReader.BRANCHES[tile.branch]); return tile.branch; }
                 note(key + " open " + n + " branch '" + dbg + "' → " + (br < 0 ? "?" : LabReader.BRANCHES[br]));
                 return br;
             } else if (card != null && tab != null && relGal.get(tab) != null) {
