@@ -13,7 +13,7 @@ import java.util.Locale;
  * Окно VIP (корона под аватаром → «VIP»; видео игрока 17.12, телефон 720×1552). Сверху вниз, от стрелки «←» (ay):
  * корона с лентой «VIP11» (белое на красном, ay+178…231), строка серии входов, полоса очков «547,750/550,000»
  * (белое с обводкой на жёлтом, ay+330…349), заголовок «Бонусы VIP 11» (жёлтый, ay+429…457), строки бонусов
- * (подпись — тёмная, значение — зелёное «45%», шаг 53,5), «Ежедневный бесплатный набор» с кнопкой «Забрать» или
+ * (подпись — тёмная, значение — зелёное «45%»; список прокручивается), «Ежедневный бесплатный набор» с кнопкой «Забрать» или
  * таймером, «Акция VIP» с ценой и внизу синяя кнопка — «Осталось VIP-времени» («44d 13:04:53») или «Активировать».
  *
  * Помощник в окне ничего не нажимает, кроме «←»: «Забрать», сундук очков, «+», корзина, цена «Акции»,
@@ -23,18 +23,17 @@ import java.util.Locale;
  * «Активировать», пока не придёт время VIP) — читать после паузы и принимать, только когда два кадра подряд
  * согласны ({@link #agree}).
  *
- * Уровень принимается при согласии двух независимых источников из трёх: цифры ленты, цифры заголовка и значения
- * бонусов по таблице игры (VipBadge.SHARE: значения 45% и 15% вместе бывают только у VIP 11).
+ * Уровень принимается, только когда цифры ленты и цифры заголовка (шаблоны белых и жёлтых цифр) согласны. Бонусы
+ * уровня — по таблице игры VipBadge.SHARE (скрины игрока 17.12: все 15 строк «Бонусов VIP 11» совпали с ней).
  */
 final class VipWindow {
     private VipWindow() {}
 
-    static final float ROW_PITCH = 53.5f;
 
     static final class Read {
         /** Кадр — окно VIP (лента короны и полоса очков на месте). */
         boolean window;
-        int level = -1, ribbon = -1, title = -1, rowsLevel = -1;
+        int level = -1, ribbon = -1, title = -1;
         long points = -1, next = -1;
         /** Осталось VIP-времени, с; -1 — не прочитано. */
         long leftS = -1;
@@ -42,8 +41,6 @@ final class VipWindow {
         boolean activate;
         /** Кнопка ежедневного набора оранжевая («Забрать») — набор не забран. */
         boolean packReady;
-        /** Видимые значения бонусов сверху вниз («45%», …) — без подписей. */
-        final List<String> vals = new ArrayList<>();
         final StringBuilder why = new StringBuilder();
         boolean ok() { return level >= 0; }
         JSONObject json() throws JSONException {
@@ -52,24 +49,13 @@ final class VipWindow {
             if (leftS >= 0) o.put("left_s", leftS).put("active", true);
             else if (activate) o.put("active", false);
             o.put("pack_ready", packReady);
-            if (!vals.isEmpty()) o.put("bonus_vals", new org.json.JSONArray(vals));
             return o;
         }
         @Override public String toString() {
-            return String.format(Locale.ROOT, "VIP %d (лента %d, заголовок %d, бонусы %d) очки %d/%d осталось %s%s набор %s %s | %s",
-                level, ribbon, title, rowsLevel, points, next, leftS >= 0 ? left(leftS) : "?", activate ? " «Активировать»" : "",
-                packReady ? "не забран" : "-", vals, why);
+            return String.format(Locale.ROOT, "VIP %d (лента %d, заголовок %d) очки %d/%d осталось %s%s набор %s | %s",
+                level, ribbon, title, points, next, leftS >= 0 ? left(leftS) : "?", activate ? " «Активировать»" : "",
+                packReady ? "не забран" : "-", why);
         }
-    }
-
-    /** Все значения (сотые) есть в столбце уровня L таблицы VipBadge.SHARE. */
-    static boolean hasAll(int L, List<Integer> vals) {
-        for (int v : vals) {
-            boolean f = false;
-            for (int[] row : VipBadge.SHARE) f |= row[L] == v;
-            if (!f) return false;
-        }
-        return true;
     }
 
     static String left(long s) { return String.format(Locale.ROOT, "%dd %02d:%02d:%02d", s / 86400, s / 3600 % 24, s / 60 % 60, s % 60); }
@@ -124,8 +110,9 @@ final class VipWindow {
 
     /** Признаки окна VIP: красная лента короны и жёлтая полоса очков под ней. */
     static boolean looks(int[] px, int w, int h, float[] arrow) {
-        if (arrow == null) return false;
-        float k = w / 720f; int ay = Math.round(arrow[1]);
+        int ay = anchor(px, w, h, arrow);
+        if (ay < 0) return false;
+        float k = w / 720f;
         int rd = 0, rn = 0, yb = 0, yn = 0;
         for (int y = ay + Math.round(185 * k); y < Math.min(h, ay + Math.round(228 * k)); y += 2)
             for (int x = Math.round(300 * k); x < Math.round(420 * k); x += 2) { rn++; if (red(px[y * w + x])) rd++; }
@@ -134,12 +121,28 @@ final class VipWindow {
         return rn > 0 && yn > 0 && rd * 10 >= rn * 3 && yb * 10 >= yn * 4;
     }
 
+    /**
+     * Опорная строка окна — середина стрелки «←». Стрелка не нашлась (на скринах игрока 17.12 шапку пересекают
+     * золотые линии бегущей строки чата) — по верху жёлтой полосы очков (стрелка + 328).
+     */
+    static int anchor(int[] px, int w, int h, float[] arrow) {
+        if (arrow != null) return Math.round(arrow[1]);
+        float k = w / 720f; int run = 0;
+        for (int y = Math.round(330 * k); y < Math.min(h, Math.round(700 * k)); y++) {
+            int on = 0, all = 0;
+            for (int x = Math.round(45 * k); x < Math.round(160 * k); x += 2) { all++; if (yellowBar(px[y * w + x])) on++; }
+            if (on * 10 >= all * 6) { if (++run >= Math.round(12 * k)) return y - run + 1 - Math.round(328 * k); }
+            else run = 0;
+        }
+        return -1;
+    }
+
     static Read read(Bitmap bm, int[] px, float[] arrow, RuTextOcrCnn ocr) {
         Read r = new Read();
         int w = bm.getWidth(), h = bm.getHeight();
         if (!looks(px, w, h, arrow)) { r.why.append("не окно VIP"); return r; }
         r.window = true;
-        float k = w / 720f; int ay = Math.round(arrow[1]);
+        float k = w / 720f; int ay = anchor(px, w, h, arrow);
         // лента «VIP11»
         StringBuilder d = new StringBuilder();
         r.ribbon = tailNumber(mask(px, w, h, Math.round(280 * k), ay + Math.round(188 * k), Math.round(440 * k), ay + Math.round(226 * k), VipWindow::white), d);
@@ -155,38 +158,11 @@ final class VipWindow {
             r.title = tailNumber(mask(px, w, h, Math.round(230 * k), tTop - 2, Math.round(495 * k), tBot + 3, VipWindow::gold), d);
             r.why.append(" заголовок ").append(d);
         }
-        // строки бонусов: значение — зелёное «N%», подпись — по закрытому списку
-        int base = tBot >= 0 ? tBot + Math.round(55 * k) : ay + Math.round(512 * k);
-        List<Integer> vals = new ArrayList<>(); // сотые процента
-        for (int i = 0; i < 8; i++) {
-            int cy = base + Math.round(i * ROW_PITCH * k);
-            if (cy + 15 * k >= h) break;
-            int gn = 0;
-            for (int y = cy - Math.round(10 * k); y <= cy + Math.round(10 * k); y++) for (int x = Math.round(585 * k); x < Math.round(675 * k); x++) {
-                int c = px[y * w + x], rr = (c >> 16) & 255, gg = (c >> 8) & 255, bb = c & 255;
-                if (gg >= 110 && gg - rr >= 50 && gg - bb >= 40) gn++;
-            }
-            if (gn < 25 * k) break;
-            RuTextOcrCnn.OcrLine v = ocr.readBoxInverted(bm, 585 * k / w, (cy - 15 * k) / h, 672 * k / w, (cy + 15 * k) / h);
-            String vs = v.rawText == null ? "" : v.rawText.trim().replace(',', '.');
-            if (!vs.matches("\\d{1,3}(\\.\\d{1,2})?%?") || v.confidence < 0.85f) { r.why.append(" ряд").append(i).append(" «").append(vs).append('»'); continue; }
-            if (!vs.endsWith("%")) vs += "%"; // знак «%» модель иногда теряет, значение — проценты всегда
-            r.vals.add(vs);
-            vals.add(Math.round(Float.parseFloat(vs.substring(0, vs.length() - 1)) * 100));
-        }
-        // уровень по бонусам: подписи модель в этом шрифте не читает, поэтому — единственный уровень, у которого в
-        // таблице игры есть все видимые значения (VIP 10: стройка 40%, исследования 13% — 45% и 15% там нет)
-        if (vals.size() >= 3) {
-            int found = -1, cnt = 0;
-            for (int L = 1; L <= VipBadge.MAX_LEVEL; L++) if (hasAll(L, vals)) { found = L; cnt++; }
-            if (cnt == 1) r.rowsLevel = found;
-            else r.why.append(" бонусы: уровней ").append(cnt);
-        }
-        int[] src = {r.ribbon, r.title, r.rowsLevel};
-        for (int i = 0; i < 3 && r.level < 0; i++) for (int j = i + 1; j < 3; j++) if (src[i] >= 0 && src[i] == src[j]) { r.level = src[i]; break; }
-        boolean contra = r.level >= 0 && !vals.isEmpty() && !hasAll(r.level, vals);
-        for (int s : src) contra |= s >= 0 && r.level >= 0 && s != r.level;
-        if (contra) { r.why.append(" источники спорят"); r.level = -1; }
+        // Строки бонусов не читаются: список прокручивается (скрины игрока 17.12: у VIP 11 — 15 строк, видно 6), а
+        // модель путает «2.5%» с «25%» и «10%» с «1о%». Все 15 строк VIP 11 на скринах совпали с таблицей игры
+        // (VipBadge.SHARE), так что по уровню бонусы известны целиком.
+        if (r.ribbon >= 0 && r.ribbon == r.title) r.level = r.ribbon;
+        else r.why.append(" лента и заголовок не согласны");
         // очки «547,750/550,000»
         points(r, px, w, h, Math.round(120 * k), ay + Math.round(324 * k), Math.round(430 * k), ay + Math.round(356 * k));
         // ежедневный набор: оранжевая «Забрать» справа от предметов

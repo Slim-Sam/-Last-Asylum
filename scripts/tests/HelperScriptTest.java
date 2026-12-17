@@ -844,8 +844,31 @@ public class HelperScriptTest {
                         "окно ещё грузится: внизу «Активировать» вместо времени — с кадром со временем не согласуется (не «VIP не активен») — " + lr);
                 Bitmap vo = load(new File(raw, "vip17_vip_got_overlay_phone.raw")); int[] vop = pixels(vo);
                 ok(!VipWindow.read(vo, vop, HelperScript.backArrow(vop, vo.getWidth(), vo.getHeight()), vocr).window, "«Получено» поверх окна (затемнение) — не окно VIP, не читается");
-                ok(vprev.rowsLevel == 11 && VipWindow.hasAll(11, java.util.Arrays.asList(4500, 1500, 2500, 1000)) && !VipWindow.hasAll(10, java.util.Arrays.asList(4500, 1500)),
-                        "бонусы окна 45/15/25/25/25/10% — по таблице игры только VIP 11");
+                // скрины игрока 17.12 (список «Бонусов VIP 11» прокручен до конца): все 15 строк = таблица игры
+                int[] v11 = {250, 250, 250, 1000, 2500, 2500, 2500, 4500, 1500, 0, 500, 1000, 3000}; boolean v11ok = true;
+                for (int i = 0; i < v11.length; i++) v11ok &= VipBadge.SHARE[i][11] == v11[i];
+                ok(v11ok, "таблица VIP 11 = окно игры: герои 2.5%×3, поход 10%, еда/дерево/трава 25%, стройка 45%, исследования 15%, обучение — нет, казармы 5%, лечение 10%, снаряжение 30%");
+                // скрины 17.12: шапку режут золотые линии бегущей строки (стрелка «←» не находится), список прокручен
+                String[] sh = {"vip_scroll0_phone", "vip_scroll1_phone", "vip_scroll2_phone", "vip_scroll3_phone"}; long[] shl = {3842404, 3842401, 3842396, 3842393};
+                for (int i = 0; i < sh.length; i++) {
+                    Bitmap f = load(new File(raw, "vip17_" + sh[i] + ".raw")); int[] px = pixels(f);
+                    float[] ar = HelperScript.backArrow(px, f.getWidth(), f.getHeight());
+                    VipWindow.Read sr = VipWindow.read(f, px, ar, vocr);
+                    ok(sr.window && sr.level == 11 && sr.points == 547980 && sr.next == 550000 && sr.leftS == shl[i] && !sr.packReady,
+                            sh[i] + (ar == null ? " (без стрелки — по полосе очков)" : "") + ": VIP 11, 547 980 / 550 000, " + VipWindow.left(shl[i]) + " — " + sr);
+                    VipWindow.Read nr = VipWindow.read(f, px, null, vocr); // стрелка не найдена: опора — жёлтая полоса очков
+                    ok(Math.abs(VipWindow.anchor(px, f.getWidth(), f.getHeight(), null) - (ar == null ? 118 : ar[1])) <= 4 && nr.level == 11 && nr.points == 547980 && nr.leftS == shl[i],
+                            sh[i] + " без стрелки «←»: опора по полосе очков ±4 px от стрелки, VIP 11 читается — " + nr);
+                }
+                {
+                    Bitmap f = load(new File(raw, "vip17_vip_phone.raw")); int[] px = pixels(f);
+                    VipWindow.Read nr = VipWindow.read(f, px, null, vocr);
+                    ok(nr.level == 11 && nr.points == 547750 && nr.leftS == 3848693 && nr.packReady, "кадр видео без стрелки: VIP 11 по полосе очков — " + nr);
+                    Bitmap g = load(new File(raw, "vip17_vip_got_overlay_phone.raw")); int[] gp = pixels(g);
+                    ok(!VipWindow.read(g, gp, null, vocr).window, "«Получено» поверх окна без стрелки — тоже не окно VIP");
+                    Bitmap c = load(new File(raw, "vip17_city_crown_phone.raw")); int[] cp = pixels(c);
+                    ok(!VipWindow.read(c, cp, null, vocr).window, "город (корона VIP) без стрелки — не окно VIP");
+                }
                 long now = 1797476780892L;
                 JSONObject vj = vprev.json().put("window_ms", now).put("until_ms", now + vprev.leftS * 1000L);
                 ok(VipWindow.whyOpen(null, 11, now) != null && VipWindow.whyOpen(vj, 11, now) == null && VipWindow.whyOpen(vj, 12, now) != null

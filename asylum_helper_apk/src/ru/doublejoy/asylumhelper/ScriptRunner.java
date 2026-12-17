@@ -592,7 +592,7 @@ final class ScriptRunner {
             });
             if (change != null) { routeReads++; note("route vip"); }
         }
-        /** Окно VIP → account_route.vip: level, points/next, active, until_ms (сейчас + осталось), pack_ready, bonus_vals. */
+        /** Окно VIP → account_route.vip: level, points/next, active, until_ms (сейчас + осталось), pack_ready. */
         private void storeVipWindow(VipWindow.Read r) {
             try {
                 long now = System.currentTimeMillis();
