@@ -779,7 +779,8 @@ public class HelperScriptTest {
             for (File vf : vfs) {
                 String vn = vf.getName();
                 if (!vn.endsWith(".raw") || !(vn.startsWith("sweep65_") || vn.startsWith("phone66_") || vn.startsWith("bs67_")
-                        || vn.startsWith("route14_city") || vn.startsWith("bs69_city") || vn.startsWith("bs70_city"))) continue;
+                        || vn.startsWith("route14_city") || vn.startsWith("bs69_city") || vn.startsWith("bs70_city")
+                        || vn.startsWith("bld16_city"))) continue;
                 Bitmap vb = load(vf); int[] vpx = pixels(vb);
                 int vtop = HelperScript.avatarTop(vpx, vb.getWidth(), vb.getHeight());
                 if (vtop < 0) continue;

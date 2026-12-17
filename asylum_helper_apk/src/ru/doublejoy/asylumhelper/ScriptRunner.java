@@ -512,32 +512,37 @@ final class ScriptRunner {
         int closes, backsUsed, scrolled, banners; int[] prev; float[] cross0;
         Profile(JSONObject st) { this.st = st; key = st.optString("key"); scrolls = st.optInt("scrolls", 4); wait = st.optLong("wait", 1800); }
 
-        int vip1 = -1; boolean vipDone, vipNeedTap, vipTapped;
+        int vip1 = -1; boolean vipDone, vipNeedTap, vipTapped, powerTapped;
         /** Окно VIP: пауза после нажатия (окно догружается ≈1 с: «Активировать» до прихода времени), кадров не больше. */
         static final long VIP_SETTLE_MS = 1800, VIP_LOOK_MS = 900; static final int VIP_LOOKS = 6, VIP_OFF_READS = 3;
         VipWindow.Read vipPrev; int vipOff;
         void begin() { wantVip = true; find(0); }
         /**
-         * Уровень VIP (игрок 16.12: «его же видно в городе»): значок читается на двух кадрах города — перед аватаром и
-         * перед мощью; в базу (account_route.vip) идёт только одинаковое чтение обоих. Иначе уровень в базе не меняется.
+         * Уровень VIP (игрок 16.12: «его же видно в городе»): значок читается на каждом кадре города шага профиля, пока
+         * не подтверждён двумя одинаковыми чтениями; в базу (account_route.vip) идёт только подтверждённое. Отчёт 17.12
+         * (13:59): на обоих кадрах значок не прочитался — окно VIP открывалось каждый раз; теперь кадров с городом
+         * четыре (перед аватаром, после окна профиля, перед мощью, после окна мощи), окно — только когда подтверждения
+         * нет после всех попыток или когда оно нужно по времени/уровню из базы.
          * Окно VIP (корона) открывается, когда значок не прочитан (игрок 17.12: «если VIP не читается, на него можно
          * нажать»), а также когда в базе нет времени VIP из окна, уровень сменился или время VIP по базе кончается
          * (меньше суток): без окна не узнать, действует ли VIP вообще (видео игрока 17.12 — «44d 13:04:53»).
          */
-        private void vipSeen(Analysis a, boolean second) {
+        private void vipRead(Analysis a) {
             if (a.vipNote != null) note("profile " + a.vipNote);
-            if (!second) { vip1 = a.vip; return; }
+            if (vipDone || a.vip < 0) return;
+            if (vip1 < 0) { vip1 = a.vip; return; }
+            if (a.vip != vip1) {
+                note("profile VIP не подтверждён: " + vip1 + " / " + a.vip);
+                wantVip = false; vipDone = true;
+                vipNeedTap = true; // игрок 17.12: «если VIP не читается, на него можно нажать»
+                return;
+            }
             wantVip = false; vipDone = true;
+            storeVipBadge(vip1);
             JSONObject prev = null;
             try { JSONObject rs = ProfileDb.get(ctx).routeSummary(); prev = rs == null ? null : rs.optJSONObject("vip"); } catch (RuntimeException ignored) { }
-            if (a.vip >= 0 && a.vip == vip1) {
-                storeVipBadge(a.vip);
-                String why = VipWindow.whyOpen(prev, a.vip, System.currentTimeMillis());
-                if (why != null) { note("profile VIP " + a.vip + ": окно VIP — " + why); vipNeedTap = true; }
-            } else {
-                if (a.vip >= 0 || vip1 >= 0) note("profile VIP не подтверждён: " + vip1 + " / " + a.vip);
-                vipNeedTap = true; // игрок 17.12: «если VIP не читается, на него можно нажать»
-            }
+            String why = VipWindow.whyOpen(prev, vip1, System.currentTimeMillis());
+            if (why != null) { note("profile VIP " + vip1 + ": окно VIP — " + why); vipNeedTap = true; }
         }
         /**
          * Корона VIP → окно VIP (VipWindow): уровень, очки до следующего, «Осталось VIP-времени», набор. В окне не
@@ -620,7 +625,7 @@ final class ScriptRunner {
                     finish("аватар не найден");
                     return;
                 }
-                vipSeen(a, false);
+                vipRead(a);
                 float[] p = HelperScript.avatarTap(a.avatarTop, bm.getWidth());
                 float fx = p[0] / bm.getWidth(), fy = p[1] / bm.getHeight(); bm.recycle();
                 setStatus("Профиль: нажимаю аватар");
@@ -645,11 +650,13 @@ final class ScriptRunner {
         }
         private void openPower() {
             look((bm, a) -> {
+                if (powerTapped) { bm.recycle(); finish(null); return; } // окно VIP после мощи — мощь уже открыта
                 if (!"CITY".equals(a.scene) || a.avatarTop < 0) { save(bm, key + "_nopower"); bm.recycle(); finish("мощь под аватаром не видна"); return; }
-                if (!vipDone) vipSeen(a, true);
+                if (!vipDone) vipRead(a);
                 if (vipNeedTap && !vipTapped) { tapVip(bm, a); return; }
                 float[] p = HelperScript.powerTap(a.avatarTop, bm.getWidth());
                 float fx = p[0] / bm.getWidth(), fy = p[1] / bm.getHeight(); bm.recycle();
+                powerTapped = true;
                 setStatus("Профиль: нажимаю общую мощь");
                 tapThen(fx, fy, () -> onPower(0));
             });
@@ -690,7 +697,14 @@ final class ScriptRunner {
         /** Крестиками до города; окно без крестика — «Назад» (не больше BACKS_MAX), окно выхода — «Назад» = «Отмена». */
         private void closeAll(final Runnable then) {
             look((bm, a) -> {
-                if ("CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog) { bm.recycle(); then.run(); return; }
+                if ("CITY".equals(a.scene) && a.avatarTop >= 0 && !a.exitDialog) {
+                    if (wantVip && !vipDone) vipRead(a);
+                    if (!vipTapped && (!vipDone && powerTapped || vipNeedTap)) {
+                        if (!vipDone) vipNeedTap = true; // игрок 17.12: «если VIP не читается, на него можно нажать»
+                        tapVip(bm, a); return;
+                    }
+                    bm.recycle(); then.run(); return;
+                }
                 if ("CITY".equals(a.scene) && a.avatarTop < 0 && !a.exitDialog && a.cross == null && a.arrow == null && !a.ring && banners++ < BANNER_MAX) {
                     // отчёт 1.0.69: окно закрыто, но рамку аватара закрыла бегущая строка — ждать, «Назад» на городе нельзя
                     bm.recycle(); setStatus("Профиль: жду, пока пройдёт бегущая строка"); post(() -> closeAll(then), BANNER_WAIT_MS); return;

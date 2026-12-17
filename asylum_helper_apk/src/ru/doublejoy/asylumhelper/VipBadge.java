@@ -14,7 +14,8 @@ final class VipBadge {
     private VipBadge() {}
 
     static final int MAX_LEVEL = 20;
-    static final float MIN_CONF = 0.9f, TMPL_REJECT = 30f;
+    /** Согласие шаблонов обязательно; ниже порога — отказ. 0.9 отвергало верные «11» на телефоне (0.74). */
+    static final float MIN_CONF = 0.5f, TMPL_REJECT = 30f;
     /** Поля синтетической полосы вокруг цифр (доли высоты цифр): при 0,25…0,6 CNN читала «13» и «1» вместо «11». */
     static final float PAD_Y = 0.15f, PAD_X = 0.2f;
 
@@ -117,7 +118,9 @@ final class VipBadge {
         for (int y = 0; y < RuTextOcrCnn.STRIP_H; y++) System.arraycopy(sub, y * ws * 3, canvas, y * RuTextOcrCnn.STRIP_W * 3, ws * 3);
         RuTextOcrCnn.OcrLine l = ocr.forwardStrip(canvas, Math.min(RuTextOcrCnn.TIME_STEPS, Math.max(3, (ws + 5) / 4)));
         String raw = l.rawText == null ? "" : l.rawText.trim();
-        if (!raw.matches("\\d{1,2}")) return new Read(-1, "не число", raw, l.confidence);
+        // BlueStacks: «1.1» вместо «11» — разделитель между двумя цифрами; остальное («мм», «/4,») не считается
+        String num = raw.matches("\\d{1,2}[\\.,]\\d{1,2}") ? raw.replaceAll("[\\.,]", "") : raw;
+        if (!num.matches("\\d{1,2}")) return new Read(-1, "не число", raw, l.confidence);
         // второе мнение — шаблоны белых цифр DigitOcr по той же маске; ответ только при согласии
         DigitOcr.Mask dm = new DigitOcr.Mask(sw, sh);
         for (int x = 0; x < sw; x++) for (int y = 0; y < sh; y++) {
@@ -130,10 +133,10 @@ final class VipBadge {
             for (int d = 0; d < 10; d++) { float dv = DigitOcr.dist(f, DigitOcr.Tmpl.WHITE[d]); if (dv < best) { best = dv; bd = d; } }
             tsb.append((char) ('0' + bd)); worst = Math.max(worst, best);
         }
-        if (!raw.equals(tsb.toString())) return new Read(-1, "шаблоны «" + tsb + "»", raw, l.confidence);
+        if (!num.equals(tsb.toString())) return new Read(-1, "шаблоны «" + tsb + "»", raw, l.confidence);
         // на кадрах игрока согласные «11» — отказ шаблона 22…25, несогласные — 35
         if (worst > TMPL_REJECT) return new Read(-1, "шаблоны далеко " + Math.round(worst), raw, l.confidence);
-        int v = Integer.parseInt(raw);
+        int v = Integer.parseInt(num);
         if (v > MAX_LEVEL) return new Read(-1, "больше " + MAX_LEVEL, raw, l.confidence);
         if (l.confidence < MIN_CONF) return new Read(-1, "сомнение", raw, l.confidence);
         return new Read(v, "ok", raw, l.confidence);
