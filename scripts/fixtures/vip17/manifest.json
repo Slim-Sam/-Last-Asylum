@@ -1,0 +1,12 @@
+{
+ "source": "Видео игрока 17.12.2026 (videos_20261217_100620_1cdf5c7b.zip, heroes_marlena_stats_1797476766317_ed228c34.mp4, телефон 720x1552): город → корона VIP → окно VIP. Кадры 42 (карта мира, панель отрядов), 63 (город, корона), 126 (окно грузится — «Активировать»), 168 (VIP 11, 547,750/550,000, 44d 13:04:53, «Забрать»), 210 («Получено» поверх), 315 (набор забран), 462 (после сундука очков 547,950).",
+ "sha256": {
+  "city_crown_phone.jpg": "767780a1c9e3bfee154271ce569ffd102079563151a5ab40adca2bb7bb4fc91f",
+  "vip_after_chest_phone.jpg": "10a39fc97461087622078d8f1e6b00990ffe200dc761604b2e50f2cd12247d8c",
+  "vip_after_pack_phone.jpg": "99a385afe5fd61bce6062a6871c7538a00011d37d8bb34ac24562f3ac47adf67",
+  "vip_got_overlay_phone.jpg": "2ae78656abd37d9545c325d9bca37ab731ea898ccccb2edb4f6ed1bc0cfbc0f2",
+  "vip_loading_phone.jpg": "5719b906ac861adf926945e49be9ca6b73a485d8c1ee76189560b8dcc57cff9b",
+  "vip_phone.jpg": "6d938d91c4c729f1c687d77924e1a1bdb9b56677f4386bfa6f8e1596988699cb",
+  "world_panel_phone.jpg": "2aa4a720c8ea5dde03fe5fb66ca96b712b81b2bcb01e51f348c85c00f780efb0"
+ }
+}

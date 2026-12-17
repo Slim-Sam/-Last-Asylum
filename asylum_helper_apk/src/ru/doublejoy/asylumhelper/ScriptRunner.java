@@ -510,43 +510,99 @@ final class ScriptRunner {
         Profile(JSONObject st) { this.st = st; key = st.optString("key"); scrolls = st.optInt("scrolls", 4); wait = st.optLong("wait", 1800); }
 
         int vip1 = -1; boolean vipDone, vipNeedTap, vipTapped;
+        /** Окно VIP: пауза после нажатия (окно догружается ≈1 с: «Активировать» до прихода времени), кадров не больше. */
+        static final long VIP_SETTLE_MS = 1800, VIP_LOOK_MS = 900; static final int VIP_LOOKS = 6, VIP_OFF_READS = 3;
+        VipWindow.Read vipPrev; int vipOff;
         void begin() { wantVip = true; find(0); }
         /**
          * Уровень VIP (игрок 16.12: «его же видно в городе»): значок читается на двух кадрах города — перед аватаром и
          * перед мощью; в базу (account_route.vip) идёт только одинаковое чтение обоих. Иначе уровень в базе не меняется.
+         * Окно VIP (корона) открывается, когда значок не прочитан (игрок 17.12: «если VIP не читается, на него можно
+         * нажать»), а также когда в базе нет времени VIP из окна, уровень сменился или время VIP по базе кончается
+         * (меньше суток): без окна не узнать, действует ли VIP вообще (видео игрока 17.12 — «44d 13:04:53»).
          */
         private void vipSeen(Analysis a, boolean second) {
             if (a.vipNote != null) note("profile " + a.vipNote);
             if (!second) { vip1 = a.vip; return; }
             wantVip = false; vipDone = true;
+            JSONObject prev = null;
+            try { JSONObject rs = ProfileDb.get(ctx).routeSummary(); prev = rs == null ? null : rs.optJSONObject("vip"); } catch (RuntimeException ignored) { }
             if (a.vip >= 0 && a.vip == vip1) {
-                try { storeRoute("vip", null, new JSONObject().put("level", a.vip)); } catch (Exception ignored) { }
+                storeVipBadge(a.vip);
+                String why = VipWindow.whyOpen(prev, a.vip, System.currentTimeMillis());
+                if (why != null) { note("profile VIP " + a.vip + ": окно VIP — " + why); vipNeedTap = true; }
             } else {
                 if (a.vip >= 0 || vip1 >= 0) note("profile VIP не подтверждён: " + vip1 + " / " + a.vip);
                 vipNeedTap = true; // игрок 17.12: «если VIP не читается, на него можно нажать»
             }
         }
         /**
-         * Значок VIP в городе не прочитался (телефон 16.12: «нет текста» на обоих кадрах) — нажать корону и снять окно
-         * VIP (снимок prof_vip, рядом prof_vip_city — сам значок, по нему разобрать, почему не читается). Окно
-         * закрывается крестиком/«←», как остальные. Уровень из окна в базу пока не пишется: образца окна ещё нет.
+         * Корона VIP → окно VIP (VipWindow): уровень, очки до следующего, «Осталось VIP-времени», набор. В окне не
+         * нажимается ничего, кроме «←» (closeAll): «Забрать», сундук очков, «+», корзина, цена «Акции», «Активировать»
+         * не трогаются. Корона не видна (закрыта) — не нажимается.
          */
         private void tapVip(Bitmap bm, Analysis a) {
             vipTapped = true;
-            save(bm, key + "_vip_city");
-            float[] p = HelperScript.vipTap(a.avatarTop, bm.getWidth());
-            float fx = p[0] / bm.getWidth(), fy = p[1] / bm.getHeight(); bm.recycle();
-            setStatus("Профиль: VIP на значке не читается — нажимаю корону VIP");
-            tapThen(fx, fy, () -> onVip(0));
+            int w = bm.getWidth(), h = bm.getHeight(); int[] px = new int[w * h];
+            bm.getPixels(px, 0, w, 0, 0, w, h);
+            if (!HelperScript.vipCrown(px, w, h, a.avatarTop)) {
+                save(bm, key + "_vip_city"); bm.recycle();
+                note("profile VIP: корона под аватаром не видна — не нажимаю");
+                openPower();
+                return;
+            }
+            float[] p = HelperScript.vipTap(a.avatarTop, w);
+            float fx = p[0] / w, fy = p[1] / h; bm.recycle();
+            setStatus("Профиль: открываю окно VIP (корона)");
+            vipPrev = null; vipOff = 0;
+            tapThen(fx, fy, () -> onVip(0), VIP_SETTLE_MS);
         }
-        private void onVip(final int retry) {
+        private void onVip(final int n) {
             look((bm, a) -> {
-                boolean win = !"CITY".equals(a.scene) && (a.cross != null || a.arrow != null);
-                note("profile VIP window cross=" + (a.cross != null) + " arrow=" + (a.arrow != null) + " scene=" + a.scene);
-                if (!win && retry == 0 && !a.exitDialog) { bm.recycle(); post(() -> onVip(1), 1200); return; }
-                save(bm, key + (win ? "_vip" : "_vip_none")); bm.recycle();
-                closeAll(this::openPower);
+                VipWindow.Read r = null;
+                try {
+                    RuTextOcrCnn ocr = RuTextOcrCnn.get(ctx);
+                    int w = bm.getWidth(), h = bm.getHeight(); int[] px = new int[w * h];
+                    bm.getPixels(px, 0, w, 0, 0, w, h);
+                    r = VipWindow.read(bm, px, a.arrow, ocr);
+                } catch (Exception e) { note("profile VIP window: " + e); }
+                boolean win = r != null && r.window;
+                note("profile VIP window " + n + ": " + (r == null ? "-" : r.toString()));
+                if (win && r.ok() && r.activate && r.leftS < 0) vipOff++; else vipOff = 0;
+                boolean done = win && VipWindow.agree(vipPrev, r) && (r.leftS >= 0 || vipOff >= VIP_OFF_READS);
+                if (done) { save(bm, key + "_vip"); bm.recycle(); storeVipWindow(r); closeAll(Profile.this::openPower); return; }
+                if (n + 1 < VIP_LOOKS && !a.exitDialog && !"CITY".equals(a.scene) && (win || n < 2)) {
+                    vipPrev = win ? r : null; bm.recycle();
+                    post(() -> onVip(n + 1), VIP_LOOK_MS);
+                    return;
+                }
+                save(bm, key + (win ? "_vip_unsure" : "_vip_none")); bm.recycle();
+                closeAll(Profile.this::openPower);
             });
+        }
+        /** Значок города: уровень; поля окна (очки, время VIP) из прошлого чтения остаются, пока уровень тот же. */
+        private void storeVipBadge(int level) {
+            final long now = System.currentTimeMillis();
+            String change = ProfileDb.get(ctx).editRoot(root -> {
+                JSONObject route = root.optJSONObject("account_route"), prev = route == null ? null : route.optJSONObject("vip");
+                JSONObject v = new JSONObject().put("level", level);
+                if (prev != null && prev.optInt("level", -1) == level)
+                    for (String f : new String[]{"points", "next", "until_ms", "active", "window_ms"}) if (prev.has(f)) v.put(f, prev.get(f));
+                return RouteReader.apply(root, "vip", null, v, now);
+            });
+            if (change != null) { routeReads++; note("route vip"); }
+        }
+        /** Окно VIP → account_route.vip: level, points/next, active, until_ms (сейчас + осталось), pack_ready, bonus_vals. */
+        private void storeVipWindow(VipWindow.Read r) {
+            try {
+                long now = System.currentTimeMillis();
+                JSONObject v = r.json().put("window_ms", now);
+                if (r.leftS >= 0) v.put("until_ms", now + r.leftS * 1000L);
+                v.remove("left_s");
+                note("profile VIP из окна: " + v);
+                storeRoute("vip", null, v);
+                if (r.packReady) note("profile VIP: ежедневный набор VIP не забран (помощник его не забирает)");
+            } catch (JSONException e) { note("profile VIP store: " + e); }
         }
         private void find(final int attempt) {
             setStatus("Профиль: ищу аватар");
@@ -1482,7 +1538,8 @@ final class ScriptRunner {
             private int vipLevel() {
                 try {
                     JSONObject r = ProfileDb.get(ctx).routeSummary(), v = r == null ? null : r.optJSONObject("vip");
-                    return v == null ? -1 : v.optInt("level", -1);
+                    // VIP не действует (окно: «Активировать», или время по базе вышло) — доля VIP в строках не предсказывается
+                    return v == null || !VipWindow.active(v, System.currentTimeMillis()) ? -1 : v.optInt("level", -1);
                 } catch (RuntimeException e) { return -1; }
             }
             /** Прошлый обход вкладки из базы: строки с тем же значением не раскрываются (игрок 16.12). */

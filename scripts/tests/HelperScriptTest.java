@@ -818,6 +818,46 @@ public class HelperScriptTest {
             String vtxt = CityStats.text(new JSONObject().put("vip", CityStats.vip(vroot.getJSONObject("account_route"))));
             ok(vtxt.startsWith("VIP 11 (значок в городе) даёт: стройка +45%, исследования +15%, лечение +10%, зерно +25%") && vtxt.contains("герои (здоровье, атака, защита) +2.5%")
                     && !vtxt.contains("обучение") && CityStats.vip(new JSONObject()) == null, "расчёт: что даёт VIP 11 — " + vtxt);
+            {   // --- видео игрока 17.12: окно VIP (корона под аватаром) ---
+                Bitmap cc = load(new File(raw, "vip17_city_crown_phone.raw")); int[] ccp = pixels(cc);
+                int cct = HelperScript.avatarTop(ccp, cc.getWidth(), cc.getHeight());
+                ok(cct >= 0 && HelperScript.vipCrown(ccp, cc.getWidth(), cc.getHeight(), cct) && VipBadge.read(ccp, cc.getWidth(), cc.getHeight(), cct, vocr) == 11,
+                        "город 17.12: корона VIP 11 на месте — её и нажимал игрок");
+                Bitmap wp = load(new File(raw, "vip17_world_panel_phone.raw")); int[] wpp = pixels(wp);
+                int wpt = HelperScript.avatarTop(wpp, wp.getWidth(), wp.getHeight());
+                ok(wpt < 0 || !HelperScript.vipCrown(wpp, wp.getWidth(), wp.getHeight(), wpt), "карта мира: на месте короны панель отрядов («Прибыл») — не нажимается");
+                String[][] vw = {{"vip_phone", "11", "547750", "550000", "3848693", "1"}, {"vip_after_pack_phone", "11", "547750", "550000", "3848691", "0"},
+                        {"vip_after_chest_phone", "11", "547950", "550000", "3848688", "0"}};
+                VipWindow.Read vprev = null;
+                for (String[] e : vw) {
+                    Bitmap f = load(new File(raw, "vip17_" + e[0] + ".raw")); int[] px = pixels(f);
+                    VipWindow.Read vr = VipWindow.read(f, px, HelperScript.backArrow(px, f.getWidth(), f.getHeight()), vocr);
+                    ok(vr.window && vr.level == Integer.parseInt(e[1]) && vr.ribbon == 11 && vr.title == 11 && vr.points == Long.parseLong(e[2]) && vr.next == Long.parseLong(e[3])
+                            && vr.leftS == Long.parseLong(e[4]) && vr.packReady == "1".equals(e[5]) && !vr.activate,
+                            "окно VIP " + e[0] + ": лента и заголовок 11, очки, «44d 13:04:5x», набор — " + vr);
+                    if (vprev != null && vprev.points == vr.points) ok(VipWindow.agree(vprev, vr), "два кадра окна VIP согласны: время убывает");
+                    vprev = vr;
+                }
+                Bitmap vl = load(new File(raw, "vip17_vip_loading_phone.raw")); int[] vlp = pixels(vl);
+                VipWindow.Read lr = VipWindow.read(vl, vlp, HelperScript.backArrow(vlp, vl.getWidth(), vl.getHeight()), vocr);
+                ok(lr.window && lr.level == 11 && lr.activate && lr.leftS < 0 && !VipWindow.agree(lr, vprev),
+                        "окно ещё грузится: внизу «Активировать» вместо времени — с кадром со временем не согласуется (не «VIP не активен») — " + lr);
+                Bitmap vo = load(new File(raw, "vip17_vip_got_overlay_phone.raw")); int[] vop = pixels(vo);
+                ok(!VipWindow.read(vo, vop, HelperScript.backArrow(vop, vo.getWidth(), vo.getHeight()), vocr).window, "«Получено» поверх окна (затемнение) — не окно VIP, не читается");
+                ok(vprev.rowsLevel == 11 && VipWindow.hasAll(11, java.util.Arrays.asList(4500, 1500, 2500, 1000)) && !VipWindow.hasAll(10, java.util.Arrays.asList(4500, 1500)),
+                        "бонусы окна 45/15/25/25/25/10% — по таблице игры только VIP 11");
+                long now = 1797476780892L;
+                JSONObject vj = vprev.json().put("window_ms", now).put("until_ms", now + vprev.leftS * 1000L);
+                ok(VipWindow.whyOpen(null, 11, now) != null && VipWindow.whyOpen(vj, 11, now) == null && VipWindow.whyOpen(vj, 12, now) != null
+                        && VipWindow.whyOpen(vj, 11, now + 44 * VipWindow.DAY_MS) != null && VipWindow.active(vj, now) && !VipWindow.active(vj, now + 45 * VipWindow.DAY_MS)
+                        && !VipWindow.active(new JSONObject().put("level", 11).put("active", false), now),
+                        "окно VIP открывается: впервые, при новом уровне и когда время VIP по базе кончается; иначе хватает значка");
+                JSONObject vroute = new JSONObject().put("vip", new JSONObject(vj.toString()).put("until_ms", System.currentTimeMillis() + 44 * VipWindow.DAY_MS + 3_600_000L));
+                String vt2 = CityStats.text(new JSONObject().put("vip", CityStats.vip(vroute)));
+                ok(vt2.startsWith("VIP 11 (окно VIP) даёт: стройка +45%") && vt2.contains("VIP: осталось 44 д.; очки 547 950 / 550 000 — до VIP 12 ещё 2 050"), "расчёт: VIP из окна — " + vt2);
+                String vt3 = CityStats.text(new JSONObject().put("vip", CityStats.vip(new JSONObject().put("vip", new JSONObject().put("level", 11).put("active", false).put("window_ms", now)))));
+                ok(vt3.startsWith("VIP 11 (окно VIP) не активен — бонусы VIP сейчас не действуют"), "расчёт: VIP не активен — " + vt3);
+            }
         }
         // --- Статуя лорда (игрок 16.12): «Зал специализации» → кнопка «Навык специализации» → дерево узлов ---
         {

@@ -612,6 +612,18 @@ final class HelperScript {
     /** Число общей мощи под аватаром (на кадрах: BlueStacks «143,106,098» y 112, телефон «141,542,585» y 188). */
     /** Корона VIP под аватаром (лента «VIP N» ≈ top+212…262, x 15…105 при 720): середина короны над лентой. */
     static float[] vipTap(int top, int w) { float k = w / 720f; return new float[]{55 * k, top + 195 * k}; }
+    /** Корона VIP на месте (не закрыта): вокруг точки нажатия больше половины тёплых (золото/красное) пикселей. */
+    static boolean vipCrown(int[] argb, int w, int h, int top) {
+        if (top < 0) return false;
+        float[] p = vipTap(top, w); int rr = Math.max(3, Math.round(8 * w / 720f)), warm = 0, all = 0;
+        for (int dy = -rr; dy <= rr; dy += 2) for (int dx = -rr; dx <= rr; dx += 2) {
+            int x = Math.round(p[0] + dx), y = Math.round(p[1] + dy);
+            if (x < 0 || y < 0 || x >= w || y >= h) continue;
+            int c = argb[y * w + x], cr = (c >> 16) & 255, cb = c & 255;
+            all++; if (cr >= 150 && cr - cb >= 60) warm++;
+        }
+        return all > 0 && warm * 2 >= all;
+    }
     static float[] powerTap(int top, int w) { float k = w / 720f; return new float[]{205 * k, top + 102 * k}; }
 
     /**

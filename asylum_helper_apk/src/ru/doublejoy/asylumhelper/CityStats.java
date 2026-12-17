@@ -253,7 +253,14 @@ final class CityStats {
         if (lv < 0 || lv > VipBadge.MAX_LEVEL) return null;
         JSONObject rows = new JSONObject();
         for (String[] r : VIP_ROWS) rows.put(r[0], VipBadge.share(r[0], lv) / 100.0);
-        return new JSONObject().put("level", lv).put("rows", rows);
+        JSONObject out = new JSONObject().put("level", lv).put("rows", rows);
+        // окно VIP (17.12): действует ли VIP, сколько осталось, очки до следующего уровня
+        if (v.has("window_ms")) out.put("from", "window");
+        long now = System.currentTimeMillis(), until = v.optLong("until_ms", -1);
+        out.put("active", VipWindow.active(v, now));
+        if (until > now) out.put("days_left", (until - now) / VipWindow.DAY_MS);
+        if (v.optLong("next", 0) > 0) out.put("points", v.optLong("points")).put("next", v.optLong("next"));
+        return out;
     }
 
     /**
@@ -369,7 +376,9 @@ final class CityStats {
         JSONObject vp = s.optJSONObject("vip");
         if (vp != null) {
             JSONObject vr = vp.optJSONObject("rows");
-            b.append("VIP ").append(vp.optInt("level")).append(" (значок в городе) даёт:");
+            boolean on = vp.optBoolean("active", true);
+            b.append("VIP ").append(vp.optInt("level")).append("window".equals(vp.optString("from")) ? " (окно VIP)" : " (значок в городе)")
+                .append(on ? " даёт:" : " не активен — бонусы VIP сейчас не действуют; при активном дал бы:");
             boolean any = false;
             for (String[] r : VIP_ROWS) {
                 double x = vr == null ? 0 : vr.optDouble(r[0], 0);
@@ -379,6 +388,13 @@ final class CityStats {
             }
             if (!any) b.append(" пока ничего");
             b.append('\n');
+            if (vp.has("days_left") || vp.has("next")) {
+                b.append("VIP:");
+                if (vp.has("days_left")) b.append(" осталось ").append(vp.optLong("days_left")).append(" д.");
+                if (vp.has("next")) b.append(vp.has("days_left") ? ";" : "").append(" очки ").append(String.format(Locale.ROOT, "%,d / %,d", vp.optLong("points"), vp.optLong("next")).replace(',', ' '))
+                    .append(" — до VIP ").append(vp.optInt("level") + 1).append(" ещё ").append(String.format(Locale.ROOT, "%,d", vp.optLong("next") - vp.optLong("points")).replace(',', ' '));
+                b.append('\n');
+            }
         }
         JSONArray n = s.optJSONArray("notes");
         for (int i = 0; n != null && i < n.length(); i++) b.append("⚠ ").append(n.optString(i)).append('\n');

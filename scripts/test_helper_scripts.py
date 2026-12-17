@@ -101,6 +101,12 @@ def static_checks():
     assert prof.count('tapThen(') == 7, 'profile taps: avatar, power, VIP crown, cross (+ 2 helper definitions and 1 delegation)'
     # player 17.12: the VIP crown is tapped only when the city badge was not confirmed, once per sweep
     assert 'vipNeedTap = true; // игрок 17.12' in prof and 'if (vipNeedTap && !vipTapped) { tapVip(bm, a); return; }' in prof
+    # Player's video 17.12: the VIP window is read (VipWindow) and closed by «←»; «Забрать», the points chest, «+», the cart,
+    # the offer price and «Активировать» are never tapped — the only tap inside tapVip is the crown, and only if it is visible
+    tv = prof[prof.index('private void tapVip'):prof.index('private void onVip')]
+    ov = prof[prof.index('private void onVip'):prof.index('private void storeVipBadge')]
+    assert tv.count('tapThen(') == 1 and 'HelperScript.vipCrown(px, w, h, a.avatarTop)' in tv and 'tapThen(' not in ov and 'touch(' not in ov
+    assert 'VipWindow.agree(vipPrev, r)' in ov and 'closeAll(Profile.this::openPower)' in ov
     assert 'HelperScript.avatarTap(a.avatarTop' in prof and 'HelperScript.powerTap(a.avatarTop' in prof
     assert 'boost' not in prof.lower() and 'boostButton' not in runner, 'the «Усиление» window is never opened'
     assert 'float[] p = a.cross != null ? a.cross : a.arrow;' in prof and 'Вперед' not in prof.replace('«Вперед»', ''), 'close: the window cross (or «←») only'
@@ -301,6 +307,12 @@ def main():
             p = fx / 'report_phone72' / name
             assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
             write_raw_rgb(Image.open(p).convert('RGB'), work / ('ph72_' + p.stem + '.raw'))
+        # Player's video 17.12: city crown → VIP window (level, points, VIP time left; nothing but «←» is tapped)
+        man = json.loads((fx / 'vip17/manifest.json').read_text(encoding='utf-8'))
+        for name, digest in man['sha256'].items():
+            p = fx / 'vip17' / name
+            assert hashlib.sha256(p.read_bytes()).hexdigest() == digest, p
+            write_raw_rgb(Image.open(p).convert('RGB'), work / ('vip17_' + p.stem + '.raw'))
         # Helper snapshots 02.12 (lab branch trees, relic windows) and report r75 16.12: player 17.12 — every branch node, relic parts.
         man = json.loads((fx / 'lab_tree17/manifest.json').read_text(encoding='utf-8'))
         for name, digest in man['sha256'].items():
@@ -325,7 +337,7 @@ def main():
         sha = subprocess.run(['git', 'hash-object', str(ROOT / 'helper_scripts/city_sweep.json')], capture_output=True, text=True, check=True).stdout.strip()
         classes = work / 'classes'; classes.mkdir()
         files = [str(p) for p in work.rglob('*.java')]
-        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader', 'TextMatch', 'OutlineDigits', 'LabReader', 'RelicReader', 'CrowReader', 'PowerDetailsReader', 'ProfileDb', 'LabTreeReader', 'RelicBonus')]
+        files += [str(SRC / (n + '.java')) for n in ('ErrorPlate', 'HeroScreen', 'DigitOcr', 'CnnOps', 'HeroIdCnn', 'SceneUiCnn', 'HelperScript', 'BuildingPlates', 'BuildingId', 'CityLocator', 'RuTextOcrCnn', 'RouteReader', 'BoostReader', 'ResidenceReader', 'CityStats', 'VipBadge', 'LordReader', 'TextMatch', 'OutlineDigits', 'LabReader', 'RelicReader', 'CrowReader', 'PowerDetailsReader', 'ProfileDb', 'LabTreeReader', 'RelicBonus', 'VipWindow')]
         files += [str(ROOT / 'scripts/tests/HelperScriptTest.java')]
         subprocess.run(['javac', '-encoding', 'UTF-8', '-source', '8', '-target', '8', '-nowarn', '-cp', str(JAR), '-d', str(classes), *files], check=True)
         subprocess.run(['java', '-cp', f'{classes}:{JAR}', 'ru.doublejoy.asylumhelper.HelperScriptTest',
