@@ -66,8 +66,8 @@ final class LordReader {
     static final class Page {
         final TreeMap<Integer, Float> rows = new TreeMap<>();
         final List<Node> nodes = new ArrayList<>();
-        int level = -1;
-        @Override public String toString() { return "rows" + rows.keySet() + " " + nodes + " lv" + level; }
+        int level = -1, free = -1; // free — «Доступно очков специализации: N» внизу (-1 — не прочитано)
+        @Override public String toString() { return "rows" + rows.keySet() + " " + nodes + " lv" + level + (free >= 0 ? " free" + free : ""); }
     }
 
     // ---------- чтение кадра ----------
@@ -127,7 +127,62 @@ final class LordReader {
             }
         }
         p.level = level(bm, px, w, h, k);
+        p.free = free(px, w, h, k);
         return p;
+    }
+
+    private static boolean green(int c) {
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        return g >= 140 && g - r >= 50 && g - b >= 60;
+    }
+    /**
+     * Игрок 17.12: очки специализации дают не только уровни лорда, но и книги — «свободно = уровень − вложено» неверно.
+     * Число берётся с экрана: зелёная надпись «Доступно очков специализации: N» внизу дерева, вторая строка; N —
+     * правая группа глифов (за двоеточием и пробелом). -1 — не прочитано.
+     */
+    static int free(int[] px, int w, int h, float k) {
+        int x0 = Math.round(300 * k), x1 = Math.min(w, Math.round(600 * k)), yA = h - Math.round(200 * k), yB = h - Math.round(12 * k);
+        if (x1 - x0 < 50 || yA < 0) return -1;
+        int lineB = -1, lineT = -1;
+        for (int y = yB - 1; y >= yA; y--) {
+            int ink = 0;
+            for (int x = x0; x < x1; x++) if (green(px[y * w + x])) ink++;
+            if (ink >= 3 && lineB < 0) lineB = y + 1;
+            if (ink < 3 && lineB >= 0) {
+                if (lineB - (y + 1) >= 12 * k && lineB - (y + 1) <= 34 * k) { lineT = y + 1; break; }
+                lineB = -1;
+            }
+        }
+        if (lineT < 0) return -1;
+        int pad = Math.max(1, Math.round(2 * k)), t0 = Math.max(0, lineT - pad), t1 = Math.min(h, lineB + pad);
+        DigitOcr.Mask m = new DigitOcr.Mask(x1 - x0, t1 - t0);
+        for (int x = 0; x < m.w; x++) for (int y = 0; y < m.h; y++) m.p[x * m.h + y] = green(px[(t0 + y) * w + x0 + x]);
+        List<int[]> gl = new ArrayList<>();
+        int s = -1;
+        for (int x = 0; x <= m.w; x++) {
+            boolean on = false;
+            if (x < m.w) for (int y = 0; y < m.h; y++) if (m.get(x, y)) { on = true; break; }
+            if (on && s < 0) s = x;
+            if (!on && s >= 0) {
+                int t = m.h, b = 0;
+                for (int xx = s; xx < x; xx++) for (int y = 0; y < m.h; y++) if (m.get(xx, y)) { t = Math.min(t, y); b = Math.max(b, y + 1); }
+                gl.add(new int[]{s, x, t, b});
+                s = -1;
+            }
+        }
+        if (gl.size() < 3) return -1;
+        // правая группа: глифы, разделённые промежутком меньше 6 px (k), — это число; перед ней — двоеточие
+        int i = gl.size() - 1;
+        while (i > 0 && gl.get(i)[0] - gl.get(i - 1)[1] < 6 * k) i--;
+        if (gl.size() - i > 2) return -1;
+        int v = 0;
+        for (int j = i; j < gl.size(); j++) {
+            int[] g = gl.get(j);
+            float[] d = digit(m, new DigitOcr.Glyph(g[0], g[1], g[2], g[3]));
+            if (d == null) return -1;
+            v = v * 10 + (int) d[0];
+        }
+        return v;
     }
 
     private static boolean white(int c) {
@@ -301,11 +356,12 @@ final class LordReader {
     static final class Acc {
         final TreeMap<Integer, int[]> n = new TreeMap<>(), m = new TreeMap<>();
         final java.util.Set<Integer> seen = new java.util.TreeSet<>();
-        int level = -1;
+        int level = -1, free = -1;
         void add(Page p) {
             if (p == null) return;
             seen.addAll(p.rows.keySet());
             if (p.level > 0) level = p.level;
+            if (p.free >= 0) free = p.free;
             for (Node d : p.nodes) {
                 int[] nn = n.get(d.row), mm = m.get(d.row);
                 if (nn == null) { nn = new int[]{-1, -1, -1}; mm = new int[]{-1, -1, -1}; n.put(d.row, nn); m.put(d.row, mm); }
@@ -344,7 +400,12 @@ final class LordReader {
             if (read == 0) return null;
             JSONObject v = new JSONObject().put("job", JOB_NAMES[job]).put("read", read).put("of", of).put("nodes", nodes);
             if (level > 0) v.put("level", level);
-            if (read == of) { v.put("spent", spent); if (level > 0 && level >= spent) v.put("free", level - spent); }
+            // свободные очки — только с экрана: кроме уровней очки дают книги (игрок 17.12); книги = вложено + свободно − уровень
+            if (free >= 0) v.put("free", free);
+            if (read == of) {
+                v.put("spent", spent);
+                if (free >= 0 && level > 0 && spent + free >= level) v.put("books", spent + free - level);
+            }
             return v;
         }
         String summary() {
@@ -406,6 +467,7 @@ final class LordReader {
         StringBuilder sb = new StringBuilder();
         sb.append(lord.optString("job", "?")).append(lord.has("level") ? " Lv." + lord.optInt("level") : "");
         if (lord.has("free")) sb.append(" · свободных очков ").append(lord.optInt("free"));
+        if (lord.has("books")) sb.append(" · очков от книг ").append(lord.optInt("books"));
         sb.append(" · прочитано узлов ").append(lord.optInt("read")).append(" из ").append(lord.optInt("of"));
         long t = lord.optLong("t", 0);
         if (t > 0) sb.append(" · ").append(new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.ROOT).format(new java.util.Date(t)));

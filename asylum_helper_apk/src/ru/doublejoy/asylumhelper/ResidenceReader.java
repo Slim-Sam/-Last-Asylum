@@ -594,7 +594,19 @@ final class ResidenceReader {
             out.add(sl);
         }
         out.sort((p, q) -> Integer.compare(p.y, q.y));
-        return out;
+        // Отчёт 17.12 13:59: две строки всплывшего «Получен сундук с припасами от участника альянса» легли в колонку «Lv.»
+        // (y 444 и 473, рядом с настоящим Lv.25 на 510) — у Лесопилки стало 7 мест вместо 5. Настоящие места стоят не
+        // ближе 100 px (720): заголовок → Lv 154, Lv → Lv 165, Lv → заголовок 101. Непрочитанный «Lv» ближе 55 px к
+        // соседу — не место здания.
+        int near = Math.round(55 * k);
+        List<Slot> keep = new ArrayList<>();
+        for (int i = 0; i < out.size(); i++) {
+            Slot c = out.get(i);
+            boolean junk = !c.header && c.level < 0
+                && ((i > 0 && c.y - out.get(i - 1).y < near) || (i + 1 < out.size() && out.get(i + 1).y - c.y < near));
+            if (!junk) keep.add(c);
+        }
+        return keep;
     }
 
     // ---------- склейка кадров ----------
@@ -664,6 +676,13 @@ final class ResidenceReader {
                 int cy = sig.y(t) + offset;
                 Object[] near = null;
                 for (Object[] a : items) if (Math.abs((int) a[0] - cy) <= 10) { near = a; break; }
+                // Отчёт 17.12: заголовок «Таверны», срезанный верхом списка, не прочитался и встал на 12 px ниже уже
+                // прочитанного — получилось «Таверна []» и «? [14]». Непрочитанная строка того же вида (заголовок/строка)
+                // в пределах 24 px от уже лежащей — та же строка.
+                if (near == null && !sig.ok(t)) {
+                    String kind = sig.of(t).substring(0, 2);
+                    for (Object[] a : items) if (a[2] != null && Math.abs((int) a[0] - cy) <= 24 && ((String) a[1]).startsWith(kind)) { near = a; break; }
+                }
                 if (near == null) put(cy, t);
                 else if (!Boolean.TRUE.equals(near[3]) && sig.ok(t)) { near[1] = sig.of(t); near[2] = t; near[3] = Boolean.TRUE; } // на этом кадре прочиталось
             }

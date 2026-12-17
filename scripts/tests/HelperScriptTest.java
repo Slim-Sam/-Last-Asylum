@@ -928,9 +928,9 @@ public class HelperScriptTest {
             Bitmap tb = load(new File(raw, "lord16_tree_bottom.raw")), tt = load(new File(raw, "lord16_tree_top.raw"));
             LordReader.Page pb = LordReader.page(tb, pixels(tb), tb.getWidth(), tb.getHeight()), pt = LordReader.page(tt, pixels(tt), tt.getWidth(), tt.getHeight());
             JSONObject ln = lm.getJSONObject("nodes");
-            ok(pb.nodes.toString().equals("[" + ln.getString("tree_bottom.jpg").replace(" ", ", ") + "]") && pb.rows.keySet().toString().equals("[1, 5, 10, 15, 20]") && pb.level == 52,
-                "дерево, низ: ряды 1–20, все 12 подписей и Lv.52 — " + pb);
-            ok(pt.nodes.toString().equals("[" + ln.getString("tree_top.jpg").replace(" ", ", ") + "]") && pt.rows.keySet().toString().equals("[40, 45, 50, 55, 60]") && pt.level == 52,
+            ok(pb.nodes.toString().equals("[" + ln.getString("tree_bottom.jpg").replace(" ", ", ") + "]") && pb.rows.keySet().toString().equals("[1, 5, 10, 15, 20]") && pb.level == 52 && pb.free == 1,
+                "дерево, низ: ряды 1–20, все 12 подписей, Lv.52 и «Доступно очков специализации: 1» — " + pb);
+            ok(pt.nodes.toString().equals("[" + ln.getString("tree_top.jpg").replace(" ", ", ") + "]") && pt.rows.keySet().toString().equals("[40, 45, 50, 55, 60]") && pt.level == 52 && pt.free == 1,
                 "дерево, верх: ряды 40–60 (55 и 60 серые), 14 подписей и Lv.52 — " + pt);
             // прокрутка: снизу — к верху, верх виден и низ уже был — конец; только свайпы в промежутке между колонками
             LordReader.Walk lw = new LordReader.Walk();
@@ -938,9 +938,9 @@ public class HelperScriptTest {
             ok(a1.kind == LordReader.Walk.DRAG && a1.y1 > a1.y && Math.abs(a1.x - 263) < 1 && a1.y >= 300 && a1.y1 <= 1000 && a2.kind == LordReader.Walk.FINISH,
                 "дерево: от низа свайп вниз (к верху дерева) в промежутке x 263, затем конец");
             JSONObject lj = lw.acc.json();
-            ok(lj.getString("job").equals("Умелец") && lj.getInt("level") == 52 && lj.getInt("read") == 26 && lj.getInt("of") == 35 && !lj.has("free")
+            ok(lj.getString("job").equals("Умелец") && lj.getInt("level") == 52 && lj.getInt("read") == 26 && lj.getInt("of") == 35 && lj.getInt("free") == 1 && !lj.has("spent") && !lj.has("books")
                 && lj.getJSONObject("nodes").getInt("1001") == 5 && lj.getJSONObject("nodes").getInt("1019") == 5 && lj.getJSONObject("nodes").getInt("3206") == 1
-                && lj.getJSONObject("nodes").getInt("1024") == 0 && !lj.getJSONObject("nodes").has("1011"), "дерево в базу: Умелец Lv.52, 26 из 35 узлов (ряды 25–35 не видны — свободные очки не считаются)");
+                && lj.getJSONObject("nodes").getInt("1024") == 0 && !lj.getJSONObject("nodes").has("1011"), "дерево в базу: Умелец Lv.52, 26 из 35 узлов (ряды 25–35 не видны — вложенные не считаются, свободные 1 — с экрана)");
             LordReader.Walk lw2 = new LordReader.Walk();
             LordReader.Walk.Act b1 = lw2.next(pt, 720, 1280), b2 = lw2.next(pb, 720, 1280);
             ok(b1.kind == LordReader.Walk.DRAG && b1.y1 < b1.y && b2.kind == LordReader.Walk.FINISH, "дерево открылось сверху: свайп вверх (к ряду 1), затем конец");
@@ -950,15 +950,23 @@ public class HelperScriptTest {
             LordReader.Walk lw4 = new LordReader.Walk(); int drags = 0;
             for (int i = 0; i < 40; i++) { LordReader.Walk.Act x = lw4.next(new LordReader.Page(), 720, 1280); if (x.kind != LordReader.Walk.DRAG) break; drags++; }
             ok(drags <= HelperScript.LORD_DRAGS, "пустые кадры: не больше " + HelperScript.LORD_DRAGS + " свайпов (" + drags + ")");
-            // полное дерево: свободные очки = уровень − вложено
-            LordReader.Acc full = new LordReader.Acc(); full.level = 52;
+            // полное дерево: свободные — с экрана, книги = вложено + свободно − уровень (игрок 17.12: очки дают и книги)
+            LordReader.Acc full = new LordReader.Acc(); full.level = 52; full.free = 14;
             for (int ri = 0; ri < LordReader.ROWS.length; ri++) {
                 LordReader.Page fp = new LordReader.Page();
                 for (int c = 0; c < 3; c++) if (LordReader.IDS[0][ri][c] != 0) fp.nodes.add(new LordReader.Node(LordReader.ROWS[ri], c, ri == 0 && c == 0 ? 5 : 1, LordReader.MAX[0][ri][c]));
                 full.add(fp);
             }
             JSONObject fj = full.json();
-            ok(fj.getInt("read") == 35 && fj.getInt("spent") == 39 && fj.getInt("free") == 13, "все 35 узлов: вложено 39, свободно 52 − 39 = 13");
+            ok(fj.getInt("read") == 35 && fj.getInt("spent") == 39 && fj.getInt("free") == 14 && fj.getInt("books") == 1, "все 35 узлов: вложено 39, на экране свободно 14 → от книг 39 + 14 − 52 = 1");
+            LordReader.Acc nofree = new LordReader.Acc(); nofree.level = 52;
+            for (int ri = 0; ri < LordReader.ROWS.length; ri++) {
+                LordReader.Page fp = new LordReader.Page();
+                for (int c = 0; c < 3; c++) if (LordReader.IDS[0][ri][c] != 0) fp.nodes.add(new LordReader.Node(LordReader.ROWS[ri], c, 1, LordReader.MAX[0][ri][c]));
+                nofree.add(fp);
+            }
+            JSONObject nj = nofree.json();
+            ok(!nj.has("free") && !nj.has("books"), "свободные очки не прочитаны с экрана — не выдумываем «уровень − вложено»");
             // таблицы LordReader = helper_data.json lord_skills (build_lord_skills.py)
             JSONObject hd = new JSONObject(read(new File(a[0], "helper_data.json"))).getJSONObject("lord_skills");
             for (int j = 0; j < 2; j++) {
@@ -974,7 +982,7 @@ public class HelperScriptTest {
                 ok(same, "узлы и максимумы " + LordReader.JOB_NAMES[j] + " = helper_data.json lord_skills");
             }
             String ltxt = LordReader.text(lj.put("t", 0), hd);
-            ok(ltxt.startsWith("Умелец Lv.52 · прочитано узлов 26 из 35") && ltxt.contains("ряд 55 · Усиление поддержки: 0/5\n   след. ур.: Время за помощь +20 сек.")
+            ok(ltxt.startsWith("Умелец Lv.52 · свободных очков 1 · прочитано узлов 26 из 35") && ltxt.contains("ряд 55 · Усиление поддержки: 0/5\n   след. ур.: Время за помощь +20 сек.")
                 && ltxt.contains("ряд 15 · Мгновенное строительство [активный]: 5/5\n   сейчас: Мгновенно сокращает общее время строительства в очереди на ")
                 && ltxt.contains("ряд 25 · Боевой опыт: не прочитан"), "оверлей: узел, уровень, эффект сейчас и на следующем уровне");
             // схема: кнопка только lord → lord_skill → lord_tree, без вкладок и прокруток
@@ -1179,6 +1187,38 @@ public class HelperScriptTest {
                 ok(lj != null && lj.getInt("read") == 35 && lj.getInt("of") == 35 && lj.getJSONObject("nodes").getInt("1026") == 0 && lj.getJSONObject("nodes").getInt("3208") == 0
                         && lj.getJSONObject("nodes").getInt("3206") == 1,
                         "дерево лорда 17.12: 35 из 35 (ряд 60 над плашкой 55, «0/5» со снегом/краем значка) — " + lj);
+            }
+            { // игрок 17.12: очки специализации дают и книги — «Доступно очков специализации: 2» с экрана, Lv.53, вложено 52 → книги 1
+                LordReader.Walk lbw = new LordReader.Walk();
+                for (int i = 1; i <= 5; i++) {
+                    Bitmap f = load(new File(raw, "r17_lord_" + i + ".raw")); int[] px = pixels(f);
+                    LordReader.Page lp = LordReader.page(f, px, f.getWidth(), f.getHeight());
+                    ok(lp.free == 2, "дерево лорда 17.12, кадр " + i + ": «Доступно очков специализации: 2» — " + lp.free);
+                    lbw.next(lp, f.getWidth(), f.getHeight());
+                }
+                JSONObject lbj = lbw.acc.json();
+                ok(lbj.getInt("level") == 53 && lbj.getInt("spent") == 52 && lbj.getInt("free") == 2 && lbj.getInt("books") == 1
+                        && LordReader.text(lbj, new JSONObject()).contains("свободных очков 2") && LordReader.text(lbj, new JSONObject()).contains("очков от книг 1"),
+                        "лорд 17.12: Lv.53, вложено 52, свободно 2 (с экрана) → от книг 1 — " + lbj);
+            }
+            { // отчёт 1.0.73 (17.12 13:59): «Отправить» — строка альянса поверх Лесопилки, срезанный заголовок «Таверны»
+                RuTextOcrCnn socr = RuTextOcrCnn.fromBytes(Files.readAllBytes(new File(a[0], "ru_ocr_cnn.bin").toPath()));
+                ResidenceReader.Acc<ResidenceReader.Slot> sacc = ResidenceReader.sendAcc();
+                int junkLv = 0;
+                for (int i = 0; i <= 14; i++) {
+                    Bitmap f = load(new File(raw, String.format("r17_res_send_%02d.raw", i))); int[] px = pixels(f);
+                    List<ResidenceReader.Slot> sl = ResidenceReader.send(f, px, HelperScript.backArrow(px, f.getWidth(), f.getHeight()), socr);
+                    if (i == 9) for (ResidenceReader.Slot x : sl) if (!x.header && x.y > 400 && x.y < 500) junkLv++;
+                    sacc.add(sl);
+                }
+                JSONObject sjj = ResidenceReader.sendJson(sacc); JSONArray sjb = sjj.getJSONArray("buildings"); StringBuilder sjs = new StringBuilder();
+                for (int i = 0; i < sjb.length(); i++) sjs.append(sjb.getJSONObject(i).getString("name")).append(sjb.getJSONObject(i).getJSONArray("levels")).append(';');
+                ok(junkLv == 0, "«Отправить» 17.12, кадр 09: строки альянса не считаются местами «Lv» (" + junkLv + ")");
+                ok(sjj.getInt("unread") == 0 && sjj.getInt("levels") == 37 && sjb.length() == 16
+                        && sjs.toString().equals("Исследовательская лаборатория[30];Зал альянса[28];Святилище[30];Хижина строителя[20];Полигон[27,27,27,30];Лазарет[22,21,21,21];"
+                            + "Казарма[25,26,26,27];Ферма[24,24,24,24,24];Лесопилка[25,25,25,25,24];Цветник[30,30,30,30,30];Таверна[14];Мастерская снаряжения[20];"
+                            + "Лагерь исследователя[1];Зерновой склад[16];Древесный склад[16];Травяной склад[17];"),
+                        "«Отправить» 17.12: 16 зданий, 37 уровней, ничего не потеряно (Лесопилка 5, Таверна 14) — " + sjs);
             }
             { // игрок 17.12 (скрин «Подробностей мощи»): строки под заголовками читаются, сумма строк = заголовок; «Солдат»
               // принимается, хотя запятая на одном кадре прочитана как «0» в заголовке, на другом — в строке
