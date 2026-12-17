@@ -440,6 +440,14 @@ final class HeroInspectorEngine {
             settleRetries = 0;
             return handleHeroSubTabs(bm,sr,seen);
         }
+        // Телефон 17.12 (1.0.72, 720x1560): та же вкладка «Пробуждение» непробуждённого Шэдоу, что и в находке 43,
+        // но модель здесь ещё менее уверена (STATS/AWAKEN p .46–.58) — ниже порога ожидания, и обход вставал до
+        // пиксельной проверки. Пропуск к ней — только при путанице STATS/AWAKEN на всех трёх масштабах; сама вкладка
+        // по-прежнему принимается лишь по двум независимым кадрам (активная 4-я кнопка + панель «Lv.N»).
+        if (sr.sceneConfidence < .55f && lowConfidenceAwakenCandidate(bm,sr)) {
+            settleRetries = 0;
+            return handleHeroSubTabs(bm,sr,seen);
+        }
         if ("UNKNOWN".equals(sr.scene) || sr.sceneConfidence < 0.55f) {
             skillEvidenceFrames=0;
             if (++settleRetries <= MAX_SETTLE_RETRIES) {
@@ -2504,7 +2512,20 @@ final class HeroInspectorEngine {
             && !RuTextOcrCnn.hasScrollingTopBanner(bm) && corroboratedSkillTab(bm,sr)!=null;
     }
 
+    private boolean lowConfidenceAwakenCandidate(Bitmap bm, SceneUiCnn.SceneResult sr) {
+        return enteredThroughRoster && !returningToWorld && !skillWalkActive
+            && subPhase==HeroSubPhase.HERO_SUBTABS && pendingHeroTab==3
+            && curHeroObs!=null && curHeroCode!=null
+            && onlyResolutionConflict(sr.inputTrace, "HERO_CARD_STATS@", "HERO_CARD_AWAKEN@")
+            && sr.sceneConfidence>=0f && sr.sceneConfidence<.55f
+            && corroboratedAwakenTab(bm,sr)!=null;
+    }
+
     private static boolean onlySkillStarsResolutionConflict(String trace) {
+        return onlyResolutionConflict(trace, "HERO_CARD_STARS@", "HERO_CARD_SKILL@");
+    }
+
+    private static boolean onlyResolutionConflict(String trace, String sceneA, String sceneB) {
         // Restrict the exception to all three actually evaluated scenes. A dialog,
         // UNKNOWN, LOCKED, missing pass or safety veto is never overridden. (Frames
         // inside an already started skill walk use their own structural gate.)
@@ -2515,7 +2536,7 @@ final class HeroInspectorEngine {
         for(int i=0;i<3;i++) {
             if(!parts[i].startsWith(prefix[i]))return false;
             String value=parts[i].substring(prefix[i].length());
-            if(!(value.startsWith("HERO_CARD_STARS@") || value.startsWith("HERO_CARD_SKILL@")))return false;
+            if(!(value.startsWith(sceneA) || value.startsWith(sceneB)))return false;
             try {float p=Float.parseFloat(value.substring(value.indexOf('@')+1));
                 if(!(p>=0f && p<=1f))return false;
             }catch(NumberFormatException e){return false;}

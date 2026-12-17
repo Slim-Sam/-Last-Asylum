@@ -1,0 +1,30 @@
+{
+ "note": "Отчёт 1.0.72 (телефон 720x1560, 17.12 23:10, сессия 7dfb3f3e): нейрообход встал на вкладке «Пробуждение» непробуждённого Шэдоу. Кадры отчёта 640x1387, в тесте — 720x1560.",
+ "samples": [
+  {
+   "image": "scripts/fixtures/live72_awaken/sh_phone_1.jpg",
+   "sha256": "df52d0b5d7e7329f7e689ce2c65446588cbcf552b5873fa9374e53da25d2b597",
+   "note": "кадр после нажатия «Пробуждение» (шаг 185): Шэдоу Lv.0, «Требуется герой 10★»"
+  },
+  {
+   "image": "scripts/fixtures/live72_awaken/sh_phone_2.jpg",
+   "sha256": "a15f2dce894f1f39604675e3fea3948d070337b10219e192130a2a71705f4ebe",
+   "note": "следующий независимый кадр (шаг 186), на нём обход остановился: STATS/AWAKEN p .46–.58 без согласия масштабов"
+  },
+  {
+   "image": "scripts/fixtures/live72_awaken/sh_phone_skill.jpg",
+   "sha256": "8685285f9738f7a9ee5965d11d84459714069c08a62123b7f9a1847c31ad6697",
+   "note": "Шэдоу, «Навык» (шаг 185, до нажатия)"
+  },
+  {
+   "image": "scripts/fixtures/live72_awaken/sh_phone_stars.jpg",
+   "sha256": "85de2bad40ffe32de8303520767185e4aa9dc8944458a60186cef9448919b5c1",
+   "note": "Шэдоу, «Звёзды» (шаг 181)"
+  },
+  {
+   "image": "scripts/fixtures/live72_awaken/sh_phone_stats.jpg",
+   "sha256": "f17e387dea1eacf78d472bf703414c480fac0eeedea7909c3fec89feab85d5ac",
+   "note": "Шэдоу, «Характеристики» (шаг 180)"
+  }
+ ]
+}
