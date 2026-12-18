@@ -1,0 +1,1198 @@
+[
+ [
+  {
+   "raw_label": "ббщая ааа героя",
+   "kind": "header",
+   "label": "Общая Атака героя",
+   "value": "48916"
+  },
+  {
+   "raw_label": "ррнр",
+   "kind": "row",
+   "label": "ррнр",
+   "value": "16658"
+  },
+  {
+   "raw_label": "lнс.рнорорыя",
+   "kind": "row",
+   "label": "lнс.рнорорыя",
+   "value": "2947"
+  },
+  {
+   "raw_label": "lии и0уйк я",
+   "kind": "row",
+   "label": "lии и0уйк я",
+   "value": "473"
+  },
+  {
+   "raw_label": "у0и0ая",
+   "kind": "row",
+   "label": "у0и0ая",
+   "value": "4560"
+  },
+  {
+   "raw_label": "оvс рра",
+   "kind": "row",
+   "label": "оvс рра",
+   "value": "24246"
+  },
+  {
+   "raw_label": "lииайистй",
+   "kind": "row",
+   "label": "lииайистй",
+   "value": "30"
+  },
+  {
+   "raw_label": "lровужроне еря",
+   "kind": "row",
+   "label": "Пробуждение героя",
+   "value": "0"
+  },
+  {
+   "raw_label": "lиуииий",
+   "kind": "row",
+   "label": "lиуииий",
+   "value": "0"
+  },
+  {
+   "raw_label": "лйя",
+   "kind": "row",
+   "label": "лйя",
+   "value": "0"
+  },
+  {
+   "raw_label": "бобщероровыееря",
+   "kind": "header",
+   "label": "Общее Здоровье героя",
+   "value": "5549073"
+  },
+  {
+   "raw_label": "рррнр",
+   "kind": "row",
+   "label": "рррнр",
+   "value": "721421"
+  },
+  {
+   "raw_label": "lонv.нороркя",
+   "kind": "row",
+   "label": "lонv.нороркя",
+   "value": "127747"
+  },
+  {
+   "raw_label": "путаррркир",
+   "kind": "row",
+   "label": "путаррркир",
+   "value": "48928"
+  },
+  {
+   "raw_label": "оv ээаир",
+   "kind": "row",
+   "label": "оv ээаир",
+   "value": "687932"
+  },
+  {
+   "raw_label": "оv.оро%",
+   "kind": "row",
+   "label": "оv.оро%",
+   "value": "3782663"
+  },
+  {
+   "raw_label": "роаясистр",
+   "kind": "row",
+   "label": "роаясистр",
+   "value": "1500"
+  }
+ ],
+ [
+  {
+   "raw_label": "жля",
+   "kind": "row",
+   "label": "жля",
+   "value": "0"
+  },
+  {
+   "raw_label": "бобщыероров:ееры",
+   "kind": "header",
+   "label": "Общее Здоровье героя",
+   "value": "5549073"
+  },
+  {
+   "raw_label": "о ррнр",
+   "kind": "row",
+   "label": "о ррнр",
+   "value": "721421"
+  },
+  {
+   "raw_label": "lнv.рн0розкя",
+   "kind": "row",
+   "label": "lнv.рн0розкя",
+   "value": "127747"
+  },
+  {
+   "raw_label": "пиv. аррнир",
+   "kind": "row",
+   "label": "пиv. аррнир",
+   "value": "48928"
+  },
+  {
+   "raw_label": "оvээ9ий",
+   "kind": "row",
+   "label": "оvээ9ий",
+   "value": "687932"
+  },
+  {
+   "raw_label": "оус срра",
+   "kind": "row",
+   "label": "оус срра",
+   "value": "3782663"
+  },
+  {
+   "raw_label": "ро8я(истрр",
+   "kind": "row",
+   "label": "ро8я(истрр",
+   "value": "1500"
+  },
+  {
+   "raw_label": "рс 3айастр",
+   "kind": "row",
+   "label": "рс 3айастр",
+   "value": "178880"
+  },
+  {
+   "raw_label": "lробруждоне еря",
+   "kind": "row",
+   "label": "Пробуждение героя",
+   "value": "0"
+  },
+  {
+   "raw_label": "lиуиииии",
+   "kind": "row",
+   "label": "lиуиииии",
+   "value": "0"
+  },
+  {
+   "raw_label": "бобящита героя",
+   "kind": "header",
+   "label": "Общая Защита героя",
+   "value": "43402"
+  },
+  {
+   "raw_label": "нр",
+   "kind": "row",
+   "label": "нр",
+   "value": "8687"
+  },
+  {
+   "raw_label": "lнс.она0розня",
+   "kind": "row",
+   "label": "lнс.она0розня",
+   "value": "1536"
+  },
+  {
+   "raw_label": "lии ииуии я",
+   "kind": "row",
+   "label": "lии ииуии я",
+   "value": "379"
+  },
+  {
+   "raw_label": ".э0арр",
+   "kind": "row",
+   "label": ".э0арр",
+   "value": "5936"
+  },
+  {
+   "raw_label": "ок орр%",
+   "kind": "row",
+   "label": "ок орр%",
+   "value": "26831"
+  }
+ ],
+ [
+  {
+   "raw_label": "рс 3ардцастр",
+   "kind": "row",
+   "label": "рс 3ардцастр",
+   "value": "178880"
+  },
+  {
+   "raw_label": "lробвружроне еря",
+   "kind": "row",
+   "label": "Пробуждение героя",
+   "value": "0"
+  },
+  {
+   "raw_label": "lиуиуий",
+   "kind": "row",
+   "label": "lиуиуий",
+   "value": "0"
+  },
+  {
+   "raw_label": "бобящита геря",
+   "kind": "header",
+   "label": "Общая Защита героя",
+   "value": "43402"
+  },
+  {
+   "raw_label": "рр",
+   "kind": "row",
+   "label": "рр",
+   "value": "8687"
+  },
+  {
+   "raw_label": "lнv.рн0роркя",
+   "kind": "row",
+   "label": "lнv.рн0роркя",
+   "value": "1536"
+  },
+  {
+   "raw_label": "lии иуня",
+   "kind": "row",
+   "label": "lии иуня",
+   "value": "379"
+  },
+  {
+   "raw_label": "отээаря",
+   "kind": "row",
+   "label": "отээаря",
+   "value": "5936"
+  },
+  {
+   "raw_label": "оvс 8орр%",
+   "kind": "row",
+   "label": "оvс 8орр%",
+   "value": "26831"
+  },
+  {
+   "raw_label": "lииаистй",
+   "kind": "row",
+   "label": "lииаистй",
+   "value": "30"
+  },
+  {
+   "raw_label": "lробуждон еря",
+   "kind": "row",
+   "label": "Пробуждение героя",
+   "value": "0"
+  },
+  {
+   "raw_label": "lиууиииий",
+   "kind": "row",
+   "label": "lиууиииий",
+   "value": "0"
+  },
+  {
+   "raw_label": "лидерств0",
+   "kind": "header",
+   "label": "Лидерство",
+   "value": "448"
+  },
+  {
+   "raw_label": "у0н70кня",
+   "kind": "row",
+   "label": "у0н70кня",
+   "value": "350"
+  },
+  {
+   "raw_label": "уи0йия",
+   "kind": "row",
+   "label": "уи0йия",
+   "value": "98"
+  },
+  {
+   "raw_label": "жя",
+   "kind": "row",
+   "label": "жя",
+   "value": "0"
+  },
+  {
+   "raw_label": "lуии й",
+   "kind": "row",
+   "label": "lуии й",
+   "value": "0"
+  }
+ ],
+ [
+  {
+   "raw_label": "lиуииуиий",
+   "kind": "row",
+   "label": "lиуииуиий",
+   "value": "0"
+  },
+  {
+   "raw_label": "лидерств",
+   "kind": "header",
+   "label": "Лидерство",
+   "value": "448"
+  },
+  {
+   "raw_label": "0м00овмя",
+   "kind": "row",
+   "label": "0м00овмя",
+   "value": "350"
+  },
+  {
+   "raw_label": "у0н08)",
+   "kind": "row",
+   "label": "у0н08)",
+   "value": "98"
+  },
+  {
+   "raw_label": "ля",
+   "kind": "row",
+   "label": "ля",
+   "value": "0"
+  },
+  {
+   "raw_label": "уии т00uй",
+   "kind": "row",
+   "label": "уии т00uй",
+   "value": "0"
+  },
+  {
+   "raw_label": "амааероезробдна↑",
+   "kind": "header",
+   "label": "амааероезробдна↑",
+   "value": "180"
+  },
+  {
+   "raw_label": "lа0жена",
+   "kind": "row",
+   "label": "lа0жена",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "уии м00uй",
+   "kind": "row",
+   "label": "уии м00uй",
+   "value": "50"
+  },
+  {
+   "raw_label": "l",
+   "kind": "row",
+   "label": "l",
+   "value": "2.5%"
+  },
+  {
+   "raw_label": "lрэрлара",
+   "kind": "row",
+   "label": "lрэрлара",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lаш",
+   "kind": "row",
+   "label": "lаш",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lранр",
+   "kind": "row",
+   "label": "lранр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "0уvс р0а",
+   "kind": "row",
+   "label": "0уvс р0а",
+   "value": "10.5%"
+  },
+  {
+   "raw_label": "lруррррр",
+   "kind": "row",
+   "label": "lруррррр",
+   "value": "0.0%"
+  }
+ ],
+ [
+  {
+   "raw_label": "ууии й",
+   "kind": "row",
+   "label": "ууии й",
+   "value": "506"
+  },
+  {
+   "raw_label": "l",
+   "kind": "row",
+   "label": "l",
+   "value": "2.5%"
+  },
+  {
+   "raw_label": "l0прулара",
+   "kind": "row",
+   "label": "l0прулара",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lавш",
+   "kind": "row",
+   "label": "lавш",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lиуагнй",
+   "kind": "row",
+   "label": "lиуагнй",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "оvс орра",
+   "kind": "row",
+   "label": "оvс орра",
+   "value": "10.5%"
+  },
+  {
+   "raw_label": "lриррууррр",
+   "kind": "row",
+   "label": "lриррууррр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "банс крита↑",
+   "kind": "header",
+   "label": "банс крита↑",
+   "value": "10"
+  },
+  {
+   "raw_label": "lаржониа",
+   "kind": "row",
+   "label": "Снаряжение",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "ос срра",
+   "kind": "row",
+   "label": "ос срра",
+   "value": "1.0%"
+  },
+  {
+   "raw_label": "урон рита",
+   "kind": "header",
+   "label": "урон рита",
+   "value": "30"
+  },
+  {
+   "raw_label": "оус ср0а",
+   "kind": "row",
+   "label": "Бонус эры",
+   "value": "3.0%"
+  },
+  {
+   "raw_label": "о ээарр",
+   "kind": "row",
+   "label": "о ээарр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "бароваврракнавня",
+   "kind": "header",
+   "label": "бароваврракнавня",
+   "value": "00"
+  },
+  {
+   "raw_label": "lа8ш%",
+   "kind": "row",
+   "label": "lа8ш%",
+   "value": "0.0%"
+  }
+ ],
+ [
+  {
+   "raw_label": "урон рита,↑",
+   "kind": "header",
+   "label": "урон рита,↑",
+   "value": "30"
+  },
+  {
+   "raw_label": "р0а",
+   "kind": "row",
+   "label": "р0а",
+   "value": "3.0%"
+  },
+  {
+   "raw_label": "оээарр",
+   "kind": "row",
+   "label": "оээарр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "барюозевзннаввя",
+   "kind": "header",
+   "label": "барюозевзннаввя",
+   "value": "00"
+  },
+  {
+   "raw_label": "lавш",
+   "kind": "row",
+   "label": "lавш",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "рон герояаоо0на↑",
+   "kind": "header",
+   "label": "Урон героя-воина ↑",
+   "value": "8.2%"
+  },
+  {
+   "raw_label": "уvтоэяпй)",
+   "kind": "row",
+   "label": "уvтоэяпй)",
+   "value": "3.0%"
+  },
+  {
+   "raw_label": "оус срра",
+   "kind": "row",
+   "label": "оус срра",
+   "value": "5.2%"
+  },
+  {
+   "raw_label": "ос эпаий",
+   "kind": "row",
+   "label": "ос эпаий",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "l000рлара",
+   "kind": "row",
+   "label": "l000рлара",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lvирруруррр",
+   "kind": "row",
+   "label": "lvирруруррр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "о3",
+   "kind": "row",
+   "label": "о3",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "рон п0,онистраы ↑",
+   "kind": "header",
+   "label": "рон п0,онистраы ↑",
+   "value": "16"
+  },
+  {
+   "raw_label": "ос э0аир",
+   "kind": "row",
+   "label": "ос э0аир",
+   "value": "1.6%"
+  },
+  {
+   "raw_label": "lрпрпара",
+   "kind": "row",
+   "label": "lрпрпара",
+   "value": "0.0%"
+  }
+ ],
+ [
+  {
+   "raw_label": "lфэррупара",
+   "kind": "row",
+   "label": "lфэррупара",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lиуррурр",
+   "kind": "row",
+   "label": "lиуррурр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "о3ы",
+   "kind": "row",
+   "label": "о3ы",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "ронп0,онистраы ↑",
+   "kind": "header",
+   "label": "ронп0,онистраы ↑",
+   "value": "16"
+  },
+  {
+   "raw_label": "э0арр",
+   "kind": "row",
+   "label": "э0арр",
+   "value": "1.6%"
+  },
+  {
+   "raw_label": "lрэрупара",
+   "kind": "row",
+   "label": "lрэрупара",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "рон онтратакя ↑",
+   "kind": "header",
+   "label": "рон онтратакя ↑",
+   "value": "00"
+  },
+  {
+   "raw_label": "lа0жониа",
+   "kind": "row",
+   "label": "lа0жониа",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "боббяамаа еро↑",
+   "kind": "header",
+   "label": "Общая Атака героя",
+   "value": "50"
+  },
+  {
+   "raw_label": "ииаяистй",
+   "kind": "row",
+   "label": "ииаяистй",
+   "value": "50"
+  },
+  {
+   "raw_label": "эозровеврозознет",
+   "kind": "header",
+   "label": "эозровеврозознет",
+   "value": "135"
+  },
+  {
+   "raw_label": "lа0жониа",
+   "kind": "row",
+   "label": "lа0жониа",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "уртаэяой)",
+   "kind": "row",
+   "label": "уртаэяой)",
+   "value": "3.0%"
+  }
+ ],
+ [
+  {
+   "raw_label": "оббя а еро ↑",
+   "kind": "header",
+   "label": "Общая Атака героя ↑",
+   "value": "5.0%"
+  },
+  {
+   "raw_label": "lииайистй",
+   "kind": "row",
+   "label": "lииайистй",
+   "value": "50"
+  },
+  {
+   "raw_label": "эозрове вроознет",
+   "kind": "header",
+   "label": "эозрове вроознет",
+   "value": "135"
+  },
+  {
+   "raw_label": "lаржониа",
+   "kind": "row",
+   "label": "Снаряжение",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "v тарркпй",
+   "kind": "row",
+   "label": "v тарркпй",
+   "value": "3.0%"
+  },
+  {
+   "raw_label": "l",
+   "kind": "row",
+   "label": "l",
+   "value": "2.5%"
+  },
+  {
+   "raw_label": "l0рэрлара",
+   "kind": "row",
+   "label": "l0рэрлара",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lаш",
+   "kind": "row",
+   "label": "lаш",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lирагнр",
+   "kind": "row",
+   "label": "lирагнр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "оvс срра",
+   "kind": "row",
+   "label": "оvс срра",
+   "value": "8.0%"
+  },
+  {
+   "raw_label": "lvрурррурр",
+   "kind": "row",
+   "label": "lvрурррурр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "эщuтаерооо0нат",
+   "kind": "header",
+   "label": "Защита героя-воина ↑",
+   "value": "13.5%"
+  },
+  {
+   "raw_label": "uаржен",
+   "kind": "row",
+   "label": "Снаряжение",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "уv тоэяой)",
+   "kind": "row",
+   "label": "уv тоэяой)",
+   "value": "3.0%"
+  },
+  {
+   "raw_label": "l",
+   "kind": "row",
+   "label": "l",
+   "value": "2.5%"
+  },
+  {
+   "raw_label": "lрпррупара",
+   "kind": "row",
+   "label": "lрпррупара",
+   "value": "0.0%"
+  }
+ ],
+ [
+  {
+   "raw_label": "оvс срра",
+   "kind": "row",
+   "label": "оvс срра",
+   "value": "8.0%"
+  },
+  {
+   "raw_label": "lрурруурр",
+   "kind": "row",
+   "label": "lрурруурр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "эщuтаерозоо0нат",
+   "kind": "header",
+   "label": "Защита героя-воина ↑",
+   "value": "13.5%"
+  },
+  {
+   "raw_label": "lа0жена",
+   "kind": "row",
+   "label": "lа0жена",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "уvтоэяпй)",
+   "kind": "row",
+   "label": "уvтоэяпй)",
+   "value": "3.0%"
+  },
+  {
+   "raw_label": "l",
+   "kind": "row",
+   "label": "l",
+   "value": "2.5%"
+  },
+  {
+   "raw_label": "lрпррпара",
+   "kind": "row",
+   "label": "lрпррпара",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lа%",
+   "kind": "row",
+   "label": "lа%",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "l0иvанр",
+   "kind": "row",
+   "label": "l0иvанр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "ос срра",
+   "kind": "row",
+   "label": "ос срра",
+   "value": "8.0%"
+  },
+  {
+   "raw_label": "lурррурр",
+   "kind": "row",
+   "label": "lурррурр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "попуроеншн ро0",
+   "kind": "header",
+   "label": "попуроеншн ро0",
+   "value": "16"
+  },
+  {
+   "raw_label": "luаржиа",
+   "kind": "row",
+   "label": "luаржиа",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "0 р0а",
+   "kind": "row",
+   "label": "0 р0а",
+   "value": "1.6%"
+  },
+  {
+   "raw_label": "пооуравнуронрий",
+   "kind": "header",
+   "label": "пооуравнуронрий",
+   "value": "00"
+  },
+  {
+   "raw_label": "lаржиа",
+   "kind": "row",
+   "label": "lаржиа",
+   "value": "0.0%"
+  }
+ ],
+ [
+  {
+   "raw_label": "попуроешн ро0",
+   "kind": "header",
+   "label": "попуроешн ро0",
+   "value": "16"
+  },
+  {
+   "raw_label": "luаржиа",
+   "kind": "row",
+   "label": "luаржиа",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "0с р0а",
+   "kind": "row",
+   "label": "0с р0а",
+   "value": "1.6%"
+  },
+  {
+   "raw_label": "пооуравынэронриа",
+   "kind": "header",
+   "label": "Получаемый урон крита ↓",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "luаржеа",
+   "kind": "row",
+   "label": "luаржеа",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "уоруене ванюоире",
+   "kind": "header",
+   "label": "уоруене ванюоире",
+   "value": "00"
+  },
+  {
+   "raw_label": "lсронипррv",
+   "kind": "row",
+   "label": "lсронипррv",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "боправенивон рну",
+   "kind": "header",
+   "label": "боправенивон рну",
+   "value": "00"
+  },
+  {
+   "raw_label": "luаржена",
+   "kind": "row",
+   "label": "Снаряжение",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lробрvждоне.ря",
+   "kind": "row",
+   "label": "Пробуждение героя",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "ботпровоенвзвкрону",
+   "kind": "header",
+   "label": "ботпровоенвзвкрону",
+   "value": "00"
+  },
+  {
+   "raw_label": "luаржниа",
+   "kind": "row",
+   "label": "Снаряжение",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lроружроне ря",
+   "kind": "row",
+   "label": "Пробуждение героя",
+   "value": "0.0%"
+  }
+ ],
+ [
+  {
+   "raw_label": "ботрбвеневон рну",
+   "kind": "header",
+   "label": "ботрбвеневон рну",
+   "value": "00"
+  },
+  {
+   "raw_label": "lаржен",
+   "kind": "row",
+   "label": "Снаряжение",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lроружроне.ря",
+   "kind": "row",
+   "label": "Пробуждение героя",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "ботровоенезеррону",
+   "kind": "header",
+   "label": "ботровоенезеррону",
+   "value": "00"
+  },
+  {
+   "raw_label": "lа0жониа",
+   "kind": "row",
+   "label": "lа0жониа",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lроврvжроне.я",
+   "kind": "row",
+   "label": "lроврvжроне.я",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "рон герооаоозна",
+   "kind": "header",
+   "label": "рон герооаоозна",
+   "value": "00"
+  },
+  {
+   "raw_label": "о ээарр",
+   "kind": "row",
+   "label": "о ээарр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "рvтарэкорй",
+   "kind": "row",
+   "label": "рvтарэкорй",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "уоенпверае р",
+   "kind": "header",
+   "label": "уоенпверае р",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "lаржоиа",
+   "kind": "row",
+   "label": "lаржоиа",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "бобщые зорове ерт",
+   "kind": "header",
+   "label": "Общее Здоровье героя",
+   "value": "50"
+  },
+  {
+   "raw_label": "ииау тй",
+   "kind": "row",
+   "label": "ииау тй",
+   "value": "506"
+  }
+ ],
+ [
+  {
+   "raw_label": ".0аир",
+   "kind": "row",
+   "label": ".0аир",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "v таэкпй",
+   "kind": "row",
+   "label": "v таэкпй",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "уоенпверае р",
+   "kind": "header",
+   "label": "уоенпверае р",
+   "value": "00"
+  },
+  {
+   "raw_label": "lаржниа",
+   "kind": "row",
+   "label": "Снаряжение",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "бобще зоове ер ↑",
+   "kind": "header",
+   "label": "Общее Здоровье героя",
+   "value": "50"
+  },
+  {
+   "raw_label": "ии2иста",
+   "kind": "row",
+   "label": "ии2иста",
+   "value": "506"
+  },
+  {
+   "raw_label": "бобщыящитвероя",
+   "kind": "header",
+   "label": "Общая Защита героя",
+   "value": "50"
+  },
+  {
+   "raw_label": "lииаиистй",
+   "kind": "row",
+   "label": "lииаиистй",
+   "value": "506"
+  },
+  {
+   "raw_label": "поевежинр",
+   "kind": "header",
+   "label": "поевежинр",
+   "value": "300"
+  },
+  {
+   "raw_label": "v таррккрй",
+   "kind": "row",
+   "label": "v таррккрй",
+   "value": "30.0%"
+  },
+  {
+   "raw_label": "lруррурр",
+   "kind": "row",
+   "label": "lруррурр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "поевнвре врр",
+   "kind": "header",
+   "label": "поевнвре врр",
+   "value": "30.0%"
+  },
+  {
+   "raw_label": "v трккй",
+   "kind": "row",
+   "label": "v трккй",
+   "value": "30.0%"
+  },
+  {
+   "raw_label": "lррурррурр",
+   "kind": "row",
+   "label": "lррурррурр",
+   "value": "0.0%"
+  }
+ ],
+ [
+  {
+   "raw_label": ".0аир",
+   "kind": "row",
+   "label": ".0аир",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "v таэкпй",
+   "kind": "row",
+   "label": "v таэкпй",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "уоенпверае р",
+   "kind": "header",
+   "label": "уоенпверае р",
+   "value": "00"
+  },
+  {
+   "raw_label": "lаржниа",
+   "kind": "row",
+   "label": "Снаряжение",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "бобще зоове ер ↑",
+   "kind": "header",
+   "label": "Общее Здоровье героя",
+   "value": "50"
+  },
+  {
+   "raw_label": "ии2иста",
+   "kind": "row",
+   "label": "ии2иста",
+   "value": "506"
+  },
+  {
+   "raw_label": "бобщыящитвероя",
+   "kind": "header",
+   "label": "Общая Защита героя",
+   "value": "50"
+  },
+  {
+   "raw_label": "lииаиистй",
+   "kind": "row",
+   "label": "lииаиистй",
+   "value": "506"
+  },
+  {
+   "raw_label": "поевежинр",
+   "kind": "header",
+   "label": "поевежинр",
+   "value": "300"
+  },
+  {
+   "raw_label": "v таррипй",
+   "kind": "row",
+   "label": "v таррипй",
+   "value": "30.0%"
+  },
+  {
+   "raw_label": "lруррурр",
+   "kind": "row",
+   "label": "lруррурр",
+   "value": "0.0%"
+  },
+  {
+   "raw_label": "поевнвре врр",
+   "kind": "header",
+   "label": "поевнвре врр",
+   "value": "30.0%"
+  },
+  {
+   "raw_label": "v трккй",
+   "kind": "row",
+   "label": "v трккй",
+   "value": "30.0%"
+  },
+  {
+   "raw_label": "lррурррурр",
+   "kind": "row",
+   "label": "lррурррурр",
+   "value": "0.0%"
+  }
+ ]
+]

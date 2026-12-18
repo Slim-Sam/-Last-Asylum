@@ -1,0 +1,244 @@
+{
+  "suites_passed": 28,
+  "suites_skipped": 0,
+  "suites": [
+    {
+      "suite": "scripts/test_after_frame_reuse.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.34,
+      "log_sha256": "e2da4e70806371d4949cc53e19a3c97246a93c6e7df494f716f5c9dd15977003",
+      "rerun_after_batch": true,
+      "log_in_archive": "after_frame_final.log"
+    },
+    {
+      "suite": "scripts/test_app_updater.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.58,
+      "log_sha256": "527d4fbc5a18d484d524b7090e160a8776c9abd281d7e2a9f78cf874ae109e23",
+      "log_in_archive": "test_app_updater_checks.log"
+    },
+    {
+      "suite": "scripts/test_benchmark_vision.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.2,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "log_in_archive": "test_benchmark_vision_checks.log"
+    },
+    {
+      "suite": "scripts/test_crash_diagnostics.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.51,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "log_in_archive": "test_crash_diagnostics_checks.log"
+    },
+    {
+      "suite": "scripts/test_decision_report.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.09,
+      "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7",
+      "log_in_archive": "test_decision_report_checks.log"
+    },
+    {
+      "suite": "scripts/test_decision_report_capture_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "log_in_archive": "test_decision_report_capture_guard_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_observations.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.27,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "log_in_archive": "test_equipment_observations_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_route_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.06,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "log_in_archive": "test_equipment_route_guard_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_table_and_icons.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 4.44,
+      "log_sha256": "44fb1e4230a4eeaf90907ac648ee918442b3b2297b9ba36d22f52b6c3d7fda4f",
+      "log_in_archive": "test_equipment_table_and_icons_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_transfer_plan.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.41,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1",
+      "log_in_archive": "test_equipment_transfer_plan_checks.log"
+    },
+    {
+      "suite": "scripts/test_helper_profile.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.48,
+      "log_sha256": "f5bad0ee894cdbfadf6b5a8fe28b28cbe665d154ea4e614b4e217697a39914a9",
+      "log_in_archive": "test_helper_profile_checks.log"
+    },
+    {
+      "suite": "scripts/test_helper_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.87,
+      "log_sha256": "52d9d7d9a8e72ab24e638247fc08ad6e083db5fe2af569a5507263ec38586478",
+      "log_in_archive": "test_helper_safety_checks.log"
+    },
+    {
+      "suite": "scripts/test_helper_upload.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.56,
+      "log_sha256": "5c3eeab6cc6aa687ce39cf908231fae438326a3632c6b52cb98b66ca620260cd",
+      "log_in_archive": "test_helper_upload_checks.log"
+    },
+    {
+      "suite": "scripts/test_hero_screen.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.42,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "log_in_archive": "test_hero_screen_checks.log"
+    },
+    {
+      "suite": "scripts/test_live52_tab_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 10.45,
+      "log_sha256": "2509c5cd178fb4ca0dee04467f43d2d6faa9df20190f5d188a55a278f5079f50",
+      "log_in_archive": "test_live52_tab_recovery_checks.log"
+    },
+    {
+      "suite": "scripts/test_live53_overlay_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 47.73,
+      "log_sha256": "788066e4bcc2d46fd4e07c673de87fb8393ac4fa5d33b88bd721a97bff77311b",
+      "log_in_archive": "test_live53_overlay_recovery_checks.log"
+    },
+    {
+      "suite": "scripts/test_marlena_gear_hypothesis.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.02,
+      "log_sha256": "5970ae5be615068d395eec76a912ca0dd59ea976486fad32854325e16abdaa75",
+      "log_in_archive": "test_marlena_gear_hypothesis_checks.log"
+    },
+    {
+      "suite": "scripts/test_squad_native_masks.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.74,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "log_in_archive": "test_squad_native_masks_checks.log"
+    },
+    {
+      "suite": "scripts/test_squad_write_authority.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.1,
+      "log_sha256": "bbf90f83c14390b63f344d80307c5dff68229de407d24d3b889010ac92cb7137",
+      "log_in_archive": "test_squad_write_authority_checks.log"
+    },
+    {
+      "suite": "scripts/test_stat_read_skip.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 5.49,
+      "log_sha256": "155c09c5347642f8e1a6657fa871ea2f29599def4d2a582360a23863f6de1a1f",
+      "log_in_archive": "test_stat_read_skip_checks.log"
+    },
+    {
+      "suite": "scripts/test_video_recording.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.34,
+      "log_sha256": "f54c4f03cf7f0f71b9e352d6b67cd1aaedb098fe89957d54c6d7543966db07ef",
+      "log_in_archive": "test_video_recording_checks.log"
+    },
+    {
+      "suite": "scripts/test_cnn_vision_and_route.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 245.66,
+      "log_sha256": "8bc4fcc161611578a7c111496e3fa18a8bce87d7e2395cb1bd0596b8bd58557d",
+      "log_in_archive": "test_cnn_vision_and_route_checks.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_scene_sr_finetune.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.63,
+      "log_sha256": "4376dcab14b729aae93aa0dc036331bfc3238165d2a6a41e56d32e668147547c",
+      "log_in_archive": "test_scene_sr_finetune_checks.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_awaken_calibration.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.22,
+      "log_sha256": "21967d790104bfcd7eb5502b72293ee26fb5053481e621e36a66fd3e097533c8",
+      "log_in_archive": "test_awaken_calibration_checks.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_scene_multiscale.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 11.22,
+      "log_sha256": "816a358660f07dae2cf93b06930d3733f6d968ba92a070458cb1cfa5a665f857",
+      "log_in_archive": "test_scene_multiscale_checks.log"
+    },
+    {
+      "suite": "scripts/tests/helper_ui_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.37,
+      "log_sha256": "e7b1cc39bbebf110d3665d0b4aee62ce4cad073b7fb08ba4867d772be248fe85",
+      "log_in_archive": "helper_ui_test_checks.log"
+    },
+    {
+      "suite": "scripts/tests/helper_browser_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 8.75,
+      "log_sha256": "077a47f6d954b58bd1ffd8d1b672e84055ad19646c15d95d43ea754f88d99d7a",
+      "log_in_archive": "helper_browser_test_checks.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_system_overlay.py",
+      "exit_code": 0,
+      "skip": false,
+      "log_sha256": "f28b2d14f0e2cd553af28c18074544b0f596deff158be0d3bbe59d055371c5be",
+      "log_in_archive": "system_model_final.log"
+    }
+  ],
+  "logs_archive_sha256": "d6315ca22656c0d680d1c1f8ffb4f0273af9fc769f884dba7524ba7f594f7354",
+  "file_sha256": {
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroInspectorRunner.java": "62c1fed10b5ff0a32566f12a3448ab6d09f143a7e2bed17e50320bddd321e4bf",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/DecisionReportStore.java": "90bb17014d5b76e206feae07fb072b2869eeaeee0b669e2f1475483f1cdc3cab",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/CaptureService.java": "a6767b4eeb98f4df8c777c9ed15be6ddea9d1d01ac0bde1dc22b694529061caf",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/OverlayService.java": "7c0b6ab407bc21aaba3efe04ac824754b049cb481f63e9d65b03a6328f5aa751",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ProfileDb.java": "56e62b8630c37cb1271554350645708a270567de499ee748363c72f5515ae2ce",
+    "asylum_helper_apk/assets/helper.html": "37a61c7f7beb8c5b008bc3d6bbe169c1f5671f20c54915fcff55e6f64b4c9d2f",
+    "scripts/tests/PostRunCleanupTest.java": "fb1c2e0e287f387cca2d68642785e2f1af89cda785f0fd0cb61bdb3c864f6bd5",
+    "scripts/tests/CaptureMethodsTest.java": "c604917d8a3af1faa80975f56aea97b420670b8c5763d6add265a03ed2c6d9c6",
+    "scripts/test_after_frame_reuse.py": "50220acc05bcec1cceeec6cb7d772f64740642d0f240346d0765379d133f3154",
+    "scripts/test_helper_profile.py": "8da63f9f4c303ae9139c88d82583ab18b779d137f30ed7459e2965ab76697dbe"
+  },
+  "limitations": "Local actual runner/store JVM stubs and browser tests, not Android device acceptance; no APK built. Last targeted test rerun after minor test-only addition."
+}

@@ -4,7 +4,8 @@
 """
 import json, re, os, sys
 
-RAW = "/tmp/la/raw"
+RAW = "/tmp/la/raw" if os.path.isdir("/tmp/la/raw") else "/tmp/la/cache/raw"
+DEC = os.path.join(os.path.dirname(RAW), "dec")
 OUT = os.path.join(os.path.dirname(__file__), "assets", "helper_data.json")
 
 def read(name, lang="ru"):
@@ -62,17 +63,56 @@ for b in blocks:
 data["hero_roster"] = sorted(heroic.values(), key=lambda x: x["id"])
 
 # --- Ростер героев (известные на 30.11.2026:Season1+Season2 из вики/конфигов) ---
+# Классы и редкости сверены 07.12 по значкам щитов на карточках HERO_CARD_* и HERO_STATS_DIALOG всех 31 героев.
 data["heroes"] = [
     {"n": "Артур",   "c": 1, "q": "UR", "s2": "пробуждение"},
-    {"n": "Шэдоу",   "c": 1, "q": "UR", "s2": "пробуждение"},
-    {"n": "Джокер",  "c": 3, "q": "UR", "s2": "пробуждение"},
-    {"n": "Красная Леди", "c": 2, "q": "UR", "s2": "эксклюзивка"},
-    {"n": "Билли",   "c": 1, "q": "UR", "s2": "эксклюзивка"},
-    {"n": "Зоя",     "c": 3, "q": "UR", "s2": "эксклюзивка, таверна, дамаг по монстрам сезона"},
-    {"n": "Эш",      "c": 1, "q": "UR", "s2": "продвижение, таверна, дамаг по монстрам сезона"},
-    {"n": "Луи",     "c": 2, "q": "SSR", "s2": "таверна"},
-    {"n": "Ульфрид", "c": 1, "q": "SSR", "s2": "таверна"},
+    {"n": "Шэдоу",   "c": 3, "q": "UR", "s2": "пробуждение"},
+    {"n": "Джокер",  "c": 2, "q": "UR", "s2": "пробуждение"},
+    {"n": "Красная Леди", "c": 3, "q": "UR", "s2": "эксклюзивка"},
+    {"n": "Билли",   "c": 2, "q": "UR", "s2": "эксклюзивка"},
+    {"n": "Зоя",     "c": 1, "q": "UR", "s2": "эксклюзивка, таверна, дамаг по монстрам сезона"},
+    {"n": "Эш",      "c": 3, "q": "UR", "s2": "продвижение, таверна, дамаг по монстрам сезона"},
+    {"n": "Луи",     "c": 3, "q": "SSR", "s2": "таверна"},
+    {"n": "Ульфрид", "c": 2, "q": "UR", "s2": "таверна"},
 ]
+
+# --- Пробуждение и доп. (эксклюзивное) оружие по HeroInfo.luac ---
+# Включаем только системы с назначенным открытием (IsSeasonDay сезон/день); 9999 = не назначено.
+# Нет записи = у героя этой системы нет — Помощник такой пункт не предлагает.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+from audit_hero_power import reconstruct
+_tables, _ = reconstruct(os.path.join(DEC, "HeroInfo.luac"))
+_info = max(_tables, key=len)
+def _opening(cond):
+    c = (cond or {}).get(1) or {}
+    if c.get("id") != 100012 or c.get("param2") in (None, "9999"):
+        return None
+    return f"сезон {c['param1']}, день {c['param2']}"
+hero_systems = {}
+for h in data["hero_roster"]:
+    r = _info.get(str(h["id"])) or {}
+    entry = {}
+    if "unlockFragmentId" in r and _opening(r.get("seasonOpenCondition")):
+        entry["awaken"] = _opening(r.get("seasonOpenCondition"))
+    if "ueMedalId" in r and _opening(r.get("ueOpenCondition")):
+        entry["weapon"] = _opening(r.get("ueOpenCondition"))
+    if entry:
+        hero_systems[h["n"]] = entry
+data["hero_systems"] = hero_systems
+
+# Персональный состав не входит в справочник. Источник — ProfileDb.
+data["account_heroes"] = []
+
+# --- Лаборатория: 18 веток → технологии (id, имя, макс. уровень) для подборок снимков research_<key> ---
+from audit_college_tech import branches as _lab_branches
+from pathlib import Path as _Path
+data["lab_branches"] = _lab_branches(_Path(DEC).parent)
+assert len(data["lab_branches"]) == 18 and sum(len(b["techs"]) for b in data["lab_branches"]) == 348
+# Не исключаем ветки по историческому прогрессу аккаунта.
+data["lab_skip"] = {}
+
+# --- Реликвии: с 02.12.2026 в Помощнике только «Обзор» (relics_overview) — каталог и уровни в данные APK
+# не кладём; разбор реликвий — scripts/audit_relics.py.
 
 # --- Технологии Колледжа: имена из language Tech ---
 tech = read("Tech")
@@ -97,20 +137,23 @@ data["gear_slots"] = [{"id": i, "name": n.strip()} for i, n in slots]
 
 # --- Короли Демонов ---
 data["demon_kings"] = [
-    {"id": 6400101, "type": "Воин",   "tip": "берите Колдунов/Рейнджеров, буст урона"},
-    {"id": 5400101, "type": "Рейнджер", "tip": "берите Воинов/Колдунов"},
-    {"id": 4400101, "type": "Колдун", "tip": "берите Воинов/Рейнджеров"},
+    # AbyssBoss.benefitType (+50% классу), клиент 1.0.124 и ayiskane v1.0.396.
+    # Видео отчётов 03.12: «Силы фракций равны» — штрафа классов против короля нет (n6 = 1).
+    # Дни события не задаём: нужен прочитанный календарь сервера.
+    {"id": 6400101, "type": "Воин", "tip": "Рейнджеры: урон +50% от события. Штрафа классов против короля нет («Силы фракций равны»)"},
+    {"id": 5400101, "type": "Рейнджер", "tip": "Колдуны: урон +50% от события. Штрафа классов против короля нет («Силы фракций равны»)"},
+    {"id": 4400101, "type": "Колдун", "tip": "Воины: урон +50% от события. Штрафа классов против короля нет («Силы фракций равны»)"},
 ]
 
-# --- Календарь (правила сезона, известные 30.11.2026) ---
-data["calendar"] = [
-    {"t": "Объявление войны альянса", "when": "вт и пт", "note": "по правлению сервера"},
-    {"t": "Бои войны", "when": "ср и сб", "note": "после объявления"},
-    {"t": "Сезон 2 «Ледниковая эпоха» баннер/ивент-окно", "until": "2026-12-13", "note": "старт сезона 19.11.2026"},
-]
+# Календарь конкретного сервера/сезона должен быть прочитан из игры.
+data["calendar"] = []
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(data, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+import build_hero_skills_data as _bhs
+_bhs.main()
+import build_demon_kit as _bdk  # после hero_skills: таблица целей/КД для планировщика «Король демонов»
+_bdk.main()
 print(f"OK: {OUT} ({os.path.getsize(OUT)} байт)")
 print("героев:", len(data["heroes"]), "| слотов шмота:", len(data["gear_slots"]),
       "| tech:", len(data["tech_notes"]), "| зданий:", len(data["building_names"]),

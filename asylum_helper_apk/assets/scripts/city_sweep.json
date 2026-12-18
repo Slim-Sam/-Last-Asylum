@@ -1,0 +1,27 @@
+{
+  "schema": 5,
+  "id": "city_sweep",
+  "title": "Обход города",
+  "version": 15,
+  "steps": [
+    {"op": "scene", "want": "CITY", "tries": 5},
+    {"op": "profile", "key": "prof", "scrolls": 4, "wait": 1800},
+    {"op": "visit", "key": "temple", "name": "Храм", "x": 413, "y": 462, "wait": 2200,
+     "open": [{"sub": "statue", "title": "temple", "pages": 2}]},
+    {"op": "visit", "key": "hall", "name": "Зал чести", "x": 577, "y": 376, "wait": 2200,
+     "open": [{"sub": "mentors", "title": "hall", "tabs": [[61, 86], [271, 86], [481, 86]], "tab_keys": ["warrior", "warlock", "ranger"], "scrolls": 2}]},
+    {"op": "visit", "key": "res", "name": "Резиденция", "x": 734, "y": 880, "wait": 2600,
+     "open": [{"sub": "surv", "title": "survivors", "tabs": [[73, 82], [528, 82]], "tab_keys": ["overview", "send"], "scrolls": [40, 40], "swipe": [200, 0]}]},
+    {"op": "visit", "key": "sanct", "name": "Святилище", "x": 845, "y": 672, "wait": 2200,
+     "open": [{"sub": "boost", "ring": 1, "ring_of": 4, "title": "boost", "tabs": [[-302, 95], [-95, 95]], "tab_keys": ["battle", "economy"], "expand": [0, 1], "scrolls": [0, 0]}]},
+    {"op": "visit", "key": "lord", "name": "Статуя лорда", "x": 1166, "y": 955, "wait": 2200,
+     "open": [{"sub": "tree", "ring": 0, "ring_of": 2, "title": "lord", "button": "lord_skill", "then_title": "lord_tree", "read": "lord"}]},
+    {"op": "visit", "key": "relics", "name": "Зал реликвий", "x": 2393, "y": 961, "wait": 2600,
+     "open": [{"sub": "hall", "title": "relics", "tabs": [[134, 124], [467, 124], [79, 211], [302, 211], [524, 211]], "tab_keys": ["overview", "gallery", "ur", "ssr", "sr"], "scrolls": [2, 0, 8, 5, 2]}]},
+    {"op": "visit", "key": "crow", "name": "Гнездо ворона", "x": 2472, "y": 1315, "wait": 2600,
+     "open": [{"sub": "nest", "ring": 1, "ring_of": 2, "title": "crow", "btabs": [[270, -38], [450, -38], [632, -38], [88, -38]]}]},
+    {"op": "visit", "key": "lab", "name": "Лаборатория", "x": 2893, "y": 1283, "wait": 2600,
+     "open": [{"sub": "research", "ring": 1, "ring_of": 3, "title": "lab", "scrolls": 5}]},
+    {"op": "scene", "want": "CITY", "tries": 4}
+  ]
+}

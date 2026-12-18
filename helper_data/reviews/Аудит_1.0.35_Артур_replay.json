@@ -1,0 +1,156 @@
+[
+  {
+    "file": "cnn_step_1796653382999_10.jpg",
+    "v33": {
+      "scene": "HERO_CARD_STARS",
+      "p": 0.8253217339515686
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_SKILL",
+      "p": 0.9917781352996826
+    }
+  },
+  {
+    "file": "cnn_step_1796653386542_13.jpg",
+    "v33": {
+      "scene": "HERO_CARD_AWAKEN",
+      "p": 0.7687135934829712
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_AWAKEN",
+      "p": 0.7091192603111267
+    }
+  },
+  {
+    "file": "cnn_step_1796653400756_1.jpg",
+    "v33": {
+      "scene": "HERO_LIST",
+      "p": 0.9990884065628052
+    },
+    "v34_35": {
+      "scene": "HERO_LIST",
+      "p": 0.9990942478179932
+    }
+  },
+  {
+    "file": "cnn_step_1796653404470_3.jpg",
+    "v33": {
+      "scene": "HERO_CARD_STATS",
+      "p": 0.9823582768440247
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_STATS",
+      "p": 0.979027271270752
+    }
+  },
+  {
+    "file": "cnn_step_1796653412252_7.jpg",
+    "v33": {
+      "scene": "HERO_CARD_STARS",
+      "p": 0.8262946009635925
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_SKILL",
+      "p": 0.9915571212768555
+    }
+  },
+  {
+    "file": "cnn_step_1796653415887_10.jpg",
+    "v33": {
+      "scene": "HERO_CARD_AWAKEN",
+      "p": 0.7784417867660522
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_AWAKEN",
+      "p": 0.7183791399002075
+    }
+  },
+  {
+    "file": "cnn_step_1796653438756_1.jpg",
+    "v33": {
+      "scene": "HERO_LIST",
+      "p": 0.9990884065628052
+    },
+    "v34_35": {
+      "scene": "HERO_LIST",
+      "p": 0.9990942478179932
+    }
+  },
+  {
+    "file": "cnn_step_1796653440625_2.jpg",
+    "v33": {
+      "scene": "HERO_CARD_AWAKEN",
+      "p": 0.9081692695617676
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_AWAKEN",
+      "p": 0.9354694485664368
+    }
+  },
+  {
+    "file": "cnn_step_1796653442592_3.jpg",
+    "v33": {
+      "scene": "HERO_CARD_STATS",
+      "p": 0.9822049736976624
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_STATS",
+      "p": 0.978717565536499
+    }
+  },
+  {
+    "file": "cnn_step_1796653444523_4.jpg",
+    "v33": {
+      "scene": "HERO_CARD_STATS",
+      "p": 0.9915623068809509
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_STATS",
+      "p": 0.9900043606758118
+    }
+  },
+  {
+    "file": "cnn_step_1796653446441_5.jpg",
+    "v33": {
+      "scene": "HERO_CARD_STATS",
+      "p": 0.9914611577987671
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_STATS",
+      "p": 0.9893134236335754
+    }
+  },
+  {
+    "file": "cnn_step_1796653448280_6.jpg",
+    "v33": {
+      "scene": "HERO_CARD_STARS",
+      "p": 0.9999500513076782
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_STARS",
+      "p": 0.9999115467071533
+    }
+  },
+  {
+    "file": "cnn_step_1796653450238_7.jpg",
+    "v33": {
+      "scene": "HERO_CARD_STARS",
+      "p": 0.8254161477088928
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_SKILL",
+      "p": 0.9917179346084595
+    }
+  },
+  {
+    "file": "cnn_step_1796653453890_10.jpg",
+    "v33": {
+      "scene": "HERO_CARD_AWAKEN",
+      "p": 0.7944384217262268
+    },
+    "v34_35": {
+      "scene": "HERO_CARD_AWAKEN",
+      "p": 0.7324030995368958
+    }
+  }
+]

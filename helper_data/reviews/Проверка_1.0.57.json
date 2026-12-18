@@ -1,0 +1,573 @@
+{
+  "version": "1.0.57",
+  "version_code": 57,
+  "baseline_release": "helper-v1.0.56",
+  "status": "prepared_not_published",
+  "checks": [
+    {
+      "suite": "scripts/test_after_frame_reuse.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 3.59,
+      "log_sha256": "43d3bc8e9b9e20c57eec3b74090c20ac6eb0d3ab7b85cd2a25350bc6d9800144"
+    },
+    {
+      "suite": "scripts/test_app_updater.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.51,
+      "log_sha256": "c54392ec55e60afa9717167abd83f21fedc94340bbbb5305b31e6c1e6fc80ea0"
+    },
+    {
+      "suite": "scripts/test_autotap_foreground.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.99,
+      "log_sha256": "53c1aab020720b3d91e23711268d55f6625ce6b3f6314f543beed0cb56176e24"
+    },
+    {
+      "suite": "scripts/test_benchmark_vision.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.19,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a"
+    },
+    {
+      "suite": "scripts/test_capture_shot_callbacks.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.22,
+      "log_sha256": "e237c1e31c8ac774a7de1593654722b13a84f7eb0960f92d6c12320cb94fe111"
+    },
+    {
+      "suite": "scripts/test_capture_thumb_freshness.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.12,
+      "log_sha256": "8ec8f628220e7507d11acd7108deee06766733fa1927760980695392ae10f455"
+    },
+    {
+      "suite": "scripts/test_card_stats_cross_check.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 41.92,
+      "log_sha256": "4aa427d36153b4a835a95e92fe12f77950cdd39db196d023a08b1572401fd07a"
+    },
+    {
+      "suite": "scripts/test_cnn_model_validation.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.97,
+      "log_sha256": "12324c3a95534c3d7c246a3c9fb20909e0811fab3a929c971976ca7a1643da69"
+    },
+    {
+      "suite": "scripts/test_crash_diagnostics.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.49,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b"
+    },
+    {
+      "suite": "scripts/test_decision_report.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.49,
+      "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7"
+    },
+    {
+      "suite": "scripts/test_decision_report_capture_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.04,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4"
+    },
+    {
+      "suite": "scripts/test_duran_sr_skill_fallback.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 9.0,
+      "log_sha256": "67b945f0d4586bb33776bd0b22f199e66cae2dfe445ef5533ed3aa0c316ce233"
+    },
+    {
+      "suite": "scripts/test_equipment_bonus_resolution.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 13.05,
+      "log_sha256": "ece055c62c70b6ead2824a056f3ea25ca05acf867ce01c1cde92b25625ebf75c"
+    },
+    {
+      "suite": "scripts/test_equipment_dialog_verify.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 35.01,
+      "log_sha256": "9d176230093a2a6c1035e0055892178d0f10a5e8dcbcc6172d3947e94fb9eabf"
+    },
+    {
+      "suite": "scripts/test_equipment_observations.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.42,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08"
+    },
+    {
+      "suite": "scripts/test_equipment_route_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0"
+    },
+    {
+      "suite": "scripts/test_equipment_table_and_icons.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 4.66,
+      "log_sha256": "85aa6da6829d1a92b3a724e93f4a59994256b97973ef3f865608ab2b794bdb17"
+    },
+    {
+      "suite": "scripts/test_equipment_transfer_plan.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.47,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1"
+    },
+    {
+      "suite": "scripts/test_griffith54_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 28.26,
+      "log_sha256": "dd7c4e6b6c5c27584321e746f3693163e60b2d4fa1e2d8679b3fd213319d6064"
+    },
+    {
+      "suite": "scripts/test_helper_profile.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.67,
+      "log_sha256": "f5bad0ee894cdbfadf6b5a8fe28b28cbe665d154ea4e614b4e217697a39914a9"
+    },
+    {
+      "suite": "scripts/test_helper_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.91,
+      "log_sha256": "2756f690ee439384baaaafbef0b1ed82244f5358d7785167b74cee4dc419cdc4"
+    },
+    {
+      "suite": "scripts/test_helper_upload.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.94,
+      "log_sha256": "3585238e7eda72270ea538a749f30adf9e604773453c8234b36895772d10d396"
+    },
+    {
+      "suite": "scripts/test_hero_screen.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.44,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c"
+    },
+    {
+      "suite": "scripts/test_incomplete_gear_cache.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 4.08,
+      "log_sha256": "5b7dd88d9055ee7fd4638b62f16b1accd0f37f6fb02db353ae15026951ba5a29"
+    },
+    {
+      "suite": "scripts/test_khastar55_skill_fallback.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 13.49,
+      "log_sha256": "53da7db9e29baa2b4366d8ec4acb879a6f4f7bdea4b188244b44ecdc641ef1a5"
+    },
+    {
+      "suite": "scripts/test_legacy_exit_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.28,
+      "log_sha256": "f73ccad8ceeaf11dc5ca566f1100caf8c5fd612b03813df13cab61cd868426b5"
+    },
+    {
+      "suite": "scripts/test_legacy_mini_status.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.38,
+      "log_sha256": "f59d209ec0d435474c9f2e9bc989d12a0fade83ec2fb2b9b137032c9eeeb4117"
+    },
+    {
+      "suite": "scripts/test_legacy_touch_delay.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.28,
+      "log_sha256": "969583f7565a784e27afd9f18564b762f1066a5c06f86aeb3ec2b21eb339ae6e"
+    },
+    {
+      "suite": "scripts/test_legacy_visibility_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.25,
+      "log_sha256": "d7630dd46fa715c2f24472a28d64ee6462dbe20ef7c1c8233afe8468734b38d5"
+    },
+    {
+      "suite": "scripts/test_live52_tab_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 10.98,
+      "log_sha256": "475c0acb5e1f55b95f59892705945d73b9a3f72452838d6e90aed0d29a380a3b"
+    },
+    {
+      "suite": "scripts/test_live53_overlay_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 47.49,
+      "log_sha256": "d94d14cd0432341746f778bea85686200babdd285f215c0c9d1db94b2eb9f51e"
+    },
+    {
+      "suite": "scripts/test_marlena_gear_hypothesis.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.02,
+      "log_sha256": "5970ae5be615068d395eec76a912ca0dd59ea976486fad32854325e16abdaa75"
+    },
+    {
+      "suite": "scripts/test_overlay_capture_start_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.37,
+      "log_sha256": "be3ce4db36d546bd5edda6bfaad6b9888f428844edeec72eb48e257b08e4e938"
+    },
+    {
+      "suite": "scripts/test_overlay_hide_release_atomicity.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.74,
+      "log_sha256": "a969908e41b23d9386601f612a71307a8c88a2757df32ffab84e2ab7bf559dce"
+    },
+    {
+      "suite": "scripts/test_overlay_lifecycle.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.44,
+      "log_sha256": "00ca3d10b5896e9afb797b9d504387845e2d6257a3b9f6645c06df998951b9ba"
+    },
+    {
+      "suite": "scripts/test_overlay_visibility_order.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.18,
+      "log_sha256": "6ace4eae1e9663123cc9570679694ddba75850aa41292c5687136be4b26f9456"
+    },
+    {
+      "suite": "scripts/test_overlay_visibility_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.2,
+      "log_sha256": "9bcd00d3401606ef59d42b9e1cbcea4320c95dc9a8dd0309917e3f2de8150897"
+    },
+    {
+      "suite": "scripts/test_player_start_handoff.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.29,
+      "log_sha256": "2dec185355cced74bcd3b95eddec42064e2d001cb9a7cacaff9dc29d6e98f58d"
+    },
+    {
+      "suite": "scripts/test_recorded_route_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.48,
+      "log_sha256": "312a3aac3f1cd54e996de5e59580feb8928a4490861d4ffb41e7a8b9c85191c3"
+    },
+    {
+      "suite": "scripts/test_report_cleanup_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.63,
+      "log_sha256": "11bbd72713f8dedb11ff49a4ea31da328ddb9c00f340011df652fa760fc1bcf0"
+    },
+    {
+      "suite": "scripts/test_report_prune_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.64,
+      "log_sha256": "eb0d104f5c3d4dfd893b9f38a74f15e523e4d5ed794330d8c94d7fb3ddf5f904"
+    },
+    {
+      "suite": "scripts/test_roster_landing_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 10.99,
+      "log_sha256": "14b7e6881b3d8ce5bc6354bf1e416ba369e395392ab8e1e01c15cbe94c164c16"
+    },
+    {
+      "suite": "scripts/test_scan_export_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.39,
+      "log_sha256": "1ea949650c880ab00da31eb197627f157735d3cd789ded7120d816f88991c932"
+    },
+    {
+      "suite": "scripts/test_scan_visibility_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.4,
+      "log_sha256": "895106cdefcf06c7b74b05242d8d0ced76d4b4c01cc62ed71fc02d5fc1a2a0c6"
+    },
+    {
+      "suite": "scripts/test_slot_badge_level.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 15.12,
+      "log_sha256": "0bd94e860d76af3a4a999a332e49059439bd92415f40dba387a0331750da7bba"
+    },
+    {
+      "suite": "scripts/test_squad_native_masks.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 3.07,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324"
+    },
+    {
+      "suite": "scripts/test_squad_write_authority.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.08,
+      "log_sha256": "80d9e44244d53696fcc36eaf83701b638c05d5d742f4912e1788e107ad5a2bb7"
+    },
+    {
+      "suite": "scripts/test_stat_read_skip.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 5.77,
+      "log_sha256": "b3454d7d78b3b5e691076fa6335c38c81a265bb6b7c46bec5c85ebf94f9fb805"
+    },
+    {
+      "suite": "scripts/test_teacher_queue_and_lifecycle.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.4,
+      "log_sha256": "cf3b52fbaca543acea8733b03565d2c8ad5fd7dae0f6ea19762c803f7b0ef2e6"
+    },
+    {
+      "suite": "scripts/test_teacher_visibility_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.33,
+      "log_sha256": "66d51cbc9b29b49f44d57dbdb3e343395f0d00691fd3d205a6a3ec3efeadf4ae"
+    },
+    {
+      "suite": "scripts/test_touch_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.25,
+      "log_sha256": "a0db9ad6e9c71ed23ff2e39052ca2d6a3030f4209bc4f0672706e9b19ada3980"
+    },
+    {
+      "suite": "scripts/test_verified_equipment_cache_failures.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.12,
+      "log_sha256": "fd0e1607d617c27f6eb47bad8ae2950532a1a16a7f5b8a4f3b7027b2b5510f57"
+    },
+    {
+      "suite": "scripts/test_video_pump_handoff.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.15,
+      "log_sha256": "fa1dacbe0a5cccd6b381674f2bb45a8d951cc2dcb510c868960abe8a848b2cde"
+    },
+    {
+      "suite": "scripts/test_video_recording.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.38,
+      "log_sha256": "13e37fe318cf2b3c3a6e007b83e98177e8de1c50be3a36ce7d91da3dcb58c4d5"
+    },
+    {
+      "suite": "scripts/test_video_visibility_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.23,
+      "log_sha256": "ff87fcf783c0f4a91e466f0ba2b64bab099d88884e6c71e75cbfaa551679d06a"
+    },
+    {
+      "suite": "scripts/test_cnn_vision_and_route.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 271.49,
+      "log_sha256": "0b81a572790ccbea5e1baea52843dce237297d1c82efcf83c2ca3e0c195f86e2"
+    },
+    {
+      "suite": "scripts/vision_detector/test_scene_sr_finetune.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 3.11,
+      "log_sha256": "23972a80826e88138410dcc7adb897235f741aea31a06d6edf8d485f7150cbd9"
+    },
+    {
+      "suite": "scripts/vision_detector/test_awaken_calibration.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.43,
+      "log_sha256": "184db4b4382953970f85d4c4a93065cdfc6019d4eed9a8341ccdf67904b610a3"
+    },
+    {
+      "suite": "scripts/vision_detector/test_scene_multiscale.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 11.14,
+      "log_sha256": "f298964beb660aa995c592fa634d3edbd3e4e5d08d526c48f45be87dddfc425b"
+    },
+    {
+      "suite": "scripts/vision_detector/test_system_overlay.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 18.28,
+      "log_sha256": "80f67233e2fde3f05c0c91f54969ca0653f104d7b20baf9a13b6cd071fe16f7f"
+    },
+    {
+      "suite": "scripts/tests/helper_ui_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.25,
+      "log_sha256": "e7b1cc39bbebf110d3665d0b4aee62ce4cad073b7fb08ba4867d772be248fe85"
+    },
+    {
+      "suite": "scripts/tests/helper_browser_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 10.61,
+      "log_sha256": "077a47f6d954b58bd1ffd8d1b672e84055ad19646c15d95d43ea754f88d99d7a"
+    }
+  ],
+  "file_sha256": {
+    ".github/workflows/helper-manual-build.yml": "c8adf316c1caed32104121d73919517eb59978ebdc3b68742e7fea41caa65544",
+    "asylum_helper_apk/.gitignore": "41b5ab17f1acaae8727ab7ab964c4f6547836967e108c8c8001e71f30da7d8b3",
+    "asylum_helper_apk/AndroidManifest.xml": "ee16e2c9870c2a59ed56d46a154f94e1960c6ef9fce4c47406f5f714885edf38",
+    "asylum_helper_apk/assets/experimental_stats_icon.bin": "54a414cb7a93718218461d64c443f9f1b2cc15339979383549212758429aa82f",
+    "asylum_helper_apk/assets/helper.html": "109943176cfd0d48a5932b5171e0bea24beca0034162b3cfb39b268d984dcefd",
+    "asylum_helper_apk/assets/helper_data.json": "e0190f231be776df073ccd255b9439a4725dee97e6ec29db9aa44d1a41ca1179",
+    "asylum_helper_apk/assets/hero_id_cnn.bin": "0e3904a77bc789e769c455d4f7b00ba3efd0f16302fe138c5592018e4fa8ed59",
+    "asylum_helper_apk/assets/profile_seed.json": "8ef33ecc612917167b1a3720c63c8a56b79f8d96375f859b3e1f0eab2327bef8",
+    "asylum_helper_apk/assets/ru_ocr_cnn.bin": "3b3c8d7f31348a172061c04e7697912a8308fe99ba9e96f04e31c58170db7aed",
+    "asylum_helper_apk/assets/scene_ui_cnn.bin": "2ea02dfa542a6bcba6fe37a4299aec6b44a73e2f97a55ab5cec3ebe8116250cf",
+    "asylum_helper_apk/build_helper.sh": "3dc02d6131c825ac258e040b486b5b72968c598e9310367f5115d82421970895",
+    "asylum_helper_apk/build_hero_skills_data.py": "86ccc39ca024c1140e62b97d98542495173468293093a96750408bcee7930b49",
+    "asylum_helper_apk/make_helper_data.py": "e6da4566237ff1ea41d6fcee08262f2a9b6f72d6e84859527e7449e3bf08d49a",
+    "asylum_helper_apk/res/drawable-nodpi/ic_launcher.png": "a897134613c35b5245bdddc28ff624d4eba9a251dbece5689d83555635ee1014",
+    "asylum_helper_apk/res/values/strings.xml": "cc78115d8e4fd54a77f89dd9eb29f10f1193a02ab6fe7a6e76c2fe8889af87c1",
+    "asylum_helper_apk/res/xml/autotap_service.xml": "c4d2c6490a9976e53cfff6e3d451b68ab6b9fd5c5779a385c8edacdc99225f44",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/AfterFramePolicy.java": "1cb3256bd88844f0e02700a6e5e15383a4b03ced4e1eac9ce5d4000389230758",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/App.java": "37516ca296b1f8f6db0d6f144cd89c2efef15ebc54f5bd50d87e2081b3a9aac4",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/AppUpdater.java": "551966acea8b0b5b30c5f1627aae97e6956427258a783561ef2b3b5fc3416730",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/AutoRoute.java": "6af949445f6d4169d74d4019a8649f08f379b0443ef58b702c2640f16bbfad7b",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/AutoTapService.java": "e3fa924b94b952ae6318033dfbd8eecf07cafa66b887e9b32d843bf6f8dfd895",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/BuiltinToken.java": "1d401c8e301412ba7905f82e52e2b2c0484c5c54991a14498cc9825f93ae78af",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/CaptureService.java": "a222e91a2d1f3775296f9f42825ee3d195f6f741a754ece9f7b52edf5389efeb",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/CaptureVisibilityGuard.java": "9990e8dbad05d782e53a3e1a70d7b7d87e4c96329abec55c21ba664343c8d859",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/CnnOps.java": "5c3e6993aea1c93f6fccac11f7fca379d339a9f1f8f616deffd2fe37c3c680d9",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/CrashDiagnostics.java": "11a372eddf960b583315d9e247fa78b1921d79d633db3c31b7c6af1e9a5996bf",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/DecisionReportStore.java": "ed91582cc4140525d0f733490c0ef106286f6af836f4dae1f8c2f751943980cb",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/DigitOcr.java": "facb6e8ee42bfaeb3f63c468c2d3f225728400e6077116a6bbe057163ab58777",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/Duty.java": "8740854d1622b234c9c14670b0e9fd3fde6c7cb21f997d4ae5903332ea68e61c",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/EquipmentObservationStore.java": "a5fb77d48dad6fc3098fe6bf7dd02323c359ed5c29a4f13cb9956c19ada54842",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/EquipmentStorageSelfTest.java": "e1dc0d441d0b080613d423341d8ab3cc965972f0dea1f3eae78bf4bd709ac567",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/EquipmentTable.java": "3fcd4bf1c6a4cf035ec882d7f1e7a1c736d8b15a172a615c543da373c5167efd",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/EquipmentTransferPlan.java": "d1bedbebb9b60e1932428f5e5c2f2c3bed53d0529acd5a056375a9211f3f3216",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ErrorPlate.java": "18990f089bfe2d39bd0ab31df28ccb4d4d73f28a9063988d3331a25e5f492939",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ExperimentalIconDetector.java": "642f0d44caba9bf98ba90ec560382dffab6d9178982e5e1244b86033576c88cf",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroIdCnn.java": "23cbc0d047a2ab8c55fba264932f982247bcdae6ae5c22b0becf2cb2192bc070",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroInspectorEngine.java": "5a36d6e56e4e6d8ac1c930a6f3c421654dc61cfdbdfdf4f6bc447ef7f24c6793",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroInspectorRunner.java": "ad202b1270aaa34847f96b64cc78d3bbdd596153f0202dbc33f24c7cf5a5c331",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroScreen.java": "c1ff2976c2fcfd5c859bfaca5b94d9e88c245641b1de8a5a29b3b6e74cb8fd84",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/MainActivity.java": "7a883bdec71b26d065d11c190303eb3d5cd9a139bb5faceb180c4369832dfa66",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/OverlayService.java": "f2bbbbbbfacefe965b656677724ca536c274e864a9c0ee7d04c386b6f071e557",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ProfileDb.java": "a635d160a807f03b07747cf68383dc207003e515e1d43ef3359e0882e6e07c62",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ProfileUploader.java": "da4d3501adbc7fb6dde1018a3380f709908f298be3eded9d5f8b0fdafcab70c4",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/RuTextOcrCnn.java": "5f34e1fc0ce6918287f118214722082055127b9a57ea263603234e30e4ce098b",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ScanActivity.java": "867b542f96c0b2506fa000433b5643f324fde89c755a6568a34875bee64627a2",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/SceneUiCnn.java": "81c31c5d0fa024e3f945327014a300f5b731f663f6c55fe7f15fc2af6649a07b",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/SurfaceVideoRecorder.java": "ec544f2949391634473a14cabbc7968c05ee62c70c79c452fb5957a591ac62df",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/UpdateInstallReceiver.java": "f99309d5807b1a356e248afd48ae0c8760a981aebef78dcef5f4481a34d4d11f",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/UploadSettingsActivity.java": "e69d5e1ef54a2455d9359235ee7e0f430e4536156da4799b7ce35cf5422e9a79",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/VerifiedEquipmentCache.java": "661cb8e4a7c2adb1e647c9a5c7448fdc72689281b3afad997f824981a6ddc446",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/VideoDiagnostics.java": "e39c059e02821171b72c1ccd435b986e704b4273eb521b135ba4391b140606bd",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/VideoTimeline.java": "d90e4d8dae34731f3a86e9b81e7cf165c11b26dcdd4ec465819ea92e9151c706",
+    "scripts/test_after_frame_reuse.py": "0f28196398aac5be7a25c6c40b98d10c541a204b0d8d90b532a9b720bb83f3cd",
+    "scripts/test_cnn_vision_and_route.py": "84dd85f1bf0d3ed1221bd7f8aaa12cd253be39df5bab2fb3477d6ae2a0020b3f",
+    "scripts/test_duran_sr_skill_fallback.py": "a6223cbb3a2f7fa634acf9270e2eb6332b9d16bce7d72452cf586e8a9940a47f",
+    "scripts/test_khastar55_skill_fallback.py": "ecd223e14b109619c7cc4676edd316c82d65763fa66aa790b40a16f652e35d7e",
+    "scripts/tests/DecisionReportStoreTest.java": "063a4bb509a6b060607ab3d55c5e519392aaeb0f861f886c1e76846f86fde3ef",
+    "scripts/tests/DuranSrSkillFallbackTest.java": "4959b272b67a480b2760106f7c84ea7e0addd94ce0c6d1e33752b532d54aa696"
+  },
+  "limitations": [
+    "Local suites run with JVM stubs, real report JPEG replays, fixtures and simulated frames; not Android device acceptance.",
+    "Duran SR skill fallback: game response to the tap verified only on a synthetic selected frame; full traversal on the phone not verified.",
+    "Built on explicit user command (11.12); this command authorizes one build."
+  ],
+  "publication_status": "published_verified",
+  "publication": {
+    "source_sha": "11271fe75f58f68e99ae5ec4e1c0b5c08fa321b5",
+    "run_id": 48739674279,
+    "publish_job_id": 149828551554,
+    "courier_run_id": 48739792706,
+    "run_conclusion": "success",
+    "job_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.57",
+        "conclusion": "success"
+      },
+      {
+        "name": "Сверить подпись с версией 1.0.56",
+        "conclusion": "success"
+      },
+      {
+        "name": "Опубликовать закрытый релиз 1.0.57",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "safe_notices": [
+      "SHA-256 3ddc7efdf6f0fcc6ade6f99c0c2d0a08dc1a83ff3716642575b2190d213c7fe4",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.56 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.57 собран: 1164334 байт",
+      "Одноразовый открытый ключ подготовлен для запуска 48739674279"
+    ],
+    "release_id": 477841034,
+    "tag_name": "helper-v1.0.57",
+    "asset_id": 864330910,
+    "asset_name": "Asylum_Helper_1.0.57.apk",
+    "asset_size": 1164334,
+    "asset_sha256": "3ddc7efdf6f0fcc6ade6f99c0c2d0a08dc1a83ff3716642575b2190d213c7fe4",
+    "asset_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.57/Asylum_Helper_1.0.57.apk",
+    "signing_certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "tag_matches_source": true,
+    "latest_verified": true,
+    "package_and_zipalign_verified_by_workflow": true,
+    "independent_local_apk_download": false,
+    "device_acceptance": false,
+    "actions_runs_retained": true
+  }
+}

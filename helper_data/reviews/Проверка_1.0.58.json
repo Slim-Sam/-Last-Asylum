@@ -1,0 +1,682 @@
+{
+  "version": "1.0.58",
+  "version_code": 58,
+  "baseline_release": "helper-v1.0.57",
+  "status": "prepared_not_published",
+  "checks": [
+    {
+      "suite": "scripts/test_after_frame_reuse.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 3.8,
+      "log_sha256": "05e552affad618ea82b919818fe8168a6ddfe1d575246e561baf86d190d9d5f3"
+    },
+    {
+      "suite": "scripts/test_app_updater.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.47,
+      "log_sha256": "ab4f5315f0d53ddedd1c0809f86f081cfa88578b648ab935cda115d377ae4714"
+    },
+    {
+      "suite": "scripts/test_autotap_foreground.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.03,
+      "log_sha256": "53c1aab020720b3d91e23711268d55f6625ce6b3f6314f543beed0cb56176e24"
+    },
+    {
+      "suite": "scripts/test_benchmark_vision.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.19,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a"
+    },
+    {
+      "suite": "scripts/test_capture_shot_callbacks.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.23,
+      "log_sha256": "e237c1e31c8ac774a7de1593654722b13a84f7eb0960f92d6c12320cb94fe111"
+    },
+    {
+      "suite": "scripts/test_capture_thumb_freshness.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.03,
+      "log_sha256": "8ec8f628220e7507d11acd7108deee06766733fa1927760980695392ae10f455"
+    },
+    {
+      "suite": "scripts/test_card_stats_cross_check.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 41.64,
+      "log_sha256": "4aa427d36153b4a835a95e92fe12f77950cdd39db196d023a08b1572401fd07a"
+    },
+    {
+      "suite": "scripts/test_chart_rejected_diagnostics.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.0,
+      "log_sha256": "f917b160f1c423dc1eee8ef2e9fe76198608f0af95874b2e74ac5254e5583bae"
+    },
+    {
+      "suite": "scripts/test_cnn_model_validation.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.84,
+      "log_sha256": "12324c3a95534c3d7c246a3c9fb20909e0811fab3a929c971976ca7a1643da69"
+    },
+    {
+      "suite": "scripts/test_crash_diagnostics.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.39,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b"
+    },
+    {
+      "suite": "scripts/test_decision_report.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.0,
+      "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7"
+    },
+    {
+      "suite": "scripts/test_decision_report_capture_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4"
+    },
+    {
+      "suite": "scripts/test_duran_sr_skill_fallback.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 10.63,
+      "log_sha256": "fcde95b1bd082a5bf9f26199a793be15ae5f82ded3f97bf6153205a9ec5a4b4b"
+    },
+    {
+      "suite": "scripts/test_equipment_bonus_resolution.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 13.41,
+      "log_sha256": "ece055c62c70b6ead2824a056f3ea25ca05acf867ce01c1cde92b25625ebf75c"
+    },
+    {
+      "suite": "scripts/test_equipment_dialog_verify.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 34.46,
+      "log_sha256": "9d176230093a2a6c1035e0055892178d0f10a5e8dcbcc6172d3947e94fb9eabf"
+    },
+    {
+      "suite": "scripts/test_equipment_observations.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.48,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08"
+    },
+    {
+      "suite": "scripts/test_equipment_route_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0"
+    },
+    {
+      "suite": "scripts/test_equipment_table_and_icons.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 4.63,
+      "log_sha256": "aeb2484f9d766dbe9b0087abac6bc4f3af81c2aa4dcca70d807a7042db0a813a"
+    },
+    {
+      "suite": "scripts/test_equipment_transfer_plan.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.32,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1"
+    },
+    {
+      "suite": "scripts/test_griffith54_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 27.54,
+      "log_sha256": "a736ddfb98a2857191f937333cfa2ee38ed52332ed1920dd5436d91b189b8475"
+    },
+    {
+      "suite": "scripts/test_helper_profile.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.73,
+      "log_sha256": "f5bad0ee894cdbfadf6b5a8fe28b28cbe665d154ea4e614b4e217697a39914a9"
+    },
+    {
+      "suite": "scripts/test_helper_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.91,
+      "log_sha256": "1b8be493fe34729bc60e7aed7117e50eb4b6d16bace63c0b37d391294a212ea1"
+    },
+    {
+      "suite": "scripts/test_helper_upload.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.99,
+      "log_sha256": "1a0ebc2429ff7b84f799b591c46b2d275cbafa2d4b8708b6498336cb9f43a092"
+    },
+    {
+      "suite": "scripts/test_hero_screen.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.52,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c"
+    },
+    {
+      "suite": "scripts/test_incomplete_gear_cache.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 3.93,
+      "log_sha256": "56b4d9d04dddd94d1fc76e13df1362047832cdcf27e545bdabbf3510ac263eab"
+    },
+    {
+      "suite": "scripts/test_khastar55_skill_fallback.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 13.63,
+      "log_sha256": "3fff60f8716f4149dc7a6ee9616bec161ee11311ad8392f9dc3893557e3de47a"
+    },
+    {
+      "suite": "scripts/test_legacy_exit_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.13,
+      "log_sha256": "f73ccad8ceeaf11dc5ca566f1100caf8c5fd612b03813df13cab61cd868426b5"
+    },
+    {
+      "suite": "scripts/test_legacy_mini_status.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.36,
+      "log_sha256": "f59d209ec0d435474c9f2e9bc989d12a0fade83ec2fb2b9b137032c9eeeb4117"
+    },
+    {
+      "suite": "scripts/test_legacy_touch_delay.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.03,
+      "log_sha256": "969583f7565a784e27afd9f18564b762f1066a5c06f86aeb3ec2b21eb339ae6e"
+    },
+    {
+      "suite": "scripts/test_legacy_visibility_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.32,
+      "log_sha256": "d7630dd46fa715c2f24472a28d64ee6462dbe20ef7c1c8233afe8468734b38d5"
+    },
+    {
+      "suite": "scripts/test_live52_tab_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 11.07,
+      "log_sha256": "1575608f825ef71c2850ca84a565e411afd0fd2b02e4cc019c08a95c4ac83d67"
+    },
+    {
+      "suite": "scripts/test_live53_overlay_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 48.26,
+      "log_sha256": "90b25a89b45fe6afb4c27b3493b056353bd022d26cb4e98d28953e78cdb18fcf"
+    },
+    {
+      "suite": "scripts/test_marlena_gear_hypothesis.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.02,
+      "log_sha256": "5970ae5be615068d395eec76a912ca0dd59ea976486fad32854325e16abdaa75"
+    },
+    {
+      "suite": "scripts/test_overlay_capture_start_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.98,
+      "log_sha256": "be3ce4db36d546bd5edda6bfaad6b9888f428844edeec72eb48e257b08e4e938"
+    },
+    {
+      "suite": "scripts/test_overlay_hide_release_atomicity.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.77,
+      "log_sha256": "a969908e41b23d9386601f612a71307a8c88a2757df32ffab84e2ab7bf559dce"
+    },
+    {
+      "suite": "scripts/test_overlay_lifecycle.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.38,
+      "log_sha256": "00ca3d10b5896e9afb797b9d504387845e2d6257a3b9f6645c06df998951b9ba"
+    },
+    {
+      "suite": "scripts/test_overlay_visibility_order.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.41,
+      "log_sha256": "6ace4eae1e9663123cc9570679694ddba75850aa41292c5687136be4b26f9456"
+    },
+    {
+      "suite": "scripts/test_overlay_visibility_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.32,
+      "log_sha256": "9bcd00d3401606ef59d42b9e1cbcea4320c95dc9a8dd0309917e3f2de8150897"
+    },
+    {
+      "suite": "scripts/test_player_start_handoff.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.98,
+      "log_sha256": "2dec185355cced74bcd3b95eddec42064e2d001cb9a7cacaff9dc29d6e98f58d"
+    },
+    {
+      "suite": "scripts/test_recorded_route_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.59,
+      "log_sha256": "5022878c083a6a5b360cddfc1f9a13d2db704c0e471e01ffa3009e9504b2bd6a"
+    },
+    {
+      "suite": "scripts/test_report_cleanup_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.62,
+      "log_sha256": "11bbd72713f8dedb11ff49a4ea31da328ddb9c00f340011df652fa760fc1bcf0"
+    },
+    {
+      "suite": "scripts/test_report_prune_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.66,
+      "log_sha256": "eb0d104f5c3d4dfd893b9f38a74f15e523e4d5ed794330d8c94d7fb3ddf5f904"
+    },
+    {
+      "suite": "scripts/test_roster_landing_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 11.16,
+      "log_sha256": "42e0f0eb12481eb0a832beeedc0baf224474cdbc870a65adfcec238f1b367c3f"
+    },
+    {
+      "suite": "scripts/test_scan_export_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.36,
+      "log_sha256": "c57a9dba7e2443d6afe1aac399224e3cf3f94cb3d425cebc9683177258b5ae99"
+    },
+    {
+      "suite": "scripts/test_scan_visibility_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.41,
+      "log_sha256": "895106cdefcf06c7b74b05242d8d0ced76d4b4c01cc62ed71fc02d5fc1a2a0c6"
+    },
+    {
+      "suite": "scripts/test_skill_geometry57.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 4.44,
+      "log_sha256": "280081ff14f69b9f82e3890003097053e8545a0de07f6347c75441b4a020491e"
+    },
+    {
+      "suite": "scripts/test_slot_badge_level.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 15.08,
+      "log_sha256": "0bd94e860d76af3a4a999a332e49059439bd92415f40dba387a0331750da7bba"
+    },
+    {
+      "suite": "scripts/test_squad_native_masks.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.47,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324"
+    },
+    {
+      "suite": "scripts/test_squad_write_authority.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.08,
+      "log_sha256": "ce6343aa20aed50ccad50c7c832713279e9a8e09a558383e9fb0962360cc19df"
+    },
+    {
+      "suite": "scripts/test_stat_read_skip.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 5.77,
+      "log_sha256": "57750a48974a246bdbb82a266eed56a6486aafb0b61af54f6b8d2ad982f57372"
+    },
+    {
+      "suite": "scripts/test_teacher_queue_and_lifecycle.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.59,
+      "log_sha256": "cf3b52fbaca543acea8733b03565d2c8ad5fd7dae0f6ea19762c803f7b0ef2e6"
+    },
+    {
+      "suite": "scripts/test_teacher_visibility_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.18,
+      "log_sha256": "66d51cbc9b29b49f44d57dbdb3e343395f0d00691fd3d205a6a3ec3efeadf4ae"
+    },
+    {
+      "suite": "scripts/test_touch_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.17,
+      "log_sha256": "a0db9ad6e9c71ed23ff2e39052ca2d6a3030f4209bc4f0672706e9b19ada3980"
+    },
+    {
+      "suite": "scripts/test_verified_equipment_cache_failures.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.62,
+      "log_sha256": "cbf06214f6f6b245d750cd77a49793ce5606edb0c51faf84dd8483966105415c"
+    },
+    {
+      "suite": "scripts/test_video_pump_handoff.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.11,
+      "log_sha256": "3c902db28f9b8797dd336969d03fb75e558498d35f77b54f6145eda060be19ec"
+    },
+    {
+      "suite": "scripts/test_video_recording.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.33,
+      "log_sha256": "4554ed7a3cc4cb115d7643dfb9ca7e1f741a5e6a8aae9ce8a4ac116c60f0a1a1"
+    },
+    {
+      "suite": "scripts/test_video_visibility_ownership.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.16,
+      "log_sha256": "ff87fcf783c0f4a91e466f0ba2b64bab099d88884e6c71e75cbfaa551679d06a"
+    },
+    {
+      "suite": "scripts/test_cnn_vision_and_route.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 299.7,
+      "log_sha256": "b3febabbe89e63cd04ddf581197a5414c99571ac068c67fc72a7f12a5f717cbf"
+    },
+    {
+      "suite": "scripts/vision_detector/test_scene_sr_finetune.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.64,
+      "log_sha256": "90e8fa28984015f375e7e18582f0e2ac2076d76e4edea6c017d35a2551ab6aa0"
+    },
+    {
+      "suite": "scripts/vision_detector/test_awaken_calibration.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.47,
+      "log_sha256": "1f81b392676b4f1a76db93e354d3d80a1b01f8833409e025c2e4228490853bed"
+    },
+    {
+      "suite": "scripts/vision_detector/test_scene_multiscale.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 12.93,
+      "log_sha256": "91cc256247499036a1c301a4c3bb01da7c0edbf10715b1f2b6b773385087497f"
+    },
+    {
+      "suite": "scripts/vision_detector/test_system_overlay.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 18.64,
+      "log_sha256": "29db2741e25551db001a3ab0280add3ca3bdf7d3b275385f2cc6a54de3017f8e"
+    },
+    {
+      "suite": "scripts/tests/helper_ui_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.4,
+      "log_sha256": "e7b1cc39bbebf110d3665d0b4aee62ce4cad073b7fb08ba4867d772be248fe85"
+    },
+    {
+      "suite": "scripts/tests/helper_browser_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 9.35,
+      "log_sha256": "077a47f6d954b58bd1ffd8d1b672e84055ad19646c15d95d43ea754f88d99d7a"
+    }
+  ],
+  "file_sha256": {
+    ".github/workflows/helper-manual-build.yml": "610d9ba7176095e88b575b3ece86628a09d59de640186405030a84d3499b119b",
+    "asylum_helper_apk/.gitignore": "41b5ab17f1acaae8727ab7ab964c4f6547836967e108c8c8001e71f30da7d8b3",
+    "asylum_helper_apk/AndroidManifest.xml": "24fb17631333c2577a21fbdf36920058f459d359a51ad1119d7b70fb483c92af",
+    "asylum_helper_apk/assets/experimental_stats_icon.bin": "54a414cb7a93718218461d64c443f9f1b2cc15339979383549212758429aa82f",
+    "asylum_helper_apk/assets/helper.html": "dec29310dd3e930a048ce325ce58f4ad54c9b138e881d851148fa40c996ebd2d",
+    "asylum_helper_apk/assets/helper_data.json": "e0190f231be776df073ccd255b9439a4725dee97e6ec29db9aa44d1a41ca1179",
+    "asylum_helper_apk/assets/hero_id_cnn.bin": "0e3904a77bc789e769c455d4f7b00ba3efd0f16302fe138c5592018e4fa8ed59",
+    "asylum_helper_apk/assets/profile_seed.json": "8ef33ecc612917167b1a3720c63c8a56b79f8d96375f859b3e1f0eab2327bef8",
+    "asylum_helper_apk/assets/ru_ocr_cnn.bin": "3b3c8d7f31348a172061c04e7697912a8308fe99ba9e96f04e31c58170db7aed",
+    "asylum_helper_apk/assets/scene_ui_cnn.bin": "2ea02dfa542a6bcba6fe37a4299aec6b44a73e2f97a55ab5cec3ebe8116250cf",
+    "asylum_helper_apk/build_helper.sh": "3dc02d6131c825ac258e040b486b5b72968c598e9310367f5115d82421970895",
+    "asylum_helper_apk/build_hero_skills_data.py": "86ccc39ca024c1140e62b97d98542495173468293093a96750408bcee7930b49",
+    "asylum_helper_apk/make_helper_data.py": "e6da4566237ff1ea41d6fcee08262f2a9b6f72d6e84859527e7449e3bf08d49a",
+    "asylum_helper_apk/res/drawable-nodpi/ic_launcher.png": "a897134613c35b5245bdddc28ff624d4eba9a251dbece5689d83555635ee1014",
+    "asylum_helper_apk/res/values/strings.xml": "cc78115d8e4fd54a77f89dd9eb29f10f1193a02ab6fe7a6e76c2fe8889af87c1",
+    "asylum_helper_apk/res/xml/autotap_service.xml": "c4d2c6490a9976e53cfff6e3d451b68ab6b9fd5c5779a385c8edacdc99225f44",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/AfterFramePolicy.java": "1cb3256bd88844f0e02700a6e5e15383a4b03ced4e1eac9ce5d4000389230758",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/App.java": "37516ca296b1f8f6db0d6f144cd89c2efef15ebc54f5bd50d87e2081b3a9aac4",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/AppUpdater.java": "551966acea8b0b5b30c5f1627aae97e6956427258a783561ef2b3b5fc3416730",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/AutoRoute.java": "6bdd33c1d6ebfb714b89fa344c0baa9be52121071311071bad21db5813bf8789",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/AutoTapService.java": "945561e63bfcf93cb3e8e930e6b455f2bb9b31a0cb9723f31ded84739471b29c",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/BuiltinToken.java": "1d401c8e301412ba7905f82e52e2b2c0484c5c54991a14498cc9825f93ae78af",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/CaptureService.java": "a222e91a2d1f3775296f9f42825ee3d195f6f741a754ece9f7b52edf5389efeb",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/CaptureVisibilityGuard.java": "9990e8dbad05d782e53a3e1a70d7b7d87e4c96329abec55c21ba664343c8d859",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/CnnOps.java": "5c3e6993aea1c93f6fccac11f7fca379d339a9f1f8f616deffd2fe37c3c680d9",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/CrashDiagnostics.java": "11a372eddf960b583315d9e247fa78b1921d79d633db3c31b7c6af1e9a5996bf",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/DecisionReportStore.java": "ed91582cc4140525d0f733490c0ef106286f6af836f4dae1f8c2f751943980cb",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/DigitOcr.java": "facb6e8ee42bfaeb3f63c468c2d3f225728400e6077116a6bbe057163ab58777",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/Duty.java": "8740854d1622b234c9c14670b0e9fd3fde6c7cb21f997d4ae5903332ea68e61c",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/EquipmentObservationStore.java": "a5fb77d48dad6fc3098fe6bf7dd02323c359ed5c29a4f13cb9956c19ada54842",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/EquipmentStorageSelfTest.java": "e1dc0d441d0b080613d423341d8ab3cc965972f0dea1f3eae78bf4bd709ac567",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/EquipmentTable.java": "47d444686d3e27134f2c826297fa6cdc7c75cce6eb661af2e8648710cdc137ab",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/EquipmentTransferPlan.java": "d1bedbebb9b60e1932428f5e5c2f2c3bed53d0529acd5a056375a9211f3f3216",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ErrorPlate.java": "18990f089bfe2d39bd0ab31df28ccb4d4d73f28a9063988d3331a25e5f492939",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ExperimentalIconDetector.java": "642f0d44caba9bf98ba90ec560382dffab6d9178982e5e1244b86033576c88cf",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroIdCnn.java": "23cbc0d047a2ab8c55fba264932f982247bcdae6ae5c22b0becf2cb2192bc070",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroInspectorEngine.java": "e3f28a3f37058e8451919a7241b3330fc0ab1b1736ff9f2b0d4faa342e2ac07b",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroInspectorRunner.java": "86824b599bcac1527d88ab68aed9cc2fd491952601b90a73cf5b613abe5b58fe",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroScreen.java": "c1ff2976c2fcfd5c859bfaca5b94d9e88c245641b1de8a5a29b3b6e74cb8fd84",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/MainActivity.java": "7a883bdec71b26d065d11c190303eb3d5cd9a139bb5faceb180c4369832dfa66",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/OverlayService.java": "f2bbbbbbfacefe965b656677724ca536c274e864a9c0ee7d04c386b6f071e557",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ProfileDb.java": "a635d160a807f03b07747cf68383dc207003e515e1d43ef3359e0882e6e07c62",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ProfileUploader.java": "da4d3501adbc7fb6dde1018a3380f709908f298be3eded9d5f8b0fdafcab70c4",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/RuTextOcrCnn.java": "5f34e1fc0ce6918287f118214722082055127b9a57ea263603234e30e4ce098b",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ScanActivity.java": "867b542f96c0b2506fa000433b5643f324fde89c755a6568a34875bee64627a2",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/SceneUiCnn.java": "81c31c5d0fa024e3f945327014a300f5b731f663f6c55fe7f15fc2af6649a07b",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/SurfaceVideoRecorder.java": "ec544f2949391634473a14cabbc7968c05ee62c70c79c452fb5957a591ac62df",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/UpdateInstallReceiver.java": "f99309d5807b1a356e248afd48ae0c8760a981aebef78dcef5f4481a34d4d11f",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/UploadSettingsActivity.java": "e69d5e1ef54a2455d9359235ee7e0f430e4536156da4799b7ce35cf5422e9a79",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/VerifiedEquipmentCache.java": "661cb8e4a7c2adb1e647c9a5c7448fdc72689281b3afad997f824981a6ddc446",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/VideoDiagnostics.java": "6f442e5ba028ad47aaffb4b00939fec3d66f3a7147dc14181017de9bd30f0a17",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/VideoTimeline.java": "d90e4d8dae34731f3a86e9b81e7cf165c11b26dcdd4ec465819ea92e9151c706",
+    "scripts/fixtures/skill_geometry57/README.md": "7c2bb85d56b9710010074a5a294ca3bf57ca665fd8316e1a61703807f4409651",
+    "scripts/fixtures/skill_geometry57/device_badges.json": "a9e5fbb1f5014b3dc6cd462ae4ec6b76c3200ddb5a3954f24f51ded6f9b9c782",
+    "scripts/fixtures/skill_geometry57/grenwald_437.jpg": "6675160f3412dcbe58434630384359dd09bbaa77f0500b340cbcf2890b83dc7f",
+    "scripts/fixtures/skill_geometry57/grenwald_chart_pages.json": "4281ea50538d7138f39842682730a93af4ecc31e226d8a0ea546114a5102d3ae",
+    "scripts/fixtures/skill_geometry57/grenwald_native_audit.json": "00a3d3893a024d5b31092877b100c7647e28ec274824603641f8f4884b1c894d",
+    "scripts/fixtures/skill_geometry57/lucius_288.jpg": "6dbf7970c326588288ec79d60123d624201a357e4abf600e145fc95306481179",
+    "scripts/test_after_frame_reuse.py": "0f28196398aac5be7a25c6c40b98d10c541a204b0d8d90b532a9b720bb83f3cd",
+    "scripts/test_app_updater.py": "ddde39b7d28d864ab8b187d79b891a29f5dab14b8278fe9c3065c0324091a3d6",
+    "scripts/test_autotap_foreground.py": "48a512066bb49bde000eaf10325d830eea0040cc5609bc4f03064e03f415c638",
+    "scripts/test_benchmark_vision.py": "914693d6a449c09aaab539a544d4e5c8fed84904139839b6a371e4a7f01ac01e",
+    "scripts/test_capture_shot_callbacks.py": "36ad86a82818b892ebae2bad0729a2d202f90f67f791bc72e8a12039a7c60a18",
+    "scripts/test_capture_thumb_freshness.py": "0b74fdc9c34a5522fcbadaf60b123cb4b96c62f231ae5429d01cce0900a00c3b",
+    "scripts/test_card_stats_cross_check.py": "f96ec34e1492a53b3464ae7c6299b7cc1024c54ab9a0975e2c035eba236c5f3b",
+    "scripts/test_chart_rejected_diagnostics.py": "fe24d13a90f0f446c95ffd67832196230373af50cfc6c93d4cdf73748b88f2eb",
+    "scripts/test_cnn_model_validation.py": "bbaabd4db04029054fd83d80aa146d2b5aae5a834220040f8c8a285ef18c154c",
+    "scripts/test_cnn_vision_and_route.py": "84dd85f1bf0d3ed1221bd7f8aaa12cd253be39df5bab2fb3477d6ae2a0020b3f",
+    "scripts/test_crash_diagnostics.py": "2f3939074f95fb9ef038470c9a2809b76d3c5b4fec2407b18e0b1c0dd5005b05",
+    "scripts/test_decision_report.py": "78d477eb27af64c1c72f669b0390240bb0309fbabd083bbe759c5d31318c2871",
+    "scripts/test_decision_report_capture_guard.py": "f0cb08fdacaa344d29b95ba79cf753fb6733b0897450a746a71701091568d5e1",
+    "scripts/test_duran_sr_skill_fallback.py": "a6223cbb3a2f7fa634acf9270e2eb6332b9d16bce7d72452cf586e8a9940a47f",
+    "scripts/test_equipment_bonus_resolution.py": "5022aa4466331bb9ed9ed6ed78f43045401b868fb6d45a842c5e7c2926d26246",
+    "scripts/test_equipment_dialog_verify.py": "9a4e853edac5c1f6f4b850098a10e9dbcbe6c6ebb4d7d610d88ad14c69576f52",
+    "scripts/test_equipment_observations.py": "9ff3e5e110690ddbcbfe4eab09a1439b57650299b4371cd47bb45d702f543ed9",
+    "scripts/test_equipment_route_guard.py": "6ba5a18f134806118752a6fbe6bced553ffb0014009c3245bcef21d7c80cee84",
+    "scripts/test_equipment_table_and_icons.py": "7b84fb8fcbe809b2443430ab0254ea858192acf708b83f8a8010590954f8d74e",
+    "scripts/test_equipment_transfer_plan.py": "6c62602c73871aefdb328defabe497ebf5de1cf45c40ceebec8a0e16685036b4",
+    "scripts/test_griffith54_recovery.py": "42a4199e598ab61289c28ec59b8627fc391152237b8b1e0a3fbe1f9661585981",
+    "scripts/test_helper_profile.py": "4f65ceb307dbae478ae533d1e74bc6fcd3e217077f0c410bea41a12b9d155de4",
+    "scripts/test_helper_safety.py": "a22c4706e069277d1707ac170ac1f140b1769510f1710ca7004e628c80bbff68",
+    "scripts/test_helper_upload.py": "9c43385b492c188160a3145eccb2617e4acb681bd71b22d74028a31ccfbf04e4",
+    "scripts/test_hero_screen.py": "ba57d46e7f41ceabab34da0af224b4a5e24a1930cf4a5b2e88e6224aae22ba29",
+    "scripts/test_incomplete_gear_cache.py": "c4d2759ceffb073b5420be54fc6775e2f411997b23adf8f9e9af09bda2ac5b70",
+    "scripts/test_khastar55_skill_fallback.py": "ecd223e14b109619c7cc4676edd316c82d65763fa66aa790b40a16f652e35d7e",
+    "scripts/test_legacy_exit_safety.py": "d6039c1d225d4220905955ae9e3bcb68436a9a87c3031b2c23b395eeefd1ae8b",
+    "scripts/test_legacy_mini_status.py": "7a9505bb668536f3491314587624ec2b67b62899fa94b77396e4c377b46179de",
+    "scripts/test_legacy_touch_delay.py": "94a951c2176a8a45024fc09eeff8a56d5fbffab78453e4b70d082767df86ec65",
+    "scripts/test_legacy_visibility_ownership.py": "aece99e033402d45b0f36a1f9d9af6832de0f676f54f34b65e1a1982e4aaecbc",
+    "scripts/test_live52_tab_recovery.py": "887a7adc576ab86116f9327fb01692bac30482125939d6b8c03dc99f7da5427a",
+    "scripts/test_live53_overlay_recovery.py": "1b91a2e49d84b6e6f7ce9cc820775f14ab2eb8fe5da25f44db1b878212a52e07",
+    "scripts/test_marlena_gear_hypothesis.py": "f8457bcbef5a47af7bb91fb06424cf97d0a9762d28e0d9bb9b3bc2d9a14b5122",
+    "scripts/test_overlay_capture_start_guard.py": "3c233555d739fd49f646aeeb0ea406a2a20e54140f6655c30ec98e04e8ee639c",
+    "scripts/test_overlay_hide_release_atomicity.py": "7b6fb85509b999d5969332a4c10f31f676f5829d2645ee5b4ee1a72cc5e2a8eb",
+    "scripts/test_overlay_lifecycle.py": "871a534890c641d3e855819a8192eae42cb48f79855466ad3a1af468a5f9415e",
+    "scripts/test_overlay_visibility_order.py": "5fb930b3e9738ace1f0cfe5681faa4ab1ede324a6ac7f68c94ce733e271d0a90",
+    "scripts/test_overlay_visibility_ownership.py": "54b9a8c6bb1ef92e9d56f743b18988e1bd55844fa11edb9288a6b19d88f1d526",
+    "scripts/test_player_start_handoff.py": "4ffab681250f251ff235c01202131cb590588817ccff62b14010dc757fc41f3e",
+    "scripts/test_recorded_route_safety.py": "ad5250e8015169c532d3dbba8a1d8a68cacdc1dc7a9222654183f472cb14e951",
+    "scripts/test_report_cleanup_recovery.py": "2d71316f5f4428efd4f2bf4eefd1b3c4f77327333a652838bb6785f7dab245ea",
+    "scripts/test_report_prune_recovery.py": "656c9e2202313655183d5fd6680a61d9f7886c933840ded013974b848d398ff4",
+    "scripts/test_roster_landing_safety.py": "2a3a52da8782914a80e085c5e9359a43192406d06f4b34087dad1fec29d9060f",
+    "scripts/test_scan_export_recovery.py": "bfbb25687adbc66ec0ccdb8fa35e4167aca9bf06ce1b3a2ec144bbd7c560557f",
+    "scripts/test_scan_visibility_ownership.py": "8e4cdf0dd0e1a78c15e30c3b133973db057d1031ad62813096895bf991a050b7",
+    "scripts/test_skill_geometry57.py": "f42aff794e919794d5f25845e0e4c28f4f140ab760d1de657aa473acdd38ab88",
+    "scripts/test_slot_badge_level.py": "90e663ecc6de894da1d1bc343346e433db6fec320a5c16ae685c2f85884d5b18",
+    "scripts/test_squad_native_masks.py": "196096a185f0bbb22ff539a795dd8917f20bc95caa75add7da68d3d0f5d2b311",
+    "scripts/test_squad_write_authority.py": "bdf87b66e9d1ce996dca1a72a414c93d2a39e624b5528846dfcec85a6850cd84",
+    "scripts/test_stat_read_skip.py": "7be1d5f8bdb6260642cf4ebe40660d2f8f94c9fa443d48a16971d161c89f5dee",
+    "scripts/test_teacher_queue_and_lifecycle.py": "d9300d0722dcdf08c79419f633797b2b9cea0a4163ef9e4447983b6238b99db8",
+    "scripts/test_teacher_visibility_ownership.py": "3381419ef4a40142924bd08958122f55f5ad16d2707a4fc37e08d63a4b8ab75c",
+    "scripts/test_touch_ownership.py": "fb18f16201872c1ed5ed44b67545f949358d5a84587ffdbb96fdbb709735bccb",
+    "scripts/test_verified_equipment_cache_failures.py": "2d5d90b1661648e43df4bacdf5a1967df4dc86d1621ec2e6fbc2d2cb4146608e",
+    "scripts/test_video_pump_handoff.py": "8b95bdaa3daf6ef58de72d9ada7093e5682c4ea6360df9fe72958c8d221b09fe",
+    "scripts/test_video_recording.py": "5fe72dc433df11f9a8018d8eb1bfd6f00026e133022287e770a128cb35ebc0b9",
+    "scripts/test_video_visibility_ownership.py": "4e28d4697df49c50c27da197c2e8620be7f016137e229fae12dd6508b362cbf2",
+    "scripts/tests/AfterFrameReuseTest.java": "a0d42733d2490eae8aa0c5def6b53942b91ebed608bff28d8b2f6c4f78fe46b9",
+    "scripts/tests/AutoSceneResolutionTest.java": "27f408f0cec2afca43194b6f21d8355e6086f5a094a98e07be68afedf70aaa88",
+    "scripts/tests/CaptureMethodsTest.java": "c15a21fe31325fe8e67e232dd9cea9d55835073b4383291da7a5919787d6b762",
+    "scripts/tests/CardStatsCrossCheckTest.java": "9d698dd577d110bfd5a252f9230fccb1005d93dec7ed11c13c9c21f38329020b",
+    "scripts/tests/ChartNextFrameTest.java": "2e3756e54549e4c5aa1303507964b9731c8cceccc568962e08fd44f6934165ac",
+    "scripts/tests/ChartRejectedDiagnosticsTest.java": "4b15ed6129396a4b977576408545e636ab6242c86296e02f2927287e19e98d3c",
+    "scripts/tests/CnnModelValidationTest.java": "b0e60a29d1f270d6abe69877dcb8b6e05eb1ec2767cf4b4a8f0f48f492d87b3a",
+    "scripts/tests/DecisionReportStoreTest.java": "063a4bb509a6b060607ab3d55c5e519392aaeb0f861f886c1e76846f86fde3ef",
+    "scripts/tests/DuranSrSkillFallbackTest.java": "4959b272b67a480b2760106f7c84ea7e0addd94ce0c6d1e33752b532d54aa696",
+    "scripts/tests/EquipmentBonusResolveTest.java": "a199249e5cb19810b505c83e084e72678da8d11fb9ac2b2f958be89dd3d5752c",
+    "scripts/tests/EquipmentDialogVerifyTest.java": "06a6f4329d6fc1499e9fe9ed9644ff89f20e021e1b4535772c1cec92fe544b5f",
+    "scripts/tests/EquipmentObservationStoreTest.java": "37380963d35b2d301ee8a778c116a8fb9522b6bd7a57b03ef5fce9c771161ba2",
+    "scripts/tests/EquipmentTransferPlanTest.java": "e1fcc83708ab9f32b94fb13feda2c4bddde82c4b27fbfe5325cac2c4632db762",
+    "scripts/tests/ExperimentalIconDetectorTest.java": "e4a0dc0884240ce373c0bf364df47632e585d30def970719e9138d2c74e0f2b6",
+    "scripts/tests/Griffith54RecoveryTest.java": "e8bb48b3f67f6dbeb60343724f54071bf9e1eb629e4ac91ecb2cd92f0de7c2c8",
+    "scripts/tests/GriffithSceneFailureTest.java": "f3f39073393f40e6e9b613f7eafe467803859a548362bd0b4542ec645561cc73",
+    "scripts/tests/HeroScreenTest.java": "32dc0a663f7887fa60c39bb288b7b8594cce620919daf88c072beb325f934098",
+    "scripts/tests/IconProbeCli.java": "61750a7220fc7738bd08d9a40e09ba804422b4c40d5e6091601bad2177ade6bc",
+    "scripts/tests/IncompleteGearCacheTest.java": "c16beca3d0a8ddc690dbe34feb4634494cf53878120ef0c8c51ef33424ecc1f1",
+    "scripts/tests/Khastar55SkillFallbackTest.java": "5164991a683a83cacaf4a93b3438acf66a89d39d1bc2032196dfb48db3d40ce5",
+    "scripts/tests/Live52TabRecoveryTest.java": "f6a78eba64209ad27ddbeac9f02f31717bde40299af4bda153433e71e57b7b4f",
+    "scripts/tests/Live53OverlayRecoveryTest.java": "e32c63de3c72ab79d4c8f3c88398118615ca2afce69f209241166ea409ca01bf",
+    "scripts/tests/PostRunCleanupTest.java": "0e4f57e026670e98c07f2116ac56b20664704b77a845ac0a403c90448ff41be3",
+    "scripts/tests/RosterAndLandingSafetyTest.java": "3f108f507be2d393aafcb9a635e736db43eaafe34656a9e35db966068f87d345",
+    "scripts/tests/RunnerVisibilityOwnershipTest.java": "a73f20de8637a956bb86bec2c947920592042691165f0346c39bff7fd2ec469c",
+    "scripts/tests/SceneInputSizeTest.java": "397d066ab7569161ccf05c1317b60b4bc2ea8277bdff6c1bffbb17a30b77a3a3",
+    "scripts/tests/SceneMultiscaleExportTest.java": "ed95656607a1e623588beced56fe5ceb570bdb958d8acb7c66cd0b21066709c6",
+    "scripts/tests/SceneMultiscaleRuntimeAudit.java": "ad087ce42e69f2940e07e3e7a8a6f3f03d883b4f2a5ddcd1920c418c81b295fb",
+    "scripts/tests/SceneSettingsBridgeTest.java": "a07cbb466fb56ae6a2ccfa770a0eb1324fe45183739b7a4ab55728e1da55664b",
+    "scripts/tests/SkillGeometry57Test.java": "ba5e6ca9688ec5b361d48efd08f3bd7811e4112c7c49be5ac21efbbd0fa706f0",
+    "scripts/tests/SlotBadgeLevelTest.java": "d2f2a098e7aa5200f9c66dcbe53f0ba6cd8a3b76339679eac765ed0e81c9d9e6",
+    "scripts/tests/StatReadSkipTest.java": "a276a41022ffe373fd791268b05abe2811a56b01939655d3f9d68131906c478d",
+    "scripts/tests/TouchRunnerOwnershipTest.java": "343a074ec31197a08070ea7408702accdd8cca4a035d14191a84fe6d4b53de72",
+    "scripts/tests/UploadTest.java": "6e3d3b861df0b52ea2f12b208f64203513117fed707a5f433f0e0c0f267581e5",
+    "scripts/tests/helper_browser_test.js": "4e9d59f0e5ee2b02dc6b6df05a9dde0191b944a71ca0b8b61e4909d34414313d",
+    "scripts/tests/helper_ui_test.js": "409045b41c5b1232acb7c8a37e5bb0700c36c2b40edacd3b92bc58efb6cd3f5c"
+  },
+  "limitations": [
+    "Local suites run with JVM stubs, real report JPEG replays, fixtures and simulated frames; not Android device acceptance.",
+    "Гренвальд skill fix: target choice verified on the device audit 11.12, plan on device audit + report JPEG pixels; game response after the tap not verified on frames.",
+    "Chart section rejection: cause not reproduced on report JPEGs; 1.0.58 only logs rejected_reason/rows.",
+    "Built on explicit user command (11.12, «Исправляй, проверяй, собирай»); this command authorizes one build."
+  ],
+  "publication_status": "published_verified",
+  "publication": {
+    "source_sha": "494e598ccc6af3f584117f0e97826140661f3bea",
+    "run_id": 48754414943,
+    "publish_job_id": 149878078875,
+    "courier_run_id": 48754535565,
+    "run_conclusion": "success",
+    "job_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.58",
+        "conclusion": "success"
+      },
+      {
+        "name": "Сверить подпись с версией 1.0.57",
+        "conclusion": "success"
+      },
+      {
+        "name": "Опубликовать закрытый релиз 1.0.58",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "safe_notices": [
+      "SHA-256 eb25d2df255a22a317314b542603c4f0ae59dec17540346dee2da984f9d45e62",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.57 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.58 собран: 1168430 байт",
+      "Одноразовый открытый ключ подготовлен для запуска 48754414943"
+    ],
+    "release_id": 477950562,
+    "tag_name": "helper-v1.0.58",
+    "asset_id": 864664575,
+    "asset_name": "Asylum_Helper_1.0.58.apk",
+    "asset_size": 1168430,
+    "asset_sha256": "eb25d2df255a22a317314b542603c4f0ae59dec17540346dee2da984f9d45e62",
+    "asset_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.58/Asylum_Helper_1.0.58.apk",
+    "signing_certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "tag_matches_source": true,
+    "latest_verified": true,
+    "package_and_zipalign_verified_by_workflow": true,
+    "independent_local_apk_download": false,
+    "device_acceptance": false,
+    "actions_runs_retained": true
+  }
+}

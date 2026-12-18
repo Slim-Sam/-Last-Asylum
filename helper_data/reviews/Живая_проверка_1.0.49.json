@@ -1,0 +1,772 @@
+{
+  "version_reviewed": "1.0.49",
+  "review_type": "Read-only report analysis and isolated existing-reader JVM probe; no source/profile/squad changes, no build",
+  "sources": [
+    {
+      "kind": "log1",
+      "commit": "66566c1d28e817ea9689e95b94c7565d68f9df93",
+      "path": "helper_data/logs/log_20261208_211833_38b81080.json",
+      "blob": "e19e190fa7e33fa3f4ded72b96bbbbb6c611c2e2",
+      "sha256": "4dfe6994a1cdf0596309aff19b955f89ba12ac81e860815dd2339328fd63a8c2"
+    },
+    {
+      "kind": "log2",
+      "commit": "6f57a4b2d15acbfdfeeef24c85c533696d27df26",
+      "path": "helper_data/logs/log_20261208_212001_e80579d1.json",
+      "blob": "008382de354836a2c9620f866611d1b80b4ab1a2",
+      "sha256": "8114d31828ae94d02875e159bb57b740c0db5544babee0545779bf7c096b1e30"
+    },
+    {
+      "kind": "screens",
+      "path": "helper_data/scans/screens_20261208_211830_3d22704e.zip",
+      "blob": "7d9e081d8525b72261da692c26834946ab2149e0",
+      "size": 1536631,
+      "sha256": "518a12120d3a7d9138e9b3d955f455e8852adba5ca00344018c194651ae25e43",
+      "zip_crc_ok": true
+    },
+    {
+      "kind": "manual_screens",
+      "path": "helper_data/scans/screens_20261208_211954_cf451780.zip",
+      "blob": "5eed1f949693ffaba1f027dc09f3b48b9ce4badd",
+      "size": 638016,
+      "sha256": "cdc8dc0f25d164facfe57818aa8ba4ecd1ec8b74d60da39dbbb8d9bbe27b766e",
+      "zip_crc_ok": true
+    },
+    {
+      "kind": "videos",
+      "path": "helper_data/videos/videos_20261208_211957_35a49140.zip",
+      "blob": "3efb90a5635d612e19cf6559dbd2d994484e329f",
+      "size": 1081954,
+      "sha256": "2833983ce120cf4661fa682ffc82e3fda379e0c88e5b78e8e41f3f9cfa067033",
+      "zip_crc_ok": true
+    }
+  ],
+  "logs_differ_only_in": [
+    "diagnostics"
+  ],
+  "new_sessions": [
+    {
+      "id": "25b0fef2-8f4b-4fb8-ab67-ff8929864a51",
+      "steps": 39,
+      "last_decision": "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты"
+    },
+    {
+      "id": "55ea4fa2-833b-46ec-b7b2-2f2f1244f497",
+      "steps": 80,
+      "last_decision": "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты"
+    }
+  ],
+  "retained_historical_sessions": 3,
+  "stops": [
+    {
+      "session": "55ea4fa2-833b-46ec-b7b2-2f2f1244f497",
+      "report_step": 80,
+      "screen": "cnn_step_1796738773465_81.jpg",
+      "verdict": "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты",
+      "diagnostic": {
+        "input_width": 720,
+        "input_height": 1280,
+        "width400_key": "0:11/30:11:11:11:14",
+        "description_level": 11,
+        "description_max": 30,
+        "selected_slot": 0,
+        "observed_scene": "HERO_CARD_SKILL",
+        "scene_confidence": 0.7749360203742981,
+        "expected_hero": "Люциус",
+        "identity_confirmed": true,
+        "pending_tab": 2,
+        "sub_phase": "HERO_SUBTABS",
+        "blocking_error": false,
+        "helper_overlay": false,
+        "system_overlay": 0.044538117945194244,
+        "top_banner": 4.1990435420302674e-05,
+        "name_raw": "люциус",
+        "name_confidence": 0.9956004619598389,
+        "name_match": "Люциус",
+        "name_occluded": false,
+        "identity_reason": "native_name",
+        "badges": [
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.22685185074806213,
+            "right": 0.8333333134651184,
+            "full_raw": "я",
+            "full_value": -1,
+            "template_value": 11,
+            "template_reject": 4,
+            "slot": 1,
+            "strict_value": 11,
+            "pixel_x": 47,
+            "pixel_y": 157,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.2222222238779068,
+            "right": 0.7638888955116272,
+            "full_raw": ".11",
+            "full_value": 11,
+            "template_value": 11,
+            "template_reject": 4,
+            "slot": 2,
+            "strict_value": 11,
+            "pixel_x": 597,
+            "pixel_y": 157,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.22685185074806213,
+            "right": 0.7685185074806213,
+            "full_raw": "1.1",
+            "full_value": 1,
+            "template_value": 11,
+            "template_reject": 8,
+            "slot": 3,
+            "strict_value": 11,
+            "pixel_x": 47,
+            "pixel_y": 321,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "clean_multi_value": -1,
+            "clean_multi_reject": 31.633331298828125,
+            "clean_multi_agreement": false,
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.2222222238779068,
+            "right": 0.7638888955116272,
+            "full_raw": "ел1",
+            "full_value": 1,
+            "template_value": 11,
+            "template_reject": 27.843610763549805,
+            "slot": 4,
+            "strict_value": -1,
+            "pixel_x": 597,
+            "pixel_y": 321,
+            "pixel_width": 75,
+            "pixel_height": 24
+          }
+        ]
+      }
+    },
+    {
+      "session": "25b0fef2-8f4b-4fb8-ab67-ff8929864a51",
+      "report_step": 39,
+      "screen": "cnn_step_1796739027330_43.jpg",
+      "verdict": "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты",
+      "diagnostic": {
+        "input_width": 720,
+        "input_height": 1280,
+        "width400_key": "0:11/30:11:11:11:14",
+        "description_level": 11,
+        "description_max": 30,
+        "selected_slot": 0,
+        "observed_scene": "HERO_CARD_SKILL",
+        "scene_confidence": 0.7524073719978333,
+        "expected_hero": "Люциус",
+        "identity_confirmed": true,
+        "pending_tab": 2,
+        "sub_phase": "HERO_SUBTABS",
+        "blocking_error": false,
+        "helper_overlay": false,
+        "system_overlay": 0.04538756608963013,
+        "top_banner": 4.398549208417535e-05,
+        "name_raw": "люциус",
+        "name_confidence": 0.9944326281547546,
+        "name_match": "Люциус",
+        "name_occluded": false,
+        "identity_reason": "native_name",
+        "badges": [
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.22685185074806213,
+            "right": 0.8333333134651184,
+            "full_raw": "я",
+            "full_value": -1,
+            "template_value": 11,
+            "template_reject": 4,
+            "slot": 1,
+            "strict_value": 11,
+            "pixel_x": 47,
+            "pixel_y": 157,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.2222222238779068,
+            "right": 0.7638888955116272,
+            "full_raw": ".11",
+            "full_value": 11,
+            "template_value": 11,
+            "template_reject": 4,
+            "slot": 2,
+            "strict_value": 11,
+            "pixel_x": 597,
+            "pixel_y": 157,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.22685185074806213,
+            "right": 0.7685185074806213,
+            "full_raw": "1.1",
+            "full_value": 1,
+            "template_value": 11,
+            "template_reject": 8,
+            "slot": 3,
+            "strict_value": 11,
+            "pixel_x": 47,
+            "pixel_y": 321,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "clean_multi_value": -1,
+            "clean_multi_reject": 31.633331298828125,
+            "clean_multi_agreement": false,
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.2222222238779068,
+            "right": 0.7638888955116272,
+            "full_raw": "ел1",
+            "full_value": 1,
+            "template_value": 11,
+            "template_reject": 27.843610763549805,
+            "slot": 4,
+            "strict_value": -1,
+            "pixel_x": 597,
+            "pixel_y": 321,
+            "pixel_width": 75,
+            "pixel_height": 24
+          }
+        ]
+      }
+    }
+  ],
+  "cnn_heroes": 14,
+  "cnn_complete": 13,
+  "root_heroes": 27,
+  "skills_revision4_complete": 13,
+  "ulfrid": {
+    "name": "Ульфрид",
+    "inspection_complete": true,
+    "skill_reader_revision": 4,
+    "skills": {
+      "levels": [
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      "stars": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "max_level": 1,
+      "slot5_unlocked": false
+    }
+  },
+  "stat_sums": [
+    {
+      "hero": "Марлена",
+      "stat": "attack",
+      "total": 98759,
+      "bonus_sum": 98756,
+      "difference": 3
+    },
+    {
+      "hero": "Марлена",
+      "stat": "health",
+      "total": 8498986,
+      "bonus_sum": 8498984,
+      "difference": 2
+    },
+    {
+      "hero": "Марлена",
+      "stat": "defense",
+      "total": 74814,
+      "bonus_sum": 74812,
+      "difference": 2
+    },
+    {
+      "hero": "Марлена",
+      "stat": "leadership",
+      "total": 454,
+      "bonus_sum": 454,
+      "difference": 0
+    },
+    {
+      "hero": "Даскал",
+      "stat": "attack",
+      "total": 62703,
+      "bonus_sum": 62700,
+      "difference": 3
+    },
+    {
+      "hero": "Даскал",
+      "stat": "health",
+      "total": 12850424,
+      "bonus_sum": 12850423,
+      "difference": 1
+    },
+    {
+      "hero": "Даскал",
+      "stat": "defense",
+      "total": 79757,
+      "bonus_sum": 79755,
+      "difference": 2
+    },
+    {
+      "hero": "Даскал",
+      "stat": "leadership",
+      "total": 454,
+      "bonus_sum": 454,
+      "difference": 0
+    },
+    {
+      "hero": "Синтия",
+      "stat": "attack",
+      "total": 67759,
+      "bonus_sum": 67756,
+      "difference": 3
+    },
+    {
+      "hero": "Синтия",
+      "stat": "health",
+      "total": 7192634,
+      "bonus_sum": 7192632,
+      "difference": 2
+    },
+    {
+      "hero": "Синтия",
+      "stat": "defense",
+      "total": 58239,
+      "bonus_sum": 58237,
+      "difference": 2
+    },
+    {
+      "hero": "Синтия",
+      "stat": "leadership",
+      "total": 448,
+      "bonus_sum": 448,
+      "difference": 0
+    },
+    {
+      "hero": "Анни",
+      "stat": "attack",
+      "total": 66923,
+      "bonus_sum": 66920,
+      "difference": 3
+    },
+    {
+      "hero": "Анни",
+      "stat": "health",
+      "total": 6730811,
+      "bonus_sum": 6730810,
+      "difference": 1
+    },
+    {
+      "hero": "Анни",
+      "stat": "defense",
+      "total": 55274,
+      "bonus_sum": 55272,
+      "difference": 2
+    },
+    {
+      "hero": "Анни",
+      "stat": "leadership",
+      "total": 448,
+      "bonus_sum": 448,
+      "difference": 0
+    },
+    {
+      "hero": "Клэр",
+      "stat": "attack",
+      "total": 63504,
+      "bonus_sum": 63501,
+      "difference": 3
+    },
+    {
+      "hero": "Клэр",
+      "stat": "health",
+      "total": 6718966,
+      "bonus_sum": 6718964,
+      "difference": 2
+    },
+    {
+      "hero": "Клэр",
+      "stat": "defense",
+      "total": 54456,
+      "bonus_sum": 54455,
+      "difference": 1
+    },
+    {
+      "hero": "Клэр",
+      "stat": "leadership",
+      "total": 454,
+      "bonus_sum": 454,
+      "difference": 0
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "attack",
+      "total": 66751,
+      "bonus_sum": 66748,
+      "difference": 3
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "health",
+      "total": 6928899,
+      "bonus_sum": 6928897,
+      "difference": 2
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "defense",
+      "total": 56705,
+      "bonus_sum": 56703,
+      "difference": 2
+    },
+    {
+      "hero": "Красная Леди",
+      "stat": "leadership",
+      "total": 448,
+      "bonus_sum": 448,
+      "difference": 0
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "attack",
+      "total": 45289,
+      "bonus_sum": 45287,
+      "difference": 2
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "health",
+      "total": 8442238,
+      "bonus_sum": 8442237,
+      "difference": 1
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "defense",
+      "total": 53734,
+      "bonus_sum": 53733,
+      "difference": 1
+    },
+    {
+      "hero": "Шэдоу",
+      "stat": "leadership",
+      "total": 448,
+      "bonus_sum": 448,
+      "difference": 0
+    },
+    {
+      "hero": "Джокер",
+      "stat": "attack",
+      "total": 56741,
+      "bonus_sum": 56738,
+      "difference": 3
+    },
+    {
+      "hero": "Джокер",
+      "stat": "health",
+      "total": 6307827,
+      "bonus_sum": 6307826,
+      "difference": 1
+    },
+    {
+      "hero": "Джокер",
+      "stat": "defense",
+      "total": 50023,
+      "bonus_sum": 50022,
+      "difference": 1
+    },
+    {
+      "hero": "Джокер",
+      "stat": "leadership",
+      "total": 448,
+      "bonus_sum": 448,
+      "difference": 0
+    },
+    {
+      "hero": "Белла",
+      "stat": "attack",
+      "total": 41490,
+      "bonus_sum": 41487,
+      "difference": 3
+    },
+    {
+      "hero": "Белла",
+      "stat": "health",
+      "total": 7348827,
+      "bonus_sum": 7348826,
+      "difference": 1
+    },
+    {
+      "hero": "Белла",
+      "stat": "defense",
+      "total": 48042,
+      "bonus_sum": 48040,
+      "difference": 2
+    },
+    {
+      "hero": "Белла",
+      "stat": "leadership",
+      "total": 454,
+      "bonus_sum": 454,
+      "difference": 0
+    },
+    {
+      "hero": "Люциус",
+      "stat": "attack",
+      "total": 41421,
+      "bonus_sum": 41418,
+      "difference": 3
+    },
+    {
+      "hero": "Люциус",
+      "stat": "health",
+      "total": 7431901,
+      "bonus_sum": 7431900,
+      "difference": 1
+    },
+    {
+      "hero": "Люциус",
+      "stat": "defense",
+      "total": 48210,
+      "bonus_sum": 48208,
+      "difference": 2
+    },
+    {
+      "hero": "Люциус",
+      "stat": "leadership",
+      "total": 454,
+      "bonus_sum": 454,
+      "difference": 0
+    },
+    {
+      "hero": "Зоя",
+      "stat": "attack",
+      "total": 93274,
+      "bonus_sum": 93271,
+      "difference": 3
+    },
+    {
+      "hero": "Зоя",
+      "stat": "health",
+      "total": 7808391,
+      "bonus_sum": 7808389,
+      "difference": 2
+    },
+    {
+      "hero": "Зоя",
+      "stat": "defense",
+      "total": 66487,
+      "bonus_sum": 66485,
+      "difference": 2
+    },
+    {
+      "hero": "Зоя",
+      "stat": "leadership",
+      "total": 454,
+      "bonus_sum": 454,
+      "difference": 0
+    },
+    {
+      "hero": "Артур",
+      "stat": "attack",
+      "total": 57629,
+      "bonus_sum": 57626,
+      "difference": 3
+    },
+    {
+      "hero": "Артур",
+      "stat": "health",
+      "total": 11275946,
+      "bonus_sum": 11275944,
+      "difference": 2
+    },
+    {
+      "hero": "Артур",
+      "stat": "defense",
+      "total": 71713,
+      "bonus_sum": 71712,
+      "difference": 1
+    },
+    {
+      "hero": "Артур",
+      "stat": "leadership",
+      "total": 454,
+      "bonus_sum": 454,
+      "difference": 0
+    },
+    {
+      "hero": "Харпер",
+      "stat": "attack",
+      "total": 70395,
+      "bonus_sum": 70391,
+      "difference": 4
+    },
+    {
+      "hero": "Харпер",
+      "stat": "health",
+      "total": 8116987,
+      "bonus_sum": 8116985,
+      "difference": 2
+    },
+    {
+      "hero": "Харпер",
+      "stat": "defense",
+      "total": 63717,
+      "bonus_sum": 63715,
+      "difference": 2
+    },
+    {
+      "hero": "Харпер",
+      "stat": "leadership",
+      "total": 454,
+      "bonus_sum": 454,
+      "difference": 0
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "attack",
+      "total": 43751,
+      "bonus_sum": 43749,
+      "difference": 2
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "health",
+      "total": 7554567,
+      "bonus_sum": 7554567,
+      "difference": 0
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "defense",
+      "total": 49929,
+      "bonus_sum": 49928,
+      "difference": 1
+    },
+    {
+      "hero": "Ульфрид",
+      "stat": "leadership",
+      "total": 448,
+      "bonus_sum": 448,
+      "difference": 0
+    }
+  ],
+  "stat_tolerance": 4,
+  "stat_sum_outside_tolerance": 0,
+  "manual_findings": [
+    {
+      "file": "cnn_step_1796738773465_81.jpg",
+      "hero": "Люциус",
+      "visible_levels": [
+        11,
+        11,
+        11,
+        11,
+        1
+      ],
+      "description": "Боевой топор: Lv.11/30"
+    },
+    {
+      "file": "cnn_step_1796739027330_43.jpg",
+      "hero": "Люциус",
+      "visible_levels": [
+        11,
+        11,
+        11,
+        11,
+        1
+      ],
+      "description": "Боевой топор: Lv.11/30"
+    },
+    {
+      "file": "heroes_marlena_stats_1796739577858_d06381dd.jpg",
+      "hero": "Люциус",
+      "selected_physical_slot": 3,
+      "description": "Обезглавливание: Lv.11/30",
+      "overlay": "recording failure toast"
+    },
+    {
+      "file": "heroes_marlena_stats_1796739582757_5ee4ae37.jpg",
+      "hero": "Люциус",
+      "selected_physical_slot": 2,
+      "description": "Вихревой удар: Lv.11/30",
+      "overlay": "helper panel"
+    },
+    {
+      "file": "heroes_marlena_stats_1796739588218_e3e69588.jpg",
+      "hero": "Люциус",
+      "selected_physical_slot": 4,
+      "description": "Благословение воеводы: Lv.11/30",
+      "overlay": "helper panel"
+    }
+  ],
+  "probe": {
+    "method": "Existing private readDescSelectedAndMaxLv and findSelectedSkillIdx via reflection, JPEG images at360/720/1080; no active fallback implemented",
+    "output": [
+      "heroes_marlena_stats_1796739577858_d06381dd.jpg width=360 desc=11/30 selected=2",
+      "heroes_marlena_stats_1796739577858_d06381dd.jpg width=720 desc=11/30 selected=2",
+      "heroes_marlena_stats_1796739577858_d06381dd.jpg width=1080 desc=11/30 selected=2",
+      "heroes_marlena_stats_1796739582757_5ee4ae37.jpg width=360 desc=11/30 selected=0",
+      "heroes_marlena_stats_1796739582757_5ee4ae37.jpg width=720 desc=11/30 selected=0",
+      "heroes_marlena_stats_1796739582757_5ee4ae37.jpg width=1080 desc=11/30 selected=0",
+      "heroes_marlena_stats_1796739588218_e3e69588.jpg width=360 desc=11/30 selected=0",
+      "heroes_marlena_stats_1796739588218_e3e69588.jpg width=720 desc=11/30 selected=0",
+      "heroes_marlena_stats_1796739588218_e3e69588.jpg width=1080 desc=11/30 selected=0"
+    ],
+    "selection_indices_zero_based": true,
+    "central_description_all_9_reads": "11/30",
+    "selection_wrong_under_helper_panel": true
+  },
+  "video": {
+    "files": 2,
+    "decode_ok": true,
+    "manually_viewed_sample_frames": 2,
+    "watchdog_errors": 2,
+    "error": "Нет выходных видеокадров 6 секунд",
+    "each_saved_frames": 55,
+    "finalized": true,
+    "full_video_viewed": false
+  },
+  "proposal": {
+    "status": "Design only, not implemented",
+    "scope": "Bounded optical fallback: tap only unresolved skill icon, verify fresh same hero and active skills tab/no overlays, verify selected icon, read central current/max twice on fresh frames, retain provenance, reject changing/conflicting evidence; no upgrade/resource button, no blind reuse of old selection",
+    "stars": "Central Lv alone does not prove stars; retain separate validated star evidence",
+    "cap": "Do not conflate fifth support1/1 with combat cap",
+    "tests_required": [
+      "Real selected4 and different selected2/3 images, same level but different selection",
+      "Ignored tap, wrong hero/slot, changing/blank central text, overlays, retry bound STOP",
+      "Preserve true12/14, SR layout, support1/1, original hero/route/ownership safety"
+    ]
+  },
+  "limits": [
+    "Native49 live fix of Lucius failed; JPEG49 prior regressions did not predict native result.",
+    "No new implementation or APK; current version has no icon-tap fallback.",
+    "Only 5/58 JPEG manually viewed, plus 2 video sample frames; no claim of exhaustive manual review.",
+    "No full-route completion: Khastar/Stellar/Grenvald/confirmed WORLD not reached."
+  ]
+}

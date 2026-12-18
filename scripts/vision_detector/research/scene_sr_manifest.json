@@ -1,0 +1,76 @@
+[
+  {
+    "split": "train",
+    "scene": "HERO_CARD_STARS",
+    "group": "Duran",
+    "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+    "member": "screens/cnn_step_1796642368962_30.jpg",
+    "sha256": "530b4e80e61296fdec9afeb62ba9041d4d252ce5ebd5a9930893d71442f82a60",
+    "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+  },
+  {
+    "split": "train",
+    "scene": "HERO_CARD_STARS",
+    "group": "Duran",
+    "archive": "helper_data/scans/screens_20261207_193412_a03ebb96.zip",
+    "member": "screens/cnn_step_1796639225541_307.jpg",
+    "sha256": "90f43f1be27d19c6b0e4231c4868687f1b770ccaeddf86f339fb97cc31c663ae",
+    "archive_git_blob": "e2a986c7d268a2736fe6af3e389fe6c7ac1ba0f0"
+  },
+  {
+    "split": "train",
+    "scene": "HERO_CARD_STARS",
+    "group": "Duran",
+    "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+    "member": "screens/heroes_sweep_stars_unknown_1796378903133_5a638af1.jpg",
+    "sha256": "216c211007b5800ab86d128ff7903466f9fc8d5dbe32378d316e438ad04d374e"
+  },
+  {
+    "split": "holdout",
+    "scene": "HERO_CARD_STARS",
+    "group": "Robin",
+    "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+    "member": "screens/heroes_sweep_stars_unknown_1796378931510_a25b1715.jpg",
+    "sha256": "9abdb0197baeac557d5618a1a6f2fa48af2d4162c4c9bb262239a7369ada0a7c"
+  },
+  {
+    "split": "holdout",
+    "scene": "HERO_CARD_STARS",
+    "group": "William",
+    "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+    "member": "screens/heroes_sweep_stars_unknown_1796378923902_e4e3fd1c.jpg",
+    "sha256": "a1da19f1a9483777ed2dcd15d0517a2ed72e001cff1bc517e0bb5e0c08f8102a"
+  },
+  {
+    "split": "holdout",
+    "scene": "HERO_CARD_STARS",
+    "group": "Kaffa",
+    "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+    "member": "screens/heroes_sweep_stars_unknown_1796378913535_d389fb72.jpg",
+    "sha256": "2716af211ad7225c82adde6189fb0448fba7b71ff21f6ceebf93ff2653781431"
+  },
+  {
+    "split": "holdout",
+    "scene": "HERO_CARD_LOCKED",
+    "group": "Louis",
+    "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+    "member": "screens/heroes_sweep_stars_unknown_1796378939099_1de8d0d1.jpg",
+    "sha256": "967af70c7f07157f7209e5c78f6e1ae038fdcc8a62a2848f4a747eafa15bcb52"
+  },
+  {
+    "split": "holdout",
+    "scene": "HERO_CARD_LOCKED",
+    "group": "Nicole",
+    "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+    "member": "screens/heroes_sweep_stars_unknown_1796378946690_b431e814.jpg",
+    "sha256": "61e0eba461a53a90e00f820710f9ecd733eda70965c190455d0a6ae6f266f892"
+  },
+  {
+    "split": "holdout",
+    "scene": "HERO_CARD_LOCKED",
+    "group": "Bell",
+    "archive": "helper_data/scans/screens_20261204_171016_ac3d53a4.zip",
+    "member": "screens/heroes_sweep_stars_unknown_1796378961888_8e91b197.jpg",
+    "sha256": "99e170dc09f340b03fc9c92bbf572b1d103f8f305f0b40b2b756a69de6e7b066"
+  }
+]

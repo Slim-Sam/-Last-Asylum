@@ -1,0 +1,38 @@
+[
+  {
+    "file": "stellar_skill_1.jpg",
+    "member": "screens/cnn_step_1796717414232_82.jpg",
+    "sha256": "680e5accfef472611d7b8798cea90fa5aa1a4d75cbc373752664494fa22c6cb4",
+    "archive_path": "helper_data/scans/screens_20261208_151209_e4040752.zip",
+    "archive_commit": "fe4fa7ec81ba411283c6c3bf7a72fa4de4806068",
+    "archive_blob_sha": "79276d404c52d30e35458487bf3aed85cbcd90be",
+    "visual_tab": "SKILL"
+  },
+  {
+    "file": "stellar_skill_2.jpg",
+    "member": "screens/cnn_step_1796717629661_42.jpg",
+    "sha256": "619f26ccf5d7078b8c36d3664c34b2f61d10a847d02b35e1f2d9014288a91487",
+    "archive_path": "helper_data/scans/screens_20261208_151835_e91b9999.zip",
+    "archive_commit": "0f978aa2e8b7985e44862a6c54289d81680a7341",
+    "archive_blob_sha": "a44f78bc8ee97480679dac562f80276fff1866f3",
+    "visual_tab": "SKILL"
+  },
+  {
+    "file": "stellar_skill_3.jpg",
+    "member": "screens/cnn_step_1796717761996_42.jpg",
+    "sha256": "a6f8dfd87de99048f60d58cbdc66172da61aa6e095b0c9f395e9acee325ac437",
+    "archive_path": "helper_data/scans/screens_20261208_151835_e91b9999.zip",
+    "archive_commit": "0f978aa2e8b7985e44862a6c54289d81680a7341",
+    "archive_blob_sha": "a44f78bc8ee97480679dac562f80276fff1866f3",
+    "visual_tab": "SKILL"
+  },
+  {
+    "file": "stellar_stars.jpg",
+    "member": "screens/cnn_step_1796717760219_41.jpg",
+    "sha256": "ec348d7870ddc5705be935bf032ce5f4605121a8a9e3357a54795d6ea5257bd3",
+    "archive_path": "helper_data/scans/screens_20261208_151835_e91b9999.zip",
+    "archive_commit": "0f978aa2e8b7985e44862a6c54289d81680a7341",
+    "archive_blob_sha": "a44f78bc8ee97480679dac562f80276fff1866f3",
+    "visual_tab": "STARS"
+  }
+]

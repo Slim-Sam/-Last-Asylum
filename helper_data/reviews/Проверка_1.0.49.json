@@ -1,0 +1,301 @@
+{
+  "version": "1.0.49",
+  "version_code": 49,
+  "change": "Two stricter same-band white masks for weak two-digit badges; preserve observed combat cap1; skill reader revision4",
+  "suites": [
+    {
+      "suite": "app_updater",
+      "command": [
+        "python",
+        "scripts/test_app_updater.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.45,
+      "log_sha256": "9ccea561a78b81b45bc756c4e19d504aba864a72586f55fc52750f454979f92e",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "crash_diagnostics",
+      "command": [
+        "python",
+        "scripts/test_crash_diagnostics.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.36,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report",
+      "command": [
+        "python",
+        "scripts/test_decision_report.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.54,
+      "log_sha256": "7a68713865e5be1dc22d393271aa42fd09803cba018a00a0a499794f6906d5c4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_observations",
+      "command": [
+        "python",
+        "scripts/test_equipment_observations.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.26,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_profile",
+      "command": [
+        "python",
+        "scripts/test_helper_profile.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.41,
+      "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_upload",
+      "command": [
+        "python",
+        "scripts/test_helper_upload.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 2.12,
+      "log_sha256": "cdf68e94171e108ae13131d96c318a5efbd479b9f0518ec5a35c77b31bbcfa20",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "benchmark_vision",
+      "command": [
+        "python",
+        "scripts/test_benchmark_vision.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.2,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "cnn_vision_and_route",
+      "command": [
+        "python",
+        "scripts/test_cnn_vision_and_route.py"
+      ],
+      "exit_code": 0,
+      "seconds": 211.7,
+      "log_sha256": "7f9bb7a85969299f7f0b7edc11637753fb98367549d6cbfb35e3e25d7c18a331",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report_capture_guard",
+      "command": [
+        "python",
+        "scripts/test_decision_report_capture_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.04,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_route_guard",
+      "command": [
+        "python",
+        "scripts/test_equipment_route_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.04,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_table_and_icons",
+      "command": [
+        "python",
+        "scripts/test_equipment_table_and_icons.py"
+      ],
+      "exit_code": 0,
+      "seconds": 4.47,
+      "log_sha256": "15bb3838a0a09721f9efac7fec5f508d5f5cf640214d3944b82296439968ae75",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_safety",
+      "command": [
+        "python",
+        "scripts/test_helper_safety.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.59,
+      "log_sha256": "8db177a457219da935761aa6cda34e1aabfa447fc4e242bf4d0e791f221d7b26",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "hero_screen",
+      "command": [
+        "python",
+        "scripts/test_hero_screen.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.19,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "video_recording",
+      "command": [
+        "python",
+        "scripts/test_video_recording.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.14,
+      "log_sha256": "2d539411c5383dd0a276aa94cfa384a0618dbbfb9ab0edcdae5e8723b1b550e9",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_write_authority",
+      "command": [
+        "python",
+        "scripts/test_squad_write_authority.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.08,
+      "log_sha256": "94ab7669dd491e1d71fd0cd21cc97128a8fdc2ce3f5efeb0964f25ad6eba4553",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "account_map",
+      "command": [
+        "node",
+        "scripts/test_account_map.cjs"
+      ],
+      "exit_code": 0,
+      "seconds": 24.96,
+      "log_sha256": "0126b761d23069ff17046be179646ff4e5ece08b77c8b324d29c65f0fd566d0a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_ui",
+      "command": [
+        "node",
+        "scripts/tests/helper_ui_test.js"
+      ],
+      "exit_code": 0,
+      "seconds": 0.93,
+      "log_sha256": "1f90e6d2fd356263d6ad47a6a3818c221abf144132f0464bba4116e5bb6b8d59",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_native_masks",
+      "command": [
+        "python",
+        "scripts/test_squad_native_masks.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 2.66,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_transfer_plan",
+      "command": [
+        "python",
+        "scripts/test_equipment_transfer_plan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.14,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1",
+      "passed": true,
+      "skipped": false
+    }
+  ],
+  "preflight": {
+    "fixtures_sha256": true,
+    "version_sync": true,
+    "yaml": true,
+    "bash_n_blocks": 10
+  },
+  "build": {
+    "source_commit": "525bbdae08add6ce6010572da7d991166740169b",
+    "run_id": 48075692078,
+    "job_id": 147509956775,
+    "job_status": "success",
+    "started_at": "2026-12-08T13:56:50Z",
+    "completed_at": "2026-12-08T13:57:41Z",
+    "release": {
+      "id": 473814290,
+      "tag_name": "helper-v1.0.49",
+      "html_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/tag/helper-v1.0.49",
+      "published_at": "2026-12-08T13:57:38Z",
+      "target_commitish": "525bbdae08add6ce6010572da7d991166740169b"
+    },
+    "asset": {
+      "id": 850695806,
+      "name": "Asylum_Helper_1.0.49.apk",
+      "size": 1131566,
+      "digest": "sha256:74fe778d9e23ce5a19553a7ca399f23575cf33415f15fe9b5b546f7a6acde111",
+      "browser_download_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.49/Asylum_Helper_1.0.49.apk"
+    },
+    "tag_object": {
+      "sha": "525bbdae08add6ce6010572da7d991166740169b",
+      "type": "commit",
+      "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/git/commits/525bbdae08add6ce6010572da7d991166740169b"
+    },
+    "verification": {
+      "sdk34_jdk17_build": true,
+      "runner_apksigner_verify": true,
+      "runner_package_version_code49_check": true,
+      "runner_zipalign": true,
+      "certificate_matches_48": true,
+      "certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+      "asset_digest_matches_runner_notice": true,
+      "tag_matches_pushed_source": true,
+      "original_signing_file_unchanged": true,
+      "independent_local_apk_verification": false
+    },
+    "sensitive_workflow_run_deleted": true,
+    "evidence_method": "Runner job/step success plus Check annotations; log download blocked at results-receiver host; package/cert/zipalign fail-closed commands in pushed workflow",
+    "runner_notices": [
+      "SHA-256 74fe778d9e23ce5a19553a7ca399f23575cf33415f15fe9b5b546f7a6acde111",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.48 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.49 собран: 1131566 байт"
+    ],
+    "deletion_confirmed_http": 404
+  },
+  "limits": [
+    "JPEG fixtures and JVM shared-dispatch tests are not Android/native/full-route acceptance.",
+    "Three binary165 native masks retained; same-band contaminated14 rejected at35.668568. Original RGB185/205 thresholds cannot be reconstructed from binary masks.",
+    "New live run after installation required; native recovery of Lucius not yet proven.",
+    "No manual profile/squad changes; absolute stat tolerance4 and original numbers unchanged; transfer planner offline only."
+  ]
+}

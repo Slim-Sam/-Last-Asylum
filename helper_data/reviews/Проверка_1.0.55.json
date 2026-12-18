@@ -1,0 +1,328 @@
+{
+  "version": "1.0.55",
+  "version_code": 55,
+  "baseline_release": "helper-v1.0.54",
+  "publication_status": "published_verified",
+  "checks": [
+    {
+      "suite": "scripts/test_after_frame_reuse.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.4,
+      "log_sha256": "e2da4e70806371d4949cc53e19a3c97246a93c6e7df494f716f5c9dd15977003",
+      "log_in_archive": "test_after_frame_reuse_checks.log"
+    },
+    {
+      "suite": "scripts/test_app_updater.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.54,
+      "log_sha256": "7d9ff1beb4f515f190e494475ee7b36ad28513409709697ef0dd080afcc60395",
+      "log_in_archive": "test_app_updater_checks.log"
+    },
+    {
+      "suite": "scripts/test_benchmark_vision.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.21,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "log_in_archive": "test_benchmark_vision_checks.log"
+    },
+    {
+      "suite": "scripts/test_crash_diagnostics.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.36,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "log_in_archive": "test_crash_diagnostics_checks.log"
+    },
+    {
+      "suite": "scripts/test_decision_report.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.92,
+      "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7",
+      "log_in_archive": "test_decision_report_checks.log"
+    },
+    {
+      "suite": "scripts/test_decision_report_capture_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "log_in_archive": "test_decision_report_capture_guard_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_observations.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.19,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "log_in_archive": "test_equipment_observations_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_route_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "log_in_archive": "test_equipment_route_guard_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_table_and_icons.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 4.61,
+      "log_sha256": "b1d5e0d89dab1fad41d25d230e887d0ed5f30a2b53d6134bfef7afc64c644a5f",
+      "log_in_archive": "test_equipment_table_and_icons_checks.log"
+    },
+    {
+      "suite": "scripts/test_equipment_transfer_plan.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.26,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1",
+      "log_in_archive": "test_equipment_transfer_plan_checks.log"
+    },
+    {
+      "suite": "scripts/test_griffith54_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 26.15,
+      "log_sha256": "c6e8301c05e5dae3744eb4f439406aea1a06ae64c0b998358f36446a527cd80a",
+      "log_in_archive": "test_griffith54_recovery_checks.log"
+    },
+    {
+      "suite": "scripts/test_helper_profile.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.35,
+      "log_sha256": "f5bad0ee894cdbfadf6b5a8fe28b28cbe665d154ea4e614b4e217697a39914a9",
+      "log_in_archive": "test_helper_profile_checks.log"
+    },
+    {
+      "suite": "scripts/test_helper_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.68,
+      "log_sha256": "ab1c08d8bc2046238cf85013b2e652f333632872ec600b8c235294b8296e37f8",
+      "log_in_archive": "test_helper_safety_checks.log"
+    },
+    {
+      "suite": "scripts/test_helper_upload.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.43,
+      "log_sha256": "f1dba6af0a78fa97ce5839cd262f2bf31c264eae722fe4374c68b3d7aaf4356a",
+      "log_in_archive": "test_helper_upload_checks.log"
+    },
+    {
+      "suite": "scripts/test_hero_screen.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.18,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "log_in_archive": "test_hero_screen_checks.log"
+    },
+    {
+      "suite": "scripts/test_live52_tab_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 11.19,
+      "log_sha256": "08bd0a26f68ba508e9f8b9cd3d649bd7a1ac70b8a5c51dd2ed4f1ca0567ee52e",
+      "log_in_archive": "test_live52_tab_recovery_checks.log"
+    },
+    {
+      "suite": "scripts/test_live53_overlay_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 47.71,
+      "log_sha256": "a028e34bf47f600bf1369e3f0782c1a43c23bf25d111c7b9bcbf381a7233713e",
+      "log_in_archive": "test_live53_overlay_recovery_checks.log"
+    },
+    {
+      "suite": "scripts/test_marlena_gear_hypothesis.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.01,
+      "log_sha256": "5970ae5be615068d395eec76a912ca0dd59ea976486fad32854325e16abdaa75",
+      "log_in_archive": "test_marlena_gear_hypothesis_checks.log"
+    },
+    {
+      "suite": "scripts/test_squad_native_masks.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.67,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "log_in_archive": "test_squad_native_masks_checks.log"
+    },
+    {
+      "suite": "scripts/test_squad_write_authority.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.09,
+      "log_sha256": "bbf90f83c14390b63f344d80307c5dff68229de407d24d3b889010ac92cb7137",
+      "log_in_archive": "test_squad_write_authority_checks.log"
+    },
+    {
+      "suite": "scripts/test_stat_read_skip.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 5.5,
+      "log_sha256": "0d4d92ed4f68c9a9abbb21c13e222f51c5fe9dbc59be6d7bd396f3ce7e689318",
+      "log_in_archive": "test_stat_read_skip_checks.log"
+    },
+    {
+      "suite": "scripts/test_video_recording.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.38,
+      "log_sha256": "5559d52aeef22ae130a663b1cfae617538976568ae72b77d0ff336137a11e852",
+      "log_in_archive": "test_video_recording_checks.log"
+    },
+    {
+      "suite": "scripts/test_cnn_vision_and_route.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 234.67,
+      "log_sha256": "14b15e6675b7a4cd166b1ac982f3469e08b9741c721b8c449980605a00118129",
+      "log_in_archive": "test_cnn_vision_and_route_checks.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_scene_sr_finetune.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.54,
+      "log_sha256": "cc0aa053797eb1753201c729a81691e8161c07a45d10143ee894382976e0aeb1",
+      "log_in_archive": "test_scene_sr_finetune_checks.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_awaken_calibration.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.19,
+      "log_sha256": "1eedd0b081f96d9a48f43c22643984699347110b33a8ac30a976d5d5af1ccb6a",
+      "log_in_archive": "test_awaken_calibration_checks.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_scene_multiscale.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 10.88,
+      "log_sha256": "6208568ac367365321e33da644913d3e01effd1e52bab2f22d91edf5dbc10748",
+      "log_in_archive": "test_scene_multiscale_checks.log"
+    },
+    {
+      "suite": "scripts/vision_detector/test_system_overlay.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 17.01,
+      "log_sha256": "bdac7308e4509662450ab76546ad9947d4765489a113a8d52db7ee37446a9b8e",
+      "log_in_archive": "test_system_overlay_checks.log"
+    },
+    {
+      "suite": "scripts/tests/helper_ui_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.19,
+      "log_sha256": "e7b1cc39bbebf110d3665d0b4aee62ce4cad073b7fb08ba4867d772be248fe85",
+      "log_in_archive": "helper_ui_test_checks.log"
+    },
+    {
+      "suite": "scripts/tests/helper_browser_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 7.85,
+      "log_sha256": "077a47f6d954b58bd1ffd8d1b672e84055ad19646c15d95d43ea754f88d99d7a",
+      "log_in_archive": "helper_browser_test_checks.log"
+    }
+  ],
+  "checks_total": 29,
+  "skipped": 0,
+  "failed": 0,
+  "log_archive_sha256": "fa975c5f4422bb14342177da044723ede1c5d4f35048855e2fd0da5902fc87b5",
+  "file_sha256": {
+    ".github/workflows/helper-manual-build.yml": "57bdf642042c6be8e410b18df135c85cd7295024f1fe1b84934cec9261148ccf",
+    "asylum_helper_apk/AndroidManifest.xml": "df15de12de1bbaae0674ffc9439787e35be886d974ef60c1aa17bedb45be2fd1",
+    "asylum_helper_apk/assets/helper.html": "a6cd41ed0384294441a68871247e2b38f9c7d1dcfe1d6cd98ac797beac9448ab",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroInspectorEngine.java": "9de5599ccdb4685fbf4b488c46361c01d4c0848e412fcb64ba1fa5e414853ede",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroInspectorRunner.java": "80e8354db2dfd6da36813716549be5365e03bd88c0043c74b8ce7363749c9e2b",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/VideoDiagnostics.java": "745f8307b87fd53fb75ebe45754a1c81d23759f0d7c16b4c65770291d772cca9",
+    "asylum_helper_apk/assets/scene_ui_cnn.bin": "2ea02dfa542a6bcba6fe37a4299aec6b44a73e2f97a55ab5cec3ebe8116250cf"
+  },
+  "workflow_transport_checks": [
+    "YAML parsed",
+    "bash -n",
+    "RSA-OAEP SHA256 and AES-256-CBC roundtrip"
+  ],
+  "limitations": [
+    "No live device acceptance",
+    "Report JPEGs are not native captures",
+    "Six-second video was not tested"
+  ],
+  "publication": {
+    "source_sha": "8f0e42d60c828b4c4a36f203a8b8bc66b68196fa",
+    "run_id": 48276590671,
+    "publish_job_id": 148207898362,
+    "courier_run_id": 48276739053,
+    "run_conclusion": "success",
+    "job_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.55",
+        "conclusion": "success"
+      },
+      {
+        "name": "Сверить подпись с версией 1.0.54",
+        "conclusion": "success"
+      },
+      {
+        "name": "Опубликовать закрытый релиз 1.0.55",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "safe_notices": [
+      "SHA-256 4fc0c263e4cad64b856b5f8812c31c4a6d4d0aff03f698a9cba4ec6d8fe35c4f",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.54 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.55 собран: 1143854 байт",
+      "Одноразовый открытый ключ подготовлен для запуска 48276590671"
+    ],
+    "release_id": 474980547,
+    "tag_name": "helper-v1.0.55",
+    "asset_id": 854775974,
+    "asset_name": "Asylum_Helper_1.0.55.apk",
+    "asset_size": 1143854,
+    "asset_sha256": "4fc0c263e4cad64b856b5f8812c31c4a6d4d0aff03f698a9cba4ec6d8fe35c4f",
+    "asset_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.55/Asylum_Helper_1.0.55.apk",
+    "signing_certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "tag_matches_source": true,
+    "latest_verified": true,
+    "package_and_zipalign_verified_by_workflow": true,
+    "independent_local_apk_download": false,
+    "device_acceptance": false,
+    "actions_runs_retained": true
+  }
+}

@@ -1,0 +1,80 @@
+{
+ "source": "отчёт Помощника 1.0.70 (BlueStacks 720×1280, 15.12.2026 18:44–18:53): город под бегущей строкой (рамки y 46/104, текст въезжает справа — HUD не подтверждался), чистый город и «Экономика», открытая у конца списка после «Битвы»; Резиденция «Обзор» (res_surv_t1*) и «Отправить» (res_surv_t2*) — все прокрутки, ResidenceReader/CityStats; «Усиление» r70: «Битва» t2/s3/s4/x6 (модель неуверенна, «%» распался, панель «3.00%» → «300%»), «Экономика» s1/x16/x22 (199.05%, 76.70% — только шаблоны; источники Выживший/VIP/Город)",
+ "sha256": {
+  "boost_economy_open_end.jpg": "3d054374a01292df7cbe42fd1b8b969116dec2efb8c74d1975dcae147f7334b2",
+  "city_clean_far.jpg": "dcb8d18e7d42abfdb84fe9f288e817f10777b9a51e2a9c09bfc2c5c6a0b409df",
+  "city_ticker_clock.jpg": "7b8cc76a09dd0900862ef97dace1f87401fec4a00434b4c882f495e179a8f8d8",
+  "city_ticker_scene.jpg": "d49e3e6f93e40251072e0d7dbb09d958fe318f1003a0fdbc3b045411b90d2a8c",
+  "city_ticker_temple.jpg": "5f1ee0f35317f1a46e3bcb719885af8ca84d07fef99b9c03ee0743e653eb52cc",
+  "res_surv_t1.jpg": "61d5259d0075bd78556ea3f3fa5ad466a8493a5724f173dac0f1882f5c9a5574",
+  "res_surv_t1_s1.jpg": "4d57637c078b394a7e7b43ffabd28fda4e0dc4dc8a8a19d59cf0ef1584b86b52",
+  "res_surv_t1_s2.jpg": "c88ccc2abc2e6cd6067fcc741fcf3a5c25cbd77ec40b45f25d4c7b8f1ef90220",
+  "res_surv_t1_s3.jpg": "8a82241115ba962de8bbe15419caddfd7d1c487f3ad608b4438cbaab4f4b70ce",
+  "res_surv_t1_s4.jpg": "42780c7e5634772d91257d0ba0fd7521a5795fb84d62101136eb709d86f90978",
+  "res_surv_t1_s5.jpg": "03c88708564e967089029053de43d4423008268a73259f0cccb1406a706916ee",
+  "res_surv_t1_s6.jpg": "210eee0b5634a771b21dd5caa36f55b537f2480b59effc09606a82a7e7cccbcf",
+  "res_surv_t2.jpg": "212bcbbd73c9a969bc93c08a487d65d5d67427a40ca9fbe82cf5b35a7d17ca8a",
+  "res_surv_t2_s10.jpg": "95dacb81e2d948dfe79ae934f3e91e3bffc8a2832c7a660b34de11564a4539de",
+  "res_surv_t2_s11.jpg": "27b1497142aab663d5e8e3a977d6ddd51da15a302d5bdb13e518e91138af5546",
+  "res_surv_t2_s12.jpg": "0fd62068de679f0f260ef854589ee429c29e7e30c2e3961d910000ad310e2b13",
+  "res_surv_t2_s13.jpg": "392e14d018a0739472cc6a1522f70eebc098c592e8074b8237ad22c7b7ba3a48",
+  "res_surv_t2_s14.jpg": "da383e753d0e116eba96035f67c8cf7862e85f8e583871d1790df1054db02873",
+  "res_surv_t2_s1.jpg": "44e0d0d154850da6184644bf8191f518884f53346d3cecf21f04ae3310dfe6bc",
+  "res_surv_t2_s2.jpg": "37d269720ca4680814a76acd8aea68a7c85ef3237401acba3e926a105ed538dd",
+  "res_surv_t2_s3.jpg": "01cbf407cba780392bd5dcfc575e37433079b27502817c6fdefa84529beb46e7",
+  "res_surv_t2_s4.jpg": "985b48001d6e312c0106c2a6de7d4abd09813d45c5f483e2377a875e865f2bb3",
+  "res_surv_t2_s5.jpg": "6f37d30655a267d6d2fd484dfbc397caa30dd1c2ebe43c0fa7baa91872e1029e",
+  "res_surv_t2_s6.jpg": "c3328bc33a71bf80a49214bee3386cc757c78f1a055c9a56eb45d0b6d4c4366e",
+  "res_surv_t2_s7.jpg": "c6c9c7600e87803d23397ea35dccb9c6c69ed18f73958b33feaab7ed952b8287",
+  "res_surv_t2_s8.jpg": "b0e92975ae181eed116c9a48b800fb7a15678af470d54590cb1be160af6569e7",
+  "res_surv_t2_s9.jpg": "0c47009cc3773b925b80b07dc7038a87a3f069936e66ca28ee8f850fde4208c0",
+  "boost_battle_t2.jpg": "14f5fa48e939c1e40b1fc5088b16b1672bca793d816c1b0ca903ca7635a5831e",
+  "boost_battle_t2_s3.jpg": "2a1016bd4488470f8b50ff102fe4b39b6d50c2817b8523a24fd8d68ab2eb9275",
+  "boost_battle_t2_s4.jpg": "bbe85a2e411a3a438ea4bf74becf1651685f66591ccbd55c8bd4c007be89d59e",
+  "boost_battle_x6.jpg": "922b1e0271e310d08322def9eebbc7107776630748999c93a84d3851636eb9c7",
+  "boost_economy_x16.jpg": "0cdf911e4aa7c9a84aca5e135ccc06b6f9440ecfc0fb534b493f5a2c2bcf06b9",
+  "boost_economy_x22.jpg": "3068c3cecaf80bc2d0a94a4ebb29bcf3abb82ce3340088d8c45bdd6ca0c68f79",
+  "boost_economy_s1.jpg": "f2afc132e9682dffccbe17d9917c1f8d77a3ee53e0949d007f96c04756cadb9e"
+ },
+ "expected": {
+  "city_ticker_temple.jpg": {
+   "ticker": true,
+   "scene": "CITY"
+  },
+  "city_ticker_scene.jpg": {
+   "ticker": true,
+   "scene": "CITY"
+  },
+  "city_ticker_clock.jpg": {
+   "ticker": true,
+   "scene": "CITY"
+  },
+  "city_clean_far.jpg": {
+   "ticker": false,
+   "scene": "CITY"
+  },
+  "boost_economy_open_end.jpg": {
+   "first_row": "Вместимость обучения↑",
+   "first_act": "к началу списка"
+  },
+  "boost_battle_t2.jpg": {
+   "values": "0..8: 13.50 22.00 17.50 13.50 18.00 13.50 21.00 25.50 21.00"
+  },
+  "boost_economy_x22.jpg": {
+   "parts": {
+    "Выживший": "42.70%",
+    "VIP": "30.00%",
+    "Технологии альянса": "4.00%"
+   }
+  },
+  "boost_economy_x16.jpg": {
+   "parts": {
+    "Бонус технологий": "36.00%",
+    "VIP": "0.00%",
+    "Технологии альянса": "3.00%",
+    "Город": "0.00%",
+    "Официальный": "0.00%"
+   }
+  }
+ }
+}

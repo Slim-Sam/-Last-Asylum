@@ -1,0 +1,1278 @@
+{
+  "format": "route-sparse-positives-v1",
+  "warning": "Approximate research annotations; incomplete positives, never treat absent labels as negatives or as tap authorization.",
+  "classes": [
+    "all_tab_active",
+    "all_tab_inactive",
+    "battle_power_read_only",
+    "city_hero_button",
+    "equipment_armor_slot",
+    "equipment_base_info",
+    "equipment_base_stats",
+    "equipment_bonus_stats",
+    "equipment_boots_slot",
+    "equipment_close",
+    "equipment_dialog",
+    "equipment_enhance_danger",
+    "equipment_gloves_slot",
+    "equipment_icon",
+    "equipment_max_stars_disabled",
+    "equipment_maximum_disabled",
+    "equipment_promote_bottom_forbidden",
+    "equipment_promote_tab_active",
+    "equipment_promote_tab_inactive",
+    "equipment_remove_danger",
+    "equipment_replace_danger",
+    "equipment_stats_close",
+    "equipment_stats_dialog",
+    "equipment_total_stats",
+    "equipment_upgrade_tab_active",
+    "equipment_upgrade_tab_inactive",
+    "equipment_weapon_slot",
+    "helper_overlay",
+    "hero_card",
+    "hero_card_marlena_candidate",
+    "hero_level_text",
+    "hero_name_text",
+    "hero_stats_attack_total",
+    "hero_stats_defense_total",
+    "hero_stats_dialog",
+    "hero_stats_dialog_close",
+    "hero_stats_health_total",
+    "hero_tab_awakening",
+    "hero_tab_characteristics_active",
+    "hero_tab_skill",
+    "hero_tab_stars",
+    "notification_dot",
+    "stat_attack",
+    "stat_attack_popup",
+    "stat_defense",
+    "stat_defense_popup_occluded",
+    "stat_health",
+    "stat_health_popup",
+    "stat_leadership",
+    "stat_leadership_popup",
+    "stats_chart_button",
+    "system_overlay",
+    "world_hero_button"
+  ],
+  "samples": [
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-10-41-706_com.phs.global.jpg",
+      "sha256": "7e3af15d40381158d4cf70fbe8abde4a928248dfef9a4ef6c966ba4969695d8a",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "",
+      "boxes": [
+        {
+          "class": "world_hero_button",
+          "xyxy": [
+            0.0,
+            0.89923,
+            0.24171,
+            0.99936
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-12-03-710_com.phs.global.jpg",
+      "sha256": "0ce690ed6fae9fd136e9c268e6c97cbcb4e99c1e2a643c7cd95edd04205c5a42",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Карточка Марлены помечена как кандидат, а не подтверждённая личность по одной позиции.",
+      "boxes": [
+        {
+          "class": "all_tab_active",
+          "xyxy": [
+            0.03315,
+            0.12883,
+            0.25276,
+            0.17857
+          ]
+        },
+        {
+          "class": "hero_card_marlena_candidate",
+          "xyxy": [
+            0.03729,
+            0.19324,
+            0.25967,
+            0.36926
+          ]
+        },
+        {
+          "class": "hero_card",
+          "xyxy": [
+            0.27486,
+            0.19324,
+            0.49448,
+            0.36926
+          ]
+        },
+        {
+          "class": "hero_card",
+          "xyxy": [
+            0.51105,
+            0.19324,
+            0.73066,
+            0.36926
+          ]
+        },
+        {
+          "class": "hero_card",
+          "xyxy": [
+            0.74586,
+            0.19324,
+            0.96547,
+            0.36926
+          ]
+        },
+        {
+          "class": "notification_dot",
+          "xyxy": [
+            0.70718,
+            0.37372,
+            0.74309,
+            0.39094
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-12-44-282_com.phs.global.jpg",
+      "sha256": "949c550e1c2c3be7f77088fc96bcabaa4fd6d00e8287bae1f9e09dabb9908bf7",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "",
+      "boxes": [
+        {
+          "class": "all_tab_inactive",
+          "xyxy": [
+            0.03315,
+            0.13074,
+            0.25414,
+            0.17793
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-17-46-23-541_com.phs.global.jpg",
+      "sha256": "f96510939315baf54ebb392083b44ddd037e8b6d2d47702799010d75227c8b75",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "",
+      "boxes": [
+        {
+          "class": "hero_name_text",
+          "xyxy": [
+            0.37293,
+            0.06888,
+            0.62155,
+            0.09439
+          ]
+        },
+        {
+          "class": "stats_chart_button",
+          "xyxy": [
+            0.89779,
+            0.06378,
+            0.97376,
+            0.09885
+          ]
+        },
+        {
+          "class": "equipment_weapon_slot",
+          "xyxy": [
+            0.04558,
+            0.2398,
+            0.19475,
+            0.30931
+          ]
+        },
+        {
+          "class": "equipment_armor_slot",
+          "xyxy": [
+            0.80249,
+            0.2398,
+            0.95304,
+            0.30931
+          ]
+        },
+        {
+          "class": "equipment_gloves_slot",
+          "xyxy": [
+            0.04558,
+            0.37309,
+            0.19475,
+            0.4426
+          ]
+        },
+        {
+          "class": "equipment_boots_slot",
+          "xyxy": [
+            0.80249,
+            0.37309,
+            0.95304,
+            0.4426
+          ]
+        },
+        {
+          "class": "battle_power_read_only",
+          "xyxy": [
+            0.31906,
+            0.62054,
+            0.68785,
+            0.65242
+          ]
+        },
+        {
+          "class": "hero_level_text",
+          "xyxy": [
+            0.38674,
+            0.67283,
+            0.57873,
+            0.70408
+          ]
+        },
+        {
+          "class": "stat_attack",
+          "xyxy": [
+            0.04696,
+            0.71747,
+            0.2721,
+            0.81505
+          ]
+        },
+        {
+          "class": "stat_health",
+          "xyxy": [
+            0.27348,
+            0.71747,
+            0.5,
+            0.81505
+          ]
+        },
+        {
+          "class": "stat_defense",
+          "xyxy": [
+            0.50138,
+            0.71747,
+            0.72652,
+            0.81505
+          ]
+        },
+        {
+          "class": "stat_leadership",
+          "xyxy": [
+            0.7279,
+            0.71747,
+            0.9558,
+            0.81505
+          ]
+        },
+        {
+          "class": "hero_tab_characteristics_active",
+          "xyxy": [
+            0.03453,
+            0.93814,
+            0.26381,
+            0.99936
+          ]
+        },
+        {
+          "class": "hero_tab_stars",
+          "xyxy": [
+            0.26796,
+            0.95026,
+            0.49448,
+            0.99936
+          ]
+        },
+        {
+          "class": "hero_tab_skill",
+          "xyxy": [
+            0.5,
+            0.95026,
+            0.72928,
+            0.99936
+          ]
+        },
+        {
+          "class": "hero_tab_awakening",
+          "xyxy": [
+            0.73204,
+            0.95026,
+            0.96133,
+            0.99936
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-17-46-32-567_com.phs.global.jpg",
+      "sha256": "a4a40edb0910d831cdb827f0b422e3c38e038fe5b87eb1fd5f6252d00bb001be",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Развёрнутые характеристики; это отдельное окно, а не всплывающая подсказка.",
+      "boxes": [
+        {
+          "class": "hero_stats_dialog",
+          "xyxy": [
+            0.02486,
+            0.22513,
+            0.97514,
+            0.82908
+          ]
+        },
+        {
+          "class": "hero_stats_dialog_close",
+          "xyxy": [
+            0.8895,
+            0.23597,
+            0.95442,
+            0.26531
+          ]
+        },
+        {
+          "class": "hero_stats_attack_total",
+          "xyxy": [
+            0.06768,
+            0.32079,
+            0.93646,
+            0.35714
+          ]
+        },
+        {
+          "class": "hero_stats_health_total",
+          "xyxy": [
+            0.06768,
+            0.59821,
+            0.93646,
+            0.63584
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-17-46-40-062_com.phs.global.jpg",
+      "sha256": "3df5015335820653c4a8332cbadf1806310f3fcf1d14bd1dd2a21b31ccea9133",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Окно после прокрутки: расположение строк меняется.",
+      "boxes": [
+        {
+          "class": "hero_stats_dialog",
+          "xyxy": [
+            0.02486,
+            0.22513,
+            0.97514,
+            0.82908
+          ]
+        },
+        {
+          "class": "hero_stats_health_total",
+          "xyxy": [
+            0.06768,
+            0.32398,
+            0.93646,
+            0.36097
+          ]
+        },
+        {
+          "class": "hero_stats_defense_total",
+          "xyxy": [
+            0.06768,
+            0.60268,
+            0.93646,
+            0.63903
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-33-05-942_com.phs.global.jpg",
+      "sha256": "5dcf8da37bd486a31572362f06aed4e52d8d6ade79a3a57e3967dcdd9f215e90",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Подсказка открыта; нижележащие объекты не являются доступными действиями.",
+      "boxes": [
+        {
+          "class": "stat_attack_popup",
+          "xyxy": [
+            0.01105,
+            0.46046,
+            0.53729,
+            0.71811
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-33-21-101_com.phs.global.jpg",
+      "sha256": "3096d0a3b93a4077d1589aafdbd780fb509b82c714015dcfa6599bd2ec3f1d62",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "",
+      "boxes": [
+        {
+          "class": "stat_health_popup",
+          "xyxy": [
+            0.12293,
+            0.46046,
+            0.64779,
+            0.71811
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-33-24-703_com.phs.global.jpg",
+      "sha256": "634945d492b930861c206c742d55455fb481cbf723e2a274a1656a16ee293f0e",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Перекрытие системы закрывает часть подсказки; число нельзя считать подтверждённым.",
+      "boxes": [
+        {
+          "class": "stat_defense_popup_occluded",
+          "xyxy": [
+            0.35083,
+            0.48597,
+            0.87569,
+            0.71811
+          ]
+        },
+        {
+          "class": "system_overlay",
+          "xyxy": [
+            0.81215,
+            0.19707,
+            0.95718,
+            0.50765
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-33-28-256_com.phs.global.jpg",
+      "sha256": "3bb3c93bddb436ade095a65ec2e26a18c5ff29b09ff3f443800f3b2ee1ad272b",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "",
+      "boxes": [
+        {
+          "class": "stat_leadership_popup",
+          "xyxy": [
+            0.46409,
+            0.55931,
+            0.98895,
+            0.71747
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-33-38-146_com.phs.global.jpg",
+      "sha256": "14c052d60c093666e9e41074d09cabe79cf294a6088870fc466a94c42cb7ff10",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "",
+      "boxes": [
+        {
+          "class": "equipment_dialog",
+          "xyxy": [
+            0.02348,
+            0.16901,
+            0.9779,
+            0.90434
+          ]
+        },
+        {
+          "class": "equipment_icon",
+          "xyxy": [
+            0.07044,
+            0.23597,
+            0.25,
+            0.32079
+          ]
+        },
+        {
+          "class": "equipment_remove_danger",
+          "xyxy": [
+            0.70166,
+            0.23788,
+            0.92403,
+            0.27615
+          ]
+        },
+        {
+          "class": "equipment_replace_danger",
+          "xyxy": [
+            0.70166,
+            0.28316,
+            0.92403,
+            0.32079
+          ]
+        },
+        {
+          "class": "equipment_upgrade_tab_active",
+          "xyxy": [
+            0.06077,
+            0.34821,
+            0.50276,
+            0.38903
+          ]
+        },
+        {
+          "class": "equipment_promote_tab_inactive",
+          "xyxy": [
+            0.50276,
+            0.34821,
+            0.94199,
+            0.38903
+          ]
+        },
+        {
+          "class": "equipment_base_info",
+          "xyxy": [
+            0.72652,
+            0.40816,
+            0.77762,
+            0.43431
+          ]
+        },
+        {
+          "class": "equipment_base_stats",
+          "xyxy": [
+            0.07182,
+            0.40434,
+            0.92956,
+            0.55995
+          ]
+        },
+        {
+          "class": "equipment_bonus_stats",
+          "xyxy": [
+            0.07182,
+            0.56378,
+            0.92956,
+            0.77615
+          ]
+        },
+        {
+          "class": "equipment_maximum_disabled",
+          "xyxy": [
+            0.31077,
+            0.81824,
+            0.68923,
+            0.87436
+          ]
+        },
+        {
+          "class": "equipment_close",
+          "xyxy": [
+            0.8895,
+            0.18112,
+            0.95442,
+            0.20918
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-34-04-765_com.phs.global.jpg",
+      "sha256": "795ac1ad60481c1702e820c1242c778142a6512a97129f29b6c10cebdee2706d",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Фоновое окно перекрыто и недоступно для нажатий.",
+      "boxes": [
+        {
+          "class": "equipment_stats_dialog",
+          "xyxy": [
+            0.02486,
+            0.37946,
+            0.97514,
+            0.67283
+          ]
+        },
+        {
+          "class": "equipment_stats_close",
+          "xyxy": [
+            0.8895,
+            0.39222,
+            0.95442,
+            0.42028
+          ]
+        },
+        {
+          "class": "equipment_total_stats",
+          "xyxy": [
+            0.07182,
+            0.45281,
+            0.92956,
+            0.63265
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-34-11-672_com.phs.global.jpg",
+      "sha256": "58ef29c7349ab96553eb0b0af5ec8672c689851665432ec335feef10b799cef3",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "",
+      "boxes": [
+        {
+          "class": "equipment_upgrade_tab_inactive",
+          "xyxy": [
+            0.06077,
+            0.34821,
+            0.50276,
+            0.38903
+          ]
+        },
+        {
+          "class": "equipment_promote_tab_active",
+          "xyxy": [
+            0.49862,
+            0.34821,
+            0.94199,
+            0.38903
+          ]
+        },
+        {
+          "class": "equipment_base_info",
+          "xyxy": [
+            0.72652,
+            0.40816,
+            0.77762,
+            0.43431
+          ]
+        },
+        {
+          "class": "equipment_max_stars_disabled",
+          "xyxy": [
+            0.31077,
+            0.81824,
+            0.68923,
+            0.87436
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/heroes_sweep_br_unknown_1796378781752_325a8314.jpg",
+      "sha256": "7beceb4dacd3c428a5debf022ae25dcbd8648b5fa1d08f186d0b5c10122c91e7",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "SSR: верхних вкладок нет, нижнее «Усилить» является опасным действием.",
+      "boxes": [
+        {
+          "class": "equipment_dialog",
+          "xyxy": [
+            0.02222,
+            0.06406,
+            0.97778,
+            0.89062
+          ]
+        },
+        {
+          "class": "equipment_icon",
+          "xyxy": [
+            0.07083,
+            0.14609,
+            0.25139,
+            0.24766
+          ]
+        },
+        {
+          "class": "equipment_remove_danger",
+          "xyxy": [
+            0.7,
+            0.14844,
+            0.92361,
+            0.19531
+          ]
+        },
+        {
+          "class": "equipment_replace_danger",
+          "xyxy": [
+            0.7,
+            0.20156,
+            0.92361,
+            0.24844
+          ]
+        },
+        {
+          "class": "equipment_base_info",
+          "xyxy": [
+            0.72639,
+            0.28594,
+            0.78333,
+            0.31797
+          ]
+        },
+        {
+          "class": "equipment_base_stats",
+          "xyxy": [
+            0.07083,
+            0.28203,
+            0.92778,
+            0.46953
+          ]
+        },
+        {
+          "class": "equipment_bonus_stats",
+          "xyxy": [
+            0.07083,
+            0.47656,
+            0.92778,
+            0.73281
+          ]
+        },
+        {
+          "class": "equipment_enhance_danger",
+          "xyxy": [
+            0.30972,
+            0.78516,
+            0.69167,
+            0.85391
+          ]
+        },
+        {
+          "class": "equipment_close",
+          "xyxy": [
+            0.89167,
+            0.07812,
+            0.95278,
+            0.11328
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/heroes_sweep_tl_unknown_1796378717265_13745855.jpg",
+      "sha256": "8074a8484c31ecbb76357108049314d56ff606ec9798162f936c340015788d5b",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Нижнее «Повысить» не разрешено; верхняя вкладка — отдельный элемент. Переход по нижней кнопке не проверен.",
+      "boxes": [
+        {
+          "class": "equipment_upgrade_tab_active",
+          "xyxy": [
+            0.06111,
+            0.28203,
+            0.50278,
+            0.33125
+          ]
+        },
+        {
+          "class": "equipment_promote_tab_inactive",
+          "xyxy": [
+            0.50278,
+            0.28203,
+            0.94028,
+            0.33125
+          ]
+        },
+        {
+          "class": "equipment_base_info",
+          "xyxy": [
+            0.72639,
+            0.35547,
+            0.78056,
+            0.3875
+          ]
+        },
+        {
+          "class": "equipment_promote_bottom_forbidden",
+          "xyxy": [
+            0.30972,
+            0.85469,
+            0.69028,
+            0.92188
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/step_1796378689327_1.jpg",
+      "sha256": "24e3276a3ae3d1d61c5d3d0c87ed7a957a943ab0ea2b997988ac0dcc770fb573",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Небольшой кадр из архива; верхняя панель Помощника закрывает имя. Координаты приблизительные.",
+      "boxes": [
+        {
+          "class": "city_hero_button",
+          "xyxy": [
+            0.0,
+            0.89844,
+            0.24167,
+            0.99844
+          ]
+        },
+        {
+          "class": "helper_overlay",
+          "xyxy": [
+            0.18056,
+            0.03594,
+            0.74444,
+            0.06563
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/step_1796378715472_3.jpg",
+      "sha256": "94f29798634d0ffe90a7ee57b9d41f25e7c20fe3130091d6ea8861e8aefec3d2",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Небольшой кадр из архива; верхняя панель Помощника закрывает имя. Координаты приблизительные.",
+      "boxes": [
+        {
+          "class": "stats_chart_button",
+          "xyxy": [
+            0.9,
+            0.01094,
+            0.975,
+            0.05312
+          ]
+        },
+        {
+          "class": "equipment_weapon_slot",
+          "xyxy": [
+            0.04444,
+            0.20625,
+            0.19722,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_armor_slot",
+          "xyxy": [
+            0.80278,
+            0.20625,
+            0.95556,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_gloves_slot",
+          "xyxy": [
+            0.04444,
+            0.37031,
+            0.19722,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_boots_slot",
+          "xyxy": [
+            0.80278,
+            0.37031,
+            0.95556,
+            0.45469
+          ]
+        },
+        {
+          "class": "battle_power_read_only",
+          "xyxy": [
+            0.31389,
+            0.53594,
+            0.69722,
+            0.57969
+          ]
+        },
+        {
+          "class": "stat_attack",
+          "xyxy": [
+            0.04444,
+            0.65625,
+            0.275,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_health",
+          "xyxy": [
+            0.275,
+            0.65625,
+            0.50278,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_defense",
+          "xyxy": [
+            0.50278,
+            0.65625,
+            0.73056,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_leadership",
+          "xyxy": [
+            0.73056,
+            0.65625,
+            0.96111,
+            0.77031
+          ]
+        },
+        {
+          "class": "helper_overlay",
+          "xyxy": [
+            0.18056,
+            0.03438,
+            0.77778,
+            0.07187
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/step_1796378774578_9.jpg",
+      "sha256": "a62b27c58124b2b43791ed8ba5b81df2515b0f7319c64637a051d366ab64ef6b",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Небольшой кадр из архива; верхняя панель Помощника закрывает имя. Координаты приблизительные.",
+      "boxes": [
+        {
+          "class": "stats_chart_button",
+          "xyxy": [
+            0.9,
+            0.01094,
+            0.975,
+            0.05312
+          ]
+        },
+        {
+          "class": "equipment_weapon_slot",
+          "xyxy": [
+            0.04444,
+            0.20625,
+            0.19722,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_armor_slot",
+          "xyxy": [
+            0.80278,
+            0.20625,
+            0.95556,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_gloves_slot",
+          "xyxy": [
+            0.04444,
+            0.37031,
+            0.19722,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_boots_slot",
+          "xyxy": [
+            0.80278,
+            0.37031,
+            0.95556,
+            0.45469
+          ]
+        },
+        {
+          "class": "battle_power_read_only",
+          "xyxy": [
+            0.31389,
+            0.53594,
+            0.69722,
+            0.57969
+          ]
+        },
+        {
+          "class": "stat_attack",
+          "xyxy": [
+            0.04444,
+            0.65625,
+            0.275,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_health",
+          "xyxy": [
+            0.275,
+            0.65625,
+            0.50278,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_defense",
+          "xyxy": [
+            0.50278,
+            0.65625,
+            0.73056,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_leadership",
+          "xyxy": [
+            0.73056,
+            0.65625,
+            0.96111,
+            0.77031
+          ]
+        },
+        {
+          "class": "helper_overlay",
+          "xyxy": [
+            0.18056,
+            0.03438,
+            0.77778,
+            0.07187
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/step_1796378832592_17.jpg",
+      "sha256": "d2e2f99e87b4c92b57fa866a2857299251f8a2c8a2d2b7b502d85619d2821987",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Небольшой кадр из архива; верхняя панель Помощника закрывает имя. Координаты приблизительные.",
+      "boxes": [
+        {
+          "class": "stats_chart_button",
+          "xyxy": [
+            0.9,
+            0.01094,
+            0.975,
+            0.05312
+          ]
+        },
+        {
+          "class": "equipment_weapon_slot",
+          "xyxy": [
+            0.04444,
+            0.20625,
+            0.19722,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_armor_slot",
+          "xyxy": [
+            0.80278,
+            0.20625,
+            0.95556,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_gloves_slot",
+          "xyxy": [
+            0.04444,
+            0.37031,
+            0.19722,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_boots_slot",
+          "xyxy": [
+            0.80278,
+            0.37031,
+            0.95556,
+            0.45469
+          ]
+        },
+        {
+          "class": "battle_power_read_only",
+          "xyxy": [
+            0.31389,
+            0.53594,
+            0.69722,
+            0.57969
+          ]
+        },
+        {
+          "class": "stat_attack",
+          "xyxy": [
+            0.04444,
+            0.65625,
+            0.275,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_health",
+          "xyxy": [
+            0.275,
+            0.65625,
+            0.50278,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_defense",
+          "xyxy": [
+            0.50278,
+            0.65625,
+            0.73056,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_leadership",
+          "xyxy": [
+            0.73056,
+            0.65625,
+            0.96111,
+            0.77031
+          ]
+        },
+        {
+          "class": "helper_overlay",
+          "xyxy": [
+            0.18056,
+            0.03438,
+            0.77778,
+            0.07187
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/step_1796378877471_22.jpg",
+      "sha256": "2d13cfc1d5ac1b08d88ba0cc001cb31dce5818ea140aad79e4149a41abdd08ac",
+      "group": "player-dec05-correlated",
+      "label_scope": "sparse_positive_only",
+      "note": "Небольшой кадр из архива; верхняя панель Помощника закрывает имя. Координаты приблизительные.",
+      "boxes": [
+        {
+          "class": "stats_chart_button",
+          "xyxy": [
+            0.9,
+            0.01094,
+            0.975,
+            0.05312
+          ]
+        },
+        {
+          "class": "equipment_weapon_slot",
+          "xyxy": [
+            0.04444,
+            0.20625,
+            0.19722,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_armor_slot",
+          "xyxy": [
+            0.80278,
+            0.20625,
+            0.95556,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_gloves_slot",
+          "xyxy": [
+            0.04444,
+            0.37031,
+            0.19722,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_boots_slot",
+          "xyxy": [
+            0.80278,
+            0.37031,
+            0.95556,
+            0.45469
+          ]
+        },
+        {
+          "class": "battle_power_read_only",
+          "xyxy": [
+            0.31389,
+            0.53594,
+            0.69722,
+            0.57969
+          ]
+        },
+        {
+          "class": "stat_attack",
+          "xyxy": [
+            0.04444,
+            0.65625,
+            0.275,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_health",
+          "xyxy": [
+            0.275,
+            0.65625,
+            0.50278,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_defense",
+          "xyxy": [
+            0.50278,
+            0.65625,
+            0.73056,
+            0.77031
+          ]
+        },
+        {
+          "class": "stat_leadership",
+          "xyxy": [
+            0.73056,
+            0.65625,
+            0.96111,
+            0.77031
+          ]
+        },
+        {
+          "class": "helper_overlay",
+          "xyxy": [
+            0.18056,
+            0.03438,
+            0.77778,
+            0.07187
+          ]
+        }
+      ]
+    }
+  ]
+}

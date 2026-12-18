@@ -2,178 +2,2401 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Помощник Last Asylum</title>
 <style>
-:root{--bg:#0f1420;--card:#171f30;--card2:#1e2940;--acc:#3b82f6;--acc2:#fbbf24;--txt:#eef2ff;--dim:#9aa8c7;--ok:#10b981;--bad:#f87171;--border:#2c3a57}
+:root{
+  --frame-bg:#24303e;
+  --frame-dark:#18222d;
+  --steel-hi:#556b82;
+  --steel-mid:#3f5267;
+  --steel-lo:#2d3c4e;
+  --sheet-top:#e3ebf3;
+  --sheet-bot:#cdd8e4;
+  --sheet-card:#eef3f8;
+  --sheet-border:#92aac2;
+  --hdr-blue-hi:#bccfe2;
+  --hdr-blue-lo:#9eb5cc;
+  --ink:#1c2c3c;
+  --ink-dim:#4a6077;
+  --gold:#fcc33b;
+  --txt:#edf4fb;
+  --dim:#b4c6d8;
+  --card2:#dce6f0;
+  --card-done:#cfead9
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:radial-gradient(circle at 50% 0%,#1a243b 0%,var(--bg) 70%);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:86px;min-height:100vh}
-header{position:sticky;top:0;z-index:5;background:rgba(23,31,48,.97);padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
-.brand-mark{flex:none;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ef4444,#8b5cf6);display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:16px;box-shadow:0 4px 12px #ef444440}
-header h1{font-size:16px;line-height:1.2;margin:0;flex:1}header h1 small{display:block;color:var(--dim);font-size:11px;font-weight:400;margin-top:3px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b101b;border-top:1px solid var(--border);z-index:5;padding:4px 4px max(5px,env(safe-area-inset-bottom))}
-nav button{flex:1;background:none;border:none;color:var(--dim);font-size:11px;padding:6px 1px;border-radius:9px}
-nav button b{display:block;font-size:18px;margin-bottom:2px}nav button.on{color:#bfdbfe;background:#1e3a5f}
-main{padding:14px 12px;max-width:900px;margin:0 auto}section{display:none}section.on{display:block}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 8px 22px #0002}
-.card h2{font-size:16px;margin:0 0 9px;color:#eef2ff}.card h3{font-size:14px;margin:14px 0 7px;color:#fbbf24}
-.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:20px;padding:3px 9px;margin:2px;font-size:13px}.pill.g{color:#6ee7b7}.pill.o{color:#fcd34d}.pill.b{color:#93c5fd}
-input,select,textarea{background:#101726;border:1px solid var(--border);color:var(--txt);border-radius:8px;padding:10px;font-size:14px;width:100%}input:focus,select:focus,textarea:focus{outline:none;border-color:#60a5fa}
-button.act{background:#2563eb;color:#fff;border:1px solid #60a5fa;border-radius:8px;padding:10px 13px;font-weight:700;font-size:13px;margin:4px 4px 4px 0;width:auto}
-button.act.gray{background:#1e2940;border-color:#455c87;color:var(--txt)}button.act.warn{background:#047857;border-color:#34d399;color:#fff}
-.row{display:flex;gap:8px;align-items:center;margin-bottom:6px}.row input{flex:1;min-width:0}.row .del{background:none;border:none;color:var(--bad);font-size:16px;padding:4px}
-.muted{color:var(--dim);font-size:12.5px}.list-item{background:var(--card2);border:1px solid #2c3a57;border-radius:9px;padding:8px 10px;margin-bottom:6px}
-.tag{display:inline-block;font-size:11px;border-radius:5px;padding:2px 6px;margin-left:4px;background:#102341;color:#a8ccff}
-.kv{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding:6px 0;font-size:13.5px}.kv span:first-child{color:var(--dim)}
-.timer{font-variant-numeric:tabular-nums;color:var(--acc2);font-weight:700}#status{font-size:13px;min-height:18px;color:var(--dim)}.ok{color:var(--ok)}.bad{color:var(--bad)}
-.search{margin-bottom:8px}.cnt{color:var(--dim);font-size:12px}.hero{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px}.hero b{font-size:15px}.dmg{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+body{
+  margin:0;
+  background:
+    radial-gradient(120% 40% at 50% 0%,rgba(148,192,232,.22) 0%,rgba(36,48,62,0) 65%),
+    linear-gradient(180deg,#2c3b4c 0%,var(--frame-bg) 48%,#1b2531 100%);
+  color:var(--txt);
+  font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:88px;
+  min-height:100vh
+}
+
+/* Верхняя стальная шапка окна 1-в-1 как в Last Asylum */
+header{
+  position:sticky;top:0;z-index:20;
+  background:linear-gradient(180deg,#586e86 0%,#41546a 52%,#324254 100%);
+  padding:8px 10px;
+  display:flex;align-items:center;gap:8px;
+  border-bottom:3px solid #18222d;
+  box-shadow:inset 0 2px 0 rgba(232,244,255,.38),inset 0 -1px 0 rgba(176,202,228,.22),0 4px 12px rgba(0,0,0,.48)
+}
+.brand-mark{
+  flex:none;width:34px;height:34px;
+  border-radius:8px;
+  background:linear-gradient(180deg,#f2b238 0%,#cc7f14 62%,#8f5208 100%);
+  border:2px solid #ffe49c;
+  display:flex;align-items:center;justify-content:center;
+  color:#fffdf5;font-weight:900;font-size:13px;letter-spacing:.4px;
+  text-shadow:0 1.5px 0 #593104,0 0 4px rgba(0,0,0,.65);
+  box-shadow:inset 0 1.5px 0 rgba(255,250,220,.65),0 2px 0 #4d2b05
+}
+header h1{
+  font-size:14.5px;font-weight:900;line-height:1.18;margin:0;flex:1;min-width:0;
+  color:#f7fbff;
+  text-shadow:0 2px 0 #1a2532,0 0 5px rgba(12,20,30,.75)
+}
+header h1 small{
+  display:inline-block;margin-left:4px;padding:1px 6px;border-radius:5px;
+  background:rgba(20,30,42,.58);border:1px solid rgba(190,214,238,.34);
+  color:#d5e6f7;font-size:10.5px;font-weight:700;text-shadow:none;vertical-align:middle
+}
+header .hdr-sub{
+  display:block;font-size:11px;font-weight:700;color:#d2e2f2;margin-top:1px;
+  text-shadow:0 1px 0 #1a2532
+}
+header button.act{flex:none;white-space:nowrap;font-size:12px;padding:7px 10px;margin:0}
+
+main{padding:10px 9px;max-width:860px;margin:0 auto}
+section{display:none}section.on{display:block}
+
+/* Игровые глянцевые 3D-кнопки Last Asylum */
+button.act{
+  background:linear-gradient(180deg,#6eb8fc 0%,#4188df 54%,#2e6ec0 100%);
+  color:#fff;
+  border:1.5px solid #1a4173;
+  border-radius:8px;
+  padding:8px 12px;
+  font-weight:800;font-size:12.5px;
+  margin:3px 4px 4px 0;width:auto;cursor:pointer;
+  text-shadow:0 1.5px 0 #163761,0 0 3px rgba(10,24,46,.8);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.48),0 3px 0 #1b467a,0 4px 8px rgba(0,0,0,.34);
+  transition:transform .06s ease
+}
+button.act:active{transform:translateY(2px)}
+button.act.green{
+  background:linear-gradient(180deg,#79cf54 0%,#4ea52e 54%,#39851e 100%);
+  border-color:#1f5210;
+  text-shadow:0 1.5px 0 #1c4a0e;
+  box-shadow:inset 0 1.5px 0 rgba(240,255,224,.52),0 3px 0 #235c12,0 4px 8px rgba(0,0,0,.34)
+}
+button.act.gray{
+  background:linear-gradient(180deg,#627890 0%,#475b70 56%,#38495b 100%);
+  border-color:#202d3a;color:#f1f7fd;
+  text-shadow:0 1.5px 0 #1a2430;
+  box-shadow:inset 0 1.5px 0 rgba(226,240,255,.32),0 3px 0 #1e2a36,0 4px 8px rgba(0,0,0,.32)
+}
+button.act.warn{
+  background:linear-gradient(180deg,#fcd462 0%,#eb9f25 55%,#cf7e10 100%);
+  border-color:#693c06;color:#fff;
+  text-shadow:0 1.5px 0 #5c3305;
+  box-shadow:inset 0 1.5px 0 rgba(255,250,214,.58),0 3px 0 #824a08,0 4px 8px rgba(0,0,0,.36)
+}
+button.act:disabled{opacity:.65;cursor:default;transform:none}
+
+/* Тёмно-стальная верхняя плашка аккаунта / героя с золотой БМ */
+.la-hero-plate{
+  background:linear-gradient(180deg,#2d3f53 0%,#1e2c3b 58%,#17222e 100%);
+  border:2px solid #607994;
+  border-radius:12px;
+  padding:10px 12px;
+  margin-bottom:10px;
+  box-shadow:inset 0 1.5px 0 rgba(225,240,255,.22),0 4px 10px rgba(0,0,0,.42)
+}
+.bm-gold{
+  color:var(--gold);
+  font-weight:900;
+  letter-spacing:.3px;
+  text-shadow:0 2px 0 #4a2606,0 -1px 0 #593008,1px 0 0 #4a2606,-1px 0 0 #4a2606,0 3px 6px rgba(0,0,0,.65)
+}
+.plate-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.plate-name{font-size:15px;font-weight:900;color:#f8fbff;text-shadow:0 1.5px 0 #101820}
+.plate-sub{font-size:11.5px;color:#bdd0e4;margin-top:2px}
+.acc-bm-line{display:flex;align-items:baseline;gap:8px;white-space:nowrap;margin-left:auto}
+.acc-bm-k{font-size:10.5px;color:#b8cce0;font-weight:700}
+.acc-bm-line .bm-gold{font-size:20px}
+@media (max-width:380px){
+  .acc-bm-line{gap:6px}.acc-bm-k{font-size:9.5px}.acc-bm-line .bm-gold{font-size:17px}
+  .plate-kpi{padding:5px 3px}.plate-kpi .v{font-size:12px;white-space:nowrap}
+}
+.acc-badge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:9px;vertical-align:2px;
+  font-size:11.5px;font-weight:900;color:#3a2200;text-shadow:none;
+  background:linear-gradient(180deg,#ffe28a 0%,#f2b632 100%);border:1px solid #fff1bd;box-shadow:0 1px 0 #7a4b06}
+.plate-kpis{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px
+}
+.plate-kpi{
+  background:rgba(15,24,34,.58);
+  border:1px solid rgba(142,172,202,.32);
+  border-radius:8px;padding:5px 7px;text-align:center
+}
+.plate-kpi .k{display:block;font-size:10.5px;color:#a9c0d8;font-weight:700}
+.plate-kpi .v{display:block;font-size:13px;color:#f5f9ff;font-weight:900;margin-top:1px}
+.plate-kpis.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.plate-kpi.tap{cursor:pointer;user-select:none}
+.plate-kpi.tap:hover,.plate-kpi.tap:active{border-color:#f2c14e}
+/* Модальное окно разбивки мощи — как окно «Подробности мощи» в игре */
+.la-modal{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(6,12,20,.62)}
+.la-modal[hidden]{display:none}
+.la-modal-box{width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;margin:0;padding:0;overflow:hidden}
+.la-modal-box .la-sheet-hdr{margin:0;border-radius:11px 11px 0 0;font-size:15px}
+.la-modal-x{flex:none;width:30px;height:30px;border-radius:8px;border:1.5px solid #1b467a;color:#fff;font-size:17px;font-weight:900;line-height:1;cursor:pointer;
+  background:linear-gradient(180deg,#6eb8fc 0%,#3c85dc 58%,#2c6ec0 100%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 2px 0 #194173}
+.la-modal-body{overflow:auto;padding:10px 12px 12px}
+.pw-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pw-total .bm-gold{font-size:22px}
+.pw-about{font-size:12px;color:#3c546d;margin-bottom:8px}
+.pw-item{background:var(--sheet-card);border:1px solid #8ea7c0;border-radius:8px;padding:7px 9px;margin-bottom:6px}
+.pw-item-top{display:flex;justify-content:space-between;gap:8px;font-weight:900;color:#16283a;font-size:13px}
+.pw-item-top .pw-k{color:#31465c}
+.pw-bar{height:5px;border-radius:3px;background:#d3dfeb;margin:5px 0 4px;overflow:hidden}
+.pw-bar i{display:block;height:100%;background:linear-gradient(90deg,#f6c445,#e08f1f)}
+.pw-why{font-size:11.5px;color:#4a6078;line-height:1.35}
+.pw-v{white-space:nowrap;flex:none}
+.pw-share{font-size:10.5px;color:#7a8ea4;font-weight:700;margin-left:6px}
+.pw-item.has-parts .pw-item-top{cursor:pointer}
+.pw-chev{display:inline-block;margin-left:6px;color:#3c85dc;font-size:11px;transition:transform .15s}
+.pw-item.open .pw-chev{transform:rotate(180deg)}
+.pw-parts{display:none;margin-top:6px;border-top:1px dashed #a9bdd2;padding-top:5px}
+.pw-item.open .pw-parts{display:block}
+.pw-part{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-bottom:1px solid #dbe5ef;font-size:12px}
+.pw-part:last-child{border-bottom:0}
+.pw-part-k{font-weight:800;color:#24384d;min-width:0}
+.pw-part-d{display:block;font-weight:600;font-size:10.5px;color:#6a8098}
+.pw-part-v{font-weight:900;color:#16283a;white-space:nowrap;flex:none;text-align:right}
+.pw-part-v.long{white-space:normal;flex:0 1 60%;font-weight:700;font-size:11.5px}
+.pw-parts-sum{font-size:11.5px;font-weight:900;color:#16283a;text-align:right;margin-top:4px}
+.pw-parts-note{font-size:10.5px;color:#6a8098;margin-top:3px;line-height:1.35}
+.pw-where{font-size:11px;color:#6a8098;margin-top:4px}
+
+/* Светлый серебристо-ледяной лист Last Asylum (как окно «Характеристики героя») */
+.la-sheet{
+  background:linear-gradient(180deg,var(--sheet-top) 0%,var(--sheet-bot) 100%);
+  border:2px solid #8ba4be;
+  border-radius:13px;
+  padding:10px;
+  margin-bottom:12px;
+  color:var(--ink);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.78),0 4px 0 #1b2633,0 8px 18px rgba(0,0,0,.38)
+}
+.la-sheet-hdr{
+  margin:-10px -10px 10px;
+  padding:8px 12px;
+  border-radius:10px 10px 0 0;
+  background:linear-gradient(180deg,#556b82 0%,#3f5368 56%,#324355 100%);
+  border-bottom:2px solid #243342;
+  color:#f8fbff;
+  font-size:14px;font-weight:900;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  text-shadow:0 1.5px 0 #18232e;
+  box-shadow:inset 0 1.5px 0 rgba(232,244,255,.35)
+}
+.la-sheet-hdr small{
+  font-size:11px;font-weight:700;color:#d6e6f6;
+  background:rgba(20,30,42,.48);padding:2px 7px;border-radius:10px;border:1px solid rgba(196,220,242,.3)
+}
+
+/* Фирменный разделитель игры ──► Заголовок ◄── */
+.la-divider{
+  display:flex;align-items:center;gap:7px;
+  margin:9px 2px 7px;
+  color:#3c546d;font-size:11.5px;font-weight:900;letter-spacing:.2px;
+  text-shadow:0 1px 0 rgba(255,255,255,.7)
+}
+.la-divider::before,.la-divider::after{
+  content:"";flex:1;height:1.5px;
+  background:linear-gradient(90deg,rgba(104,132,160,.12),#7b97b4)
+}
+.la-divider::after{
+  background:linear-gradient(270deg,rgba(104,132,160,.12),#7b97b4)
+}
+.la-divider span::before{content:"▸ ";color:#6284a8}
+.la-divider span::after{content:" ◂";color:#6284a8}
+
+/* Полоса заголовка секции 1-в-1 как в «Характеристиках героя» с косым номером [1] и синей кнопкой [▼] */
+.la-acc{
+  margin-bottom:6px;
+  border-radius:8px;
+  overflow:hidden;
+  border:1px solid #8ea7c0;
+  background:var(--sheet-card);
+  box-shadow:0 1px 0 rgba(255,255,255,.75)
+}
+.la-acc-hdr{
+  display:flex;align-items:center;gap:7px;
+  padding:6px 7px 6px 8px;
+  background:linear-gradient(180deg,var(--hdr-blue-hi) 0%,var(--hdr-blue-lo) 100%);
+  cursor:pointer;user-select:none;
+  border-bottom:1px solid rgba(114,142,170,.45);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55)
+}
+.la-num{
+  flex:none;min-width:22px;height:19px;padding:0 5px;
+  background:linear-gradient(180deg,#84a6cc 0%,#678ab2 100%);
+  border:1px solid #4f7096;border-radius:4px;
+  transform:skewX(-12deg);
+  display:inline-flex;align-items:center;justify-content:center;
+  color:#f7fbff;font-size:11px;font-weight:900;
+  text-shadow:0 1px 0 rgba(24,42,64,.65)
+}
+.la-num i{font-style:normal;transform:skewX(12deg)}
+.la-acc-title{
+  flex:1;min-width:0;
+  font-size:13px;font-weight:800;color:#1b2c3e;
+  text-shadow:0 1px 0 rgba(255,255,255,.55)
+}
+.la-acc-val{
+  flex:none;font-size:13.5px;font-weight:900;color:#16283a;
+  margin-right:3px;text-shadow:0 1px 0 rgba(255,255,255,.6)
+}
+.la-tri{
+  flex:none;width:24px;height:22px;border-radius:5px;
+  background:linear-gradient(180deg,#70bbfc 0%,#3c87de 58%,#2b6ec0 100%);
+  border:1.5px solid #1b4980;
+  color:#fff;font-size:10.5px;font-weight:900;
+  display:inline-flex;align-items:center;justify-content:center;
+  text-shadow:0 1px 0 #143763;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 1.5px 0 #184070
+}
+.la-acc-body{display:none;padding:5px 10px 7px;background:#eef3f8}
+.la-acc.open .la-acc-body{display:block}
+
+/* Строки источников внутри светлой панели */
+.la-row{
+  display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;
+  padding:4.5px 2px;
+  border-bottom:1px solid #d5e0ec;
+  font-size:12.5px;color:#24374b
+}
+.la-row:last-child{border-bottom:none}
+.la-row .rk small{display:block;font-weight:500;color:#5b7189;font-size:10.5px;margin-top:1px}
+.plate-kpi .s{display:block;font-size:10px;color:#9fb6cf;font-weight:600;margin-top:2px}
+.la-row .rk{color:#31465c;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.la-row .rv{color:#16283a;font-weight:800;max-width:100%;min-width:0;white-space:normal;text-align:right;overflow-wrap:anywhere}
+.la-row.zero .rk,.la-row.zero .rv{color:#7c91a6;font-weight:600}
+.la-subnote{
+  padding:3px 8px 5px 12px;
+  margin:1px 0 3px;
+  background:#e2ebf4;
+  border-left:3px solid #6b95c2;
+  border-radius:0 6px 6px 0;
+  font-size:11.5px;color:#2c435a
+}
+
+/* Внутренние переключатели отрядов / фильтров класса (как вкладки в игре) */
+.la-seg{
+  display:flex;gap:5px;margin-bottom:9px;flex-wrap:wrap
+}
+.la-seg button{
+  flex:1;min-width:72px;cursor:pointer;
+  padding:7px 8px;border-radius:8px;
+  border:1.5px solid #7d97b2;
+  background:linear-gradient(180deg,#c4d3e2 0%,#aebfd1 100%);
+  color:#24384d;font-size:12.5px;font-weight:800;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6)
+}
+.la-seg button.on{
+  background:linear-gradient(180deg,#6eb8fc 0%,#3c85dc 58%,#2c6ec0 100%);
+  border-color:#1b467a;color:#fff;
+  text-shadow:0 1px 0 #143660;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 2px 0 #194173
+}
+
+/* Плитки 5 героев отряда */
+.sq-grid{
+  display:grid;grid-template-columns:repeat(5,minmax(0,92px));gap:6px;justify-content:start;margin-bottom:9px
+}
+@media (max-width:460px){
+  .plate-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plate-kpis.n5{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .plate-kpis.n5 .plate-kpi{grid-column:span 2}
+  .plate-kpis.n5 .plate-kpi:nth-child(n+4){grid-column:span 3}
+  .sq-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+}
+/* Как на экране «Настроить оборону города»: квадратный портрет на фоне цвета редкости, Lv снизу, класс слева сверху */
+.sq-hero{
+  background:none;border:none;padding:0;margin:0;text-align:center;min-width:0;cursor:pointer;
+  color:#1d2f42;font:inherit
+}
+.sq-tile{
+  display:block;position:relative;width:64px;max-width:100%;margin:0 auto;border-radius:8px;overflow:hidden;
+  background:linear-gradient(180deg,#ffd77a 0%,#f2a33a 55%,#d9741f 100%);
+  border:2px solid #fff0bf;box-shadow:0 0 0 1.5px #a5561a,0 2px 4px rgba(0,0,0,.3)
+}
+.sq-hero.ssr .sq-tile{background:linear-gradient(180deg,#d9b6ff 0%,#a970ec 55%,#7a3fcf 100%);border-color:#f0e2ff;box-shadow:0 0 0 1.5px #5b2aa0,0 2px 4px rgba(0,0,0,.3)}
+.sq-hero.sr .sq-tile{background:linear-gradient(180deg,#a9d8ff 0%,#5aa8ef 55%,#2f74c8 100%);border-color:#e1f1ff;box-shadow:0 0 0 1.5px #1f4f8f,0 2px 4px rgba(0,0,0,.3)}
+/* Квадрат без aspect-ratio/inset: их нет в WebView старше Chrome 87–88, плитка схлопывалась в полоску. */
+.sq-tile::before{content:'';display:block;padding-top:100%}
+.sq-tile .sq-ico{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;display:block}
+.sq-tile .sq-ini{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.sq-tile .sq-cls{
+  position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;color:#fff;
+  box-shadow:0 1px 2px rgba(0,0,0,.45)
+}
+.cls-w{background:#b8332a;border:1px solid #f59e96}
+.cls-r{background:#2563ae;border:1px solid #93c5fd}
+.cls-m{background:#247a4d;border:1px solid #86efac}
+.sq-tile .sq-lv{
+  position:absolute;left:0;right:0;bottom:0;padding:1px 3px 2px;font-size:10px;font-weight:900;color:#fff;
+  text-align:left;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.62));text-shadow:0 1px 1px #000
+}
+.sq-hero .sq-nm{
+  display:block;margin-top:4px;font-size:12px;font-weight:900;color:#1d2f42;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.sq-hero .sq-bm{display:block;font-size:11px;font-weight:900;color:#a85f00;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:460px){.sq-hero .sq-nm{font-size:10.5px}.sq-hero .sq-bm{font-size:10px}.sq-hero .sq-bm-k{display:none}.sq-tile .sq-cls{width:15px;height:15px;font-size:9px}}
+@media (max-width:360px){.sq-hero .sq-bm{font-size:9px}.sq-hero .sq-nm{font-size:10px}}
+
+/* Мощь отряда — золотые цифры со скрещёнными мечами, состав раскрывается */
+.sq-power{margin-top:4px}
+.sq-power .la-acc-hdr{background:linear-gradient(180deg,#f4f8fc 0%,#dfe8f1 100%)}
+.sq-pw-ico{
+  flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:#fff;background:radial-gradient(circle at 35% 30%,#ffe7a1,#e0a526 60%,#9a6510);
+  border:1.5px solid #5b7fa6;box-shadow:0 1px 2px rgba(0,0,0,.3)
+}
+.sq-power .la-acc-val{
+  font-size:17px;font-weight:900;color:#ffc531;letter-spacing:.3px;
+  text-shadow:0 1.5px 0 #6b3d00,1px 0 0 #6b3d00,-1px 0 0 #6b3d00,0 -1px 0 #6b3d00
+}
+.sq-power .la-acc-val.nr{font-size:12px;color:#5b7189;text-shadow:none}
+
+/* Сворачиваемый лист */
+.la-fold .la-sheet-hdr{cursor:pointer;user-select:none}
+.la-fold-r{display:flex;align-items:center;gap:7px}
+.la-fold .la-sheet-hdr .la-tri{flex:none}
+.la-fold.collapsed > :not(.la-sheet-hdr){display:none}
+.la-fold.collapsed .la-sheet-hdr{margin-bottom:-10px;border-radius:10px;border-bottom:none}
+
+/* Слоты эпиграфов и доспехов (MR красный / UR золотой / SSR фиолетовый / SR синий) */
+.slot-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 8px
+}
+.eq-card{
+  background:linear-gradient(180deg,#f7fafe 0%,#e3ecf5 100%);
+  border:2px solid #9bb1c8;
+  border-radius:9px;padding:7px 8px;
+  box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(20,35,52,.12)
+}
+.eq-card.mr{border-color:#cf2e3e;background:linear-gradient(180deg,#fff5f6 0%,#f5dfe2 100%)}
+.eq-card.ur{border-color:#d89618;background:linear-gradient(180deg,#fffbf0 0%,#f6ebd2 100%)}
+.eq-card.ssr{border-color:#8b5cf6;background:linear-gradient(180deg,#faf6ff 0%,#ebe2fa 100%)}
+.eq-card.sr{border-color:#3b82f6;background:linear-gradient(180deg,#f3f8ff 0%,#dfeaf9 100%)}
+.eq-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.eq-title{font-size:12px;font-weight:900;color:#1c2c3e}
+.eq-rar{
+  font-size:10px;font-weight:900;padding:1px 5px;border-radius:4px;color:#fff
+}
+.eq-rar.mr{background:#be1e2d}
+.eq-rar.ur{background:#c6810d}
+.eq-rar.ssr{background:#7c3aed}
+.eq-rar.sr{background:#2563eb}
+.eq-meta{font-size:11px;color:#3d536a;font-weight:700;margin-top:2px}
+.eq-sub{font-size:11px;color:#274059;margin-top:3px;line-height:1.32}
+
+/* Карточка героя в списке вкладки «Герои» */
+.hcard{
+  background:linear-gradient(180deg,#e6eef6 0%,#d2dde9 100%);
+  border:2px solid #8ea6bf;
+  border-radius:12px;
+  margin-bottom:9px;
+  overflow:hidden;
+  color:var(--ink);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8),0 3px 0 #1b2633,0 5px 12px rgba(0,0,0,.32)
+}
+.hcard.ur{border-color:#d89b22}
+.hcard.ssr{border-color:#8f65e8}
+.hcard-head{
+  background:linear-gradient(180deg,#2b3d50 0%,#1f2d3c 100%);
+  padding:8px 10px;
+  color:#f5f9ff;
+  cursor:pointer;
+  border-bottom:1.5px solid #4d647d
+}
+.hcard-row1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.h-rank{
+  font-size:11px;font-weight:900;color:#dce8f5;
+  background:rgba(12,20,30,.55);border:1px solid rgba(172,198,224,.35);
+  border-radius:5px;padding:1px 5px
+}
+.h-ico{width:34px;height:34px;border-radius:50%;flex:0 0 auto;border:2px solid rgba(255,255,255,.35);background:#141d27;object-fit:cover}
+.hcard.ur .h-ico{border-color:#eab02e}
+.hcard.ssr .h-ico{border-color:#a66cff}
+.h-name{min-width:0;overflow-wrap:anywhere;font-size:14.5px;font-weight:900;color:#fff;text-shadow:0 1.5px 0 #111922}
+.h-bm-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+.hcard-row2{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  flex-wrap:wrap;margin-top:5px;font-size:11.5px;color:#c7d8ea
+}
+.hcard-gears{
+  display:flex;gap:4px;flex-wrap:wrap;padding:6px 10px;
+  background:linear-gradient(180deg,#d8e3ee 0%,#cad7e4 100%);
+  border-bottom:1px solid #b3c4d6
+}
+.gchip{
+  font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:5px;
+  background:#eef4fa;border:1px solid #9db2c8;color:#223548
+}
+.gchip.mr{background:#fde8ea;border-color:#d44250;color:#7f1320}
+.gchip.ur{background:#fef5df;border-color:#d89618;color:#6e4504}
+.gchip.ssr{background:#f2ebfe;border-color:#8b5cf6;color:#4a1d96}
+.gchip.sk-max{background:#dcfce7;border-color:#22a05b;color:#124d2c}
+.gchip.sk-grow{background:#fef3c7;border-color:#d98b14;color:#6b3f04}
+.gchip.awk{background:#ffedd5;border-color:#ea580c;color:#7c2d12}
+.hcard-body{display:none;padding:9px}
+.hcard.open .hcard-body{display:block}
+
+/* Акценты роли, тира, боевых навыков и пробуждения */
+.sk-tier{
+  font-size:10px;font-weight:900;padding:1px 6px;border-radius:4px;
+  letter-spacing:.2px;border:1px solid transparent
+}
+.sk-tier.t-s{background:linear-gradient(180deg,#ffdf6b 0%,#df9312 100%);border-color:#ffe999;color:#3d2003;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+.sk-tier.t-a{background:linear-gradient(180deg,#60a5fa 0%,#2563eb 100%);border-color:#93c5fd;color:#fff}
+.sk-tier.t-b{background:linear-gradient(180deg,#8b9bb0 0%,#556980 100%);border-color:#b7c6d8;color:#f8fbff}
+.sk-tier.t-c{background:#475569;border-color:#94a3b8;color:#e2e8f0}
+.sk-role-tag{
+  font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;
+  background:rgba(15,25,36,.62);border:1px solid rgba(182,208,234,.38);color:#e6f1fc
+}
+.sk-role-card{
+  background:linear-gradient(180deg,#f8fbff 0%,#e5eef7 100%);
+  border:1.5px solid #95aec7;border-radius:10px;padding:8px 10px;margin:4px 0 8px;
+  box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(20,35,52,.10)
+}
+.sk-role-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.sk-kpis{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 6px}
+.sk-kpi{
+  font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;
+  background:#dce8f4;border:1px solid #9cb4cc;color:#1d334a
+}
+.sk-summary{font-size:11.8px;color:#1e3246;line-height:1.36;margin-bottom:5px}
+.sk-prio-box{
+  background:linear-gradient(180deg,#fffbeb 0%,#fef1c7 100%);
+  border:1.5px solid #d99b26;border-radius:8px;padding:6px 8px;
+  font-size:11.5px;color:#4a2c04;line-height:1.35;margin-top:5px
+}
+.sk-advice-box{
+  background:linear-gradient(180deg,#ecfdf5 0%,#d5f5e5 100%);
+  border:1.5px solid #34a86c;border-radius:8px;padding:6px 8px;
+  font-size:11.5px;color:#114229;line-height:1.35;margin-top:5px
+}
+.sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 8px}
+@media (max-width:410px){.sk-grid{grid-template-columns:minmax(0,1fr)}}
+.sk-card{
+  background:linear-gradient(180deg,#f9fcff 0%,#e6eff8 100%);
+  border:1.5px solid #9cb3cb;border-radius:9px;padding:7px 8px;
+  box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(20,35,52,.11);
+  display:flex;flex-direction:column;gap:4px
+}
+.sk-card.ew4{border-color:#d89618;background:linear-gradient(180deg,#fffcf2 0%,#f7ecd1 100%)}
+.sk-card.locked{opacity:.78;background:linear-gradient(180deg,#edf2f7 0%,#dde5ee 100%)}
+.sk-card.wide{grid-column:1 / -1}
+.sk-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:5px}
+.sk-title{min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:900;color:#182a3c;line-height:1.22}
+.sk-lv{
+  flex:none;font-size:10.5px;font-weight:900;padding:1.5px 6px;border-radius:5px;
+  background:#24384d;color:#f8fbff;max-width:100%;white-space:normal;overflow-wrap:anywhere
+}
+.sk-lv.max{background:#1b6b3f;color:#ecfdf5}
+.sk-lv.ew4{background:#b87209;color:#fffbeb}
+.sk-submeta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:10.5px;font-weight:800;color:#445c75}
+.sk-stars{color:#c98209;letter-spacing:.5px;font-size:11.5px;font-weight:900}
+.sk-dmg-phys{color:#b44708}
+.sk-dmg-eng{color:#0b6bcb}
+.sk-bar{height:5px;border-radius:4px;background:#cbd8e6;overflow:hidden;margin:1px 0}
+.sk-bar > i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#3b82f6 0%,#16a34a 100%)}
+.sk-val-pill{
+  background:#e0f5e9;border:1px solid #57b884;border-radius:6px;
+  padding:3px 6px;font-size:11px;font-weight:800;color:#11462b;line-height:1.28
+}
+.sk-desc{font-size:11px;color:#253b52;line-height:1.32}
+.sk-stars-list{border-top:1px dashed #b5c7da;padding-top:4px;margin-top:2px;font-size:10.3px;line-height:1.3;color:#3b526b}
+.sk-st-row.done{color:#14532d;font-weight:700}
+.sk-st-row.ew{color:#784504;font-weight:700}
+.sk-st-row.off{color:#647a91}
+.awk-card{
+  background:linear-gradient(180deg,#fffaf2 0%,#f5e8d3 100%);
+  border:1.5px solid #d59224;border-radius:10px;padding:8px 10px;margin:6px 0 8px
+}
+.awk-ms{
+  font-size:11px;line-height:1.33;padding:4px 6px;border-radius:6px;margin-top:4px;
+  background:rgba(255,255,255,.62);border:1px solid #dec393;color:#422c09
+}
+.awk-ms.done{background:#dcfce7;border-color:#48b078;color:#124429}
+.awk-ms.next{background:#fef3c7;border-color:#d98b14;color:#5c3404}
+
+/* Бейджи свежести и теги */
+.badge{
+  display:inline-block;font-size:10.5px;font-weight:800;
+  padding:1.5px 6px;border-radius:10px;vertical-align:middle
+}
+.badge.ok{background:#22663e;border:1px solid #6ee7a8;color:#e6fffa}
+.badge.snap{background:#344a61;border:1px solid #8eaccc;color:#e2eefb}
+.badge.warn{background:#734c10;border:1px solid #fbd361;color:#fef9c3}
+
+.pill{
+  display:inline-block;
+  background:#e8f0f8;border:1px solid #96aec7;color:#1e3146;
+  border-radius:14px;padding:3px 9px;margin:2px;font-size:12px;font-weight:700
+}
+.pill.g{background:#cfeee0;border-color:#42a873;color:#114229}
+.pill.o{background:#fdf0cc;border-color:#d99a25;color:#5e3b04}
+.pill.b{background:#daeafa;border-color:#5b9bd5;color:#153a63}
+
+/* Поля ввода на светлых карточках */
+input,select,textarea{
+  background:#f7fafe;border:1.5px solid #8ea7c0;color:#1b2c3e;
+  border-radius:8px;padding:8px 10px;font-size:13.5px;width:100%;font-weight:600
+}
+input::placeholder,textarea::placeholder{color:#6d849c;font-weight:500}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#357dd2;background:#fff}
+.row{display:flex;gap:6px;align-items:center;margin-bottom:6px}.row input{flex:1;min-width:0}
+.row .del{
+  background:#fde8ea;border:1px solid #df6b77;border-radius:7px;
+  color:#991b1b;font-size:13px;font-weight:900;padding:5px 8px;cursor:pointer
+}
+.muted{color:var(--ink-dim);font-size:12px}
+.list-item{
+  background:#eef3f8;border:1px solid #9cb3ca;border-radius:8px;
+  padding:8px 10px;margin-bottom:6px;color:var(--ink)
+}
+details{
+  background:#e7eff7;border:1px solid #9ab1c8;border-radius:9px;
+  padding:7px 9px;margin-bottom:7px;color:var(--ink)
+}
+details summary{cursor:pointer;font-weight:800;color:#1b2c3e}
+.cnt{
+  display:inline-block;padding:1px 6px;border-radius:9px;
+  background:#d2e1f0;color:#213a54;font-size:11px;font-weight:800;margin-left:4px
+}
+#status,.status-banner{
+  margin:6px 0;padding:8px 10px;border-radius:8px;
+  background:#eef4fa;border:1.5px solid #7ea4cb;color:#17324d;
+  font-size:12.5px;font-weight:700;display:none
+}
+
+/* Нижняя панель разделов приложения */
+nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:20;
+  display:flex;align-items:stretch;gap:5px;
+  background:linear-gradient(180deg,rgba(26,37,49,.95) 0%,#151f2a 100%);
+  border-top:2.5px solid #526982;
+  padding:6px 8px;
+  padding:6px 8px max(6px,env(safe-area-inset-bottom));
+  box-shadow:0 -5px 16px rgba(0,0,0,.52)
+}
+nav button{
+  flex:1;min-width:0;min-height:52px;cursor:pointer;
+  background:linear-gradient(180deg,#475b70 0%,#334456 100%);
+  border:1.5px solid #67809a;border-bottom-color:#23303e;
+  color:#d2e2f2;
+  font-size:12px;font-weight:800;
+  padding:8px 4px;
+  border-radius:10px 10px 4px 4px;
+  text-shadow:0 1.5px 0 rgba(12,20,28,.75);
+  box-shadow:inset 0 1.5px 0 rgba(224,240,255,.24)
+}
+nav button b{display:block;font-size:12px;font-size:clamp(10px,2.8vw,13px);font-weight:900;line-height:1.2;overflow-wrap:break-word}
+nav button span{display:block;font-size:9px;font-size:clamp(8px,2.2vw,10px);opacity:.88;margin-top:1px}
+nav button.on{
+  background:linear-gradient(180deg,#f1f6fb 0%,#d7e3ef 64%,#c3d3e3 100%);
+  border-color:#ffffff;border-bottom-color:#a5bbd0;
+  color:#1a2b3c;
+  transform:translateY(-4px);
+  text-shadow:0 1px 0 rgba(255,255,255,.8);
+  box-shadow:inset 0 2px 0 #fff,0 4px 10px rgba(0,0,0,.45)
+}
+nav button.on span{color:#3c556e;opacity:1}
 </style>
 </head>
 <body>
+
 <header>
-  <span class="brand-mark">LA</span>
-  <h1>Помощник Last Asylum <small id="ver">v1.0.5</small></h1>
-  <button class="act gray" id="ovbtn" style="margin:0">🎮 В игру</button>
+  <div class="brand-mark" aria-hidden="true">LA</div>
+  <h1>
+    Помощник Last Asylum <small id="ver">v1.0.74</small>
+  </h1>
+  <button class="act" id="ovbtn">В игру</button>
 </header>
+
 <main>
-<section id="s-guide">
-  <div class="card"><h2>📚 Справочник</h2>
-    <input class="search" id="q" placeholder="🔍 поиск по справочнику…">
-    <div id="qres"></div>
-  </div>
-  <div class="card"><h2>👑 Короли Демонов (Демон-мародёры)</h2><div id="dks"></div>
-    <div class="muted">Первая цифра ID героя = класс: 1 Воин · 2 Колдун · 3 Рейнджер. Бонус к урону даёт контр-класс и сезонные эксклюзивки.</div></div>
-  <div class="card"><h2>🦸 Герои (по сезону 2)</h2><div id="heroes"></div></div>
-  <div class="card"><h2>⚔️ Классы и роли</h2>
-    <div id="classes"></div>
-    <div class="muted">Роли отряда: Танк держит удар · Урон бьёт · Поддержка лечит/бустит.</div></div>
-  <div class="card"><h2>🎽 Слоты снаряжения (16)</h2><div id="gear"></div></div>
-  <div class="card"><h2>🏗 Здания</h2><div id="blds"></div></div>
-  <div class="card"><h2>🔬 Технологии (Колледж)</h2><div id="techs"></div></div>
-  <div class="card"><h2>❄️ Сезон 2 «Ледниковая эпоха»</h2>
-    <div class="list-item">🧊 Даты начала и окончания зависят от сервера: проверяй таймер в игре</div>
-    <div class="list-item">🔥 <b>Пылающая печь</b> (здание 2009): Выкл → Горение → Перегрузка; авто-розжиг; печь альянса общая</div>
-    <div class="list-item">⛏ <b>Уголь</b> = опорные пункты (рудники 2001–2005); <b>Огненные кристаллы</b> = города (столпы 2006–2008) → идут в рейтинг</div>
-    <div class="list-item">⚖️ Фракции: <b>Порядок</b> vs <b>Нирвана</b></div>
-    <div class="list-item">🏰 Цитадели: приспешники → <b>Ледяной бегемот</b> (вирус → Сопротивление)</div>
-    <div class="list-item">👑 Лорд до 60 ур., дерево навыков сезона сбрасывается с возвратом очков</div>
-    <div class="list-item">🗓 Войны: объявление <b>вт/пт</b>, бои <b>ср/сб</b></div>
-    <h3>Словарь сезона (из конфигов)</h3><div id="s2"></div></div>
-</section>
+  <div id="status"></div>
 
-<section id="s-timer">
-  <div class="card"><h2>⏱ Таймеры</h2>
-    <div id="cal"></div>
-    <h3>Мои таймеры</h3>
-    <div id="myt"></div>
-    <div class="row"><input id="tname" placeholder="Название (возврат войск, щит…)"><input id="tdate" type="datetime-local" style="flex:0 0 46%"></div>
-    <button class="act" onclick="addTimer()">➕ Добавить</button>
-  </div>
-</section>
-
-<section id="s-opt">
-  <div class="card"><h2>🎯 Оптимайзер урона по Королю Демонов</h2>
-    <label class="muted">Какой Король Демонов?</label>
-    <select id="dktype">
-      <option value="Воин">Воин (ID 64…)</option>
-      <option value="Рейнджер">Рейнджер (ID 54…)</option>
-      <option value="Колдун">Колдун (ID 44…)</option>
-    </select>
-    <button class="act" onclick="optRun()">Посчитать</button>
-    <div id="optout"></div>
-    <div class="muted">v1 — правила контр-классов и сезонных приоритетов. Точный расчёт «что на кого надеть» ассистент делает по скринам шмота (пришли через Скан или чат).</div>
-  </div>
-  <div class="card"><h2>🎽 Приоритет слотов под босса</h2>
-    <div class="muted">Общий порядок усиления урона по боссу:</div>
-    <div class="pill o">Брошь (урон)</div><div class="pill o">Перо (крит)</div><div class="pill o">Амулет (атака)</div><div class="pill o">Наручи</div><div class="pill b">Остальные — выживание/ресурсы</div>
-    <div class="muted" style="margin-top:6px">Точные статы каждого слота уточняются по сканам инвентаря.</div>
-  </div>
-</section>
-
-<section id="s-prof">
-  <div class="card"><h2>👤 Профиль аккаунта</h2>
-    <div class="muted">Данные профиля сохраняются на устройстве. Снимки отправляются отдельно одним архивом после подтверждения.</div>
-    <h3>🏰 Здания (имя = уровень)</h3><div id="pb"></div>
-    <button class="act gray" onclick="addRow('pb')">➕ здание</button>
-    <h3>🦸 Герои (имя = ур./★)</h3><div id="ph"></div>
-    <button class="act gray" onclick="addRow('ph')">➕ герой</button>
-    <h3>⚔️ Войска (тип = количество)</h3><div id="pt"></div>
-    <button class="act gray" onclick="addRow('pt')">➕ войско</button>
-    <h3>🎁 Ресурсы / заметки</h3>
-    <textarea id="pres" rows="4" placeholder="ускорения, ключи, осколки, уголь/кристаллы…"></textarea>
-    <h3>🏆 VIP / прочее</h3>
-    <textarea id="pvip" rows="2" placeholder="VIP ур., эпоха, альянс, должность…"></textarea>
-    <div style="margin-top:10px">
-      <button class="act" onclick="saveProfile(true)">💾 Сохранить</button>
+  <!-- ==================== КАРТА ПРОФИЛЯ ==================== -->
+  <section id="s-map" class="on" aria-label="Карта профиля">
+    <div class="la-hero-plate">
+      <div class="plate-top">
+        <div>
+          <div class="plate-name" id="acc-name">Мой аккаунт</div>
+          <div class="plate-sub" id="acc-fresh-line">Данные аккаунта не считаны</div>
+        </div>
+        <div class="acc-bm-line">
+          <span class="acc-bm-k">ОБЩАЯ БМ АККАУНТА</span>
+          <span class="bm-gold" id="acc-bm">Не считано</span>
+        </div>
+      </div>
+      <div id="cnn-scan-summary" class="plate-sub" style="margin-top:6px;color:#bbf7d0;display:none"></div>
+      <div class="plate-kpis n5" id="acc-kpis">
+        <div class="plate-kpi"><span class="k">Герой</span><span class="v">Не считано</span></div>
+        <div class="plate-kpi"><span class="k">Солдат</span><span class="v">Не считано</span></div>
+        <div class="plate-kpi"><span class="k">Здание</span><span class="v">Не считано</span></div>
+        <div class="plate-kpi"><span class="k">Технология</span><span class="v">Не считано</span></div>
+        <div class="plate-kpi"><span class="k">Ворон</span><span class="v">Не считано</span></div>
+      </div>
     </div>
-    <div id="status"></div>
-  </div>
-</section>
 
-<section id="s-scan" class="on">
-  <div class="card"><h2>📸 Чек-лист сканов для ассистента</h2>
-    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Список героев для съёмки не подтверждает состав аккаунта. Кнопка «Отправить» без дополнительного подтверждения отправляет все ожидающие снимки в приватный репозиторий и после подтверждения удаляет копии Помощника. Оригиналы из галереи остаются. Проверь, что на снимках нет паролей и кодов.</div>
-    <div id="cl" style="margin-top:8px"></div>
-    <div style="margin-top:10px">
-      <button class="act warn" onclick="doUpload()">📤 Отправить архив снимков</button>
-      <button class="act gray" onclick="AH.exportScans()">💾 Сохранить ZIP локально</button>
-      <button class="act gray" onclick="if(confirm('Сбросить все галочки? Скрины останутся.')){CL_STATE={};saveCL();renderCl()}">♻️ Сброс галочек</button>
+    <div class="la-modal" id="acc-modal" hidden role="dialog" aria-modal="true" aria-labelledby="acc-modal-title">
+      <div class="la-sheet la-modal-box">
+        <div class="la-sheet-hdr"><span id="acc-modal-title">Подробности мощи</span><button type="button" class="la-modal-x" id="acc-modal-x" aria-label="Закрыть">✕</button></div>
+        <div class="la-modal-body" id="acc-modal-body"></div>
+      </div>
     </div>
-    <div id="status"></div>
-  </div>
-</section>
+
+    <!-- Назначения отрядов из обхода -->
+    <div class="la-sheet la-fold" id="squad-sheet">
+      <div class="la-sheet-hdr" id="squad-sheet-hdr" role="button" aria-expanded="true">
+        <span>Боевые отряды</span>
+        <span class="la-fold-r"><small id="sq-hdr-badge">Отряды 1–4</small><span class="la-tri" id="squad-sheet-tri">▲</span></span>
+      </div>
+
+      <div class="la-seg" id="squad-tabs">
+        <button type="button" data-sq="1" class="on">Отряд 1</button>
+        <button type="button" data-sq="2">Отряд 2</button>
+        <button type="button" data-sq="3">Отряд 3</button>
+        <button type="button" data-sq="4">Отряд 4</button>
+      </div>
+
+      <div id="squad-view"></div>
+    </div>
+
+    <div class="la-hero-plate" id="profile-heroes">
+      <div class="plate-top">
+        <div>
+          <div class="plate-name">Герои аккаунта и разбор всех параметров</div>
+          <div class="plate-sub" id="cnn-heroes-meta">Загрузка карточек героев…</div>
+        </div>
+        <button class="act gray" onclick="switchTab('scripts')">К скриптам</button>
+      </div>
+    </div>
+
+    <div class="la-sheet">
+      <div class="la-sheet-hdr">
+        <span>Ростер героев (по БМ)</span>
+      </div>
+
+      <div class="la-seg" id="hero-cls-filter">
+        <button type="button" data-cls="all" class="on">Все</button>
+        <button type="button" data-cls="Воин">Воины</button>
+        <button type="button" data-cls="Рейнджер">Рейнджеры</button>
+        <button type="button" data-cls="Колдун">Колдуны</button>
+      </div>
+
+      <div class="row" style="margin-bottom:9px">
+        <input id="hero-search" placeholder="Поиск героя по имени (Марлена, Даскал, Артур…)">
+      </div>
+
+      <div id="cnn-heroes-list"></div>
+    </div>
+
+    <!-- Глобальные усилители аккаунта -->
+    <div class="la-sheet">
+      <div class="la-sheet-hdr">
+        <span>Глобальные усилители аккаунта</span>
+        <small>действуют на всех героев</small>
+      </div>
+
+      <div class="muted" id="acc-boosters">Ворон, лаборатория, реликвии, здания, статуи, зал чести, клиника, VIP и выжившие: не считано.</div>
+    </div>
+
+    <!-- Подбор контр-класса на Короля Демонов + календарь + заметки профиля -->
+    <div class="la-sheet">
+      <div class="la-sheet-hdr">
+        <span>Полезные инструменты и заметки</span>
+        <small>Король Демонов · Таймеры · Заметки</small>
+      </div>
+
+      <details>
+        <summary>Подбор класса под Короля Демонов (Воин скверны)</summary>
+        <div style="margin-top:8px">
+          <div class="row">
+            <select id="dktype">
+              <option value="Воин">Босс: Воин (уязвим к Рейнджерам +50%)</option>
+              <option value="Рейнджер">Босс: Рейнджер (уязвим к Колдунам +50%)</option>
+              <option value="Колдун">Босс: Колдун (уязвим к Воинам +50%)</option>
+            </select>
+            <button class="act" onclick="optRun()">Подобрать</button>
+          </div>
+          <div id="optout"></div>
+          <div id="dks" style="margin-top:6px"></div>
+        </div>
+      </details>
+
+      <details>
+        <summary>Календарь событий и свои таймеры</summary>
+        <div style="margin-top:8px">
+          <div id="cal"></div>
+          <div class="row" style="margin-top:8px">
+            <input id="tname" placeholder="Таймер (напр. Щит / Печь)">
+            <input id="tdate" type="datetime-local">
+            <button class="act" onclick="addTimer()">＋</button>
+          </div>
+          <div id="myt"></div>
+        </div>
+      </details>
+
+      <details id="s-guide">
+        <summary>Справочник игры (здания, технологии, строки сезона)</summary>
+        <div style="margin-top:8px">
+          <input id="q" placeholder="Поиск по справочнику…" style="margin-bottom:8px">
+          <div id="classes" style="margin-bottom:6px"></div>
+          <div id="heroes" style="display:none"></div>
+          <div id="gear" style="margin-bottom:6px"></div>
+          <div id="blds"></div>
+          <div id="techs"></div>
+          <div id="s2"></div>
+        </div>
+      </details>
+
+      <details>
+        <summary>Ручные заметки профиля (сохраняются локально)</summary>
+        <div style="margin-top:8px">
+          <div class="muted" style="margin-bottom:4px">Здания</div>
+          <div id="pb"></div>
+          <button class="act gray" onclick="addRow('pb','','')">＋ Здание</button>
+          <div class="muted" style="margin:8px 0 4px">Герои</div>
+          <div id="ph"></div>
+          <button class="act gray" onclick="addRow('ph','','')">＋ Герой</button>
+          <div class="muted" style="margin:8px 0 4px">Войска</div>
+          <div id="pt"></div>
+          <button class="act gray" onclick="addRow('pt','','')">＋ Войска</button>
+          <div class="row" style="margin-top:8px">
+            <input id="pres" placeholder="Ресурсы / ускорения">
+            <input id="pvip" placeholder="VIP / заметка" style="flex:0 0 38%">
+          </div>
+          <button class="act green" onclick="saveProfile(false)">Сохранить заметки</button>
+        </div>
+      </details>
+
+    </div>
+  </section>
+
+  <!-- ==================== НАСТРОЙКИ ==================== -->
+  <section id="s-settings" aria-label="Настройки">
+    <div class="la-sheet" id="app-settings">
+      <div class="la-sheet-hdr"><span>Настройки приложения</span><small>обновление и отправка</small></div>
+      <p class="muted">Подключение GitHub и параметры отправки открываются в отдельном окне приложения.</p>
+      <button class="act gray" id="upload-settings-button" onclick="AH.uploadSettings()">Токен / Репозиторий GitHub</button>
+      <button class="act gray" id="updbtn" onclick="window.triggerUpdateApk()">Обновить</button>
+    </div>
+    <div class="la-sheet" id="script-settings">
+      <div class="la-sheet-hdr"><span>Настройки скриптов</span><small>для следующего запуска</small></div>
+      <label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px;cursor:pointer">
+        <input type="checkbox" id="hero-script-cleanup" checked style="width:20px;min-width:20px;height:20px;margin:2px 0">
+        <span>Удалять скриншоты успешных шагов</span>
+      </label>
+      <div class="la-subnote">Снимки успешного героя удаляются уже во время обхода — как только на карточке подтверждён следующий герой; остальные успешные снимки — после завершения или остановки обхода. Для таблицы характеристик и навыков дополнительно требуется успешное завершение чтения героя. Ошибки и неподтверждённые шаги сохраняются для отчёта, текст и данные героев остаются. Без галочки — снимки не удаляются до отправки. Настройка действует со следующего запуска скрипта через «Скрипт ▼ → Обход героев» в игре.</div>
+      <div id="script-settings-status" role="status" class="muted"></div>
+      <div class="la-subnote" id="recognition-auto-mode" style="margin-top:12px">Разрешение модели экрана выбирается автоматически: если 96 × 128 не даёт уверенного ответа, Помощник проверяет тот же кадр на 144 × 192 и 192 × 256. Если дополнительные ответы противоречат друг другу, нажатия по ним не разрешаются; после согласованного ответа нужен новый подтверждающий кадр. Перезапускать обход и выбирать разрешение вручную не нужно.</div>
+    </div>
+    <div class="la-sheet" id="storage-diagnostics">
+      <div class="la-sheet-hdr"><span>Служебная диагностика</span><small>хранилище</small></div>
+      <button class="act gray" onclick="testEquipmentStorage()">Проверить хранилище доспехов</button>
+      <div id="equipment-test-result" class="muted" style="margin:6px 0"></div>
+    </div>
+  </section>
+
+  <!-- ==================== СКРИПТЫ ==================== -->
+  <section id="s-scripts" aria-label="Скрипты">
+    <div class="la-sheet" id="scripts-list" style="margin-bottom:14px">
+      <div class="la-sheet-hdr"><span>Скрипты</span><small>1 доступен</small></div>
+      <div class="plate-top">
+        <div><b>Скрипт → Обход героев</b><div class="muted">Обход героев, характеристик, навыков и снаряжения</div></div>
+        <button type="button" class="act" onclick="window.triggerGoToGame()">В игру</button>
+      </div>
+      <p class="muted">Запуск: «В игру» → на плашке Помощника «Скрипт ▼» → «Обход героев». Переход в игру сам по себе не запускает обход.</p>
+      <button type="button" class="act gray" onclick="switchTab('settings')">Настройки скриптов</button>
+    </div>
+
+    <div class="la-sheet" id="script-reports">
+      <div class="la-sheet-hdr"><span>Отчёты шагов скриптов</span><small>наблюдения и действия</small></div>
+      <button class="act gray" onclick="refreshDecisionReports()">Обновить отчёты шагов</button>
+      <div id="decision-report-list"></div>
+      <div id="decision-report-content" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <!-- ==================== СКАНЫ И ОТПРАВКА ==================== -->
+  <section id="s-scan" aria-label="Скан и отправка">
+    <div class="la-hero-plate">
+      <div class="plate-top">
+        <div>
+          <div class="plate-name">Обновление данных и отправка в GitHub</div>
+          <div class="plate-sub">Ручные снимки, видео и отправка материалов. Автоматический обход и отчёты шагов — на вкладке «Скрипты».</div>
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <button class="act" onclick="window.triggerGoToGame()">🎮 В игру (плашка)</button>
+        <button class="act green" onclick="doUpload()">📤 Отправить в GitHub</button>
+        <button class="act gray" onclick="AH.exportScans()">📦 Сохранить ZIP</button>
+        <button class="act gray" onclick="switchTab('settings')">Настройки отправки</button>
+      </div>
+    </div>
+
+    <!-- Чек-лист ручных снимков -->
+    <div class="la-sheet">
+      <div class="la-sheet-hdr">
+        <span>Чек-лист ручных снимков</span>
+        <small>что снять кнопкой «Снимок» / «Видео»</small>
+      </div>
+      <div id="cl"></div>
+    </div>
+  </section>
 </main>
-<nav>
-  <button data-t="guide"><b>📚</b>Справ.</button>
-  <button data-t="timer"><b>⏱</b>Таймеры</button>
-  <button data-t="opt"><b>🎯</b>Босс</button>
-  <button data-t="prof"><b>👤</b>Профиль</button>
-  <button data-t="scan" class="on"><b>🔍</b>Скан</button>
+
+<nav aria-label="Основные разделы">
+  <button data-t="map" class="on" aria-current="page"><b>Карта профиля</b><span>Аккаунт · Герои</span></button>
+  <button data-t="settings"><b>Настройки</b><span>Приложение</span></button>
+  <button data-t="scripts"><b>Скрипты</b><span>Обход · Отчёты</span></button>
+  <button data-t="scan"><b>Скан и отправка</b><span>Материалы</span></button>
 </nav>
+
 <script>
-/* Безопасный мост: в APK — AndroidHost, в браузере — fallback (XHR к helper_data.json) */
+/* Безопасный мост: в APK — AndroidHost, в браузере — fallback */
 const AH = (typeof AndroidHost !== 'undefined') ? AndroidHost : {
   loadData(){ try { const x=new XMLHttpRequest(); x.open('GET','helper_data.json',false); x.send(); return x.responseText||'{}'; } catch(e){ return '{}'; } },
   saveProfile(){ return false; }, loadProfile(){ return ''; }, getScans(){ return '[]'; },
+  getVerifiedHeroes(){ return JSON.stringify({ok:true,cnn_count:0,total_count:0,heroes:[]}); },
+  testEquipmentStorage(){ return 'Проверка доступна только в приложении.'; },
+  reportSessions(){ return JSON.stringify({ok:true,sessions:[]}); }, reportSteps(){ return JSON.stringify({ok:false}); }, reportImage(){ return ''; }, exportDecisionReport(){},
   makeScan(){ return false; }, makeScanFor(){ return false; }, pickScreenshot(){ return false; }, pickFor(){ return false; },
-  toggleOverlay(){ return false; }, overlayRunning(){ return false; }, uploadToGithub(){}, uploadSettings(){}, exportScans(){}, toast(s){ console.log(s); }
+  toggleOverlay(){ return false; }, overlayRunning(){ return false; }, uploadToGithub(){}, uploadSettings(){}, exportScans(){}, updateApk(){ return false; }, toast(s){ console.log(s); }
 };
 let D = {};
 try { D = JSON.parse(AH.loadData()); } catch(e) { D = {}; }
 
-/* ---------- навигация ---------- */
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
-  document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on');
-  document.getElementById('s-'+b.dataset.t).classList.add('on');
-  if (b.dataset.t==='scan') renderScans();
+function initScriptSettings(){
+  const checkbox = document.getElementById('hero-script-cleanup');
+  const status = document.getElementById('script-settings-status');
+  if (!checkbox) return;
+  checkbox.checked = true;
+  try {
+    if (typeof AH.heroScriptCleanupEnabled === 'function') checkbox.checked = AH.heroScriptCleanupEnabled() !== false;
+  } catch(e) { if (status) status.textContent = 'Не удалось прочитать настройку.'; }
+  checkbox.onchange = function(){
+    const enabled = checkbox.checked;
+    let saved = false;
+    try { saved = !!(AH.setHeroScriptCleanupEnabled && AH.setHeroScriptCleanupEnabled(enabled)); } catch(e) {}
+    if (!saved) checkbox.checked = !enabled;
+    if (status) status.textContent = saved
+      ? 'Сохранено. Применится при следующем запуске скрипта.'
+      : 'Не удалось сохранить настройку. Изменение отменено.';
+  };
+}
+initScriptSettings();
+
+window.triggerGoToGame = function(){
+  AH.toggleOverlay();
+  setTimeout(function(){
+    const btn = document.getElementById('ovbtn');
+    if (btn) btn.textContent = 'В игру';
+  }, 300);
+};
+
+window.triggerUpdateApk = function(){
+  if (AH.updateApk) AH.updateApk();
+};
+
+window.onUpdateStatus = function(text, busy, err){
+  const btn = document.getElementById('updbtn');
+  if (btn) {
+    btn.disabled = !!busy;
+    btn.textContent = busy ? (text && text.indexOf('⬇') === 0 ? text.split('(')[0].trim() : 'Проверка…') : 'Обновить';
+  }
+  if (typeof setStatus === 'function' && text) setStatus(text, !err);
+};
+
+/* Справочные аккордеоны */
+document.querySelectorAll('[data-static-acc]').forEach(function(acc){
+  const hdr = acc.querySelector('.la-acc-hdr');
+  if (!hdr) return;
+  hdr.onclick = function(){
+    const open = acc.classList.toggle('open');
+    const tri = hdr.querySelector('.la-tri');
+    if (tri) tri.textContent = open ? '▲' : '▼';
+  };
 });
 
-/* ---------- справочник ---------- */
-function esc(s){return String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
+/* ---------- Разделы аккаунта ----------
+   Источник — только мост getAccountObservations(): Помощник заполняет его сам, читая окна игры
+   (снимок окна «Подробности мощи» → пять частей мощи). Пока ничего не прочитано — «Не считано».
+   Никаких значений по умолчанию: не пришло — не показываем. */
+function accObsText(v, max){
+  return (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, max || 160) : '';
+}
+function readAccountObservations(){
+  try {
+    if (typeof AH.getAccountObservations !== 'function') return null;
+    const o = JSON.parse(AH.getAccountObservations() || 'null');
+    if (!o || typeof o !== 'object' || o.schema !== 1 || !Array.isArray(o.sections)) return null;
+    return o;
+  } catch(e) { return null; }
+}
+// Числа вида «1 360 000» не разрываются переносом строки.
+function nbNum(t){ return String(t).replace(/(\d|Ур\.) (?=\d)/g, '$1\u00a0'); }
+function closePowerModal(){
+  const m = document.getElementById('acc-modal');
+  if (m) m.hidden = true;
+}
+// Разбивка пункта героев по каждому герою — из профиля героев (окна характеристик, навыки, вещи).
+const PW_SKILL = {UR:{base:[2500,8000,15000,28000,128000], per:1500, sup:10000},
+                  SSR:{base:[2250,7200,13500,25200], per:1350, sup:9000},
+                  SR:{base:[2000,6400,12000,22400], per:1200, sup:8000}};
+function pwStatRow(h, label){
+  const sp = h.stat_popups || {}; let pw = 0, ok = false; const det = [];
+  [['attack',12.5,'Атк'],['defense',7,'Защ'],['health',0.15,'ОЗ']].forEach(function(d){
+    const rows = sp[d[0]] && Array.isArray(sp[d[0]].rows) ? sp[d[0]].rows : [];
+    const r = rows.find(x => x && x.label === label);
+    if (!r) return;
+    const v = typeof r.value === 'number' ? r.value : parseDigits(r.value);
+    ok = true; pw += d[1] * v; det.push(d[2] + ' +' + fmtInt(v));
+  });
+  return ok ? {pw: Math.round(pw), det: det.join(' · ')} : null;
+}
+function heroPowerSplit(kind){
+  const hs = (typeof VERIFIED_DB === 'object' && VERIFIED_DB && Array.isArray(VERIFIED_DB.heroes)) ? VERIFIED_DB.heroes : [];
+  const out = [];
+  hs.forEach(function(h){
+    if (!h || !h.name) return;
+    let v = null, d = '';
+    if (kind === 'hero_level' || kind === 'hero_stars') {
+      const r = pwStatRow(h, kind === 'hero_level' ? 'Бонус уровня' : 'Бонус звездного уровня');
+      if (r) { v = r.pw; d = (kind === 'hero_level' && h.level ? 'Ур. ' + h.level + ' · ' : '') + r.det; }
+    } else if (kind === 'hero_skill') {
+      const f = PW_SKILL[h.rarity]; const sk = h.skills || {};
+      const lv = Array.isArray(sk.levels) ? sk.levels : null, st = Array.isArray(sk.stars) ? sk.stars : [];
+      if (f && lv) {
+        v = 0;
+        lv.forEach(function(n, i){
+          n = Number(n) || 0;
+          if (i === 4) { if (n) v += f.sup; }
+          else if (n) v += (f.base[Number(st[i]) || 0] || 0) + f.per * n;
+        });
+        d = lv.slice(0, 4).map((n, i) => n + (st[i] ? ' ' + st[i] + '★' : '')).join(' · ') + (lv[4] ? ' · поддержка' : '');
+      }
+    } else if (kind === 'hero_gear') {
+      const sl = (Array.isArray(h.slots) ? h.slots : []).filter(x => x && x.equipped && Number(x.bm));
+      if (sl.length) {
+        v = sl.reduce((t, x) => t + Number(x.bm), 0);
+        d = sl.map(x => (x.slot_name_ru || x.item_name_ru || 'вещь') + '\u00a0' + fmtInt(x.bm)).join(' · ');
+      }
+    }
+    if (v !== null) out.push({k: h.name, v: v, d: d});
+  });
+  return out.sort((a, b) => b.v - a.v);
+}
+function pwPartsHtml(r){
+  let parts = [], sum = null;
+  if (r.split) {
+    parts = heroPowerSplit(String(r.split));
+    if (parts.length) sum = parts.reduce((t, x) => t + x.v, 0);
+    parts = parts.map(x => ({k: x.k, v: fmtInt(x.v), d: x.d}));
+  } else if (Array.isArray(r.parts)) {
+    parts = r.parts.slice(0, 40).filter(x => x && typeof x === 'object').map(x => ({k: accObsText(x.k, 80), v: accObsText(x.v, 200), d: accObsText(x.d, 200)}));
+  }
+  if (!parts.length) return '';
+  const note = accObsText(r.split ? r.split_note : r.parts_note, 300);
+  return '<div class="pw-parts">' + parts.map(function(x){
+    const long = String(x.v).length > 16;
+    return '<div class="pw-part"><span class="pw-part-k">' + esc(x.k) + (x.d ? '<span class="pw-part-d">' + esc(nbNum(x.d)) + '</span>' : '') +
+      '</span><span class="pw-part-v' + (long ? ' long' : '') + '">' + esc(long ? nbNum(x.v) : x.v) + '</span></div>';
+  }).join('') +
+  (sum !== null ? '<div class="pw-parts-sum">Сумма по героям: ' + esc(fmtInt(sum)) + '</div>' : '') +
+  (note ? '<div class="pw-parts-note">' + esc(nbNum(note)) + '</div>' : '') + '</div>';
+}
+function openPowerModal(k, where){
+  const m = document.getElementById('acc-modal');
+  const body = document.getElementById('acc-modal-body');
+  if (!m || !body || !k) return;
+  const total = parseDigits(k.v);
+  document.getElementById('acc-modal-title').textContent = accObsText(k.k, 40);
+  const rows = Array.isArray(k.rows) ? k.rows.slice(0, 20).filter(r => r && typeof r === 'object') : [];
+  body.innerHTML = '<div class="pw-total"><span class="pw-k">Всего</span><span class="bm-gold">' + esc(accObsText(k.v, 40)) + '</span></div>' +
+    (accObsText(k.about, 300) ? '<div class="pw-about">' + esc(accObsText(k.about, 300)) + '</div>' : '') +
+    rows.map(function(r){
+      const v = parseDigits(r.v);
+      const pct = total && v ? Math.max(1, Math.min(100, Math.round(v * 1000 / total) / 10)) : 0;
+      const partsHtml = pwPartsHtml(r);
+      return '<div class="pw-item' + (partsHtml ? ' has-parts' : '') + '"><div class="pw-item-top"' + (partsHtml ? ' role="button" tabindex="0" aria-expanded="false"' : '') + '><span class="pw-k">' + esc(accObsText(r.k, 80)) +
+        (partsHtml ? '<span class="pw-chev">▼</span>' : '') + '</span><span class="pw-v">' + esc(accObsText(r.v, 40)) +
+        (rows.length > 1 && pct ? '<span class="pw-share">' + String(pct).replace('.', ',') + '%</span>' : '') + '</span></div>' +
+        (rows.length > 1 && pct ? '<div class="pw-bar"><i style="width:' + pct + '%"></i></div>' : '') +
+        (accObsText(r.why, 400) ? '<div class="pw-why">' + esc(nbNum(accObsText(r.why, 400))) + '</div>' : '') + partsHtml + '</div>';
+    }).join('') +
+    (where ? '<div class="pw-where">' + esc(where) + '</div>' : '');
+  // Нажатие на пункт раскрывает, из чего он складывается.
+  body.querySelectorAll('.pw-item.has-parts .pw-item-top').forEach(function(top){
+    const toggle = function(){ const it = top.parentNode; const on = !it.classList.contains('open'); it.classList.toggle('open', on); top.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+    top.onclick = toggle;
+    top.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+  });
+  m.hidden = false;
+  const x = document.getElementById('acc-modal-x');
+  if (x) { x.onclick = closePowerModal; x.focus(); }
+  m.onclick = function(e){ if (e.target === m) closePowerModal(); };
+}
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePowerModal(); });
+function renderAccountObservations(){
+  const o = readAccountObservations();
+  if (!o) return false;
+  const hd = (o.header && typeof o.header === 'object') ? o.header : {};
+  const name = document.getElementById('acc-name');
+  if (name && accObsText(hd.title)) {
+    name.textContent = accObsText(hd.title, 60);
+    const badge = accObsText(hd.badge, 20);
+    if (badge) {
+      const b = document.createElement('span');
+      b.className = 'acc-badge';
+      b.textContent = badge;
+      name.appendChild(b);
+    }
+  }
+  const line = document.getElementById('acc-fresh-line');
+  if (line) {
+    line.textContent = accObsText(hd.subtitle, 160);
+    line.style.display = line.textContent ? '' : 'none';
+  }
+  const bm = document.getElementById('acc-bm');
+  if (bm && hd.total_bm && accObsText(hd.total_bm.value)) bm.textContent = accObsText(hd.total_bm.value, 40);
+  const kpis = document.getElementById('acc-kpis');
+  if (kpis && Array.isArray(hd.kpis) && hd.kpis.length) {
+    const list = hd.kpis.slice(0, 6).filter(k => k && typeof k === 'object');
+    kpis.className = 'plate-kpis' + (list.length === 5 ? ' n5' : '');
+    kpis.innerHTML = list.map(function(k, i){
+      const sub = accObsText(k.sub, 60);
+      const tap = Array.isArray(k.rows) && k.rows.length;
+      return '<div class="plate-kpi' + (tap ? ' tap' : '') + '" data-kpi="' + i + '"><span class="k">' + esc(accObsText(k.k, 40)) + '</span><span class="v">' +
+        esc(accObsText(k.v, 40) || 'Не считано') + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</div>';
+    }).join('');
+    // Нажатие на плашку открывает окно с разбивкой: каждый пункт, его доля и откуда он берётся.
+    const where = accObsText(hd.kpis_where, 160);
+    kpis.querySelectorAll('.plate-kpi.tap').forEach(function(el){
+      el.onclick = function(){ openPowerModal(list[parseInt(el.getAttribute('data-kpi'), 10)], where); };
+    });
+  }
+  const host = document.getElementById('acc-boosters');
+  // Разделы ещё не прочитаны (пришли только плашки мощи) — остаётся «не считано».
+  if (host && o.sections.length) {
+    let html = '';
+    o.sections.slice(0, 20).forEach(function(sec, i){
+      if (!sec || typeof sec !== 'object') return;
+      const rows = Array.isArray(sec.rows) ? sec.rows.slice(0, 40) : [];
+      html += '<div class="la-acc' + (sec.open ? ' open' : '') + '" data-acc-obs="1"><div class="la-acc-hdr">' +
+        '<span class="la-num"><i>' + (i + 1) + '</i></span>' +
+        '<span class="la-acc-title">' + esc(accObsText(sec.title, 80)) + '</span>' +
+        '<span class="la-acc-val">' + esc(accObsText(sec.value, 40)) + '</span>' +
+        '<span class="la-tri">' + (sec.open ? '▲' : '▼') + '</span></div><div class="la-acc-body">' +
+        rows.map(function(r){
+          if (!r || typeof r !== 'object') return '';
+          const hint = accObsText(r.hint, 200);
+          return '<div class="la-row"><span class="rk">' + esc(accObsText(r.k, 120)) + (hint ? '<small>' + esc(hint) + '</small>' : '') +
+            '</span><span class="rv">' + esc(accObsText(r.v, 200)) + '</span></div>';
+        }).join('') +
+        '</div></div>';
+    });
+    host.className = '';
+    host.innerHTML = html;
+    host.querySelectorAll('[data-acc-obs]').forEach(function(acc){
+      const hdr = acc.querySelector('.la-acc-hdr');
+      hdr.onclick = function(){
+        const open = acc.classList.toggle('open');
+        hdr.querySelector('.la-tri').textContent = open ? '▲' : '▼';
+      };
+    });
+  }
+  return true;
+}
+try { renderAccountObservations(); } catch(e) {}
+// Помощник прочитал окно игры и обновил профиль аккаунта.
+window.onAccountUpdated = function(){
+  try { renderAccountObservations(); } catch(e) {}
+  try { if (typeof renderSquadView === 'function') renderSquadView(); } catch(e) {}
+};
+
+function testEquipmentStorage(){
+  const out=document.getElementById('equipment-test-result');
+  try { out.textContent=AH.testEquipmentStorage(); }
+  catch(e) { out.textContent='Не удалось запустить проверку хранилища.'; }
+}
+
+function refreshDecisionReports(){
+  const list=document.getElementById('decision-report-list');
+  const content=document.getElementById('decision-report-content');
+  if(!list || !content) return;
+  list.textContent=''; content.textContent='';
+  try {
+    const data=JSON.parse(AH.reportSessions());
+    if(!data.ok || !Array.isArray(data.sessions)) throw new Error();
+    const sessions=data.sessions.sort((a,b)=>(b.created_ms||0)-(a.created_ms||0));
+    if(!sessions.length){list.textContent='Сохранённых отчётов пока нет.';return;}
+    sessions.forEach((session,i)=>{
+      const b=document.createElement('button');b.className='act gray';
+      b.textContent='Отчёт '+(i+1)+' · '+new Date(session.created_ms).toLocaleString();
+      b.onclick=()=>showDecisionReport(session.id);list.appendChild(b);
+    });
+    showDecisionReport(sessions[0].id);
+  } catch(e) {list.textContent='Не удалось прочитать список отчётов.';}
+}
+function reportLine(parent,label,value){
+  const p=document.createElement('p');p.style.margin='3px 0';const b=document.createElement('b');b.textContent=label+': ';
+  p.appendChild(b);p.appendChild(document.createTextNode(String(value)));parent.appendChild(p);
+}
+function showDecisionReport(id){
+  const content=document.getElementById('decision-report-content');
+  if(!content) return;
+  content.textContent='';
+  try {
+    const data=JSON.parse(AH.reportSteps(id));if(!data.ok || !Array.isArray(data.steps))throw new Error();
+    if(!data.steps.length){content.textContent='Отчёт создан, но в нём нет завершённого шага.';return;}
+    const exportButton=document.createElement('button');exportButton.className='act gray';
+    exportButton.textContent='Сохранить этот отчёт в ZIP';exportButton.onclick=()=>AH.exportDecisionReport(id);
+    content.appendChild(exportButton);
+    data.steps.forEach(step=>{
+      const box=document.createElement('div');box.className='list-item';
+      const title=document.createElement('b');title.textContent='Шаг '+step.number;box.appendChild(title);
+      const showImage=(after,label)=>{
+        const holder=document.createElement('div');const button=document.createElement('button');
+        button.className='act gray';button.textContent='Показать '+label.toLowerCase();
+        button.onclick=()=>{
+          try {
+            const src=AH.reportImage(id,step.number,after);
+            if(typeof src!=='string' || !src.startsWith('data:image/jpeg;base64,')) throw new Error();
+            const img=document.createElement('img');img.alt=label;img.src=src;img.style.maxWidth='100%';
+            holder.textContent='';holder.appendChild(img);
+          } catch(e) { holder.textContent='Снимок недоступен или повреждён'; }
+        };
+        holder.appendChild(button);box.appendChild(holder);
+      };
+      if (step.images_pruned) reportLine(box,'Снимки',(step.images_pruned_reason==='completed_hero_segment'||step.images_pruned_reason==='completed_hero_verified')
+        ?'Удалены по настройке скрипта: герой целиком прочитан и записан в базу'
+        :'Удалены по настройке скрипта: ожидаемый результат подтверждён на следующем шаге');
+      else showImage(false,'Снимок до');
+      reportLine(box,'Что увидено',step.seen);
+      reportLine(box,'Вывод',step.decision);
+      reportLine(box,'План',step.planned_action==='none'?'Нет действия':step.planned_action);
+      reportLine(box,'Цель',step.target);
+      if(step.pending){reportLine(box,'Результат','Не записан: действие и переход не подтверждены');}
+      else if(step.outcome){
+        const o=step.outcome;
+        const actual={none:'Действий в игре не было',executed:'Действие выполнено',not_dispatched:'Действие не отправлено',unknown:'Неизвестно, было ли действие'};
+        const verification={captured:'Кадр после сохранён; цель не подтверждена',confirmed:'Переход подтверждён',unverified:'Не подтверждён',failed:'Не удался',not_applicable:'Не требуется'};
+        reportLine(box,'Фактически',actual[o.actual]||'Неизвестно');
+        if(o.after_sha256 && !step.images_pruned)showImage(true,'Снимок после');
+        reportLine(box,'Проверка',verification[o.verification]||'Неизвестно');
+        reportLine(box,'Пояснение',o.explanation);
+      }
+      content.appendChild(box);
+    });
+  } catch(e) {content.textContent='Не удалось прочитать отчёт: возможно, файл или снимок повреждён.';}
+}
+
+/* ---------- Навигация разделов приложения ---------- */
+function switchTab(tabId){
+  // Legacy links to the former Heroes tab now open the combined profile.
+  if (tabId === 'prof') tabId = 'map';
+  const target = document.getElementById('s-' + tabId);
+  if (!target || target.parentElement !== document.querySelector('main')) return;
+  document.querySelectorAll('nav button').forEach(function(button){
+    const selected = button.dataset.t === tabId;
+    button.classList.toggle('on', selected);
+    if (selected) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('main > section').forEach(x=>x.classList.toggle('on', x===target));
+  if (tabId==='scan') renderScans();
+  if (tabId==='scripts') refreshDecisionReports();
+  if (tabId==='settings') initScriptSettings();
+  if (tabId==='map') {
+    if (window.refreshVerifiedHeroes) window.refreshVerifiedHeroes();
+    else renderSquadView();
+  }
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.t));
+
+function esc(s){return String(s===undefined||s===null?'':s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtInt(v){
+  const s = String(v===undefined||v===null?'':v).replace(/\s+/g,'');
+  if (!/^-?\d+$/.test(s)) return String(v===undefined||v===null?'':v);
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+}
+function parseDigits(v){
+  const s = String(v===undefined||v===null?'':v).replace(/[^\d]/g,'');
+  return s ? parseInt(s, 10) : 0;
+}
+
+/* ---------- Точная классификация всех 31 героев (по иконке щита на карточке: Воин / Рейнджер / Колдун) ---------- */
+const HERO_CLASS_MAP = {
+  'Марлена':'Воин','Даскал':'Воин','Артур':'Воин','Клэр':'Воин','Харпер':'Воин','Зоя':'Воин',
+  'Белла':'Воин','Люциус':'Воин','Селия':'Воин','Кессо':'Воин','Сивир':'Воин','Дюран':'Воин','Уильям':'Воин',
+  'Синтия':'Рейнджер','Красная Леди':'Рейнджер','Шэдоу':'Рейнджер','Гриффит':'Рейнджер',
+  'Эш':'Рейнджер','Бестар':'Рейнджер','Робин':'Рейнджер','Луи':'Рейнджер','Белл':'Рейнджер',
+  'Анни':'Колдун','Джокер':'Колдун','Ульфрид':'Колдун','Хастар':'Колдун',
+  'Стеллар':'Колдун','Гренвальд':'Колдун','Кафа':'Колдун','Билли':'Колдун','Николь':'Колдун'
+};
+function heroClassOf(name, chartSections){
+  if (HERO_CLASS_MAP[name]) return HERO_CLASS_MAP[name];
+  if (Array.isArray(chartSections)) {
+    for (let i = 0; i < chartSections.length; i++) {
+      const t = String((chartSections[i] && chartSections[i].title) || '');
+      if (t.indexOf('героя-рейнджера') >= 0) return 'Рейнджер';
+      if (t.indexOf('героя-колдуна') >= 0) return 'Колдун';
+      if (t.indexOf('героя-воина') >= 0) return 'Воин';
+    }
+  }
+  const found = (D.heroes||[]).find(x=>x.n===name);
+  if (found && D.classes && D.classes[found.c]) return D.classes[found.c];
+  return 'Воин';
+}
+function clsBadgeClass(cls){
+  return cls==='Рейнджер' ? 'cls-r' : (cls==='Колдун' ? 'cls-m' : 'cls-w');
+}
+function clsGenitive(cls){
+  return cls==='Рейнджер' ? 'рейнджера' : (cls==='Колдун' ? 'колдуна' : 'воина');
+}
+
+
+/* ---------- Портреты героев (pic_card4_NN из игры) ---------- */
+// id героя -> номер портрета игры (HeroInfo.heroIcon из кэша игры; сверено с кадрами отчётов, ЗНАНИЯ/41).
+// Номер портрета НЕ равен номеру класса HeroIdCnn (H01 — Марлена, а её портрет 10).
+const HERO_ICON_NO = {
+  40001:'01', 40002:'02', 10006:'03', 30003:'04', 30001:'05', 10005:'06', 10008:'07', 20009:'08',
+  10007:'09', 30006:'10', 30011:'11', 20006:'12', 20005:'13', 40010:'14', 30010:'15', 30007:'16',
+  30005:'17', 30004:'18', 50004:'19', 50006:'20', 50011:'21', 50012:'22', 50002:'23', 50001:'24',
+  50007:'25', 50010:'26', 50003:'27', 50005:'28', 50008:'29', 50009:'30', 50013:'31'
+};
+const HERO_ICON_ID_BY_NAME = {
+  'Дюран':40001, 'Уильям':40002, 'Селия':10006, 'Клэр':30003, 'Белла':30001, 'Кессо':10005,
+  'Люциус':10008, 'Сивир':20009, 'Артур':10007, 'Марлена':30006, 'Робин':30011, 'Гриффит':20006,
+  'Стеллар':20005, 'Эш':40010, 'Кафа':30010, 'Хастар':30007, 'Бестар':30005, 'Гренвальд':30004,
+  'Шэдоу':50004, 'Синтия':50006, 'Анни':50011, 'Джокер':50012, 'Харпер':50002, 'Даскал':50001,
+  'Красная Леди':50007, 'Ульфрид':50010, 'Зоя':50003, 'Луи':50005, 'Белл':50008, 'Билли':50009,
+  'Николь':50013
+};
+// HeroAwakenShow: у этих шестерых портрет меняется на 40-м уровне пробуждения (рамка — раньше).
+const HERO_ICON_AWAKEN_JX = {'09':1, '10':1, '19':1, '20':1, '21':1, '22':1};
+const HERO_ICON_AWAKEN_LEVEL = 40;
+// Облик после возвышения до UR: Клэр (04) и Эш (14).
+const HERO_ICON_ELEVATED_SJ = {'04':1, '14':1};
+const HERO_ICON_CACHE = {};
+
+function heroAwakenLevelOf(h){
+  if (!h) return -1;
+  const direct = parseInt(h.awaken_level, 10);
+  if (!isNaN(direct) && direct >= 0) return direct;
+  const tab = h.awaken_tab;
+  if (tab && tab.level_read !== false) {
+    const lv = parseInt(tab.level, 10);
+    if (!isNaN(lv) && lv >= 0) return lv;
+  }
+  return -1;
+}
+function heroIconKey(h){
+  if (!h) return '';
+  const id = parseInt(h.hero_id, 10) || HERO_ICON_ID_BY_NAME[String(h.name || '').trim()] || 0;
+  const no = HERO_ICON_NO[id];
+  if (!no) return '';
+  if (HERO_ICON_AWAKEN_JX[no] && heroAwakenLevelOf(h) >= HERO_ICON_AWAKEN_LEVEL) return no + '_jx';
+  // Надпись с карточки важнее табличной редкости: возвышение видно только на экране.
+  const rar = String(h.card_rarity || h.rarity || '').toUpperCase();
+  if (HERO_ICON_ELEVATED_SJ[no] && rar === 'UR') return no + '_sj';
+  return no;
+}
+function heroIconUri(key){
+  if (!key) return '';
+  if (Object.prototype.hasOwnProperty.call(HERO_ICON_CACHE, key)) return HERO_ICON_CACHE[key];
+  let uri = '';
+  try { if (typeof AH.heroIcon === 'function') uri = String(AH.heroIcon(key) || ''); } catch(e) { uri = ''; }
+  if (!/^data:image\/webp;base64,[A-Za-z0-9+\/=]+$/.test(uri)) uri = '';
+  HERO_ICON_CACHE[key] = uri;
+  return uri;
+}
+function heroIconHtml(h, cls){
+  const uri = heroIconUri(heroIconKey(h));
+  return uri ? '<img class="' + cls + '" alt="" src="' + uri + '">' : '';
+}
+function heroRarityOf(h){
+  return String((h && (h.card_rarity || h.rarity)) || '').toUpperCase();
+}
+
+/* ---------- Отряды только по наблюдениям обхода ---------- */
+let ACTIVE_SQUAD = 1;
+let ACTIVE_HERO_CLS = 'all';
+let OPEN_HERO_NAMES = {};
+let VERIFIED_DB = {ok:false, cnn_count:0, total_count:0, heroes:[]};
+let VERIFIED_DB_LOAD_ERROR = false;
+
+function findDbHero(name){
+  const hs = (VERIFIED_DB && Array.isArray(VERIFIED_DB.heroes)) ? VERIFIED_DB.heroes : [];
+  return hs.find(x => x.name === name) || null;
+}
+
+function jumpToHero(name){
+  OPEN_HERO_NAMES[name] = true;
+  ACTIVE_HERO_CLS = 'all';
+  document.querySelectorAll('#hero-cls-filter button').forEach(b=>b.classList.toggle('on', b.dataset.cls==='all'));
+  const sInput = document.getElementById('hero-search');
+  if (sInput) sInput.value = '';
+  switchTab('map');
+  setTimeout(function(){
+    document.querySelectorAll('[data-hero-card]').forEach(function(el){
+      if (el.getAttribute('data-hero-card') === name && el.scrollIntoView) {
+        el.scrollIntoView({behavior:'smooth', block:'start'});
+      }
+    });
+  }, 60);
+}
+
+// Только чтение базы: назначения меняет исключительно нейрообход.
+// Мощь отряда = БМ героев + солдаты (сумма лидерства × БМ солдата) + Ворон + эпиграф чертежа.
+// Всё, кроме героев, приходит только из моста getAccountObservations().squad_power; нет данных — «не считано».
+let SQ_POWER_OPEN = false;
+function squadPowerConfig(){
+  const o = (typeof readAccountObservations === 'function') ? readAccountObservations() : null;
+  const sp = o && o.squad_power;
+  if (!sp || typeof sp !== 'object') return null;
+  const num = v => (typeof v === 'number' && isFinite(v) && v >= 0) ? Math.round(v) : 0;
+  return {
+    tier: String(sp.soldier_tier || '').slice(0, 8),
+    soldier: num(sp.soldier_bm),
+    crow: num(sp.crow_bm),
+    epigraphs: Array.isArray(sp.epigraphs) ? sp.epigraphs.filter(e => e && typeof e === 'object') : []
+  };
+}
+function renderSquadView(){
+  const host = document.getElementById('squad-view');
+  if (!host) return;
+  const heroes = ((VERIFIED_DB && VERIFIED_DB.heroes) || []).filter(h =>
+    h.squad_source === 'hero_inspector' && String(h.squad) === String(ACTIVE_SQUAD));
+  const badge = document.getElementById('sq-hdr-badge');
+  if (badge) badge.textContent = heroes.length ? ('Героев: ' + heroes.length) : 'Пусто';
+  // Неуверенное последнее чтение — единственное предупреждение, которое остаётся: прежние назначения не выдаются за свежие.
+  const uncertain = ((VERIFIED_DB && VERIFIED_DB.heroes) || []).filter(h =>
+    h.squad_observation && h.squad_observation.status === 'unknown').length;
+  const sum = heroes.reduce((total,h) => total + parseDigits(h.bm), 0);
+  const missingBm = heroes.some(h => !parseDigits(h.bm));
+  const lead = heroes.reduce((total,h) => total + parseDigits(h.leadership), 0);
+  const missingLead = heroes.some(h => !parseDigits(h.leadership));
+  const loadErr = !VERIFIED_DB.ok ? 'Не удалось загрузить данные профиля.' :
+    (VERIFIED_DB_LOAD_ERROR ? 'Не удалось обновить профиль; показаны последние загруженные данные.' : '');
+  const warn = loadErr + (uncertain ? (loadErr ? ' ' : '') + 'Последнее чтение неуверенное у ' + uncertain + ' героев — прежние назначения сохранены.' : '');
+
+  let powerHtml = '';
+  if (heroes.length) {
+    const cfg = squadPowerConfig();
+    const ep = cfg ? cfg.epigraphs.find(e => String(e.squad) === String(ACTIVE_SQUAD)) : null;
+    const epBm = ep && typeof ep.bm === 'number' && ep.bm > 0 ? Math.round(ep.bm) : 0;
+    const soldiersOk = !!(cfg && cfg.soldier && !missingLead);
+    const soldiersBm = soldiersOk ? lead * cfg.soldier : 0;
+    const total = (!missingBm && soldiersOk && cfg.crow) ? sum + soldiersBm + cfg.crow + epBm : 0;
+    const row = (k, v, zero) => '<div class="la-row' + (zero ? ' zero' : '') + '"><span class="rk">' + k + '</span><span class="rv">' + v + '</span></div>';
+    powerHtml = '<div class="la-acc sq-power' + (SQ_POWER_OPEN ? ' open' : '') + '" id="sq-power"><div class="la-acc-hdr">' +
+      '<span class="sq-pw-ico" aria-hidden="true">⚔</span><span class="la-acc-title">Мощь отряда</span>' +
+      '<span class="la-acc-val' + (total ? '' : ' nr') + '">' + (total ? fmtInt(total) : 'не считано') + '</span>' +
+      '<span class="la-tri">' + (SQ_POWER_OPEN ? '▲' : '▼') + '</span></div><div class="la-acc-body">' +
+      row('Герои (' + heroes.length + ')', missingBm ? 'Не все БМ считаны' : fmtInt(sum)) +
+      row('Солдаты' + (soldiersOk ? ' ' + esc(cfg.tier) + ' × ' + fmtInt(lead) : ''), soldiersOk ? fmtInt(soldiersBm) : 'не считано', !soldiersOk) +
+      row('Ворон', cfg && cfg.crow ? fmtInt(cfg.crow) : 'не считано', !(cfg && cfg.crow)) +
+      row('Эпиграф' + (epBm ? ' · ' + esc(String(ep.name || '').slice(0, 40)) : ''), epBm ? fmtInt(epBm) : (cfg ? 'нет' : 'не считано'), !epBm) +
+      '</div></div>';
+  }
+
+  host.innerHTML = (warn ? '<div class="muted">' + warn + '</div>' : '') +
+    (heroes.length ? '<div class="sq-grid">' + heroes.map(h => {
+      const cls = heroClassOf(h.name, h.chart_sections);
+      const icon = heroIconHtml(h, 'sq-ico');
+      const lv = parseDigits(h.level);
+      return '<button class="sq-hero' + (heroRarityOf(h) === 'SSR' ? ' ssr' : (heroRarityOf(h) === 'SR' ? ' sr' : '')) +
+        '" data-jump-hero="' + esc(h.name) + '"><span class="sq-tile">' +
+        (icon || '<span class="sq-ini">' + esc(String(h.name || '?').slice(0, 1)) + '</span>') +
+        '<span class="sq-cls ' + clsBadgeClass(cls) + '" title="' + esc(cls) + '">' + (cls === 'Рейнджер' ? '➶' : (cls === 'Колдун' ? '✦' : '⚔')) + '</span>' +
+        (lv ? '<span class="sq-lv">Lv.' + lv + '</span>' : '') +
+        '</span><span class="sq-nm">' + esc(h.name) +
+        '</span><span class="sq-bm"><span class="sq-bm-k">БМ </span>' + (parseDigits(h.bm) ? fmtInt(parseDigits(h.bm)) : 'не считано') + '</span></button>';
+    }).join('') + '</div>' + powerHtml :
+      '<p class="muted">В этом отряде пока нет героев.</p>');
+  host.querySelectorAll('[data-jump-hero]').forEach(el => {
+    el.onclick = () => jumpToHero(el.getAttribute('data-jump-hero'));
+  });
+  const pw = document.getElementById('sq-power');
+  if (pw) pw.querySelector('.la-acc-hdr').onclick = function(){
+    SQ_POWER_OPEN = pw.classList.toggle('open');
+    pw.querySelector('.la-tri').textContent = SQ_POWER_OPEN ? '▲' : '▼';
+  };
+}
+
+(function(){
+  const sheet = document.getElementById('squad-sheet');
+  const hdr = document.getElementById('squad-sheet-hdr');
+  if (!sheet || !hdr) return;
+  hdr.onclick = function(){
+    const collapsed = sheet.classList.toggle('collapsed');
+    hdr.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    const tri = document.getElementById('squad-sheet-tri');
+    if (tri) tri.textContent = collapsed ? '▼' : '▲';
+  };
+})();
+
+document.querySelectorAll('#squad-tabs button').forEach(function(btn){
+  btn.onclick = function(){
+    ACTIVE_SQUAD = parseInt(btn.dataset.sq, 10) || 1;
+    document.querySelectorAll('#squad-tabs button').forEach(x=>x.classList.toggle('on', x===btn));
+    renderSquadView();
+  };
+});
+
+/* ---------- Фильтры на вкладке «Герои» ---------- */
+document.querySelectorAll('#hero-cls-filter button').forEach(function(btn){
+  btn.onclick = function(){
+    ACTIVE_HERO_CLS = btn.dataset.cls || 'all';
+    document.querySelectorAll('#hero-cls-filter button').forEach(x=>x.classList.toggle('on', x===btn));
+    window.refreshVerifiedHeroes();
+  };
+});
+const heroSearchEl = document.getElementById('hero-search');
+if (heroSearchEl) {
+  heroSearchEl.oninput = function(){ window.refreshVerifiedHeroes(); };
+}
+
+/* ---------- Построение полного разбора героя (все 4 плоских + ~16 процентных параметров) ---------- */
+function squadIndexOfHero(name){
+  const h = findDbHero(name);
+  if (!h || h.squad_source !== 'hero_inspector') return 0;
+  const value = String(h.squad);
+  return /^[1-4]$/.test(value) ? Number(value) : 0;
+}
+
+function makeAccordionEl(num, title, val, openByDefault, fillBodyFn){
+  const acc = document.createElement('div');
+  acc.className = 'la-acc' + (openByDefault ? ' open' : '');
+  const hdr = document.createElement('div');
+  hdr.className = 'la-acc-hdr';
+
+  const nSpan = document.createElement('span');
+  nSpan.className = 'la-num';
+  const nI = document.createElement('i');
+  nI.textContent = String(num);
+  nSpan.appendChild(nI);
+
+  const tSpan = document.createElement('span');
+  tSpan.className = 'la-acc-title';
+  tSpan.textContent = title;
+
+  const vSpan = document.createElement('span');
+  vSpan.className = 'la-acc-val';
+  vSpan.textContent = val;
+
+  const tri = document.createElement('span');
+  tri.className = 'la-tri';
+  tri.textContent = openByDefault ? '▲' : '▼';
+
+  hdr.appendChild(nSpan);
+  hdr.appendChild(tSpan);
+  hdr.appendChild(vSpan);
+  hdr.appendChild(tri);
+
+  const body = document.createElement('div');
+  body.className = 'la-acc-body';
+  fillBodyFn(body);
+
+  hdr.onclick = function(){
+    const isOpen = acc.classList.toggle('open');
+    tri.textContent = isOpen ? '▲' : '▼';
+  };
+
+  acc.appendChild(hdr);
+  acc.appendChild(body);
+  return acc;
+}
+
+function appendStatRow(body, label, valText, isZero){
+  const r = document.createElement('div');
+  r.className = 'la-row' + (isZero ? ' zero' : '');
+  const k = document.createElement('span');
+  k.className = 'rk';
+  k.textContent = label;
+  const v = document.createElement('span');
+  v.className = 'rv';
+  v.textContent = valText;
+  r.appendChild(k);
+  r.appendChild(v);
+  body.appendChild(r);
+}
+
+function appendSubNote(body, text){
+  const d = document.createElement('div');
+  d.className = 'la-subnote';
+  d.textContent = text;
+  body.appendChild(d);
+}
+
+/* ---------- Боевые навыки, Пробуждение, роль и потенциал всех 31+2 героев ---------- */
+function getHeroSkillProfile(h){
+  const map = (D && D.hero_skills) || {};
+  const nm = (h && h.name) || '';
+  const rar = ((h && h.rarity) || '').toUpperCase();
+  if (nm === 'Клэр' && rar === 'UR' && map['Клэр (UR)']) return map['Клэр (UR)'];
+  if (nm === 'Эш' && rar === 'UR' && map['Эш (UR)']) return map['Эш (UR)'];
+  return map[nm] || null;
+}
+
+function resolveHeroSkillState(h){
+  if (!h) return null;
+  const prof = getHeroSkillProfile(h);
+  const rarity = String(h.rarity || '').toUpperCase();
+  const maxCap = prof && prof.q === 'SR' ? 30 : 40;
+  const isIntIn = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+  const hasLiveSkills = h.skills !== undefined && h.skills !== null;
+  const sk = h.skills;
+  // Incomplete or corrupt data must not fabricate 3★, a Lv.30 cap, or a locked slot.
+  const liveSk = sk && Array.isArray(sk.levels) && sk.levels.length === 5
+    && Array.isArray(sk.stars) && sk.stars.length === 5
+    && sk.levels.every(v => isIntIn(v, 0, maxCap))
+    && sk.stars.every(v => isIntIn(v, 0, 4))
+    && isIntIn(sk.max_level, 1, maxCap)
+    && sk.levels.slice(0, 4).every(v => v <= sk.max_level)
+    && typeof sk.slot5_unlocked === 'boolean'
+    && sk.levels[4] === (sk.slot5_unlocked ? 1 : 0)
+    && sk.stars[4] === (sk.slot5_unlocked ? 1 : 0)
+    ? sk : null;
+  let awkLv = isIntIn(h.awaken_level, 0, 40) ? h.awaken_level : null;
+  if (awkLv === null && typeof h.awaken === 'string') {
+    const m = h.awaken.trim().match(/^(?:Lv\.\s*)?(\d{1,2})$/i);
+    if (m && isIntIn(Number(m[1]), 0, 40)) awkLv = Number(m[1]);
+  }
+
+  const source = liveSk;
+  if (source) {
+    return {
+      live: !!liveSk,
+      levels: source.levels.slice(),
+      stars: source.stars.slice(),
+      max_level: source.max_level,
+      slot5_unlocked: source.slot5_unlocked,
+      awaken_level: awkLv
+    };
+  }
+  return awkLv !== null || hasLiveSkills
+    ? { live:false, levels:null, stars:null, max_level:0, slot5_unlocked:null,
+        awaken_level:awkLv, skills_unknown:hasLiveSkills } : null;
+}
+
+function cumSkillBadges(lv){
+  const pts = [[1,0],[5,600],[10,4500],[15,16800],[20,41700],[25,93500],[30,170200],[35,284700],[40,436700]];
+  const L = Math.max(1, Math.min(40, lv || 1));
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    if (L >= x0 && L <= x1) {
+      return Math.round(y0 + (y1 - y0) * (L - x0) / (x1 - x0));
+    }
+  }
+  return 436700;
+}
+
+function fmtPctVal(v){
+  const r = Math.round(v * 10) / 10;
+  const s = (Math.abs(r - Math.round(r)) < 0.05) ? String(Math.round(r)) : r.toFixed(1);
+  const parts = s.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return parts.join('.') + '%';
+}
+
+function calcSkillNums(scale, starCnt, lv){
+  if (!scale || !Array.isArray(scale.tiers) || !scale.tiers.length) return null;
+  const cap = scale.maxLv || 40;
+  const tIdx = Math.max(0, Math.min(starCnt || 0, scale.tiers.length - 1));
+  const curTier = scale.tiers[tIdx];
+  const topTier = scale.tiers[scale.tiers.length - 1];
+  const L = Math.max(1, Math.min(cap, lv || 1));
+  const curVals = curTier.map(p => p[0] + (p[1] - p[0]) * (L - 1) / Math.max(1, cap - 1));
+  const capAtCurStars = curTier.map(p => p[1]);
+  const capAtMaxStars = topTier.map(p => p[1]);
+  return { curVals, capAtCurStars, capAtMaxStars, cap, maxStarIdx: scale.tiers.length - 1 };
+}
+
+function roleBadgeIcon(role){
+  if (role === 'Танк') return '🛡 Танк';
+  if (role === 'Поддержка') return '✨ Поддержка';
+  return '⚔ Урон';
+}
+
+function buildPersonalSkillAdvice(prof, st){
+  if (!prof || !st || !Array.isArray(st.levels)) return '';
+  const maxLv = st.max_level;
+  if (!Number.isInteger(maxLv) || maxLv < 1) return '';
+  const combatSkills = (prof.skills || []).filter(s => s.slot >= 1 && s.slot <= 4);
+  // Locked/unknown combat slots cannot prove that all skills have reached the cap.
+  if (!combatSkills.length || combatSkills.some(sk => !Number.isInteger(st.levels[sk.slot - 1]) || st.levels[sk.slot - 1] < 1)) return '';
+  const below = [];
+  let needBadges = 0;
+  combatSkills.forEach(function(sk){
+    const idx = sk.slot - 1;
+    const lv = st.levels[idx] || 0;
+    if (lv > 0 && lv < maxLv) {
+      const diffB = Math.max(0, cumSkillBadges(maxLv) - cumSkillBadges(lv));
+      needBadges += diffB;
+      below.push({ name: sk.name, slot: sk.slot, lv: lv, need: diffB });
+    }
+  });
+
+  if (!below.length) {
+    if (maxLv >= 40 || prof.q === 'SR' && maxLv >= 30) {
+      return 'Все боевые навыки выведены на абсолютный потолок (' + maxLv + '/' + maxLv + ').';
+    }
+    if (maxLv === 35) {
+      const awkLeft = typeof st.awaken_level === 'number' ? ('осталось +' + Math.max(0, 40 - st.awaken_level) + ' ур. пробуждения; ') : '';
+      return 'Все ' + combatSkills.length + ' боевых навыка на текущем потолке Lv.35! Финальный потолок Lv.40 откроется на Пробуждении Lv.40 (' + awkLeft + 'по ~' + fmtInt(cumSkillBadges(40) - cumSkillBadges(35)) + ' значков на каждый навык 35→40).';
+    }
+    if (maxLv === 30) {
+      return (prof.awakenOpen || prof.q === 'UR')
+        ? 'Все боевые навыки закрыты на 10★-потолке Lv.30! Следующие ступени Lv.35 и Lv.40 открываются на Пробуждении Lv.19 и Lv.40.'
+        : 'Все боевые навыки достигли текущего потолка Lv.30; справочный максимум SSR — Lv.40, условия дальнейшего роста требуют проверки.';
+    }
+    return 'Все навыки упёрлись в текущий звёздный потолок Lv.' + maxLv + ' — для следующего порога подними звёзды героя.';
+  }
+
+  // Сортируем недокачанные слоты: Высший (2) -> Активный (3) -> Пассивный (4) -> Автоатака (1)
+  const prioOrder = {2:1, 3:2, 4:3, 1:4};
+  below.sort((a,b) => (prioOrder[a.slot]||9) - (prioOrder[b.slot]||9));
+  const top = below[0];
+  let txt = 'До текущего потолка Lv.' + maxLv + ' можно поднять без новых звёзд героя (' + below.length + ' из ' + combatSkills.length + ' слотов, всего ~' + fmtInt(needBadges) + ' значков). ';
+  txt += 'Первый кандидат прямо сейчас: «' + top.name + '» с Lv.' + top.lv + ' → ' + maxLv + ' (~' + fmtInt(top.need) + ' значков).';
+  return txt;
+}
+
+function renderHeroSkillsAndPotential(bodyHost, h, cls){
+  const prof = getHeroSkillProfile(h);
+  if (!prof) return;
+  const st = resolveHeroSkillState(h);
+  const hasLevels = !!(st && Array.isArray(st.levels));
+
+  const divSk = document.createElement('div');
+  divSk.className = 'la-divider';
+  const divSkSp = document.createElement('span');
+  divSkSp.textContent = '⚡ Боевые навыки и потенциал героя';
+  divSk.appendChild(divSkSp);
+  bodyHost.appendChild(divSk);
+
+  // 1. Акцентная карточка роли, сильных сторон и приоритета навыков
+  const rCard = document.createElement('div');
+  rCard.className = 'sk-role-card';
+
+  const rTop = document.createElement('div');
+  rTop.className = 'sk-role-top';
+  const rLeft = document.createElement('div');
+  rLeft.style.display = 'flex';
+  rLeft.style.alignItems = 'center';
+  rLeft.style.gap = '6px';
+  rLeft.style.flexWrap = 'wrap';
+
+  const tBadge = document.createElement('span');
+  const tierL = (prof.tier || 'B').toUpperCase();
+  tBadge.className = 'sk-tier t-' + tierL.toLowerCase();
+  tBadge.textContent = 'Тир ' + tierL;
+  rLeft.appendChild(tBadge);
+
+  const rlTitle = document.createElement('b');
+  rlTitle.style.fontSize = '12.5px';
+  rlTitle.style.color = '#172a3d';
+  rlTitle.textContent = roleBadgeIcon(prof.role) + ' · ' + (prof.c || cls);
+  rLeft.appendChild(rlTitle);
+  rTop.appendChild(rLeft);
+
+  const srcBadge = document.createElement('span');
+  srcBadge.className = 'badge ' + (hasLevels ? (st.live ? 'ok' : 'snap') : 'snap');
+  srcBadge.textContent = hasLevels ? 'Навыки не считаны' : 'Навыки не считаны · ниже справочник';
+  if (!(hasLevels && st.live)) rTop.appendChild(srcBadge);
+  rCard.appendChild(rTop);
+  if (st && st.skills_unknown) {
+    appendSubNote(rCard, 'Данные навыков неполны или некорректны — текущие уровни и звёзды неизвестны. Ниже показан справочник, а не результат сканирования.');
+  }
+
+  const kpis = document.createElement('div');
+  kpis.className = 'sk-kpis';
+  const addKpi = function(txt){
+    const sp = document.createElement('span');
+    sp.className = 'sk-kpi';
+    sp.textContent = txt;
+    kpis.appendChild(sp);
+  };
+  if (prof.maxPower) addKpi('Потолок мощи: ' + fmtInt(prof.maxPower));
+  if (prof.atkCd) addKpi('Удар раз в ' + String(prof.atkCd).replace('.', ',') + ' с');
+  if (prof.sim) {
+    if (prof.sim.dmg > 0) addKpi('Модель · урон: ' + fmtInt(prof.sim.dmg));
+    if (prof.sim.shield > 0) addKpi('Модель · щит: ' + fmtInt(prof.sim.shield));
+    if (prof.sim.heal > 0) addKpi('Модель · лечение: ' + fmtInt(prof.sim.heal));
+  }
+  if (hasLevels) {
+    let spent = 0;
+    for (let i = 0; i < 4; i++) if (st.levels[i] > 1) spent += cumSkillBadges(st.levels[i]);
+    addKpi('Вложено значков: ~' + fmtInt(spent));
+  }
+  rCard.appendChild(kpis);
+
+  if (prof.summary) {
+    const sm = document.createElement('div');
+    sm.className = 'sk-summary';
+    sm.innerHTML = '<b>В чём сила:</b> ' + esc(prof.summary) + (prof.worth ? ('<br><b>Ценность в росте:</b> ' + esc(prof.worth)) : '');
+    rCard.appendChild(sm);
+  }
+
+  if (prof.prio) {
+    const pb = document.createElement('div');
+    pb.className = 'sk-prio-box';
+    pb.innerHTML = '<b>🎯 Порядок прокачки навыков:</b> ' + esc(prof.prio);
+    rCard.appendChild(pb);
+  }
+
+  const personalTxt = buildPersonalSkillAdvice(prof, st);
+  if (personalTxt) {
+    const ab = document.createElement('div');
+    ab.className = 'sk-advice-box';
+    ab.innerHTML = '<b>💡 По твоему аккаунту:</b> ' + esc(personalTxt);
+    rCard.appendChild(ab);
+  }
+  bodyHost.appendChild(rCard);
+
+  // 2. Сетка 5 навыков героя
+  const sGrid = document.createElement('div');
+  sGrid.className = 'sk-grid';
+
+  (prof.skills || []).forEach(function(sk){
+    const sIdx = (sk.slot || 1) - 1;
+    const isSupport = sk.slot === 5;
+    const curLv = hasLevels ? (st.levels[sIdx] || 0) : (isSupport ? 1 : ((sk.scale && sk.scale.maxLv) || 40));
+    const curStars = hasLevels ? (st.stars[sIdx] || 0) : (isSupport ? 1 : 3);
+    const maxCapNow = hasLevels ? (isSupport ? 1 : (st.max_level || 30)) : ((sk.scale && sk.scale.maxLv) || (isSupport ? 1 : 40));
+    const absMaxLv = isSupport ? 1 : ((sk.scale && sk.scale.maxLv) || (prof.q === 'SR' ? 30 : 40));
+    const unlocked = isSupport ? (hasLevels ? !!st.slot5_unlocked : true) : (curLv > 0);
+
+    const sc = document.createElement('div');
+    let clsStr = 'sk-card';
+    if (isSupport) clsStr += ' wide';
+    if (curStars >= 4) clsStr += ' ew4';
+    if (!unlocked) clsStr += ' locked';
+    sc.className = clsStr;
+
+    const hd = document.createElement('div');
+    hd.className = 'sk-head';
+    const ttl = document.createElement('div');
+    ttl.className = 'sk-title';
+    ttl.textContent = sk.slot + '. ' + sk.name;
+    hd.appendChild(ttl);
+
+    const lvBadge = document.createElement('span');
+    let lvCls = 'sk-lv';
+    if (curStars >= 4) lvCls += ' ew4';
+    else if (hasLevels && unlocked && curLv >= maxCapNow) lvCls += ' max';
+    lvBadge.className = lvCls;
+    if (!unlocked) {
+      lvBadge.textContent = isSupport ? 'Закрыт (нужен ★40)' : 'Закрыт';
+    } else if (hasLevels) {
+      lvBadge.textContent = isSupport ? 'Активен · Lv.1' : ('Lv.' + curLv + ' / ' + maxCapNow);
+    } else {
+      lvBadge.textContent = isSupport ? 'Состояние не считано' : ('Справочник · потолок Lv.' + absMaxLv);
+    }
+    hd.appendChild(lvBadge);
+    sc.appendChild(hd);
+
+    const meta = document.createElement('div');
+    meta.className = 'sk-submeta';
+    const kindSp = document.createElement('span');
+    kindSp.textContent = sk.kind || 'Навык';
+    meta.appendChild(kindSp);
+
+    if (!isSupport) {
+      const stSp = document.createElement('span');
+      stSp.className = 'sk-stars';
+      const maxStDisp = (curStars >= 4 || (sk.stars && sk.stars.length >= 4)) ? 4 : 3;
+      let starTxt = '';
+      for (let k = 1; k <= maxStDisp; k++) starTxt += (k <= curStars ? '★' : '☆');
+      if (curStars >= 4) starTxt += ' Оружие';
+      stSp.textContent = hasLevels ? starTxt : 'Звёзды не считаны';
+      meta.appendChild(stSp);
+    }
+
+    if (sk.cd) {
+      const cdSp = document.createElement('span');
+      cdSp.textContent = 'КД ' + String(sk.cd).replace('.', ',') + ' с';
+      meta.appendChild(cdSp);
+    }
+    if (sk.dmgType) {
+      const dmSp = document.createElement('span');
+      const isEng = sk.dmgType.toLowerCase().indexOf('энерг') >= 0;
+      dmSp.className = isEng ? 'sk-dmg-eng' : 'sk-dmg-phys';
+      dmSp.textContent = isEng ? '⚡ Энерг.' : '🔥 Физич.';
+      meta.appendChild(dmSp);
+    }
+    sc.appendChild(meta);
+
+    if (!isSupport && hasLevels) {
+      const bar = document.createElement('div');
+      bar.className = 'sk-bar';
+      const fill = document.createElement('i');
+      const pct = Math.max(4, Math.min(100, Math.round((curLv / Math.max(1, absMaxLv)) * 100)));
+      fill.style.width = pct + '%';
+      bar.appendChild(fill);
+      sc.appendChild(bar);
+    }
+
+    if (sk.scale) {
+      const calc = calcSkillNums(sk.scale, curStars, hasLevels ? curLv : absMaxLv);
+      if (calc) {
+        const vp = document.createElement('div');
+        vp.className = 'sk-val-pill';
+        const curStr = calc.curVals.map(fmtPctVal).join(' / ');
+        const maxCurStStr = calc.capAtCurStars.map(fmtPctVal).join(' / ');
+        const maxAllStr = calc.capAtMaxStars.map(fmtPctVal).join(' / ');
+        if (hasLevels) {
+          let line = 'Сейчас (' + curStars + '★ Lv.' + curLv + '): ' + curStr;
+          if (curLv < calc.cap) line += ' · На Lv.' + calc.cap + ': ' + maxCurStStr;
+          if (calc.maxStarIdx > curStars && maxAllStr !== maxCurStStr) {
+            line += (calc.maxStarIdx >= 4 ? ' · С 4★ оружия: ' : ' · На 3★: ') + maxAllStr;
+          }
+          vp.textContent = line;
+        } else {
+          let line = 'Справочник · потолок 3★ Lv.' + calc.cap + ': ' + calcSkillNums(sk.scale, 3, calc.cap).curVals.map(fmtPctVal).join(' / ');
+          if (calc.maxStarIdx >= 4) line += (calc.maxStarIdx >= 4 ? ' · С 4★ оружия: ' : ' · На 3★: ') + maxAllStr;
+          vp.textContent = line;
+        }
+        sc.appendChild(vp);
+      }
+    }
+
+    const dEl = document.createElement('div');
+    dEl.className = 'sk-desc';
+    dEl.textContent = sk.desc || '';
+    sc.appendChild(dEl);
+
+    if (Array.isArray(sk.stars) && sk.stars.length) {
+      const slBox = document.createElement('div');
+      slBox.className = 'sk-stars-list';
+      sk.stars.forEach(function(sr){
+        const r = document.createElement('div');
+        const reached = hasLevels && curStars >= sr.star;
+        r.className = 'sk-st-row ' + (sr.star >= 4 ? (reached ? 'ew' : 'off') : (reached ? 'done' : 'off'));
+        const mark = hasLevels ? (reached ? '✓ ' : '○ ') : '• ';
+        r.textContent = mark + sr.req + ': ' + sr.text;
+        slBox.appendChild(r);
+      });
+      sc.appendChild(slBox);
+    }
+
+    sGrid.appendChild(sc);
+  });
+  bodyHost.appendChild(sGrid);
+
+  // Заметка о продвижении SSR -> UR для Эш / Клэр
+  if (h.name === 'Эш' && (h.rarity || '').toUpperCase() !== 'UR' && D.hero_skills && D.hero_skills['Эш (UR)']) {
+    appendSubNote(bodyHost, 'Продвижение Сезона 2 (SSR → UR): после перевода Эш в UR высший удар «Охота орлиного духа · Продвинутая» вырастает до 4 452%, «Двойной выстрел · Продвинутый» — до 2 160% × 2, а навык поддержки — до +20% Атк/ОЗ/Защ и +10% КД.');
+  }
+
+  // 3. Блок Пробуждения и Эксклюзивного оружия (для героев, у которых эти системы есть)
+  if (prof.awakenOpen || Array.isArray(prof.awakenSkills) || prof.ew) {
+    const awkBox = document.createElement('div');
+    awkBox.className = 'awk-card';
+    const awkLv = (st && typeof st.awaken_level === 'number') ? st.awaken_level : null;
+
+    const topParts = [];
+    if (prof.awakenOpen || Array.isArray(prof.awakenSkills)) {
+      if (awkLv !== null) {
+        topParts.push('🔥 Пробуждение: Lv.' + awkLv + ' / 40' + (awkLv > 0 ? (' (' + (awkLv >= 40 ? 'сопр. урону +5%, ' : '') + 'потолок навыков ' + (awkLv >= 40 ? 'Lv.40' : (awkLv >= 19 ? 'Lv.35' : 'Lv.30')) + ')') : ' (открыто, ждёт прокачки)'));
+      } else {
+        topParts.push('🔥 Пробуждение не считано. По справочнику открывается ' + (prof.awakenOpen || 'по календарю сезона') + ' (даёт до +425 119 ОЗ, +12 119 Атк, +5% сопр. урону и потолок навыков Lv.40)');
+      }
+    }
+    if (prof.ew) {
+      const ew4Cnt = hasLevels ? st.stars.slice(0, 4).filter(x => x >= 4).length : 0;
+      topParts.push('🗡 Справочник эксклюзивного оружия «' + prof.ew.name + '» (' + prof.ew.open + (ew4Cnt > 0 ? (', открыто 4★ навыков: ' + ew4Cnt + '/4') : ', порядок 4★: Слот 4 → 1 → 3 → 2 на ★20/30/40/50') + ')');
+    }
+
+    const hdrEl = document.createElement('div');
+    hdrEl.style.fontSize = '11.5px';
+    hdrEl.style.fontWeight = '800';
+    hdrEl.style.color = '#4a2b06';
+    hdrEl.style.lineHeight = '1.36';
+    hdrEl.innerHTML = topParts.map(esc).join('<br>');
+    awkBox.appendChild(hdrEl);
+
+    if (Array.isArray(prof.awakenSkills) && prof.awakenSkills.length) {
+      let nextMarked = false;
+      prof.awakenSkills.forEach(function(ms){
+        const row = document.createElement('div');
+        const done = awkLv !== null && awkLv >= ms.lv;
+        let mCls = 'awk-ms';
+        if (done) mCls += ' done';
+        else if (awkLv !== null && !nextMarked) { mCls += ' next'; nextMarked = true; }
+        row.className = mCls;
+        const icon = done ? '✓ ' : (awkLv !== null ? '🔒 ' : '• ');
+        row.innerHTML = '<b>' + icon + 'Lv.' + ms.lv + ' · ' + esc(ms.name) + ':</b> ' + esc(ms.desc);
+        awkBox.appendChild(row);
+      });
+    }
+    bodyHost.appendChild(awkBox);
+  }
+}
+
+function renderHeroBody(bodyHost, h, cls){
+  // 0. Боевая роль, все 5 навыков, Пробуждение и приоритеты прокачки
+  renderHeroSkillsAndPotential(bodyHost, h, cls);
+
+  // 1. Сетка 4 слотов снаряжения + эксклюзивное оружие
+  const divEq = document.createElement('div');
+  divEq.className = 'la-divider';
+  const divEqSp = document.createElement('span');
+  divEqSp.textContent = 'Надетые доспехи и эксклюзивное оружие';
+  divEq.appendChild(divEqSp);
+  bodyHost.appendChild(divEq);
+
+  const slots = Array.isArray(h.slots) ? h.slots : [];
+  if (slots.length) {
+    const grid = document.createElement('div');
+    grid.className = 'slot-grid';
+    slots.forEach(function(sl){
+      const rar = (sl.rarity||'').toLowerCase();
+      const rarCls = (rar==='mr'||rar==='ur'||rar==='ssr'||rar==='sr') ? rar : '';
+      const box = document.createElement('div');
+      box.className = 'eq-card ' + rarCls;
+
+      const top = document.createElement('div');
+      top.className = 'eq-top';
+      const tt = document.createElement('span');
+      tt.className = 'eq-title';
+      tt.textContent = sl.item_name_ru || sl.slot_name_ru || sl.slot_key || 'Слот';
+      top.appendChild(tt);
+      if (sl.equipped && rarCls) {
+        const rb = document.createElement('span');
+        rb.className = 'eq-rar ' + rarCls;
+        rb.textContent = rarCls.toUpperCase();
+        top.appendChild(rb);
+      }
+      box.appendChild(top);
+
+      const meta = document.createElement('div');
+      meta.className = 'eq-meta';
+      if (!sl.equipped) {
+        meta.textContent = (sl.slot_name_ru || 'Слот') + ': пусто';
+      } else {
+        const mParts = [];
+        if (typeof sl.level === 'number' && sl.level >= 0) mParts.push('Ур. ' + sl.level);
+        if (sl.star_label) mParts.push(sl.star_label);
+        if (sl.bm) mParts.push('БМ ' + fmtInt(sl.bm));
+        meta.textContent = mParts.join(' · ') || 'Надето';
+      }
+      box.appendChild(meta);
+
+      if (sl.equipped) {
+        const sub = document.createElement('div');
+        sub.className = 'eq-sub';
+        const bParts = [];
+        if (sl.hero_bonus_atk_exact) bParts.push('+' + fmtInt(Math.round(sl.hero_bonus_atk_exact)) + ' Атк');
+        if (sl.hero_bonus_hp_exact) bParts.push('+' + fmtInt(Math.round(sl.hero_bonus_hp_exact)) + ' ОЗ');
+        if (sl.hero_bonus_def_exact) bParts.push('+' + fmtInt(Math.round(sl.hero_bonus_def_exact)) + ' Защ');
+        let lineTxt = bParts.length ? ('Вклад: ' + bParts.join(' · ')) : (sl.base_stats_summary || '');
+        if (Array.isArray(sl.milestone_bonuses) && sl.milestone_bonuses.length) {
+          lineTxt += (lineTxt ? ' · Вехи: ' : 'Вехи: ') + sl.milestone_bonuses.join(', ');
+        }
+        sub.textContent = lineTxt || (sl.table_verified ? 'Проверено по таблице доспехов' : 'Слот распознан');
+        box.appendChild(sub);
+      }
+      grid.appendChild(box);
+    });
+    bodyHost.appendChild(grid);
+  } else {
+    appendSubNote(bodyHost, 'Слоты доспехов ещё не прочитаны нейрообходом — запусти «Скрипт» → «Обход героев» поверх карточки героя.');
+  }
+
+  if (h.has_exclusive_weapon) {
+    const ewNote = Array.isArray(h.exclusive_weapon_lines) && h.exclusive_weapon_lines.length
+      ? ('Эксклюзивное оружие: ' + h.exclusive_weapon_lines.join(' · '))
+      : 'Эксклюзивное оружие открыто и активно (вклад учтён в строках «Эксклюзивное оружие» ниже).';
+    appendSubNote(bodyHost, ewNote);
+  }
+
+  // 2. Основные 4 плоские характеристики (из всплывашек stat_popups или карточки)
+  const divFlat = document.createElement('div');
+  divFlat.className = 'la-divider';
+  const divFlatSp = document.createElement('span');
+  divFlatSp.textContent = 'Основные характеристики и точные источники';
+  divFlat.appendChild(divFlatSp);
+  bodyHost.appendChild(divFlat);
+
+  const sp = h.stat_popups || {};
+  const flatDefs = [
+    { key:'attack', num:1, title:'Общая Атака героя', cardVal:h.attack, unit:'Атк', slotField:'hero_bonus_atk_exact' },
+    { key:'health', num:2, title:'Общее Здоровье героя', cardVal:h.health, unit:'ОЗ', slotField:'hero_bonus_hp_exact' },
+    { key:'defense', num:3, title:'Общая Защита героя', cardVal:h.defense, unit:'Защ', slotField:'hero_bonus_def_exact' },
+    { key:'leadership', num:4, title:'Лидерство', cardVal:h.leadership, unit:'Лид', slotField:'' }
+  ];
+
+  flatDefs.forEach(function(fd, idx){
+    const pop = sp[fd.key] || null;
+    const dispTotal = (pop && pop.total) ? fmtInt(pop.total) : (fd.cardVal ? fmtInt(fd.cardVal) : '—');
+    const acc = makeAccordionEl(fd.num, fd.title, dispTotal, idx === 0, function(b){
+      if (pop && Array.isArray(pop.rows) && pop.rows.length) {
+        let rawSum = 0;
+        pop.rows.forEach(function(r){
+          const vNum = typeof r.numeric === 'number' ? r.numeric : parseDigits(r.value);
+          rawSum += vNum;
+          appendStatRow(b, r.label || 'Источник', '+' + fmtInt(vNum), vNum === 0);
+
+          // Расшифровка «Бонус снаряжения» по 4 надетым вещам
+          if (r.label === 'Бонус снаряжения' && fd.slotField && slots.length) {
+            const parts = [];
+            let exSum = 0;
+            slots.forEach(function(sl){
+              if (sl.equipped && typeof sl[fd.slotField] === 'number' && sl[fd.slotField] > 0) {
+                exSum += sl[fd.slotField];
+                parts.push((sl.slot_name_ru || sl.slot_key) + ' +' + fmtInt(Math.round(sl[fd.slotField])));
+              }
+            });
+            if (parts.length) {
+              appendSubNote(b, 'По вещам: ' + parts.join(' · '));
+            }
+          }
+
+
+        });
+      } else {
+        appendSubNote(b, 'Точная всплывашка «' + fd.title + '» ещё не снята для этого героя. Запусти «Скрипт» → «Обход героев» на карточке героя — Помощник прочитает все строки источников.');
+
+      }
+    });
+    bodyHost.appendChild(acc);
+  });
+
+  // 3. Все процентные и боевые параметры (~20 секций окна «Характеристики героя»)
+  const divPct = document.createElement('div');
+  divPct.className = 'la-divider';
+  const divPctSp = document.createElement('span');
+  // The engine writes the header as `total` and marks a percent section `verified` only when all template rows
+  // are present and add up exactly to the header. Unverified sections (shifted labels, misread rows) are not shown.
+  const pctTotal = s => String((s && (s.total != null ? s.total : s.value)) || '');
+  const chartSecs = Array.isArray(h.chart_sections) ? h.chart_sections.filter(s => s && s.verified === true && pctTotal(s).indexOf('%') !== -1) : [];
+  divPctSp.textContent = chartSecs.length
+    ? 'Процентные и боевые параметры'
+    : 'Процентные и боевые параметры · не считано';
+  divPct.appendChild(divPctSp);
+  bodyHost.appendChild(divPct);
+
+  const secsToRender = chartSecs;
+  if (!chartSecs.length) {
+    appendSubNote(bodyHost, 'Процентные параметры не считаны. Старые бонусы и расчётные подстановки не используются. Запусти «Скрипт» → «Обход героев».');
+  }
+
+  secsToRender.forEach(function(sec, idx){
+    const sRows = Array.isArray(sec.rows) ? sec.rows : [];
+    const acc = makeAccordionEl(5 + idx, sec.title || 'Параметр', pctTotal(sec) || 'Не считано', idx === 0 && chartSecs.length > 0, function(b){
+      if (!sRows.length) {
+        appendStatRow(b, 'Итоговое значение строки', pctTotal(sec) || 'Не считано', false);
+      } else {
+        sRows.forEach(function(sr){
+          const sv = String(sr.value || 'Не считано');
+          const z = (sv === '0.0%' || sv === '0%' || sv === '0');
+          appendStatRow(b, sr.label || 'Источник', sv, z);
+        });
+      }
+    });
+    bodyHost.appendChild(acc);
+  });
+}
+
+/* ---------- Список героев на вкладке «Герои» ---------- */
+window.refreshVerifiedHeroes = function(){
+  const listEl = document.getElementById('cnn-heroes-list');
+  const metaEl = document.getElementById('cnn-heroes-meta');
+  const scanSum = document.getElementById('cnn-scan-summary');
+  try {
+    const raw = AH.getVerifiedHeroes ? AH.getVerifiedHeroes() : '';
+    const data = JSON.parse(raw || '{}');
+    if (data && data.ok && Array.isArray(data.heroes)) {
+      VERIFIED_DB = data;
+      VERIFIED_DB_LOAD_ERROR = false;
+    } else VERIFIED_DB_LOAD_ERROR = true;
+  } catch(e) { VERIFIED_DB_LOAD_ERROR = true; }
+
+  const hs = Array.isArray(VERIFIED_DB.heroes) ? VERIFIED_DB.heroes : [];
+  const totalCount = hs.length;
+  const loadNote = VERIFIED_DB_LOAD_ERROR ? 'Не удалось обновить профиль; показаны последние загруженные данные. ' : '';
+
+  if (scanSum) {
+    scanSum.style.display = loadNote ? '' : 'none';
+    scanSum.textContent = loadNote;
+  }
+  renderSquadView();
+
+  if (!listEl) return;
+  listEl.textContent = '';
+
+  // Счётчики классов на кнопках фильтра
+  if (hs.length) {
+    const cCounts = {'Воин':0,'Рейнджер':0,'Колдун':0};
+    hs.forEach(h=>{ const c=heroClassOf(h.name, h.chart_sections); cCounts[c]=(cCounts[c]||0)+1; });
+    document.querySelectorAll('#hero-cls-filter button').forEach(b=>{
+      const c = b.dataset.cls;
+      if (c==='all') b.textContent = 'Все (' + hs.length + ')';
+      else if (c==='Воин') b.textContent = 'Воины (' + cCounts['Воин'] + ')';
+      else if (c==='Рейнджер') b.textContent = 'Рейнджеры (' + cCounts['Рейнджер'] + ')';
+      else if (c==='Колдун') b.textContent = 'Колдуны (' + cCounts['Колдун'] + ')';
+    });
+  }
+
+  if (metaEl) {
+    metaEl.textContent = loadNote + (hs.length
+      ? ('Героев: ' + totalCount + (typeof heroRarityOf === 'function'
+          ? ' · ' + ['UR','SSR','SR'].map(q => q + ' ' + hs.filter(h => heroRarityOf(h) === q).length).join(' · ') : ''))
+      : 'Открой игру и запусти «Скрипт» → «Обход героев» на плашке Помощника — здесь появятся карточки героев.');
+  }
+
+  const q = (document.getElementById('hero-search') ? document.getElementById('hero-search').value : '').trim().toLowerCase();
+  const filtered = hs.filter(function(h){
+    const cls = heroClassOf(h.name, h.chart_sections);
+    if (ACTIVE_HERO_CLS !== 'all' && cls !== ACTIVE_HERO_CLS) return false;
+    if (q && String(h.name||'').toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    const empty = document.createElement('div');
+    empty.className = 'list-item muted';
+    empty.textContent = hs.length ? 'По выбранному фильтру героев не найдено.' : 'База героев пуста — запусти «Скрипт» → «Обход героев» поверх игры.';
+    listEl.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(function(h, idx){
+    const rar = String(h.card_rarity || h.rarity || '').toUpperCase();
+    const rarCls = rar === 'UR' ? 'ur' : (rar === 'SSR' ? 'ssr' : '');
+    const cls = heroClassOf(h.name, h.chart_sections);
+    const sqNum = squadIndexOfHero(h.name);
+    const isOpen = !!OPEN_HERO_NAMES[h.name] || (idx === 0 && Object.keys(OPEN_HERO_NAMES).length === 0);
+
+    const card = document.createElement('div');
+    card.className = 'hcard ' + rarCls + (isOpen ? ' open' : '');
+    card.setAttribute('data-hero-card', h.name || '');
+
+    const head = document.createElement('div');
+    head.className = 'hcard-head';
+
+    const r1 = document.createElement('div');
+    r1.className = 'hcard-row1';
+
+    const rk = document.createElement('span');
+    rk.className = 'h-rank';
+    rk.textContent = '#' + (idx + 1);
+    r1.appendChild(rk);
+
+    const icoUri = (typeof heroIconUri === 'function') ? heroIconUri(heroIconKey(h)) : '';
+    if (icoUri) {
+      const ico = document.createElement('img');
+      ico.className = 'h-ico';
+      ico.alt = '';
+      ico.src = icoUri;
+      r1.appendChild(ico);
+    }
+
+    const nm = document.createElement('span');
+    nm.className = 'h-name';
+    nm.textContent = h.name || '?';
+    r1.appendChild(nm);
+
+    const cb = document.createElement('span');
+    cb.className = 'sq-cls ' + clsBadgeClass(cls);
+    cb.textContent = cls;
+    r1.appendChild(cb);
+
+    if (rar) {
+      const rb = document.createElement('span');
+      rb.className = 'eq-rar ' + (rar==='UR'?'ur':(rar==='SSR'?'ssr':'sr'));
+      rb.textContent = rar;
+      r1.appendChild(rb);
+    }
+    const skProf = getHeroSkillProfile(h);
+    const skState = resolveHeroSkillState(h);
+    if (skProf) {
+      const tb = document.createElement('span');
+      const tL = (skProf.tier || 'B').toUpperCase();
+      tb.className = 'sk-tier t-' + tL.toLowerCase();
+      tb.textContent = 'Тир ' + tL;
+      r1.appendChild(tb);
+
+      const rlb = document.createElement('span');
+      rlb.className = 'sk-role-tag';
+      rlb.textContent = roleBadgeIcon(skProf.role);
+      r1.appendChild(rlb);
+    }
+    if (sqNum > 0) {
+      const sb = document.createElement('span');
+      sb.className = 'badge warn';
+      sb.textContent = 'Отряд ' + sqNum;
+      r1.appendChild(sb);
+    }
+
+    const right = document.createElement('div');
+    right.className = 'h-bm-right';
+    const bmEl = document.createElement('span');
+    bmEl.className = 'bm-gold';
+    bmEl.style.fontSize = '15px';
+    bmEl.textContent = h.bm ? ('БМ ' + fmtInt(h.bm)) : 'БМ —';
+    right.appendChild(bmEl);
+
+    const tri = document.createElement('span');
+    tri.className = 'la-tri';
+    tri.textContent = isOpen ? '▲' : '▼';
+    right.appendChild(tri);
+    r1.appendChild(right);
+    head.appendChild(r1);
+
+    const r2 = document.createElement('div');
+    r2.className = 'hcard-row2';
+    const stLeft = document.createElement('span');
+    const sParts = [];
+    if (h.level) sParts.push('Ур. ' + h.level);
+    if (h.stars) sParts.push(h.stars + '★');
+    if (h.attack) sParts.push('Атк ' + fmtInt(h.attack));
+    if (h.health) sParts.push('ОЗ ' + fmtInt(h.health));
+    if (h.defense) sParts.push('Защ ' + fmtInt(h.defense));
+    if (h.leadership) sParts.push('Лид ' + fmtInt(h.leadership));
+    stLeft.textContent = sParts.join(' · ');
+    r2.appendChild(stLeft);
+
+    const stRight = document.createElement('span');
+    stRight.className = 'badge snap';
+    stRight.textContent = 'неполный осмотр';
+    if (h.cnn_inspected && !h.inspection_complete) r2.appendChild(stRight);
+    head.appendChild(r2);
+    card.appendChild(head);
+
+    // Мини-полоса доспехов, навыков и пробуждения прямо на свёрнутой карточке
+    const hasGearSlots = Array.isArray(h.slots) && h.slots.length > 0;
+    const hasSkillChips = !!(skState && (Array.isArray(skState.levels) || typeof skState.awaken_level === 'number'));
+    if (hasGearSlots || hasSkillChips) {
+      const grow = document.createElement('div');
+      grow.className = 'hcard-gears';
+      if (skState && Array.isArray(skState.levels)) {
+        const lvs4 = skState.levels.slice(0, 4).filter((_, idx) => !(skProf && skProf.q === 'SR' && idx === 3));
+        const allAtCap = lvs4.every(v => v >= (skState.max_level || 30));
+        const skChip = document.createElement('span');
+        skChip.className = 'gchip ' + (allAtCap ? 'sk-max' : 'sk-grow');
+        skChip.textContent = '⚡ Навыки ' + lvs4.join('·') + ' / ' + (skState.max_level || 30);
+        grow.appendChild(skChip);
+
+        const ew4Cnt = (skState.stars || []).slice(0, 4).filter(v => v >= 4).length;
+        if (ew4Cnt > 0) {
+          const ew4Chip = document.createElement('span');
+          ew4Chip.className = 'gchip ur';
+          ew4Chip.textContent = '★★★★ Оружие ×' + ew4Cnt;
+          grow.appendChild(ew4Chip);
+        }
+      }
+      if (skState && typeof skState.awaken_level === 'number' && skState.awaken_level > 0) {
+        const awkChip = document.createElement('span');
+        awkChip.className = 'gchip awk';
+        awkChip.textContent = '🔥 Пробужд. Lv.' + skState.awaken_level;
+        grow.appendChild(awkChip);
+      }
+      if (hasGearSlots) {
+        h.slots.forEach(function(sl){
+          const ch = document.createElement('span');
+          const sr = (sl.rarity||'').toLowerCase();
+          ch.className = 'gchip ' + ((sr==='mr'||sr==='ur'||sr==='ssr') ? sr : '');
+          if (!sl.equipped) {
+            ch.textContent = (sl.slot_name_ru || sl.slot_key) + ': пусто';
+          } else {
+            let t = (sl.slot_name_ru || sl.slot_key);
+            if (sl.rarity) t += ' ' + sl.rarity.toUpperCase();
+            if (typeof sl.level === 'number' && sl.level >= 0) t += ' ' + sl.level;
+            if (sl.star_label) t += ' ' + sl.star_label;
+            ch.textContent = t;
+          }
+          grow.appendChild(ch);
+        });
+        if (h.has_exclusive_weapon) {
+          const ew = document.createElement('span');
+          ew.className = 'gchip ur';
+          ew.textContent = 'Экскл. оружие';
+          grow.appendChild(ew);
+        }
+      }
+      card.appendChild(grow);
+    }
+
+    const body = document.createElement('div');
+    body.className = 'hcard-body';
+    if (isOpen) {
+      renderHeroBody(body, h, cls);
+      body.setAttribute('data-rendered', '1');
+    }
+
+    head.onclick = function(){
+      const nowOpen = card.classList.toggle('open');
+      OPEN_HERO_NAMES[h.name] = nowOpen;
+      tri.textContent = nowOpen ? '▲' : '▼';
+      if (nowOpen && !body.getAttribute('data-rendered')) {
+        renderHeroBody(body, h, cls);
+        body.setAttribute('data-rendered', '1');
+      }
+    };
+
+    card.appendChild(body);
+    listEl.appendChild(card);
+  });
+};
+
+/* ---------- Справочник, таймеры и Король Демонов ---------- */
 const CLS = D.classes||{}, ROLES=D.army_roles||{};
 document.getElementById('classes').innerHTML =
   Object.entries(CLS).map(([k,v])=>`<span class="pill b">ID ${k}xxx — ${esc(v)}</span>`).join('')+
   Object.entries(ROLES).map(([k,v])=>`<span class="pill">${k}: ${esc(v)}</span>`).join('');
-document.getElementById('heroes').innerHTML = (D.heroes||[]).map(h=>{
-  const cls = CLS[h.c]||'?';
-  const tags = h.s2?`<span class="tag">${esc(h.s2)}</span>`:'';
-  return `<div class="hero"><b>${esc(h.n)}</b> <span class="tag">${esc(h.q)}</span> <span class="tag">${esc(cls)}</span>${tags}</div>`;
-}).join('');
+function isOwned(n){ return !!findDbHero(n); }
+function CL_ADDED(){ try{ return JSON.parse(localStorage.clState||'{}')._added||[]; }catch(e){ return []; } }
+function heroCats(n){
+  const sys = (D.hero_systems||{})[n]||{};
+  const cats = [{k:'stats',n:'Характеристики'},{k:'gear',n:'Снаряжение'},{k:'skills',n:'Навыки'}];
+  if (sys.awaken) cats.push({k:'awaken',n:'Пробуждение'});
+  if (sys.weapon) cats.push({k:'weapon',n:'Доп. оружие'});
+  return cats;
+}
+document.getElementById('heroes').innerHTML = (D.heroes||[]).filter(h=>isOwned(h.n)).map(h=>`<span>${esc(h.n)}</span>`).join(' ');
 document.getElementById('gear').innerHTML = (D.gear_slots||[]).map(s=>`<span class="pill">${esc(s.name)}</span>`).join('');
 document.getElementById('dks').innerHTML = (D.demon_kings||[]).map(d=>
-  `<div class="list-item"><b>${esc(d.type)}</b> (${d.id}) → ${esc(d.tip)}</div>`).join('');
-function nameRows(obj, hint){
-  const ks = Object.entries(obj||{});
-  return ks.map(([k,v])=>`<div class="kv" data-q="${esc((k+' '+v).toLowerCase())}"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+  `<div class="list-item"><b>${esc(d.type)}</b>${d.days?' · '+esc(d.days):''} (${d.id}) → ${esc(d.tip)}</div>`).join('');
+function nameRows(obj){
+  return Object.entries(obj||{}).map(([k,v])=>`<div class="la-row kv" data-q="${esc((k+' '+v).toLowerCase())}"><span class="rk">${esc(k)}</span><span class="rv">${esc(v)}</span></div>`).join('');
 }
 document.getElementById('blds').innerHTML = nameRows(D.building_names);
 document.getElementById('techs').innerHTML = nameRows(D.tech_notes);
 const s2s = D.season2_strings||{};
 document.getElementById('s2').innerHTML = Object.entries(s2s).slice(0,60).map(([k,v])=>
-  `<div class="kv" data-q="${esc((k+' '+v).toLowerCase())}"><span>${esc(k.split(':')[1]||k)}</span><span>${esc(v)}</span></div>`).join('')
-  + `<div class="muted">…всего ${Object.keys(s2s).length} строк — поиск ниже найдёт нужную</div>`;
+  `<div class="la-row kv" data-q="${esc((k+' '+v).toLowerCase())}"><span class="rk">${esc(k.split(':')[1]||k)}</span><span class="rv">${esc(v)}</span></div>`).join('')
+  + `<div class="muted">…всего ${Object.keys(s2s).length} строк — используй поиск выше</div>`;
 document.getElementById('q').oninput = e=>{
   const q = e.target.value.trim().toLowerCase();
   document.querySelectorAll('#s-guide .kv').forEach(el=>{
@@ -181,10 +2404,9 @@ document.getElementById('q').oninput = e=>{
   });
 };
 
-/* ---------- таймеры ---------- */
 const CAL = D.calendar||[];
 document.getElementById('cal').innerHTML = CAL.map(c=>
-  `<div class="list-item"><b>${esc(c.t)}</b> — ${esc(c.when||c.until||'')}<div class="muted">${esc(c.note||'')}</div></div>`).join('');
+  `<div class="list-item"><b>${esc(c.t)}</b> — ${esc(c.when||c.until||'')}<div class="muted">${esc(c.note||'')}</div></div>`).join('') || '<div class="muted">Календарь сервера и даты сезона не считаны. Свои таймеры можно добавить ниже.</div>';
 function getT(){ try{return JSON.parse(localStorage.myTimers||'[]')}catch(e){return []} }
 function setT(a){ localStorage.myTimers = JSON.stringify(a); }
 function addTimer(){
@@ -204,7 +2426,7 @@ function renderT(){
 function tick(){
   document.querySelectorAll('.timer[data-d]').forEach(el=>{
     const ms = new Date(el.dataset.d) - Date.now();
-    el.textContent = ms<=0 ? ' ⏰ время!' : ' → ' + fmt(ms);
+    el.textContent = ms<=0 ? ' (время вышло)' : ' → ' + fmt(ms);
   });
 }
 function fmt(ms){
@@ -214,35 +2436,25 @@ function fmt(ms){
 setInterval(tick,1000);
 renderT();
 
-/* ---------- оптимайзер ---------- */
-const COUNTER = {"Воин":["Колдун","Рейнджер"],"Рейнджер":["Воин","Колдун"],"Колдун":["Воин","Рейнджер"]};
-const S2PRI = ["Зоя","Эш","Красная Леди","Джокер"]; // дамаг по монстрам сезона (вики, 30.11.2026)
+const COUNTER = {"Воин":["Рейнджер","Колдун"],"Рейнджер":["Колдун","Воин"],"Колдун":["Воин","Рейнджер"]};
+const S2PRI = ["Зоя","Эш","Красная Леди","Джокер"];
 function optRun(){
   const dk = document.getElementById('dktype').value;
-  const good = COUNTER[dk]||[];
-  const avoid = Object.keys(COUNTER).find(k=>k!==dk && !COUNTER[k].includes(dk))||'—';
-  const prof = loadP();
-  const heroes = prof.heroes||[];
-  let mine = '';
-  if (heroes.length){
-    const names = heroes.map(h=>h.k||'').join(' ').toLowerCase();
-    const picks = S2PRI.filter(n=>names.includes(n.toLowerCase()));
-    mine = picks.length
-      ? `<div class="list-item">Из твоего профиля приоритет сезона: <b>${picks.join(', ')}</b></div>`
-      : `<div class="list-item">В профиле нет сезонных дамагеров — добавь их во вкладке Профиль.</div>`;
-  } else {
-    mine = `<div class="list-item muted">Заполни героев в Профиле — подставлю твоих.</div>`;
-  }
+  const good = (COUNTER[dk]||[])[0]||'—';
+  const dbHeroes = (VERIFIED_DB && Array.isArray(VERIFIED_DB.heroes)) ? VERIFIED_DB.heroes : [];
+  const classPicks = dbHeroes.filter(h => heroClassOf(h.name) === good).slice(0, 5);
+  const picksLine = classPicks.length
+    ? `<div class="list-item">Герои из сохранённых наблюдений класса <b>${esc(good)}</b>: <b>${classPicks.map(h=>esc(h.name)+' ('+fmtInt(h.bm)+')').join(' · ')}</b></div>`
+    : '';
   document.getElementById('optout').innerHTML =
-    `<div class="list-item">Босс: <b>${esc(dk)}</b> → брать героев классов <b>${good.join(' и ')}</b> (контр-класс)</div>`+
-    `<div class="list-item">Сезонные дамагеры по монстрам: <b>${S2PRI.join(', ')}</b></div>`+
-    mine+
-    `<div class="list-item muted">Шмот: перед боем перекинь урон-предметы (брошь/перо/амулет) на главных дамагеров.</div>`;
+    `<div class="list-item">Босс: <b>${esc(dk)}</b> → ставь <b>${esc(good)}</b> (+50% урона от события по справочнику). Условия текущего события не считаны.</div>`+
+    picksLine+
+    `<div class="list-item">Сезонные дамагеры по монстрам: <b>${S2PRI.filter(isOwned).join(', ')||'нет в сохранённых наблюдениях'}</b></div>`;
 }
 
-/* ---------- профиль ---------- */
+/* ---------- Ручные заметки профиля (контракт автотестов сохранности) ---------- */
 const PROFS = {pb:'Здания: имя = уровень', ph:'Герои: имя = ур./★', pt:'Войска: тип = кол-во'};
-function rowsOf(id){ return [...document.querySelectorAll('#'+id+' input')].map(i=>({k:i.dataset.k||i.placeholder||'', v:i.value})); }
+function rowsOf(id){ return [...document.querySelectorAll('#'+id+' .row')].map(row=>{const inputs=row.querySelectorAll('input'); return {k:inputs[0].value, v:inputs[1].value};}); }
 function addRow(id, k, v){
   const host = document.getElementById(id);
   const r = document.createElement('div'); r.className='row';
@@ -251,13 +2463,20 @@ function addRow(id, k, v){
                  <button class="del" onclick="this.parentNode.remove()">✕</button>`;
   host.appendChild(r);
 }
+function readProfile(raw){
+  try {
+    const p = JSON.parse(raw);
+    return p && typeof p === 'object' && !Array.isArray(p) ? p : null;
+  } catch(e){ return null; }
+}
 function loadP(){
-  try{
-    const s = localStorage.profile;
-    if (s) return JSON.parse(s);
-    const f = AH.loadProfile();
-    return f? JSON.parse(f) : {};
-  }catch(e){ return {}; }
+  let local = null, file = null;
+  try { local = readProfile(localStorage.profile); } catch(e) {}
+  try { file = readProfile(AH.loadProfile()); } catch(e) {}
+  if (!local) return file || {};
+  if (!file) return local;
+  const time = p => { const n = Date.parse(p.updated); return Number.isFinite(n) ? n : 0; };
+  return time(file) > time(local) ? file : local;
 }
 function saveProfile(silent){
   const p = {
@@ -269,9 +2488,19 @@ function saveProfile(silent){
     updated:   new Date().toISOString(),
     uid: (loadP().uid || "")
   };
-  localStorage.profile = JSON.stringify(p, null, 1);
-  AH.saveProfile(JSON.stringify(p, null, 1));
-  if (!silent) setStatus('✅ Профиль сохранён', true);
+  const text = JSON.stringify(p, null, 1);
+  let localOK = false, fileOK = false;
+  try { localStorage.profile = text; localOK = true; } catch(e) {}
+  try { fileOK = AH.saveProfile(text) === true; } catch(e) {}
+  if (localOK && fileOK) {
+    if (!silent) setStatus('✅ Профиль сохранён', true);
+  } else if (localOK) {
+    setStatus('⚠️ Сохранена только копия в браузере. Файл профиля записать не удалось — повтори сохранение.', false);
+  } else if (fileOK) {
+    setStatus('⚠️ Файл профиля сохранён, но копия в браузере недоступна.', false);
+  } else {
+    setStatus('❌ Профиль не сохранён. Не закрывай экран и повтори попытку.', false);
+  }
   return p;
 }
 function restoreProfile(){
@@ -281,76 +2510,71 @@ function restoreProfile(){
   (p.troops||[]).forEach(s=>{const [k,...r]=s.split(' = ');addRow('pt',k,r.join(' = '))});
   document.getElementById('pres').value = p.resources||'';
   document.getElementById('pvip').value = p.vip||'';
-  if (!(p.buildings||[]).length) addRow('pb','Святилище','');
-  if (!(p.heroes||[]).length) ['Артур','Шэдоу','Зоя'].forEach(n=>addRow('ph',n,''));
-  if (!(p.troops||[]).length) addRow('pt','T5','');
+  if (!(p.buildings||[]).length) addRow('pb','','');
+  if (!(p.heroes||[]).length) addRow('ph','','');
+  if (!(p.troops||[]).length) addRow('pt','','');
 }
 function setStatus(t, ok){
   const el = document.getElementById('status');
-  el.textContent = t; el.className = ok?'ok':'bad';
+  if (!el) return;
+  el.style.display = t ? 'block' : 'none';
+  el.style.borderColor = ok === false ? '#dc2626' : '#357dd2';
+  el.textContent = t || '';
 }
 function doUpload(){
-  setStatus('Открываем подтверждение отправки…');
-  try { AH.uploadToGithub(); } catch(e){ setStatus('❌ '+e.message); }
+  setStatus('Открываем подтверждение отправки…', true);
+  try { AH.uploadToGithub(); } catch(e){ setStatus('Ошибка: '+e.message, false); }
 }
-window.onUploadDone = (ok,msg)=> setStatus(ok? '✅ '+msg : '❌ '+msg, ok);
+window.onUploadDone = (ok,msg)=> setStatus((ok? 'Готово: ' : 'Ошибка: ')+msg, ok);
 
-/* ---------- ЧЕК-ЛИСТ СКАНОВ ---------- */
+/* ---------- Чек-лист ручных снимков ---------- */
 const CL_GROUPS = [
-  {id:'hero', name:'🦸 Герои', hint:'Выбери героев для съёмки, либо используй плавающее окно. Список для снимков не подтверждает, какие герои у тебя есть.'},
-  {id:'bld', name:'🏗 Стройка', items:[
-    {k:'bld_city',n:'Общий скрин города (все здания)'},
-    {k:'bld_main',n:'Святилище (главное)'},
-    {k:'bld_lazaret',n:'Лазарет'},{k:'bld_barracks',n:'Казарма'},
-    {k:'bld_college',n:'Колледж'},{k:'bld_tavern',n:'Таверна'},
-    {k:'bld_storage',n:'Склады'},{k:'bld_wall',n:'Стены/башни'},
-    {k:'bld_furnace',n:'🔥 Пылающая печь (эпоха)'}]},
-  {id:'crow', name:'🐦 Ворон', items:[
-    {k:'crow_main',n:'Ворон (уровень/навыки)'},
-    {k:'crow_workshop',n:'Мастерская'},{k:'crow_nest',n:'Гнездо'}]},
-  {id:'lab', name:'🔬 Лаба (Колледж)', items:[
-    {k:'lab_overall',n:'Общая панель исследований'},
-    {k:'lab_battle',n:'Ветка боевые'},{k:'lab_econ',n:'Экономика'},
-    {k:'lab_science',n:'Наука'},{k:'lab_skill',n:'Навыки'},{k:'lab_talent',n:'Таланты'}]},
-  {id:'relic', name:'💎 Реликвии', hint:'3 вкладки + прокрутка: в пункте 📸 можно жать несколько раз — скрины суммируются', items:[
-    {k:'relic_main',n:'Экран реликвий (общий)'},
-    {k:'relic_tab1',n:'Вкладка 1'},
-    {k:'relic_tab2',n:'Вкладка 2'},
-    {k:'relic_tab3',n:'Вкладка 3'},
-    {k:'relic_scroll',n:'Прокрутка списка (несколько скринов)'}]},
-  {id:'troop', name:'⚔️ Войска', items:[
+  {id:'hero', name:'Герои (ручная досъемка)', hint:'Основной обход выполняется автоматически кнопкой «Скрипт ▼» → «Обход героев». Отмечай здесь только если хочешь снять навыки или пробуждение вручную.'},
+  {id:'troop', name:'Отряды и Войска', items:[
+    {k:'troop_squad',n:'Боевые отряды 1–4 и оборона'},
     {k:'troop_levels',n:'Казарма: уровни T-серий'},
-    {k:'troop_army',n:'Состав армии (кол-ва)'},
-    {k:'troop_squad',n:'Боевой состав/отряды'}]},
-  {id:'gear', name:'🎽 Шмот', items:[
-    {k:'gear_inv1',n:'Инвентарь снаряжения (стр. 1)'},
-    {k:'gear_inv2',n:'Инвентарь (стр. 2/прокрутка)'},
-    {k:'gear_onhero',n:'Шмот, надетый на героях'}]},
-  {id:'misc', name:'👑 Прочее', items:[
-    {k:'lord',n:'Лорд + специализация/навыки эпохи'},
-    {k:'vip',n:'VIP-панель'},{k:'res',n:'Ресурсы (панель)'},
-    {k:'bag',n:'Рюкзак: ускорения/ключи/материалы'},
-    {k:'uav',n:'Дрон (UAV)'},{k:'hotel',n:'Отель/клиника'},
-    {k:'alliance',n:'Альянс: техи/должность'}]},
+    {k:'troop_army',n:'Состав армии и лазарет'}]},
+  {id:'crow', name:'Ворон и Эпиграфы', items:[
+    {k:'crow_drone_stats',n:'Характеристики Ворона'},
+    {k:'crow_drone_gear',n:'Снаряжение Ворона'},
+    {k:'crow_drone_growth',n:'Развитие Ворона'},
+    {k:'crow_drone_epigraph',n:'Чертежи эпиграфов I и II'}]},
+  {id:'lab', name:'Лаборатория', hint:'Обзор веток (% «Исследовано») или отдельные ветки в работе с прокруткой.',
+   items:[{k:'research_overview',n:'Обзор всех 18 веток'}].concat((D.lab_branches||[]).map(b=>
+    ({k:'research_'+b.key, n:b.name+' · '+b.techs.length+' техн.'})))},
+  {id:'relic', name:'Зал реликвий', hint:'Достаточно вкладки «Обзор» (общая мощь и «Детали бонусов реликвий»).',
+   items:[{k:'relics_overview',n:'Обзор бонусов реликвий'}]},
+  {id:'bld', name:'Здания и Печь эпохи', items:[
+    {k:'bld_city',n:'Выжившие → «Отправить» (уровни зданий)'},
+    {k:'bld_main',n:'Святилище и Статуи классов'},
+    {k:'bld_furnace',n:'Пылающая печь и прогресс эпохи'}]},
+  {id:'misc', name:'Клиника, Сумка, VIP и Альянс', items:[
+    {k:'hotel',n:'Клиника выживших (звёзды)'},
+    {k:'bag',n:'Сумка: ресурсы, ускорения, фрагменты'},
+    {k:'vip',n:'VIP-панель'},
+    {k:'lord',n:'Лорд и специализация эпохи'},
+    {k:'alliance',n:'Технологии и должность альянса'}]}
 ];
-const HERO_TABS = 'вкладки: Характеристики / Звёзды / Навык / Пробуждение';
 function clLoad(){ try{return JSON.parse(localStorage.clState||'{}')}catch(e){return {}} }
 let CL_STATE = clLoad();
 function saveCL(){ localStorage.clState = JSON.stringify(CL_STATE); }
 let PENDING_SCANS = null;
 function clShots(k){ const shots=(CL_STATE[k]&&CL_STATE[k].shots)||[]; return PENDING_SCANS ? shots.filter(name=>PENDING_SCANS.has(name)) : shots; }
 function clKeyLabel(k){
-  if (k.startsWith('h_')) { const m=(CL_STATE._myHeroes||[]).find(x=>x.k===k); return m? m.n : k; }
+  if (k.startsWith('h_')) {
+    for (const m of (CL_STATE._myHeroes||[])) {
+      if (m.k===k) return m.n;
+      const c = heroCats(m.n).find(c=>m.k+'_'+c.k===k);
+      if (c) return m.n+' · '+c.n;
+    }
+    return k;
+  }
   for (const g of CL_GROUPS){ const it=(g.items||[]).find(x=>x.k===k); if (it) return g.name+' · '+it.n; }
   return k;
 }
 function myHeroes(){ return CL_STATE._myHeroes||[]; }
 function ensureRoster(){
-  // Без автоматического предположения, что все герои есть у игрока.
-  if (!CL_STATE._myHeroes) {
-    CL_STATE._myHeroes = [];
-    saveCL();
-  }
+  if (!CL_STATE._myHeroes) { CL_STATE._myHeroes = []; saveCL(); }
 }
 function setHero(k,n,on){
   let a = CL_STATE._myHeroes||[];
@@ -360,43 +2584,46 @@ function setHero(k,n,on){
 }
 function renderCl(){
   const host = document.getElementById('cl');
+  if (!host) return;
   ensureRoster();
-  const roster = (D.hero_roster||D.heroes||[]).map(h=>h.n||h);
   const mine = myHeroes();
+  const roster = [...new Set(((VERIFIED_DB && VERIFIED_DB.heroes) || []).map(h=>h.name).concat(CL_STATE._added||[], mine.map(h=>h.n)))];
   let html = '';
-  // Герои: список для съёмки
-  html += `<details open><summary><b>🦸 Герои</b> <span class="cnt">${mine.length} из ${roster.length} в списке</span></summary>`;
-  html += `<div class="muted" style="margin:6px 0">${CL_GROUPS[0].hint}</div>`;
-  html += `<div>${roster.map(n=>{const on=mine.find(x=>x.n===n);return `<span class="pill ${on?'g':''}" style="cursor:pointer" onclick="toggleRoster('${esc(n)}')">${on?'✔ ':'✕ '}${esc(n)}</span>`}).join('')}</div>`;
-  html += `<div class="row" style="margin-top:6px"><input id="custhero" placeholder="свой герой (если нет в списке)…"><button class="act gray" onclick="addCustHero()">➕</button></div>`;
-  html += mine.map(m=>{
-    const s = clShots(m.k).length;
-    return clItemRow(m.k, m.n+' ('+HERO_TABS+')', s);
-  }).join('');
-  html += `</details>`;
-  // Фиксированные группы
   for (const g of CL_GROUPS.slice(1)){
     const total = g.items.reduce((a,i)=>a+(clShots(i.k).length?1:0),0);
-    html += `<details><summary><b>${g.name}</b> <span class="cnt">${total}/${g.items.length}</span></summary>`;
+    html += `<details><summary><b>${esc(g.name)}</b> <span class="cnt">${total}/${g.items.length}</span></summary>`;
+    if (g.hint) html += `<div class="muted" style="margin:6px 0">${esc(g.hint)}</div>`;
     html += g.items.map(i=>clItemRow(i.k, i.n, clShots(i.k).length)).join('');
     html += `</details>`;
   }
-  html += `<div class="muted" style="margin-top:6px">Ожидают отправки по чек-листу: <b>${Object.keys(CL_STATE).reduce((a,k)=>a+clShots(k).length,0)}</b></div>`;
+  html += `<details><summary><b>${esc(CL_GROUPS[0].name)}</b> <span class="cnt">${mine.length} выбрано</span></summary>`;
+  html += `<div class="muted" style="margin:6px 0">${esc(CL_GROUPS[0].hint)}</div>`;
+  html += `<div>${roster.map(n=>{const on=mine.find(x=>x.n===n);return `<span class="pill ${on?'g':''}" style="cursor:pointer" data-roster="${esc(n)}">${on?'✔ ':'+ '}${esc(n)}</span>`}).join('')}</div>`;
+  html += `<div class="row" style="margin-top:6px"><input id="custhero" placeholder="новый герой…"><button class="act gray" onclick="addCustHero()">＋</button></div>`;
+  html += mine.map(m=>{
+    const legacy = clShots(m.k).length ? clItemRow(m.k, m.n+' · без категории', clShots(m.k).length) : '';
+    return legacy + heroCats(m.n).map(c=>clItemRow(m.k+'_'+c.k, m.n+' · '+c.n, clShots(m.k+'_'+c.k).length)).join('');
+  }).join('');
+  html += `</details>`;
+  html += `<div class="muted" style="margin-top:6px">Файлов в очереди на отправку: <b>${PENDING_SCANS ? PENDING_SCANS.size : Object.keys(CL_STATE).reduce((a,k)=>a+clShots(k).length,0)}</b></div>`;
   host.innerHTML = html;
+  host.querySelectorAll('[data-roster]').forEach(el=>el.onclick=()=>toggleRoster(el.dataset.roster));
 }
 function clItemRow(k, label, shots){
   const done = shots>0;
-  return `<div class="row" style="background:${done?'#16281c':'var(--card2)'};border-radius:9px;padding:6px 8px">
-    <span style="flex:1;font-size:13.5px">${done?'✅ ':'⬜ '}${esc(label)}${done?` <span class="cnt">(${shots} скр.)</span>`:''}</span>
-    <button class="act" style="margin:0;padding:7px 10px" onclick="AH.makeScanFor('${k}')">📸</button>
-    <button class="act gray" style="margin:0;padding:7px 10px" onclick="AH.pickFor('${k}')">🖼</button>
+  return `<div class="row" style="background:${done?'var(--card-done)':'var(--card2)'};border:1px solid ${done?'#42a873':'#9cb3ca'};border-radius:8px;padding:5px 8px">
+    <span style="flex:1;font-size:12.5px;font-weight:700;color:#1c2c3e">${done?'✔ ':'◻ '}${esc(label)}${done?` <span class="cnt">${shots}</span>`:''}</span>
+    <button class="act" style="margin:0;padding:6px 9px" onclick="AH.makeScanFor('${k}')">Снимок</button>
+    <button class="act gray" style="margin:0;padding:6px 9px" onclick="AH.pickFor('${k}')">Файл</button>
     ${done?`<button class="del" onclick="resetKey('${k}')">✕</button>`:''}
   </div>`;
 }
 function toggleRoster(n){ const m=myHeroes().find(x=>x.n===n); setHero('h_'+translit(n), n, !m); }
 function addCustHero(){
   const el=document.getElementById('custhero'); const n=el.value.trim();
-  if(!n) return; setHero('h_'+translit(n), n, true); el.value='';
+  if(!n) return;
+  CL_STATE._added = (CL_STATE._added||[]).filter(x=>x!==n).concat(isOwned(n)?[]:[n]);
+  setHero('h_'+translit(n), n, true); el.value='';
 }
 function resetKey(k){ delete CL_STATE[k]; saveCL(); renderCl(); }
 function translit(s){
@@ -408,27 +2635,30 @@ window.onScanForKey = (k, fname)=>{
   if (!CL_STATE[k].shots.includes(fname)) CL_STATE[k].shots.push(fname);
   if (PENDING_SCANS) PENDING_SCANS.add(fname);
   saveCL(); renderCl();
-  setStatus('✅ '+clKeyLabel(k)+' — скрин сохранён', true);
+  setStatus('Сохранено: '+clKeyLabel(k)+(/\.mp4$/i.test(fname)?' (видео)':' (снимок)'), true);
 };
+
 window.refreshScans = ()=>{
   try {
     const names=JSON.parse(AH.getScans());
     if (!Array.isArray(names)) throw new Error('Список снимков недоступен');
     PENDING_SCANS=new Set(names);
-  } catch(e) { /* Не менять учёт, если список недоступен. */ }
-  renderCl();
+  } catch(e) {}
+  try { window.refreshVerifiedHeroes(); } catch(e) {}
+  try { renderCl(); } catch(e) {}
+  if (document.getElementById('s-scripts').classList.contains('on')) {
+    try { refreshDecisionReports(); } catch(e) {}
+  }
 };
 function renderScans(){ window.refreshScans(); }
 window.refreshScans();
 
-/* ---------- оверлей ---------- */
 const ov = document.getElementById('ovbtn');
-function ovSync(){ ov.textContent = '🎮 В игру'; }
-ov.onclick = ()=>{ AH.toggleOverlay(); setTimeout(ovSync, 300); };
+function ovSync(){ if (ov) ov.textContent = 'В игру'; }
+if (ov) ov.onclick = window.triggerGoToGame;
 ovSync();
 
 restoreProfile();
-document.getElementById('ver').textContent = 'v1.0.5 · данные ' + (D.meta&&D.meta.v||'');
 </script>
 </body>
 </html>

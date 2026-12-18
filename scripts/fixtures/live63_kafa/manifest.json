@@ -1,0 +1,70 @@
+{
+ "source": "Кадры отчётов Помощника 13.12 (1.0.62): Кафа на 16:9 — before шагов 878127de/130, 8ed738e4/119, a82895dc/1 (все три стопа, были в дообучении) и 4d1447da/53 (отложен, в дообучении не участвовал); Кафа на 20:9 — 16299962/31; настоящая граница списка (Луи, ещё не открыт, 20:9) — 16299962/34, ec0ade5c/225; слабый LOCKED на вкладке «Навык» Стеллар (16:9) — 122e33c9/42; Марлена и окно меча после запоздалого тапа — a82895dc/14, 15; Гренвальд — диаграмма вверху 878127de/33 и карточка 878127de/34. Из архивов снимков: настоящие закрытые герои на 16:9 — Николь 720x1280 (screens_20261204_171016, heroes_sweep_stars_unknown_1796378946690) и step_1796378960398_32 (360x640); Кафа 360x640 под баннером — step_1796378909262_26 (04.12); копия отложенного стопа 4d1447da в 360x640 — screens_20261213_203634, cnn_step_1797168945700_60 (в дообучении не участвовала).",
+ "note": "Кадры отчётов уменьшены телефоном до 640 по ширине и восстанавливаются до 720x1280 / 720x1560; кадры архивов снимков (360 и 720 по ширине) подаются в своём размере.",
+ "samples": [
+  {
+   "image": "scripts/fixtures/live63_kafa/equip_dialog_a82895dc_015.jpg",
+   "sha256": "e3fb1ea2919857ad162ffbda6840dc57e44e2313aa51914b02fbd0993b66ff71"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/grenwald_878127de_033.jpg",
+   "sha256": "1305771690096206d302974879e47096c27ac16eda8517e3775064797f3ab4f4"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/grenwald_878127de_034.jpg",
+   "sha256": "250cc9c44c5e5ad318177fa10a2b73129798567612f7404d6502b76ad02f8dfd"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/kafa209_16299962_031.jpg",
+   "sha256": "7d1c29bb66220c67171e8d144f1f8c4e445968b8da3dee4d6c27bb7d03bc7cd8"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/kafa_4d1447da_053.jpg",
+   "sha256": "fe6858a760e4ffd9ef14427f34b572c41f84554e66c428d4e7ea3254b622e861"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/kafa_878127de_130.jpg",
+   "sha256": "e57d55a3612475a2cc346241250aae5a021042ced23a10d7ceb5d79bf8261883"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/kafa_8ed738e4_119.jpg",
+   "sha256": "2493a755764bed250f21e393b371c79c1efe16e497fa0d1e44bd7676950ecca0"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/kafa_a82895dc_001.jpg",
+   "sha256": "ae53819647bc0a0dcad89b9bf6a8f499cfdcd7f1e5c33a0afcb39695d3be4f53"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/kafa_scan_171016_step26_360.jpg",
+   "sha256": "3db114c76e475e27b4bd1c2b977c2315b3d537748361389c1fafe2cbc34e6008"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/kafa_scan_4d1447da_060_360.jpg",
+   "sha256": "59ebe48b78228e2426de86a7a53b319aef29d450f64edd0eb1e30548b4b5b0a1"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/locked169_scan_171016_nicole.jpg",
+   "sha256": "61e0eba461a53a90e00f820710f9ecd733eda70965c190455d0a6ae6f266f892"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/locked169_scan_171016_step32_360.jpg",
+   "sha256": "c2e5da61b9d1677aa904d3c7219e9cb1637662ae3594560c5b5c331b090cb078"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/louis_locked_16299962_034.jpg",
+   "sha256": "96e7a31b2c4e5f2eff4e2613dfb41cba17b27af48231ace4a9036f3de5145904"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/louis_locked_ec0ade5c_225.jpg",
+   "sha256": "89dadf58eea4836a34f155d703f3bec924520edde01892cff1c3045ec35573e9"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/marlena_a82895dc_014.jpg",
+   "sha256": "0a8c43cad32e24d55313f420a36a169c9783165dd08a130465b6b4655b97fca9"
+  },
+  {
+   "image": "scripts/fixtures/live63_kafa/stellar_skill_122e33c9_042.jpg",
+   "sha256": "3fde48fa10bad81abecd569c3640547ed55d7a936d9cdbcc3a5b8c5bc5cf1b45"
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+  "source": "14.12 Помощник 1.0.64, эмулятор 16:9 (кадры отчётов 640x1138, захват 720x1280); отчёты bfb477d5 и c42b75a9 из helper_data/decision_reports в master — оба остановились «Значок навыка 3 в 0.12, 0.29 … ВЕТО и стоп» на Бестар",
+  "samples": [
+    {
+      "image": "scripts/fixtures/live64_skill_bm/bestar_bfb477d5_000175.jpg",
+      "sha256": "84052ba21b7f4b979742bf4d1ea653e716d46aa47965b6a1e0ba2308f8080380"
+    },
+    {
+      "image": "scripts/fixtures/live64_skill_bm/bestar_bfb477d5_000176.jpg",
+      "sha256": "9949d762d9580afe7c3a5c0ed61b323ed74fbcfe554f842cd69cc30183570318"
+    },
+    {
+      "image": "scripts/fixtures/live64_skill_bm/bestar_bfb477d5_000177.jpg",
+      "sha256": "e8dda1fbea5f4554552fe2769ba52292c11e750f332f52a7763ffcfa47411664"
+    },
+    {
+      "image": "scripts/fixtures/live64_skill_bm/bestar_c42b75a9_000045.jpg",
+      "sha256": "fb158a5d6f893302926b49b59299b7cc2d4d2d1e4e8943a7a8c45e988652fafd"
+    },
+    {
+      "image": "scripts/fixtures/live64_skill_bm/bestar_c42b75a9_000046.jpg",
+      "sha256": "53d23ddff45b6d93e6e4fc5c5947a271ff4049257edcd870fe162c3eed9625ea"
+    }
+  ]
+}

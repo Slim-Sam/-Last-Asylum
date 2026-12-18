@@ -1,0 +1,212 @@
+[
+  {
+    "suite": "scripts/test_after_frame_reuse.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 2.19,
+    "log_sha256": "e2da4e70806371d4949cc53e19a3c97246a93c6e7df494f716f5c9dd15977003"
+  },
+  {
+    "suite": "scripts/test_app_updater.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.42,
+    "log_sha256": "9f7286ef3ff684be0b1559b10d6ef35f8a7c265e8c005999e7075c7e44eda6f6"
+  },
+  {
+    "suite": "scripts/test_benchmark_vision.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.21,
+    "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a"
+  },
+  {
+    "suite": "scripts/test_crash_diagnostics.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.33,
+    "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b"
+  },
+  {
+    "suite": "scripts/test_decision_report.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.92,
+    "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7"
+  },
+  {
+    "suite": "scripts/test_decision_report_capture_guard.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.05,
+    "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4"
+  },
+  {
+    "suite": "scripts/test_equipment_observations.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.26,
+    "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08"
+  },
+  {
+    "suite": "scripts/test_equipment_route_guard.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.04,
+    "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0"
+  },
+  {
+    "suite": "scripts/test_equipment_table_and_icons.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 4.42,
+    "log_sha256": "35dcc2963871fd37cd49b7b6752a2a14408c6e69bf475416360aadab42c74286"
+  },
+  {
+    "suite": "scripts/test_equipment_transfer_plan.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.26,
+    "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1"
+  },
+  {
+    "suite": "scripts/test_griffith54_recovery.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 25.86,
+    "log_sha256": "a1577f1dfad231d976dc5c547ee0ce495b1a04b88c77be8722b3a8731599cd4b"
+  },
+  {
+    "suite": "scripts/test_helper_profile.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.53,
+    "log_sha256": "f5bad0ee894cdbfadf6b5a8fe28b28cbe665d154ea4e614b4e217697a39914a9"
+  },
+  {
+    "suite": "scripts/test_helper_safety.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.69,
+    "log_sha256": "d41dd6b73445165cb83190658a178a16c1025ffb7dc7be96c4f50a4e8f44d105"
+  },
+  {
+    "suite": "scripts/test_helper_upload.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 2.52,
+    "log_sha256": "473aaec82f43447f9c8677061b316a243fb2d1c85b9a0f45f89f04eb54c7f444"
+  },
+  {
+    "suite": "scripts/test_hero_screen.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.43,
+    "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c"
+  },
+  {
+    "suite": "scripts/test_khastar55_skill_fallback.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 13.73,
+    "log_sha256": "9e3dcb042d1497d1102c003bf47f833d9078a26599430a8e31a379ffa6dcd272"
+  },
+  {
+    "suite": "scripts/test_live52_tab_recovery.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 10.52,
+    "log_sha256": "dddc8a0a628ac83f70adea39a144a21c57d3a04d2bbd84f92e8892218fc70ddc"
+  },
+  {
+    "suite": "scripts/test_live53_overlay_recovery.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 47.14,
+    "log_sha256": "274b0774ff588e624d1524e4ab93fbe89585455cc2e880dea51e43d5396c6f22"
+  },
+  {
+    "suite": "scripts/test_marlena_gear_hypothesis.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.02,
+    "log_sha256": "5970ae5be615068d395eec76a912ca0dd59ea976486fad32854325e16abdaa75"
+  },
+  {
+    "suite": "scripts/test_squad_native_masks.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 2.65,
+    "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324"
+  },
+  {
+    "suite": "scripts/test_squad_write_authority.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 0.08,
+    "log_sha256": "bbf90f83c14390b63f344d80307c5dff68229de407d24d3b889010ac92cb7137"
+  },
+  {
+    "suite": "scripts/test_stat_read_skip.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 5.74,
+    "log_sha256": "77ebfd0aa5e97c9a9674c0627297b318488643ebc2480d1350d2e8b35eb3b2b5"
+  },
+  {
+    "suite": "scripts/test_video_recording.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.41,
+    "log_sha256": "2831ecb5f9ddd73893388a38adbb40048a99afb4e4d0623f22a1ee7cb7c7a4d6"
+  },
+  {
+    "suite": "scripts/test_cnn_vision_and_route.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 236.33,
+    "log_sha256": "4a47c4c43dbfa48a944988a7f4a780b7c1e8601885622ad153bbe56871bf3457"
+  },
+  {
+    "suite": "scripts/vision_detector/test_scene_sr_finetune.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.55,
+    "log_sha256": "9504eb328a174bf63d406b50a6fa20c56a1db14486a9770c160db617c744d9e2"
+  },
+  {
+    "suite": "scripts/vision_detector/test_awaken_calibration.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 2.39,
+    "log_sha256": "c7eb83e4bd38d8600fd63ac13504fdab27c0d934a7dba2b9a725db7c778fbc4a"
+  },
+  {
+    "suite": "scripts/vision_detector/test_scene_multiscale.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 11.06,
+    "log_sha256": "a65130e872dae6383cf69a69910fb57ecab4aa50271aac73b5ec89fafe1bb3bd"
+  },
+  {
+    "suite": "scripts/vision_detector/test_system_overlay.py",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 17.22,
+    "log_sha256": "e0c8a3f8d16d18227e1ec0298b8b45a02b9264c88fa80e31f7fae420f93c956a"
+  },
+  {
+    "suite": "scripts/tests/helper_ui_test.js",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 1.14,
+    "log_sha256": "e7b1cc39bbebf110d3665d0b4aee62ce4cad073b7fb08ba4867d772be248fe85"
+  },
+  {
+    "suite": "scripts/tests/helper_browser_test.js",
+    "exit_code": 0,
+    "skip": false,
+    "seconds": 8.32,
+    "log_sha256": "077a47f6d954b58bd1ffd8d1b672e84055ad19646c15d95d43ea754f88d99d7a"
+  }
+]

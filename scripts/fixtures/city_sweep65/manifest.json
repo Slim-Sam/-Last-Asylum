@@ -1,0 +1,38 @@
+{
+  "source": "14.12 Помощник 1.0.65, скрипт city_sweep v1 (GitHub), эмулятор 720x1280; helper_data/scans/screens_20261214_205527_c664db28.zip (run1) и screens_20261214_210355_46704620.zip (run3) в master",
+  "pairs": [
+    {
+      "from": "run3_r03_c01.jpg",
+      "to": "run3_r03_c02_false_edge.jpg",
+      "moved": true,
+      "note": "снег за оградой; Помощник записал край ряда при d=6.9, ORB: камера сдвинулась на ~371 px"
+    },
+    {
+      "from": "run3_r03_c02_false_edge.jpg",
+      "to": "run3_r04_c01_bottom.jpg",
+      "moved": false,
+      "note": "низ города, d=1.3, ORB: сдвига нет"
+    },
+    {
+      "from": "run1_r03_c01.jpg",
+      "to": "run1_r03_c02.jpg",
+      "moved": true,
+      "note": "снег, d=9.1, ORB: ~388 px"
+    },
+    {
+      "from": "run1_r03_c06.jpg",
+      "to": "run1_r04_c06_bottom.jpg",
+      "moved": false,
+      "note": "низ города, d=2.2"
+    }
+  ],
+  "sha256": {
+    "run1_r03_c01.jpg": "cc722928710def509835f72631f6dddbc895b48e69d655d058731c6d3de7786e",
+    "run1_r03_c02.jpg": "12a99a15cf17c6fc7594a594ed312bdba6614f1382ef8b9ca1b7c5774a8b97d9",
+    "run1_r03_c06.jpg": "9b25f9568a57b4868564dfdba6ac6b94c7308993a8474dc4a19e00fd070ee6a6",
+    "run1_r04_c06_bottom.jpg": "cbafdd6ce56e4e1db1999c4a50be459aa1e8b0635aa6ad7afe3f93f707fac9a9",
+    "run3_r03_c01.jpg": "74fde8b868de8654e0de922801963448277f42d267dc1b16b7526e27c755ff84",
+    "run3_r03_c02_false_edge.jpg": "b0438f903e34388e026e11f0dc16b6ab4da71b9051d0cc5dc26331c26aec2db2",
+    "run3_r04_c01_bottom.jpg": "cf7728c4615285c9e0848bfaa8546650eff4a92398af70fc9256fc59a9130cb4"
+  }
+}

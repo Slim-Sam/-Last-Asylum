@@ -1,0 +1,24 @@
+{
+ "source": "Отчёт 1.0.71 (BlueStacks 720x1280, 16.12 17:16): обход v13 — Зал реликвий, Лаборатория, Гнездо ворона, Статуя лорда.",
+ "sha256": {
+  "crow_ring.jpg": "24cc4d97d734c9fe80a951a27cfbd5b15c064e9fce78a68a4499912603db2415",
+  "lab_after_back.jpg": "ef27f764cc1efcaeb03fa69f85c6f196fbfb27f92d432252f94193259be3d8b2",
+  "lab_branch_ranger.jpg": "b0d3ec799987c56806617de81ad36b8cd14985841495823e38f062cbcbdb553f",
+  "lab_s1.jpg": "8d08ef9bb9f6329ff94a1ad03bc9620a81f6de626140b4fa814d8fa60e6caaf6",
+  "lord_hall.jpg": "090bbef5645e25fd06c192a2111dba934c7320254986b24146666e621a37d2c8",
+  "relics_overview.jpg": "7dd09fe738ae2e652073310990565f256f73d372841924a71fa650ee83af0898",
+  "relics_overview_s1.jpg": "dbea875eec2b2f2b2bd4ce7cfb3b653bf5d49706dc953b091f00cd19602c7aa5",
+  "relics_ur.jpg": "65ddd2eb273261daab82e0300b63c71771efbbbd0641b2b7cd0d401583da232f",
+  "relics_ur_s1.jpg": "2a7ef0c21209c89702cf4bdebff14c06e51a12c92cd2060384a49db5e34c5bf9",
+  "relics_ur_s2.jpg": "d78ffcf1fd2da8f16d92f331fa434feea3a68b1cea01a90a252082bc5cf2f7fe",
+  "relics_ur_s3.jpg": "a7f80618bc46e04c2b6394472ff68f414e1dc70c66ccf18009ec506ef22f04ee"
+ },
+ "notes": {
+  "relics_overview.jpg": "у строк бонусов значок «!» (x 43–72): панель проверяется левее",
+  "relics_ur_s2.jpg": "тёмная карточка «паа» по соседям становилась «Панацеей» (0 против 4) — тёмные не записываются",
+  "lord_hall.jpg": "«Зал специализации» после анимации: T_LORD2",
+  "crow_ring.jpg": "Гнездо ворона открывается кольцом «Подробнее · Ворон»",
+  "lab_after_back.jpg": "после «←» из окна ветки Лаборатория показывается с начала списка; «Полное развитие» слева: промежуток под плиткой светлее — плитка сливалась с нижней и пропадала",
+  "lab_s1.jpg": "второй ряд (Атакующая, Защитная, Мастерство воина) терялся так же"
+ }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": 5,
+  "id": "city_lab",
+  "title": "Лаборатория",
+  "version": 1,
+  "steps": [
+    {
+      "op": "scene",
+      "want": "CITY",
+      "tries": 5
+    },
+    {
+      "op": "visit",
+      "key": "lab",
+      "name": "Лаборатория",
+      "x": 2893,
+      "y": 1283,
+      "wait": 2600,
+      "open": [
+        {
+          "sub": "research",
+          "ring": 1,
+          "ring_of": 3,
+          "title": "lab",
+          "scrolls": 5
+        }
+      ]
+    }
+  ]
+}

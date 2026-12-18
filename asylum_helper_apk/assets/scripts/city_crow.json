@@ -1,0 +1,47 @@
+{
+  "schema": 5,
+  "id": "city_crow",
+  "title": "Гнездо ворона",
+  "version": 1,
+  "steps": [
+    {
+      "op": "scene",
+      "want": "CITY",
+      "tries": 5
+    },
+    {
+      "op": "visit",
+      "key": "crow",
+      "name": "Гнездо ворона",
+      "x": 2472,
+      "y": 1315,
+      "wait": 2600,
+      "open": [
+        {
+          "sub": "nest",
+          "ring": 1,
+          "ring_of": 2,
+          "title": "crow",
+          "btabs": [
+            [
+              270,
+              -38
+            ],
+            [
+              450,
+              -38
+            ],
+            [
+              632,
+              -38
+            ],
+            [
+              88,
+              -38
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

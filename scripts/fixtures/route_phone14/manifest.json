@@ -1,0 +1,94 @@
+{
+ "source": "видео игрока 14.12.2026 (телефон 720×1552), маршрут «Обхода города»: Храм → Зал чести → Резиденция → Святилище; кадры для локатора камеры, заголовков окон, «›» статуй",
+ "sha256": {
+  "boost_battle.jpg": "72fb59ae60c04a5fcb9221bc5264a71cca97a9d539c81183c14ea656419b19f9",
+  "boost_shield.jpg": "3c41fff3ebf7aae0fd642e628a267597f6e2472f83f60a12173a00179f18ac92",
+  "city_sanct_res.jpg": "9baf73b7fd294db83b2bbd0627fc0bceec4591e3ec60066bad99d7b66ad75977",
+  "city_temple_hall.jpg": "aa8d43a0553994bb76c03c2f342b5d9d9fdef998226c23eefef4e834afd19ffe",
+  "hall_ranger.jpg": "7bcaa852ecd0556268552e58ba1642a64d727bff9c5d59aefe5e86e39465af65",
+  "hall_warlock.jpg": "2d550a018ca17f6a5273691cbd5cbb231484e9778bb5d25a437e30546ad30d0f",
+  "statue_ranger.jpg": "2a06014873886f358fc29ac00fcfa3c2f46332c3d73e368a7bf023a90ecaae81",
+  "statue_warlock.jpg": "af89360c3dff972fe9f1579d57064034b18d0289c0b3880cfa6e95dd0fbff96b",
+  "survivors_all.jpg": "0226a1e6a6d23c7bf317651d7fb458e11341ef6fac519f89595b759566f5ab7e",
+  "survivors_overview.jpg": "6355c4791c0ee2149ac1550110e18ca96bff3f7089c25fc66e30857950312a2a"
+ },
+ "video_frame": {
+  "statue_ranger.jpg": "1:10",
+  "statue_warlock.jpg": "1:12",
+  "hall_warlock.jpg": "1:40",
+  "survivors_all.jpg": "3:40",
+  "boost_shield.jpg": "2:20",
+  "boost_battle.jpg": "2:40",
+  "city_temple_hall.jpg": "1:7.5",
+  "city_sanct_res.jpg": "3:12.5",
+  "survivors_overview.jpg": "3:16",
+  "hall_ranger.jpg": "1:50"
+ },
+ "titles": {
+  "statue_ranger.jpg": "temple",
+  "statue_warlock.jpg": "temple",
+  "hall_warlock.jpg": "hall",
+  "survivors_all.jpg": "survivors",
+  "boost_shield.jpg": "boost",
+  "boost_battle.jpg": "boost",
+  "survivors_overview.jpg": "survivors",
+  "hall_ranger.jpg": "hall"
+ },
+ "city": {
+  "city_temple_hall.jpg": {
+   "camera": [
+    208,
+    -12
+   ],
+   "note": "камера по локатору; Храм (корпус) на кадре ≈ (250,590), «Руины (стройка)» в buildings_bluestacks.json (421,461)",
+   "buildings": {
+    "temple": [
+     250,
+     585
+    ],
+    "hall": [
+     450,
+     470
+    ]
+   },
+   "icons": [
+    [
+     455,
+     395
+    ]
+   ]
+  },
+  "city_sanct_res.jpg": {
+   "camera": [
+    416,
+    176
+   ],
+   "note": "значки над крышами: монета Резиденции, домик Святилища — не нажимать",
+   "buildings": {
+    "sanct": [
+     525,
+     605
+    ],
+    "res": [
+     385,
+     855
+    ]
+   },
+   "icons": [
+    [
+     360,
+     760
+    ],
+    [
+     645,
+     535
+    ],
+    [
+     290,
+     325
+    ]
+   ]
+  }
+ },
+ "camera_tolerance_px": 8
+}

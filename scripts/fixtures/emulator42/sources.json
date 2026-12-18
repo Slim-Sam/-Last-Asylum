@@ -1,0 +1,56 @@
+[
+  {
+    "file": "loading.jpg",
+    "member": "screens/cnn_step_1796707563469_7.jpg",
+    "sha256": "f9b292dcc93bdb41a997d91f2363ddef4c445946bd7a25bcef24f88902b057b4",
+    "scene": "HERO_CARD_STATS_LOADING",
+    "archive_path": "helper_data/scans/screens_20261208_135506_4346a00f.zip",
+    "archive_commit": "94fc4ca727a4606cf5b9069bf6e604ed6850ae54",
+    "archive_blob_sha": "fdd9664e8404a5a2f05d8c2f3cf9e8613ea046ea"
+  },
+  {
+    "file": "skill_1.jpg",
+    "member": "screens/cnn_step_1796708182619_295.jpg",
+    "sha256": "c912cdc1805b4fb14f87d2a3f4918c962f52215799a181f56bea02c8c40b757e",
+    "scene": "HERO_CARD_SKILL",
+    "archive_path": "helper_data/scans/screens_20261208_135506_4346a00f.zip",
+    "archive_commit": "94fc4ca727a4606cf5b9069bf6e604ed6850ae54",
+    "archive_blob_sha": "fdd9664e8404a5a2f05d8c2f3cf9e8613ea046ea"
+  },
+  {
+    "file": "skill_2.jpg",
+    "member": "screens/cnn_step_1796712398620_292.jpg",
+    "sha256": "25af9d0c05d3a4e9a04b8cb1999b8e3b8874cbaed37432c2989949d8e8dcd3de",
+    "scene": "HERO_CARD_SKILL",
+    "archive_path": "helper_data/scans/screens_20261208_135506_4346a00f.zip",
+    "archive_commit": "94fc4ca727a4606cf5b9069bf6e604ed6850ae54",
+    "archive_blob_sha": "fdd9664e8404a5a2f05d8c2f3cf9e8613ea046ea"
+  },
+  {
+    "file": "skill_3.jpg",
+    "member": "screens/cnn_step_1796712576708_43.jpg",
+    "sha256": "6dc11f567d1ca147100418d1e77223daa9da19989d725a7643939709de9b63a2",
+    "scene": "HERO_CARD_SKILL",
+    "archive_path": "helper_data/scans/screens_20261208_135506_4346a00f.zip",
+    "archive_commit": "94fc4ca727a4606cf5b9069bf6e604ed6850ae54",
+    "archive_blob_sha": "fdd9664e8404a5a2f05d8c2f3cf9e8613ea046ea"
+  },
+  {
+    "file": "skill_4.jpg",
+    "member": "screens/cnn_step_1796712884150_42.jpg",
+    "sha256": "11d04f2764fe345a137eb2b4d8a5c1273b81ace1b019d47d33f1c222553486c8",
+    "scene": "HERO_CARD_SKILL",
+    "archive_path": "helper_data/scans/screens_20261208_135506_4346a00f.zip",
+    "archive_commit": "94fc4ca727a4606cf5b9069bf6e604ed6850ae54",
+    "archive_blob_sha": "fdd9664e8404a5a2f05d8c2f3cf9e8613ea046ea"
+  },
+  {
+    "file": "stars.jpg",
+    "member": "screens/cnn_step_1796712878588_36.jpg",
+    "sha256": "dec4982c50a8697907a17781057941a1638aca2d1953d51093110eec54bc041e",
+    "scene": "HERO_CARD_STARS",
+    "archive_path": "helper_data/scans/screens_20261208_135506_4346a00f.zip",
+    "archive_commit": "94fc4ca727a4606cf5b9069bf6e604ed6850ae54",
+    "archive_blob_sha": "fdd9664e8404a5a2f05d8c2f3cf9e8613ea046ea"
+  }
+]

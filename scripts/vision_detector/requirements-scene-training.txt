@@ -1,0 +1,8 @@
+# Versions used for the recorded CPU run01. No GPU/CUDA dependency.
+jax[cpu]==0.4.38
+optax==0.2.4
+numpy==2.4.6
+Pillow==13.0.0
+imageio-ffmpeg==0.8.2
+# Constrained spatial residual head (finetune_system_overlay.py).
+scipy==1.17.1

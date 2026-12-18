@@ -1,0 +1,20 @@
+[
+ {
+  "file": "024_after_skill_slot1.jpg",
+  "sha256": "3eb76715748839b1596c69fedbb0f8120fcb28f4c0db85ec9f46b335edb85459",
+  "source": "helper_data/decision_reports/report_db410060-b7f4-43e4-8d8e-d96ee88ead22_fcd4d6ce…_1.zip",
+  "report_step": "24 outcome/after (capture 26)"
+ },
+ {
+  "file": "024_stars.jpg",
+  "sha256": "4245dc49b5cd82ea64582e353c66984d42a317d321e6cee834b3f09ca7fd882b",
+  "source": "helper_data/decision_reports/report_db410060-b7f4-43e4-8d8e-d96ee88ead22_fcd4d6ce…_1.zip",
+  "report_step": "24 before"
+ },
+ {
+  "file": "025_skill_slot1.jpg",
+  "sha256": "4b44df2583c1b38294c9793f8bc62a0a1d4c22085cac4b876f4ada87ee5bbf6b",
+  "source": "helper_data/decision_reports/report_db410060-b7f4-43e4-8d8e-d96ee88ead22_fcd4d6ce…_1.zip",
+  "report_step": "25 before (capture 34)"
+ }
+]

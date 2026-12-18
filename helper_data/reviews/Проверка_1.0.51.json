@@ -1,0 +1,337 @@
+{
+  "version": "1.0.51",
+  "version_code": 51,
+  "baseline": "1.0.50",
+  "included": [
+    "Complete report/JPEG multipart upload with local deletion only after confirmed complete upload",
+    "Fresh verified after-frame reuse on narrow navigation allowlist; same capture provenance and independent WAIT/skill evidence",
+    "Automatic96/144/192 scene inference on same bitmap; conservative consensus and fresh independent confirmation; no manual setting"
+  ],
+  "excluded": [
+    "Diagnostic JPEG resolution/quality increase (fully removed)",
+    "Claimed Griffith STOP fix",
+    "Video6sec watchdog fix"
+  ],
+  "diagnostic_encoding": {
+    "mini": "360/JPEG42",
+    "report": "max640/JPEG60",
+    "functions_byte_exact_to_50": [
+      "CaptureService.saveMini",
+      "HeroInspectorRunner.compressJpeg"
+    ],
+    "raw_recognition_input_unchanged": true
+  },
+  "suites": [
+    {
+      "suite": "app_updater",
+      "command": [
+        "python",
+        "scripts/test_app_updater.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.49,
+      "log_sha256": "4e1d587a43cb5a1186d1a1f9f732c6599f33443ad4167d62a875c634e5a884e2",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "crash_diagnostics",
+      "command": [
+        "python",
+        "scripts/test_crash_diagnostics.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.28,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report",
+      "command": [
+        "python",
+        "scripts/test_decision_report.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.58,
+      "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_observations",
+      "command": [
+        "python",
+        "scripts/test_equipment_observations.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.14,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_profile",
+      "command": [
+        "python",
+        "scripts/test_helper_profile.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.35,
+      "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_upload",
+      "command": [
+        "python",
+        "scripts/test_helper_upload.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 2.34,
+      "log_sha256": "44027154353396c9e0a225a473e656075411f4128ecf754db705214cd928046c",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "benchmark_vision",
+      "command": [
+        "python",
+        "scripts/test_benchmark_vision.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.18,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "cnn_vision_and_route",
+      "command": [
+        "python",
+        "scripts/test_cnn_vision_and_route.py"
+      ],
+      "exit_code": 0,
+      "seconds": 257.15,
+      "log_sha256": "a6ff8a7cd1c8770f6bf190fa2d54a5e86e8373ae139aed1a45fe9093c114bf8b",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "decision_report_capture_guard",
+      "command": [
+        "python",
+        "scripts/test_decision_report_capture_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.05,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_route_guard",
+      "command": [
+        "python",
+        "scripts/test_equipment_route_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.05,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_table_and_icons",
+      "command": [
+        "python",
+        "scripts/test_equipment_table_and_icons.py"
+      ],
+      "exit_code": 0,
+      "seconds": 4.47,
+      "log_sha256": "dbbb00c3a6e97e610a897655018a8925aae4528bde396884efd4a28fbe52f2ca",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_safety",
+      "command": [
+        "python",
+        "scripts/test_helper_safety.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.63,
+      "log_sha256": "e4c91b489ef2ac2fb2a6ed9e7bf6ce85f93550a55672cdd10ed2f4251b238f26",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "hero_screen",
+      "command": [
+        "python",
+        "scripts/test_hero_screen.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.19,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "video_recording",
+      "command": [
+        "python",
+        "scripts/test_video_recording.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.34,
+      "log_sha256": "52966c9aa78eec4f0d3e1fad0d9e4c4618ab8be4062deef0a603ea9b77c61df6",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_write_authority",
+      "command": [
+        "python",
+        "scripts/test_squad_write_authority.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.08,
+      "log_sha256": "7b783c2f7caad9f63a121a5e77a4aecfda0ba92b155027c17be06a85c898582c",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "account_map",
+      "command": [
+        "node",
+        "scripts/test_account_map.cjs"
+      ],
+      "exit_code": 0,
+      "seconds": 24.66,
+      "log_sha256": "0126b761d23069ff17046be179646ff4e5ece08b77c8b324d29c65f0fd566d0a",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "helper_ui",
+      "command": [
+        "node",
+        "scripts/tests/helper_ui_test.js"
+      ],
+      "exit_code": 0,
+      "seconds": 0.91,
+      "log_sha256": "715060b31d2719447c7e43454d02273e42fd6a9459f9c806206a35024678d3ee",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "squad_native_masks",
+      "command": [
+        "python",
+        "scripts/test_squad_native_masks.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 2.66,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "equipment_transfer_plan",
+      "command": [
+        "python",
+        "scripts/test_equipment_transfer_plan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.36,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1",
+      "passed": true,
+      "skipped": false
+    },
+    {
+      "suite": "after_frame_reuse",
+      "command": [
+        "python3",
+        "scripts/test_after_frame_reuse.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 1.71,
+      "log_sha256": "0a0e796b8610e9da1f7f1680671fd6294f7d4eb107c516f162e81fddf33ee115",
+      "passed": true,
+      "skipped": false
+    }
+  ],
+  "result": {
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "helper_safety_tests": 28,
+    "android_build": "SDK34/JDK17 success; signed package51, apksigner,zipalign verified by runner and Check notices",
+    "phone_acceptance": false
+  },
+  "publication": {
+    "source_commit": "10440a23199ffe4fd2f41aab7cffc1eb77275a16",
+    "run_id": 48107972977,
+    "job_id": 147624844720,
+    "job_status": "success",
+    "started_at": "2026-12-08T16:36:16Z",
+    "completed_at": "2026-12-08T16:37:14Z",
+    "release": {
+      "id": 474025347,
+      "tag_name": "helper-v1.0.51",
+      "html_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/tag/helper-v1.0.51",
+      "published_at": "2026-12-08T16:37:11Z",
+      "target_commitish": "10440a23199ffe4fd2f41aab7cffc1eb77275a16"
+    },
+    "asset": {
+      "id": 851312696,
+      "name": "Asylum_Helper_1.0.51.apk",
+      "size": 1143854,
+      "digest": "sha256:85618fb4a967ab413f8e2208290dd11738899280feb91efa869a8d32691625ae",
+      "browser_download_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.51/Asylum_Helper_1.0.51.apk"
+    },
+    "tag_object": {
+      "sha": "10440a23199ffe4fd2f41aab7cffc1eb77275a16",
+      "type": "commit",
+      "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/git/commits/10440a23199ffe4fd2f41aab7cffc1eb77275a16"
+    },
+    "verification": {
+      "sdk34_jdk17_build": true,
+      "runner_apksigner_verify": true,
+      "runner_package_version_code51_check": true,
+      "runner_zipalign": true,
+      "certificate_matches_50": true,
+      "certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+      "asset_digest_matches_runner_notice": true,
+      "tag_matches_pushed_source": true,
+      "original_signing_file_unchanged": true,
+      "independent_local_apk_verification": false
+    },
+    "sensitive_workflow_run_deleted": true,
+    "evidence_method": "Successful completed job plus exact Check notices after fail-closed signer/package/zipalign checks and release/tag/digest API. Individual step API remains stale in_progress (recorded, not claimed success). No local APK verification or build-log download.",
+    "runner_notices": [
+      "SHA-256 85618fb4a967ab413f8e2208290dd11738899280feb91efa869a8d32691625ae",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.50 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.51 собран: 1143854 байт"
+    ],
+    "step_api_status": {
+      "name": "Сверить подпись с версией 1.0.50",
+      "status": "in_progress",
+      "conclusion": null,
+      "number": 5,
+      "started_at": "2026-12-08T16:37:07Z",
+      "completed_at": null
+    },
+    "step_api_inconsistency": true
+  }
+}

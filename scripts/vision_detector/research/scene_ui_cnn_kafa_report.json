@@ -1,0 +1,237 @@
+{
+ "base_sha256": "2ea02dfa542a6bcba6fe37a4299aec6b44a73e2f97a55ab5cec3ebe8116250cf",
+ "sha256": "dac04b22049074443e83906f43c8e2f888a664f46356d52dbcd2619d0351d5c8",
+ "bytes": 158348,
+ "steps": 4000,
+ "kafa_weight": 2.0,
+ "replay_weight": 2000.0,
+ "flag_weight": 2000.0,
+ "near_weight": 20.0,
+ "boundary_weight": 1000.0,
+ "trainable": "tensors 8, 9 (dense 256->80); tensor 10 columns 4,5 and tensor 11 entries 4,5",
+ "report_frames": 10793,
+ "scan_frames": 6589,
+ "kafa_train": [
+  "878127de/130",
+  "8ed738e4/119",
+  "a82895dc/1",
+  "a82895dc/2"
+ ],
+ "kafa_train_views": 56,
+ "kafa_holdout": [
+  "4d1447da/53",
+  "cnn_step_1797168945700_60-"
+ ],
+ "kafa_scan_train": [
+  "cnn_step_1797144825113_692-",
+  "cnn_step_1797167541788_724-",
+  "cnn_step_1797167841091_1-",
+  "cnn_step_1797167843710_2-"
+ ],
+ "kafa_sha256": {
+  "878127de/130": "e57d55a3612475a2cc346241250aae5a021042ced23a10d7ceb5d79bf8261883",
+  "8ed738e4/119": "2493a755764bed250f21e393b371c79c1efe16e497fa0d1e44bd7676950ecca0",
+  "a82895dc/1": "ae53819647bc0a0dcad89b9bf6a8f499cfdcd7f1e5c33a0afcb39695d3be4f53",
+  "a82895dc/2": "66762aab0363afe96346fd6ddb4e7520ffd31b378dcd91e38c230435c78203ce",
+  "4d1447da/53": "fe6858a760e4ffd9ef14427f34b572c41f84554e66c428d4e7ea3254b622e861"
+ },
+ "kafa": [
+  {
+   "set": "train",
+   "before": [
+    "HERO_CARD_LOCKED 0.733",
+    "HERO_CARD_LOCKED 0.739",
+    "HERO_CARD_LOCKED 0.771",
+    "HERO_CARD_LOCKED 0.704"
+   ],
+   "after": [
+    "HERO_CARD_STATS 0.954",
+    "HERO_CARD_STATS 0.942",
+    "HERO_CARD_STATS 0.913",
+    "HERO_CARD_STATS 0.965"
+   ],
+   "stats_after_min": 0.9125940203666687
+  },
+  {
+   "set": "holdout",
+   "before": [
+    "HERO_CARD_LOCKED 0.726",
+    "HERO_CARD_LOCKED 0.811"
+   ],
+   "after": [
+    "HERO_CARD_STATS 0.950",
+    "HERO_CARD_STATS 0.936"
+   ],
+   "stats_after_min": 0.9363764524459839
+  },
+  {
+   "set": "kafa_20_9",
+   "before": [
+    "HERO_CARD_STATS 0.994",
+    "HERO_CARD_STATS 0.993",
+    "HERO_CARD_STATS 0.992",
+    "HERO_CARD_STATS 0.994",
+    "HERO_CARD_STATS 0.993",
+    "HERO_CARD_STATS 0.993",
+    "HERO_CARD_STATS 0.993"
+   ],
+   "after": [
+    "HERO_CARD_STATS 0.997",
+    "HERO_CARD_STATS 0.997",
+    "HERO_CARD_STATS 0.997",
+    "HERO_CARD_STATS 0.997",
+    "HERO_CARD_STATS 0.997",
+    "HERO_CARD_STATS 0.997",
+    "HERO_CARD_STATS 0.996"
+   ],
+   "stats_after_min": 0.9961108565330505
+  }
+ ],
+ "other_frames_scene_changed": [
+  "26eb897a/189/after: STAT_POPUP 0.430 -> HERO_CARD_STATS 0.430",
+  "26eb897a/193/after: STAT_POPUP 0.381 -> HERO_CARD_STARS 0.391",
+  "scan:20261201_162450/210/resources_1796114628135.png: EQUIPMENT_DIALOG 0.386 -> HERO_STATS_DIALOG 0.405",
+  "scan:20261202_212950/711/heroes_harper_stats_1796221598836_4abde053.jpg: STAT_POPUP 0.404 -> HERO_CARD_STATS 0.403",
+  "scan:20261211_151227/5076/cnn_step_1796976502736_348-2e3ec635c9d342f384231f0184f9c021.jpg: HERO_CARD_STARS 0.359 -> HERO_CARD_SKILL 0.352",
+  "scan:20261213_202012/6066/cnn_step_1797144454120_539-8847171f9aef4660aa90cf23f4087a85.jpg: HERO_CARD_LOCKED 0.442 -> HERO_CARD_SKILL 0.462",
+  "scan:20261213_202029/6525/cnn_step_1797167518414_718-fd97331771ea40b6a984a61db2dc18d5.jpg: HERO_CARD_STARS 0.454 -> HERO_CARD_SKILL 0.447"
+ ],
+ "other_frames_threshold_crossings": {
+  "0.55": {
+   "down": [
+    "26eb897a/53/after HERO_CARD_STARS 0.550->0.538",
+    "b01b3cf1/40/after HERO_STATS_DIALOG 0.550->0.549",
+    "scan:20261204_171016/917/step_1796378909262_26.jpg HERO_CARD_LOCKED 0.577->0.539",
+    "scan:20261207_133103/1488/cnn_step_1796624044225_42.jpg HERO_CARD_STATS 0.551->0.548",
+    "scan:20261207_133103/1785/cnn_step_1796624988708_41.jpg HERO_CARD_STATS 0.551->0.545",
+    "scan:20261207_160624/1866/cnn_step_1796633768242_81.jpg HERO_CARD_STATS 0.557->0.542",
+    "scan:20261208_173040/3197/events_1796725257973_7f8d7d68.jpg STAT_POPUP 0.594->0.515"
+   ],
+   "up": [
+    "b25c880e/1/before WORLD_MAP 0.547->0.551"
+   ]
+  },
+  "0.75": {
+   "down": [
+    "257dfd42/111/after HERO_STATS_DIALOG 0.750->0.750",
+    "257dfd42/136/before HERO_STATS_DIALOG 0.750->0.750",
+    "scan:20261208_151209/2997/cnn_step_1796717406649_78.jpg HERO_STATS_DIALOG 0.750->0.750",
+    "scan:20261213_202029/6425/cnn_step_1797166778261_497-fd97331771ea40b6a984a61db2dc18d5.jpg HERO_CARD_SKILL 0.751->0.750"
+   ],
+   "up": [
+    "db112697/19/after HERO_STATS_DIALOG 0.750->0.750",
+    "scan:20261204_223233/935/step_1796398339343_1.jpg WORLD_MAP 0.746->0.750",
+    "scan:20261207_160624/1887/cnn_step_1796633820666_102.jpg HERO_CARD_STATS 0.748->0.751",
+    "scan:20261207_214953/2385/cnn_step_1796654920097_22.jpg HERO_CARD_STATS 0.750->0.756",
+    "scan:20261209_172538/4644/cnn_step_1796811723220_43.jpg HERO_CARD_SKILL 0.749->0.751"
+   ]
+  },
+  "0.90": {
+   "down": [
+    "693054ad/36/after HERO_CARD_AWAKEN 0.901->0.899",
+    "8ed738e4/80/after HERO_STATS_DIALOG 0.901->0.900",
+    "8ed738e4/81/before HERO_STATS_DIALOG 0.901->0.900",
+    "scan:20261201_162131/148/buildings_1796114238474.png UNKNOWN 0.900->0.894",
+    "scan:20261210_005202/4875/cnn_step_1796837641730_3.jpg HERO_LIST 0.901->0.898"
+   ],
+   "up": [
+    "78a4a17a/1/after HERO_LIST 0.897->0.903",
+    "78a4a17a/2/before HERO_LIST 0.897->0.902",
+    "e8c7a43b/1/after HERO_LIST 0.894->0.905",
+    "e8c7a43b/2/before HERO_LIST 0.893->0.905",
+    "scan:20261202_200028/425/research_overview_1796216422730_af84d24b.jpg HERO_CARD_AWAKEN 0.899->0.902",
+    "scan:20261208_234627/3579/cnn_step_1796748263532_2.jpg HERO_LIST 0.865->0.900",
+    "scan:20261209_104416/3821/cnn_step_1796785058275_189.jpg HERO_STATS_DIALOG 0.900->0.900",
+    "scan:20261213_202012/6100/cnn_step_1797144529250_573-8847171f9aef4660aa90cf23f4087a85.jpg HERO_CARD_SKILL 0.899->0.903",
+    "scan:20261213_202029/6526/cnn_step_1797167522589_719-fd97331771ea40b6a984a61db2dc18d5.jpg HERO_CARD_SKILL 0.894->0.918"
+   ]
+  }
+ },
+ "locked_boundary_frames_before": 58,
+ "locked_boundary_frames_after": 58,
+ "locked_boundary_lost": [],
+ "locked_boundary_new": [],
+ "locked_boundary_min_p_after": 0.918978214263916,
+ "max_abs_prob_delta_other_frames": 0.07929238677024841,
+ "max_abs_flag_delta_all_frames": 0.08795630931854248,
+ "flag_threshold_crossings": [
+  "878127de/122/before flag0 0.555->0.514 @0.55",
+  "scan:20261204_171016/925/step_1796378971445_34.jpg flag0 0.552->0.542 @0.55",
+  "scan:20261208_161330/3109/cnn_step_1796720708687_24.jpg flag0 0.548->0.551 @0.55",
+  "scan:20261213_202029/6520/cnn_step_1797167496430_712-fd97331771ea40b6a984a61db2dc18d5.jpg flag0 0.569->0.538 @0.55",
+  "scan:20261202_200028/376/research_overview_1796216251431_85d9d810.jpg flag2 0.451->0.447 @0.45",
+  "scan:20261202_200028/420/research_overview_1796216400622_bbbbe4ae.jpg flag2 0.447->0.450 @0.45",
+  "scan:20261202_192250/365/research_overview_1796214057279_12a7738e.png flag2 0.552->0.549 @0.55",
+  "scan:20261202_200028/399/research_overview_1796216337935_d37f2073.jpg flag2 0.550->0.549 @0.55",
+  "71498a49/2/after flag3 0.205->0.195 @0.2",
+  "71498a49/3/before flag3 0.205->0.195 @0.2",
+  "bdd75bab/411/after flag3 0.200->0.200 @0.2",
+  "db112697/269/before flag3 0.200->0.199 @0.2",
+  "f8048a36/213/after flag3 0.200->0.200 @0.2",
+  "scan:20261201_162209/161/crow_drone_1796114429524.png flag3 0.206->0.199 @0.2",
+  "scan:20261208_173040/3170/cnn_step_1796725482954_33.jpg flag3 0.200->0.202 @0.2",
+  "scan:20261208_173040/3194/cnn_step_1796725704968_24.jpg flag3 0.200->0.202 @0.2",
+  "scan:20261209_220837/4709/cnn_step_1796828733461_20.jpg flag3 0.201->0.199 @0.2",
+  "scan:20261213_202029/6336/cnn_step_1797166106214_270-fd97331771ea40b6a984a61db2dc18d5.jpg flag3 0.200->0.201 @0.2",
+  "scan:20261213_202029/6492/cnn_step_1797167218604_634-fd97331771ea40b6a984a61db2dc18d5.jpg flag3 0.199->0.203 @0.2",
+  "158c6b20/90/before flag3 0.520->0.521 @0.52",
+  "4d1447da/52/before flag3 0.522->0.515 @0.52",
+  "aeba8a84/22/before flag3 0.520->0.516 @0.52",
+  "scan:20261201_130304/56/heroes_1796104625356.png flag3 0.518->0.528 @0.52",
+  "scan:20261202_212950/743/heroes_sintiya_skills_1796221723688_61486d2a.jpg flag3 0.526->0.511 @0.52",
+  "scan:20261206_181525/1057/step_1796453454902_27.jpg flag3 0.515->0.521 @0.52",
+  "06b365cc/33/before flag3 0.805->0.799 @0.8",
+  "944763e3/1/after flag3 0.800->0.799 @0.8",
+  "944763e3/2/before flag3 0.800->0.799 @0.8",
+  "de0ee959/222/before flag3 0.800->0.792 @0.8",
+  "scan:20261201_125951/9/heroes_1796104455105.png flag3 0.798->0.813 @0.8",
+  "scan:20261202_212950/742/heroes_sintiya_skills_1796221722454_9d80746c.jpg flag3 0.799->0.800 @0.8",
+  "scan:20261210_005202/4971/cnn_step_1796838408347_25.jpg flag3 0.800->0.801 @0.8",
+  "scan:20261213_202029/6471/cnn_step_1797167099289_599-fd97331771ea40b6a984a61db2dc18d5.jpg flag3 0.797->0.800 @0.8",
+  "257dfd42/200/after flag4 0.200->0.200 @0.2",
+  "257dfd42/201/before flag4 0.200->0.200 @0.2",
+  "56839aea/7/after flag4 0.200->0.200 @0.2",
+  "77a4d4ec/18/after flag4 0.201->0.199 @0.2",
+  "77a4d4ec/19/before flag4 0.201->0.199 @0.2",
+  "7ec44637/36/after flag4 0.200->0.201 @0.2",
+  "7ec44637/37/before flag4 0.200->0.201 @0.2",
+  "a3d55f7e/286/after flag4 0.200->0.200 @0.2",
+  "a3d55f7e/287/before flag4 0.200->0.200 @0.2",
+  "de0ee959/218/after flag4 0.200->0.199 @0.2",
+  "scan:20261201_130229/43/heroes_1796104585705.png flag4 0.200->0.200 @0.2",
+  "scan:20261201_233505/299/buildings_1796142584254_f9c35044.png flag4 0.200->0.200 @0.2",
+  "scan:20261207_160624/1912/cnn_step_1796633928644_18.jpg flag4 0.200->0.200 @0.2",
+  "scan:20261207_160624/1957/cnn_step_1796634216220_16.jpg flag4 0.200->0.200 @0.2",
+  "scan:20261210_005202/4870/cnn_step_1796837464071_51.jpg flag4 0.200->0.200 @0.2",
+  "257dfd42/159/after flag4 0.800->0.800 @0.8",
+  "62a58ff6/8/before flag4 0.800->0.800 @0.8",
+  "scan:20261206_233126/1172/cnn_step_1796574556539_11.jpg flag4 0.801->0.800 @0.8",
+  "693054ad/59/after flag5 0.200->0.200 @0.2",
+  "693054ad/60/before flag5 0.200->0.200 @0.2",
+  "88a16978/166/after flag5 0.200->0.200 @0.2",
+  "scan:20261201_154731/118/buildings_1796114029817.png flag5 0.200->0.202 @0.2",
+  "scan:20261202_202431/586/heroes_marlena_stats_1796217494508_03971739.jpg flag5 0.200->0.201 @0.2",
+  "scan:20261206_181525/1038/step_1796453293926_8.jpg flag5 0.199->0.200 @0.2",
+  "scan:20261206_181525/1045/step_1796453350796_15.jpg flag5 0.202->0.199 @0.2",
+  "scan:20261201_162529/234/troops_1796114773331.png flag5 0.798->0.808 @0.8",
+  "scan:20261213_163532/5455/cnn_step_1797154510513_3-8856cec7fc774651b2da3423f17a8f1a.jpg flag5 0.801->0.800 @0.8"
+ ],
+ "loss": 718.6217651367188,
+ "noise_tolerance": 0.0105,
+ "reviewed_crossings": {
+  "878127de/122/before flag0": "окно «Защита» Дюрана без какого-либо оверлея: ложный системный оверлей 0.555 снижается",
+  "e8c7a43b/1/after HERO_LIST": "настоящий список героев; рост уверенности 0.894 -> 0.905",
+  "e8c7a43b/2/before HERO_LIST": "тот же кадр списка героев (before следующего шага)",
+  "26eb897a/53/after HERO_CARD_STARS": "на кадре открыто окно «Лидерство» Зои (STAT_POPUP); ложный STARS 0.550 уходит ниже 0.55 (ожидание)",
+  "scan:20261204_171016/917/step_1796378909262_26.jpg HERO_CARD_LOCKED": "это Кафа (STATS) под баннером; ложный LOCKED 0.577 -> 0.54 (ожидание)",
+  "scan:20261207_160624/1866/cnn_step_1796633768242_81.jpg HERO_CARD_STATS": "карточка Зои с подсказкой «Общая Защита»: сцена спорная, ниже 0.55 — ожидание",
+  "scan:20261208_173040/3197/events_1796725257973_7f8d7d68.jpg STAT_POPUP": "чат альянса; ложный STAT_POPUP 0.594 снижается",
+  "scan:20261208_234627/3579/cnn_step_1796748263532_2.jpg HERO_LIST": "настоящий список героев; уверенность растёт 0.865 -> 0.90",
+  "scan:20261213_202029/6526/cnn_step_1797167522589_719-fd97331771ea40b6a984a61db2dc18d5.jpg HERO_CARD_SKILL": "настоящая вкладка «Навык» Дюрана; уверенность растёт",
+  "scan:20261213_202029/6520/cnn_step_1797167496430_712-fd97331771ea40b6a984a61db2dc18d5.jpg flag0": "подсказка «Общая Защита» Дюрана без системного окна; ложный флаг оверлея 0.569 снижается",
+  "scan:20261202_212950/743/heroes_sintiya_skills_1796221723688_61486d2a.jpg flag3": "вкладка «Навык» Синтии; флаг вкладки «Все» решает только на списке героев",
+  "scan:20261201_125951/9/heroes_1796104455105.png flag3": "экран «Зал чести», не список героев; флаг вкладки «Все» здесь не используется"
+ },
+ "confident_scene_changes": [],
+ "unreviewed_crossings": []
+}

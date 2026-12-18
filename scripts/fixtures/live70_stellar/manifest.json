@@ -1,0 +1,35 @@
+{
+ "note": "Report 1.0.70 (15.12, BlueStacks 720x1280): clean «Стеллар» card falsely flagged overlay_system_or_helper (0.60-0.79). train = run 1, holdout = run 2 (not optimizer constraints).",
+ "samples": [
+  {
+   "image": "scripts/fixtures/live70_stellar/stellar_run1_scan535.jpg",
+   "source": "helper_data/scans/screens_20261215_183649_17d580ec.zip:screens/cnn_step_1797334524633_535-59326c994fb9413f8c25d94d20af1060.jpg",
+   "split": "train",
+   "sha256": "8d52f45e16de98b5a3666ad91a1b81524d5f8f376bd737275dcbd5c9f9fcc444"
+  },
+  {
+   "image": "scripts/fixtures/live70_stellar/stellar_run2_scan25.jpg",
+   "source": "helper_data/scans/screens_20261215_184113_5523a293.zip:screens/cnn_step_1797334750566_25-8f6a7c1ba2ed4fc19f17165901c099ea.jpg",
+   "split": "holdout",
+   "sha256": "bd11d2231bcc0b4c81a3593f8df6dfbfe4409bc1b6db1dc1d52701203bdb3371"
+  },
+  {
+   "image": "scripts/fixtures/live70_stellar/stellar_run2_scan46.jpg",
+   "source": "helper_data/scans/screens_20261215_184113_5523a293.zip:screens/cnn_step_1797334795332_46-8f6a7c1ba2ed4fc19f17165901c099ea.jpg",
+   "split": "holdout",
+   "sha256": "e483bc4a2af55ac057ced62479dbef7e65785625b52f25b65dc466ccfd206709"
+  },
+  {
+   "image": "scripts/fixtures/live70_stellar/stellar_report_f93ab4de_3.jpg",
+   "source": "decision report f93ab4de step 3 before.jpg",
+   "split": "train",
+   "sha256": "7914271a35004b7f9c73f747d2b5292feac15af94c1a03101eee396e13fa5d65"
+  },
+  {
+   "image": "scripts/fixtures/live70_stellar/stellar_report_561c3814_40.jpg",
+   "source": "decision report 561c3814 step 40 before.jpg",
+   "split": "holdout",
+   "sha256": "545a8c599b51ec7fc711f86124f53848ebd98773624d06bad76d93c6a0cfb3f7"
+  }
+ ]
+}

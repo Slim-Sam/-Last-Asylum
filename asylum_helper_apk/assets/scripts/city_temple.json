@@ -1,0 +1,28 @@
+{
+  "schema": 5,
+  "id": "city_temple",
+  "title": "Храм",
+  "version": 1,
+  "steps": [
+    {
+      "op": "scene",
+      "want": "CITY",
+      "tries": 5
+    },
+    {
+      "op": "visit",
+      "key": "temple",
+      "name": "Храм",
+      "x": 413,
+      "y": 462,
+      "wait": 2200,
+      "open": [
+        {
+          "sub": "statue",
+          "title": "temple",
+          "pages": 2
+        }
+      ]
+    }
+  ]
+}

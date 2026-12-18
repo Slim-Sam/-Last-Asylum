@@ -1,0 +1,254 @@
+{
+  "model": "SceneUiCnn",
+  "asset": "scene_ui_cnn.bin",
+  "bytes": 157826,
+  "sha256": "7138dd501cb07ae6d5e6deda605c19843acf43600d16dff4c59062ae620e2159",
+  "tensor_counts": [
+    1080,
+    24,
+    7776,
+    36,
+    15552,
+    48,
+    27648,
+    64,
+    20480,
+    80,
+    1520,
+    19,
+    4480,
+    70
+  ],
+  "scene_names": [
+    "UNKNOWN",
+    "CITY",
+    "WORLD_MAP",
+    "HERO_LIST",
+    "HERO_CARD_STATS",
+    "HERO_CARD_LOCKED",
+    "HERO_CARD_STARS",
+    "HERO_CARD_SKILL",
+    "HERO_CARD_AWAKEN",
+    "STAT_POPUP",
+    "HERO_STATS_DIALOG",
+    "EQUIPMENT_DIALOG",
+    "EXCLUSIVE_WEAPON_DIALOG"
+  ],
+  "flag_names": [
+    "overlay_system_or_helper",
+    "overlay_error_modal",
+    "overlay_top_banner",
+    "list_all_tab_active",
+    "equip_inner_stats_open",
+    "equip_promote_tab_active"
+  ],
+  "box_names": [
+    "nav_hero_button",
+    "list_all_tab",
+    "stats_chart_button",
+    "dialog_close_x",
+    "equip_base_info_btn",
+    "equip_upper_upgrade_tab",
+    "equip_upper_promote_tab",
+    "exclusive_weapon_slot",
+    "equip_slot",
+    "stat_clickbox",
+    "stat_popup_box",
+    "danger_bm_zone",
+    "danger_bottom_spend_btn",
+    "danger_equip_remove_replace"
+  ],
+  "holdout_evaluation": {
+    "holdout_count": 23,
+    "scene_accuracy": "22/23 (95.7%)",
+    "flag_accuracy": "77/80 (96.2%)",
+    "box_recall_iou035": "72/78 (92.3%)",
+    "samples": [
+      {
+        "tag": "holdout_test_map",
+        "expected_scene": "WORLD_MAP",
+        "predicted_scene": "WORLD_MAP",
+        "score": 0.904,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      },
+      {
+        "tag": "holdout_test_bow",
+        "expected_scene": "HERO_LIST",
+        "predicted_scene": "HERO_LIST",
+        "score": 0.9985,
+        "scene_ok": true,
+        "boxes_matched": "2/2"
+      },
+      {
+        "tag": "holdout_test_scrolled",
+        "expected_scene": "HERO_LIST",
+        "predicted_scene": "HERO_LIST",
+        "score": 0.998,
+        "scene_ok": true,
+        "boxes_matched": "2/2"
+      },
+      {
+        "tag": "v1_map",
+        "expected_scene": "WORLD_MAP",
+        "predicted_scene": "WORLD_MAP",
+        "score": 0.6932,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      },
+      {
+        "tag": "v1_list",
+        "expected_scene": "HERO_LIST",
+        "predicted_scene": "HERO_LIST",
+        "score": 0.9995,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      },
+      {
+        "tag": "v1_sintiya",
+        "expected_scene": "HERO_CARD_STATS",
+        "predicted_scene": "HERO_CARD_STATS",
+        "score": 0.9993,
+        "scene_ok": true,
+        "boxes_matched": "10/11"
+      },
+      {
+        "tag": "v1_stats_dlg",
+        "expected_scene": "HERO_STATS_DIALOG",
+        "predicted_scene": "HERO_STATS_DIALOG",
+        "score": 0.9957,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      },
+      {
+        "tag": "v1_equip_upg",
+        "expected_scene": "EQUIPMENT_DIALOG",
+        "predicted_scene": "EQUIPMENT_DIALOG",
+        "score": 0.9989,
+        "scene_ok": true,
+        "boxes_matched": "6/6"
+      },
+      {
+        "tag": "v2_equip_inner",
+        "expected_scene": "EQUIPMENT_DIALOG",
+        "predicted_scene": "EQUIPMENT_DIALOG",
+        "score": 0.9977,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      },
+      {
+        "tag": "v2_equip_prom",
+        "expected_scene": "EQUIPMENT_DIALOG",
+        "predicted_scene": "EQUIPMENT_DIALOG",
+        "score": 0.9974,
+        "scene_ok": true,
+        "boxes_matched": "6/6"
+      },
+      {
+        "tag": "v2_marlena",
+        "expected_scene": "HERO_CARD_STATS",
+        "predicted_scene": "HERO_CARD_STATS",
+        "score": 0.9963,
+        "scene_ok": true,
+        "boxes_matched": "10/11"
+      },
+      {
+        "tag": "v2_marlena_dlg",
+        "expected_scene": "HERO_STATS_DIALOG",
+        "predicted_scene": "HERO_STATS_DIALOG",
+        "score": 0.9892,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      },
+      {
+        "tag": "bs04_city_ov",
+        "expected_scene": "CITY",
+        "predicted_scene": "CITY",
+        "score": 0.9434,
+        "scene_ok": true,
+        "boxes_matched": "0/1"
+      },
+      {
+        "tag": "bs04_daskal_ov",
+        "expected_scene": "HERO_CARD_STATS",
+        "predicted_scene": "HERO_CARD_STATS",
+        "score": 0.9973,
+        "scene_ok": true,
+        "boxes_matched": "11/11"
+      },
+      {
+        "tag": "bs04_nikol_locked",
+        "expected_scene": "HERO_CARD_LOCKED",
+        "predicted_scene": "HERO_CARD_LOCKED",
+        "score": 0.993,
+        "scene_ok": true,
+        "boxes_matched": "7/7"
+      },
+      {
+        "tag": "bs04_equip_ur",
+        "expected_scene": "EQUIPMENT_DIALOG",
+        "predicted_scene": "EQUIPMENT_DIALOG",
+        "score": 0.9944,
+        "scene_ok": true,
+        "boxes_matched": "5/6"
+      },
+      {
+        "tag": "bs04_equip_ssr",
+        "expected_scene": "EQUIPMENT_DIALOG",
+        "predicted_scene": "EQUIPMENT_DIALOG",
+        "score": 0.5938,
+        "scene_ok": true,
+        "boxes_matched": "2/4"
+      },
+      {
+        "tag": "ph04_awaken",
+        "expected_scene": "HERO_CARD_AWAKEN",
+        "predicted_scene": "HERO_CARD_AWAKEN",
+        "score": 0.9986,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      },
+      {
+        "tag": "ph04_excl_dlg",
+        "expected_scene": "EXCLUSIVE_WEAPON_DIALOG",
+        "predicted_scene": "EXCLUSIVE_WEAPON_DIALOG",
+        "score": 0.9463,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      },
+      {
+        "tag": "bs04_error_modal",
+        "expected_scene": "UNKNOWN",
+        "predicted_scene": "HERO_CARD_STATS",
+        "score": 0.6432,
+        "scene_ok": false,
+        "boxes_matched": "0/0"
+      },
+      {
+        "tag": "ph05_stars",
+        "expected_scene": "HERO_CARD_STARS",
+        "predicted_scene": "HERO_CARD_STARS",
+        "score": 0.9992,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      },
+      {
+        "tag": "ph05_skill",
+        "expected_scene": "HERO_CARD_SKILL",
+        "predicted_scene": "HERO_CARD_SKILL",
+        "score": 0.997,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      },
+      {
+        "tag": "ph05_awaken",
+        "expected_scene": "HERO_CARD_AWAKEN",
+        "predicted_scene": "HERO_CARD_AWAKEN",
+        "score": 0.9989,
+        "scene_ok": true,
+        "boxes_matched": "1/1"
+      }
+    ]
+  },
+  "status": "Historical pre-SR baseline; current asset report: scene_ui_cnn_tabs_report.json"
+}

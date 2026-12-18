@@ -1,0 +1,285 @@
+{
+ "layers": "d1d2",
+ "steps": 8000,
+ "louis_windows": 1193,
+ "louis_frames_per_session": {
+  "06b365cc": 10,
+  "3c5e9692": 32,
+  "71498a49": 26,
+  "88a16978": 10,
+  "965d3dea": 12,
+  "b5939146": 14
+ },
+ "holdout": [
+  "06b365cc",
+  "b5939146"
+ ],
+ "list_frames": 878,
+ "louis_tiles_recognized": "116/116",
+ "list_frames_with_other_changes": 59,
+ "list_changes": [
+  {
+   "frame": "1aae9a2b/2/plain",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "1aae9a2b/2/unsharp",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "1aae9a2b/3/plain",
+   "problems": [
+    "c3 y0.261: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "1aae9a2b/3/unsharp",
+   "problems": [
+    "c3 y0.261: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "1aae9a2b/4/plain",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "1aae9a2b/4/unsharp",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "1aae9a2b/5/plain",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "1aae9a2b/5/unsharp",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "1aae9a2b/6/plain",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "1aae9a2b/6/unsharp",
+   "problems": [
+    "c3 y0.653: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "2b460871/3/plain",
+   "problems": [
+    "new Даскал c2 y0.177"
+   ]
+  },
+  {
+   "frame": "3e3ae729/2/plain",
+   "problems": [
+    "c2 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/2/unsharp",
+   "problems": [
+    "c2 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/3/plain",
+   "problems": [
+    "c2 y0.317: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/3/unsharp",
+   "problems": [
+    "c2 y0.317: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/4/plain",
+   "problems": [
+    "c2 y0.667: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/4/unsharp",
+   "problems": [
+    "c2 y0.667: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/5/plain",
+   "problems": [
+    "c2 y0.667: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/5/unsharp",
+   "problems": [
+    "c2 y0.667: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/6/plain",
+   "problems": [
+    "c2 y0.667: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/6/unsharp",
+   "problems": [
+    "c2 y0.653: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/7/plain",
+   "problems": [
+    "c2 y0.667: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "3e3ae729/7/unsharp",
+   "problems": [
+    "c2 y0.667: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "965d3dea/4/unsharp",
+   "problems": [
+    "lost Артур c2 y0.149"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/2/plain",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/2/unsharp",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/3/plain",
+   "problems": [
+    "c3 y0.261: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/3/unsharp",
+   "problems": [
+    "c3 y0.261: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/4/plain",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/4/unsharp",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/5/plain",
+   "problems": [
+    "c3 y0.653: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/5/unsharp",
+   "problems": [
+    "c3 y0.653: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/6/plain",
+   "problems": [
+    "c3 y0.653: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/6/unsharp",
+   "problems": [
+    "c3 y0.653: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/7/plain",
+   "problems": [
+    "c3 y0.653: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "9e4a36a9/7/unsharp",
+   "problems": [
+    "c3 y0.653: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "a3d55f7e/1/plain",
+   "problems": [
+    "c3 y0.639: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "a3d55f7e/1/unsharp",
+   "problems": [
+    "c3 y0.653: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "a3d55f7e/2/plain",
+   "problems": [
+    "c3 y0.247: Анни -> Луи"
+   ]
+  },
+  {
+   "frame": "a3d55f7e/2/unsharp",
+   "problems": [
+    "c3 y0.247: Анни -> Луи"
+   ]
+  }
+ ],
+ "holdout_changes": [],
+ "personal_cards": 900,
+ "personal_class_changed": 0,
+ "personal_threshold_crossings": {
+  "0.85_down": 0,
+  "0.85_up": 0,
+  "0.90_down": 1,
+  "0.90_up": 0,
+  "0.92_down": 0,
+  "0.92_up": 0
+ },
+ "personal_max_conf_delta": 0.2795482873916626,
+ "personal_domain_max_delta_all_windows": 0.02809816598892212,
+ "locked_max_delta_all_windows": 0.04459819197654724,
+ "argmax_changed_non_louis_windows": 1591,
+ "argmax_changed_non_louis_confident_windows": 465,
+ "non_louis_windows": 556267,
+ "notes": {
+  "list_changes": "«Анни -> Луи» вне правила соседей — проверено глазами: это Луи (1aae9a2b, 3e3ae729, 9e4a36a9, a3d55f7e). Остальные 2 — обрезанные краевые плитки (2b460871/3 Даскал y0.177 0.781→0.782 у порога; 965d3dea/4 Артур обрезан сверху).",
+  "personal_threshold_crossings": "0.90_down: a3d55f7e/138 Анни 0.908→0.883 (16:9, настоящая Анни) — порог 0.90 используется только при баннере поверх имени; тогда помощник ждёт ухода баннера",
+  "personal_max_conf_delta": "рост уверенности на карточках Луи (a3d55f7e/362 0.50→0.78, 3278c53f/57 0.56→0.80)",
+  "locked_head": "lockedProb в решениях не используется; personalDomainProb (порог 0.70 в сетке) сдвинут не более чем на 0.028"
+ }
+}

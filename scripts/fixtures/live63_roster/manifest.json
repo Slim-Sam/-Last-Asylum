@@ -1,0 +1,66 @@
+{
+ "source": "Отчёты Помощника: b5939146 шаги 1–4 (1.0.62, 13.12, телефон 720x1560 20:9; список уже в начале, на телефоне 6 возвратов вверх), 047e4e56 шаги 1–6 (старт в середине списка на Красной Леди; верх только после двух подъёмов), a950c3ec шаги 2–6 (телефон 720x1280 16:9; первый жест вверх игра не приняла, кадр 4 = кадр 3)",
+ "note": "Кадры отчётов уменьшены телефоном до 640 по ширине; в тесте восстанавливаются до 720x1560 / 720x1280. Не нативные захваты.",
+ "samples": [
+  {
+   "image": "scripts/fixtures/live63_roster/mid_01.jpg",
+   "sha256": "1365595fc9834f0517e85cd4e149334391f50d6913d6ea7ef0cce212380ad571"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/mid_02.jpg",
+   "sha256": "16d00adf4286f386eed956efbd15e05992ba1090eb9f1109e6b98ae1d5d09450"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/mid_03.jpg",
+   "sha256": "078f110721f5f6f8a97ed56642fde8c26dd0dc93ff29ea008f5670cef57fcf03"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/mid_04.jpg",
+   "sha256": "016fe3265b77c5f75c0f6977002f1e3e192f2ce963e87e17f4b09599c769923d"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/mid_05.jpg",
+   "sha256": "21938d2fccdabd6a6a209cfc9d1e7733179df3546df671e13968a2ad366c10b7"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/mid_06.jpg",
+   "sha256": "d2d1e61cabff77d51c5f39b275c427ddb3141cfd05c0bb0d7e483ec98b311e6a"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/r169_02.jpg",
+   "sha256": "23649f0c5f42ddeacf3b9135ccf3ec35601ff27fbd452659bb4c837819b58ad8"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/r169_03.jpg",
+   "sha256": "c17c4e64647b7ebac7705b39418a585231eb235883749fe77144cbc5f7a40963"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/r169_04.jpg",
+   "sha256": "8ab6d56d51fa05b678f2c76310650e7bd7989fd939ee6eac8e62fe22dd672c6b"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/r169_05.jpg",
+   "sha256": "214db2b28b71f69fefa8d9ed0d7ab990bc690cb0c153a190c4b3d390a29328a2"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/r169_06.jpg",
+   "sha256": "a3532b70c208003c10776bab1e6a498da5a1bf12320aa5d7bf5217fbad599b39"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/top62_01.jpg",
+   "sha256": "d8d93fa69a3def704cd805a9d943b728c11d8294887e842dc17c32a5c81e9187"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/top62_02.jpg",
+   "sha256": "84002d263c1688e90dc23b29e3c1ed152d008dc93b51ee2a950966aa116260d6"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/top62_03.jpg",
+   "sha256": "71f93d658f1a0a375a33e9ad4a5159890168e0ee3acb4a00ae52e58103644e36"
+  },
+  {
+   "image": "scripts/fixtures/live63_roster/top62_04.jpg",
+   "sha256": "e3430bda67e48f64e9aa48e0c860f95fdbc2137f5c79b1d2b2529d64ed42a76b"
+  }
+ ]
+}

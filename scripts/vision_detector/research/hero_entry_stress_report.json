@@ -1,0 +1,75 @@
+{
+  "warning": "Same-user development stress test, not independent; classifier may fail on other screens. No action authorized.",
+  "manifest_sha256": "9b3e9a3b54b72117636ec7896a5a23240332c539e99f4c1ea7aa47a43e852034",
+  "scene_model_sha256": "641b5419e5302cfaf62bb70b9a1b9b50d4f36704326cfc63fc6121cd11780283",
+  "target_model_sha256": "72be17a5e47dd1b969e768f29ee6d44715a03c587e68406cd7a94b7834fb0713",
+  "totals": {
+    "frames": 6,
+    "unsupported_geometry": 3,
+    "possible_hero_button_hypotheses": 0,
+    "possible_list_hypotheses": 0,
+    "actions_permitted": 0,
+    "actions_executed": 0,
+    "false_hero_navigation_button": 0,
+    "false_all_tab_active": 6,
+    "false_all_tab_inactive": 10
+  },
+  "frames": [
+    {
+      "image": "image-1.png",
+      "scene_candidate": "unsupported_geometry",
+      "scene_score": 0.0,
+      "hypothesis": "uncertain_stop",
+      "false_candidates": {},
+      "truncated": false
+    },
+    {
+      "image": "image-2.png",
+      "scene_candidate": "unsupported_geometry",
+      "scene_score": 0.0,
+      "hypothesis": "uncertain_stop",
+      "false_candidates": {},
+      "truncated": false
+    },
+    {
+      "image": "image-3.png",
+      "scene_candidate": "other",
+      "scene_score": 1.0,
+      "hypothesis": "other_or_unknown_stop",
+      "false_candidates": {
+        "all_tab_inactive": 2,
+        "all_tab_active": 1
+      },
+      "truncated": false
+    },
+    {
+      "image": "image-4.png",
+      "scene_candidate": "unsupported_geometry",
+      "scene_score": 0.0,
+      "hypothesis": "uncertain_stop",
+      "false_candidates": {},
+      "truncated": false
+    },
+    {
+      "image": "image-5.png",
+      "scene_candidate": "other",
+      "scene_score": 0.920676,
+      "hypothesis": "uncertain_stop",
+      "false_candidates": {
+        "all_tab_inactive": 4
+      },
+      "truncated": false
+    },
+    {
+      "image": "Снимок.PNG",
+      "scene_candidate": "other",
+      "scene_score": 1.0,
+      "hypothesis": "other_or_unknown_stop",
+      "false_candidates": {
+        "all_tab_inactive": 4,
+        "all_tab_active": 5
+      },
+      "truncated": false
+    }
+  ]
+}

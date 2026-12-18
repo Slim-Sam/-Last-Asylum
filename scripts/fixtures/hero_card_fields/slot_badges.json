@@ -1,0 +1,215 @@
+{
+ "_comment": "Equipment slot badge levels, slot order tl, bl, tr, br. Read visually: cards from hero_card_fields/card_NN.jpg (360 mini-JPEG; null = not readable by eye), native frames from helper_data/scans at full resolution.",
+ "cards": {
+  "card_03": [
+   "60",
+   "60",
+   "44",
+   "44"
+  ],
+  "card_04": [
+   "44",
+   "44",
+   null,
+   "52"
+  ],
+  "card_05": [
+   "44",
+   "44",
+   "52",
+   "52"
+  ],
+  "card_06": [
+   "60",
+   "60",
+   "44",
+   "44"
+  ],
+  "card_07": [
+   "44",
+   "44",
+   "44",
+   "44"
+  ],
+  "card_08": [
+   "20",
+   "20",
+   "10",
+   "10"
+  ],
+  "card_09": [
+   "0",
+   "0",
+   "0",
+   "0"
+  ],
+  "card_10": [
+   "10",
+   "10",
+   "10",
+   "10"
+  ],
+  "card_11": [
+   "10",
+   "10",
+   "10",
+   "10"
+  ],
+  "card_12": [
+   "0",
+   "0",
+   "0",
+   "0"
+  ],
+  "card_13": [
+   "0",
+   "0",
+   "0",
+   "0"
+  ],
+  "card_14": [
+   "0",
+   "0",
+   "0",
+   "0"
+  ],
+  "card_15": [
+   "0",
+   "0",
+   "0",
+   "0"
+  ],
+  "card_16": [
+   "10",
+   "10",
+   "10",
+   "10"
+  ],
+  "card_17": [
+   "0",
+   "0",
+   "0",
+   "0"
+  ],
+  "card_18": [
+   "20",
+   "20",
+   "0",
+   "0"
+  ],
+  "card_19": [
+   "10",
+   "10",
+   "10",
+   "20"
+  ],
+  "card_20": [
+   "0",
+   "0",
+   "0",
+   "0"
+  ],
+  "card_21": [
+   "15",
+   "20",
+   "20",
+   "20"
+  ],
+  "card_22": [
+   "0",
+   "10",
+   "10",
+   "10"
+  ],
+  "card_23": [
+   "0",
+   "1",
+   "0",
+   "10"
+  ],
+  "card_24": [
+   "10",
+   "10",
+   "0",
+   "0"
+  ],
+  "card_25": [
+   "0",
+   "0",
+   "0",
+   "0"
+  ],
+  "card_26": [
+   "0",
+   "0",
+   "0",
+   "2"
+  ],
+  "card_27": [
+   "0",
+   "0",
+   "20",
+   "20"
+  ],
+  "card_28": [
+   "0",
+   "0",
+   "0",
+   "0"
+  ],
+  "card_29": [
+   "0",
+   "0",
+   "0",
+   "0"
+  ]
+ },
+ "native": {
+  "idx96_25": {
+   "archive": "helper_data/scans/screens_20261201_130014_f3c3add6.zip",
+   "file": "screens/heroes_1796104519644.png",
+   "sha256": "5f488a76bf0797eb4a1d2f34f6ef4e63262d37269267127b4453827d7856df36",
+   "levels": [
+    "44",
+    "44",
+    "44",
+    "44"
+   ]
+  },
+  "idx96_61": {
+   "archive": "helper_data/scans/screens_20261201_130304_a8cd27e9.zip",
+   "file": "screens/heroes_1796104639148.png",
+   "sha256": "db11d4e6a4ba9832d4cc53e8fd87d70cd3c20cebaf78e34e08f4d301f71266ea",
+   "levels": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ]
+  },
+  "idx96_88": {
+   "archive": "helper_data/scans/screens_20261201_130428_c202bf4d.zip",
+   "file": "screens/heroes_1796104720492.png",
+   "sha256": "46a0c1ae6c25c212070e725172f356f14bc72c68091ec3da48e215fc177c6aee",
+   "levels": [
+    "0",
+    "0",
+    "0",
+    "0"
+   ]
+  }
+ },
+ "video": {
+  "marlena_v1_015": {
+   "archive": "helper_data/videos/videos_20261205_175717_c8cd46da.zip",
+   "file": "videos/lesson_heroes_1796467354920_7e419cfc.mp4",
+   "frame": "ffmpeg -vf fps=1, 015.jpg (720x1552)",
+   "levels": [
+    "60",
+    "60",
+    "44",
+    "44"
+   ]
+  }
+ }
+}

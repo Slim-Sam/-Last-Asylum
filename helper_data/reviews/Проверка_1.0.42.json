@@ -1,0 +1,464 @@
+{
+  "version": "1.0.42",
+  "version_code": 42,
+  "previous_release": "helper-v1.0.41",
+  "suites": [
+    {
+      "suite": "app_updater",
+      "command": [
+        "python",
+        "scripts/test_app_updater.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.72,
+      "log_sha256": "ebb379042e2f6eeba1a515ee488797df4eacfbec007e34f793426d6a146ee158",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "crash_diagnostics",
+      "command": [
+        "python",
+        "scripts/test_crash_diagnostics.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.14,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "decision_report",
+      "command": [
+        "python",
+        "scripts/test_decision_report.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 3.75,
+      "log_sha256": "7a68713865e5be1dc22d393271aa42fd09803cba018a00a0a499794f6906d5c4",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "equipment_observations",
+      "command": [
+        "python",
+        "scripts/test_equipment_observations.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 2.65,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "helper_profile",
+      "command": [
+        "python",
+        "scripts/test_helper_profile.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 2.86,
+      "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "helper_upload",
+      "command": [
+        "python",
+        "scripts/test_helper_upload.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 4.2,
+      "log_sha256": "afe42980b17106dc076c7701726435a97523c36cd207f9f8d660c38ed76a403c",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "benchmark_vision",
+      "command": [
+        "python",
+        "scripts/test_benchmark_vision.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.39,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "cnn_vision_and_route",
+      "command": [
+        "python",
+        "scripts/test_cnn_vision_and_route.py"
+      ],
+      "exit_code": 0,
+      "seconds": 131.56,
+      "log_sha256": "71b12ea9a6c388b00347e1e4388f63f552f56629da314a42a3ac6aee7d8264e4",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "decision_report_capture_guard",
+      "command": [
+        "python",
+        "scripts/test_decision_report_capture_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.12,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "equipment_route_guard",
+      "command": [
+        "python",
+        "scripts/test_equipment_route_guard.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.1,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "equipment_table_and_icons",
+      "command": [
+        "python",
+        "scripts/test_equipment_table_and_icons.py"
+      ],
+      "exit_code": 0,
+      "seconds": 8.12,
+      "log_sha256": "2f7dbcc5a53dfb610e69f8cf0a8dbfad6ff6bbebbd5d8e3812082faf6eee6a18",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "helper_safety",
+      "command": [
+        "python",
+        "scripts/test_helper_safety.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.5,
+      "log_sha256": "31677575f6c0f91f12ae25e27980579e43643dc2f6d180c88e5c5d3e9fbd2b79",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "hero_screen",
+      "command": [
+        "python",
+        "scripts/test_hero_screen.py"
+      ],
+      "exit_code": 0,
+      "seconds": 2.94,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "video_recording",
+      "command": [
+        "python",
+        "scripts/test_video_recording.py"
+      ],
+      "exit_code": 0,
+      "seconds": 2.85,
+      "log_sha256": "294734899b4b066c86aed303ad0cef830a0d02afff2544d78c12bd74b256e3fc",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "squad_write_authority",
+      "command": [
+        "python",
+        "scripts/test_squad_write_authority.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.15,
+      "log_sha256": "1b70c2a499980b136c5497f5a0c8fab755b42d5b3d503ae8573a348c5a08530f",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "account_map",
+      "command": [
+        "node",
+        "scripts/test_account_map.cjs"
+      ],
+      "exit_code": 0,
+      "seconds": 29.79,
+      "log_sha256": "0126b761d23069ff17046be179646ff4e5ece08b77c8b324d29c65f0fd566d0a",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "helper_ui",
+      "command": [
+        "node",
+        "scripts/tests/helper_ui_test.js"
+      ],
+      "exit_code": 0,
+      "seconds": 2.17,
+      "log_sha256": "1f90e6d2fd356263d6ad47a6a3818c221abf144132f0464bba4116e5bb6b8d59",
+      "skipped": false,
+      "passed": true
+    },
+    {
+      "suite": "squad_native_masks",
+      "command": [
+        "python",
+        "scripts/test_squad_native_masks.py",
+        "/tmp/helper-env/json.jar"
+      ],
+      "exit_code": 0,
+      "seconds": 6.57,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+      "skipped": false,
+      "passed": true
+    }
+  ],
+  "checks": {
+    "workflow_yaml": true,
+    "bash_blocks": 10,
+    "version_synchronization": true,
+    "git_diff_check": true
+  },
+  "native_regression": {
+    "fixture": "scripts/fixtures/squad_native41/observations.json",
+    "fixture_sha256": "6a722ae8f0853d35a276647515b1fb8229b31d7fda12e0c7d4521b19db7bb8fa",
+    "observations": 30,
+    "recovered_squad2_observations": 10,
+    "squad2_error": 17.199230194091797,
+    "old_global_margin": 3.8100013732910156,
+    "new_legal_margin": 16.430007934570312,
+    "ambiguous_corrupted_glyphs_rejected": 5,
+    "high_error_corrupted_glyphs_rejected": 52,
+    "java_export_actual_html_counts": [
+      5,
+      5,
+      5,
+      1
+    ],
+    "fourth_squad_synthetic_only": true,
+    "native_device_acceptance_pending": true,
+    "all_empty_native_ui_cause_proven": false
+  },
+  "preserved": [
+    "Schema3",
+    "equipment cache",
+    "absolute stat tolerance <=3",
+    "roster bidirectional probe unchanged",
+    "exclusive inspector squad writer",
+    "unknown preserves old assignment",
+    "positive absence requires anchors"
+  ],
+  "build": {
+    "status": "published_verified_on_runner_and_api",
+    "source_commit": "44faa6df049bf108778d818ae8fc289aeca0010d",
+    "source_pushed_before_dispatch": true,
+    "run": {
+      "id": 47992989586,
+      "head_sha": "44faa6df049bf108778d818ae8fc289aeca0010d",
+      "head_branch": "arena/28e24731-last-asylum",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Slim-Sam/-Last-Asylum/actions/runs/47992989586",
+      "created_at": "2026-12-08T05:16:33Z",
+      "updated_at": "2026-12-08T05:17:41Z"
+    },
+    "jobs": [
+      {
+        "id": 147229452648,
+        "name": "publish",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-08T05:16:38Z",
+            "completed_at": "2026-12-08T05:16:39Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-08T05:16:39Z",
+            "completed_at": "2026-12-08T05:17:08Z"
+          },
+          {
+            "name": "Run actions/setup-java@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-08T05:17:08Z",
+            "completed_at": "2026-12-08T05:17:09Z"
+          },
+          {
+            "name": "Расшифровать ключи, собрать и подписать APK 1.0.42",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-08T05:17:09Z",
+            "completed_at": "2026-12-08T05:17:33Z"
+          },
+          {
+            "name": "Сверить подпись с версией 1.0.41",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-08T05:17:33Z",
+            "completed_at": "2026-12-08T05:17:33Z"
+          },
+          {
+            "name": "Опубликовать закрытый релиз 1.0.42",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-08T05:17:33Z",
+            "completed_at": "2026-12-08T05:17:37Z"
+          },
+          {
+            "name": "Post Run actions/setup-java@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-08T05:17:37Z",
+            "completed_at": "2026-12-08T05:17:37Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-08T05:17:37Z",
+            "completed_at": "2026-12-08T05:17:38Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-08T05:17:38Z",
+            "completed_at": "2026-12-08T05:17:38Z"
+          }
+        ]
+      },
+      {
+        "id": 147229454260,
+        "name": "release",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      }
+    ],
+    "annotations": [
+      {
+        "annotation_level": "warning",
+        "title": "",
+        "message": "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+      },
+      {
+        "annotation_level": "notice",
+        "title": "",
+        "message": "SHA-256 d450323259a27ae2a2506916ab4db9513fb86c62c0b0934308c919572a14d9ab"
+      },
+      {
+        "annotation_level": "notice",
+        "title": "",
+        "message": "Подпись v1/v2/v3 совпадает с версией 1.0.41 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)"
+      },
+      {
+        "annotation_level": "notice",
+        "title": "",
+        "message": "Подписанный APK 1.0.42 собран: 1123374 байт"
+      },
+      {
+        "annotation_level": "warning",
+        "title": "",
+        "message": "setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5."
+      }
+    ],
+    "release": {
+      "id": 473269063,
+      "tag_name": "helper-v1.0.42",
+      "target_commitish": "44faa6df049bf108778d818ae8fc289aeca0010d",
+      "html_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/tag/helper-v1.0.42",
+      "published_at": "2026-12-08T05:17:37Z",
+      "assets": [
+        {
+          "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/releases/assets/848871322",
+          "id": 848871322,
+          "node_id": "RA_kwDOWAlYt84ymL-a",
+          "name": "Asylum_Helper_1.0.42.apk",
+          "label": "",
+          "uploader": {
+            "login": "github-actions[bot]",
+            "id": 41898282,
+            "node_id": "MDM6Qm90NDE4OTgyODI=",
+            "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+            "html_url": "https://github.com/apps/github-actions",
+            "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+            "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+            "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+            "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+            "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+            "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+            "type": "Bot",
+            "user_view_type": "public",
+            "site_admin": false
+          },
+          "content_type": "application/vnd.android.package-archive",
+          "state": "uploaded",
+          "size": 1123374,
+          "digest": "sha256:d450323259a27ae2a2506916ab4db9513fb86c62c0b0934308c919572a14d9ab",
+          "download_count": 0,
+          "created_at": "2026-12-08T05:17:35Z",
+          "updated_at": "2026-12-08T05:17:36Z",
+          "browser_download_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.42/Asylum_Helper_1.0.42.apk"
+        }
+      ]
+    },
+    "tag": {
+      "ref": "refs/tags/helper-v1.0.42",
+      "node_id": "REF_kwDOWAlYt7hyZWZzL3RhZ3MvaGVscGVyLXYxLjAuNDI",
+      "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/git/refs/tags/helper-v1.0.42",
+      "object": {
+        "sha": "44faa6df049bf108778d818ae8fc289aeca0010d",
+        "type": "commit",
+        "url": "https://api.github.com/repos/Slim-Sam/-Last-Asylum/git/commits/44faa6df049bf108778d818ae8fc289aeca0010d"
+      }
+    },
+    "verification": {
+      "sdk34_jdk17_build": true,
+      "runner_apksigner_verify": true,
+      "runner_version_code_name_check": true,
+      "runner_zipalign": true,
+      "certificate_matches_41": true,
+      "certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+      "asset_digest_matches_runner_notice": true,
+      "tag_matches_pushed_source": true,
+      "independent_local_apk_download": false,
+      "local_download_error": "GitHub release-assets redirect returned EOF; no local APK verification claimed"
+    },
+    "sensitive_workflow_run_deleted": true
+  }
+}

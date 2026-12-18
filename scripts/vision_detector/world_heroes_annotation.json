@@ -1,0 +1,27 @@
+{
+  "classes": [
+    "stats_button",
+    "hero_stats_dialog",
+    "city_heroes_button",
+    "heroes_all_tab_active",
+    "heroes_all_tab_inactive"
+  ],
+  "samples": [
+    {
+      "image": "Screenshot_2026-12-05-19-10-41-706_com.phs.global.jpg",
+      "sha256": "7e3af15d40381158d4cf70fbe8abde4a928248dfef9a4ef6c966ba4969695d8a",
+      "group": "phone-map-1910",
+      "boxes": [
+        {
+          "class": "city_heroes_button",
+          "xyxy": [
+            0.0,
+            0.9,
+            0.245,
+            1.0
+          ]
+        }
+      ]
+    }
+  ]
+}

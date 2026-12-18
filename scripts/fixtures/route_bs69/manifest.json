@@ -1,0 +1,81 @@
+{
+ "source": "отчёт Помощника 1.0.69 (BlueStacks 720×1280, 15.12.2026 16:28–16:31, снимки c105ec5 и 680f444): окна маршрута и город с бегущей строкой поверх аватара",
+ "sha256": {
+  "city_banner_profile.jpg": "18797fc6e75bf8d9d6152bf9b4683e845c9f7065f1b80a7a608711815578a345",
+  "city_banner_sanct.jpg": "1398a85a3d25637783d363a475e1462b5cdf88eaabf04a5a803a3ce9d97b1404",
+  "hall_warrior.jpg": "6ca73645d0ec828f7336921d49619119efda8cec18932a1c638488b2c6061b3d",
+  "profile.jpg": "5994bb1c3b6b1b15f72dfd55ada840ea80680f3ce040906a4d781696a62c6d96",
+  "statue_ranger.jpg": "d1135d75fb2af13f0b69e54cbfcccf14af349b8605dd85de70774e9ef581e9eb",
+  "statue_warlock.jpg": "1202489f93157041051dfb83be9ed669fbe2e16217744785fdf6fb390004f437",
+  "statue_warrior.jpg": "3029978eff079b56b0e80043e0145e943a62d7de8d37c223c0d7887a4ff56c38",
+  "survivors_overview.jpg": "e6059443625d2abb928850b06979ce84beff56ccdabb201bf17479ec5d12a05b"
+ },
+ "expected": {
+  "statue_warrior.jpg": {
+   "statue": "warrior",
+   "level": 30,
+   "power": 272400,
+   "lead": 100,
+   "hp": 151500,
+   "atk": 723,
+   "def": 723
+  },
+  "statue_ranger.jpg": {
+   "statue": "ranger",
+   "level": 30,
+   "power": 272500,
+   "lead": 100,
+   "hp": 151500,
+   "atk": 723,
+   "def": 723
+  },
+  "statue_warlock.jpg": {
+   "statue": "warlock",
+   "level": 30,
+   "power": 272600,
+   "lead": 100,
+   "hp": 151500,
+   "atk": 723,
+   "def": 723
+  },
+  "survivors_overview.jpg": {
+   "power": 4654400,
+   "total": [
+    362,
+    383
+   ],
+   "ur": [
+    130,
+    151
+   ],
+   "ssr": [
+    60,
+    60
+   ]
+  },
+  "hall_warrior.jpg": [
+   27,
+   4,
+   115,
+   19,
+   25,
+   34,
+   21,
+   3,
+   120
+  ],
+  "profile.jpg": {
+   "power": 148052410,
+   "kills": 4758362,
+   "likes": 3008,
+   "server": 38
+  },
+  "city_banner_profile.jpg": {
+   "avatar_top": 9
+  },
+  "city_banner_sanct.jpg": {
+   "avatar_top": 9
+  }
+ },
+ "note": "в 1.0.69 не читались статуи (шеврон «›» принимался за первую строку), мощь выживших и лайки (модель неуверенна), город с бегущей строкой не узнавался (рамка аватара затемнена) — значения сверены глазами"
+}

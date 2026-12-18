@@ -1,0 +1,74 @@
+[
+  {
+    "file": "f1eb_stars.jpg",
+    "sha256": "bca55580416caec183f5b68f91b4baaffc9a2f5f1a45ac16e41f4a183ea9ec35",
+    "session": "f1eb",
+    "member": "raw/000036/before.jpg"
+  },
+  {
+    "file": "f1eb_after.jpg",
+    "sha256": "f8b56b99f07248af9bf95711a307cc184b4f316da6bf46884d58b70b0f3355c8",
+    "session": "f1eb",
+    "member": "raw/000036/outcome/after.jpg"
+  },
+  {
+    "file": "f1eb_stop.jpg",
+    "sha256": "61f1fd806ef905ded75f707dd07e4ffdded48b31e6ccd3b89953b84d2b6b0023",
+    "session": "f1eb",
+    "member": "raw/000037/before.jpg"
+  },
+  {
+    "file": "041e_stars.jpg",
+    "sha256": "9853a2b24da630e4227495ae581b0dfbacedb0b24e4a9425153e11eb41772f83",
+    "session": "041e",
+    "member": "raw/000037/before.jpg"
+  },
+  {
+    "file": "041e_after.jpg",
+    "sha256": "ce29df0eb01ed92a5ad8eb7c897c1261f8707ea8423a4a2c4e814a323b058c1f",
+    "session": "041e",
+    "member": "raw/000037/outcome/after.jpg"
+  },
+  {
+    "file": "041e_stop.jpg",
+    "sha256": "e74d3863d1c2897373d9ca59bb16c01b1612da013ecb22ae0f498055a0dd5230",
+    "session": "041e",
+    "member": "raw/000038/before.jpg"
+  },
+  {
+    "file": "f22f_stars.jpg",
+    "sha256": "0745c2b9f46cb1ff648e16a3a293549553731063e0010078349c9c625be90389",
+    "session": "f22f",
+    "member": "raw/000092/before.jpg"
+  },
+  {
+    "file": "f22f_after.jpg",
+    "sha256": "534c520708a65b69ec62f19009715e66ce8597e84401976d6ce56f2f0c62c331",
+    "session": "f22f",
+    "member": "raw/000092/outcome/after.jpg"
+  },
+  {
+    "file": "f22f_stop.jpg",
+    "sha256": "cdfaec538a29cf6f9c925cd5bdece9b6289e9d051cf98d2fbddbdb032a996830",
+    "session": "f22f",
+    "member": "raw/000093/before.jpg"
+  },
+  {
+    "file": "f1eb_stats_before.jpg",
+    "sha256": "50323f9e6d99095ec57fba009fe70b34cfdf162db8a7644a7fbed7272247d4f6",
+    "session": "f1eb",
+    "member": "raw/000035/before.jpg"
+  },
+  {
+    "file": "041e_stats_before.jpg",
+    "sha256": "14a41ecbaecf7e7551735c59765491e0092f2eb0ab5b7cedbfd7324cc4bbb448",
+    "session": "041e",
+    "member": "raw/000036/before.jpg"
+  },
+  {
+    "file": "f22f_stats_before.jpg",
+    "sha256": "50323f9e6d99095ec57fba009fe70b34cfdf162db8a7644a7fbed7272247d4f6",
+    "session": "f22f",
+    "member": "raw/000091/before.jpg"
+  }
+]

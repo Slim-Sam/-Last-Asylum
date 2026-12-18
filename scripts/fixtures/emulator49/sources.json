@@ -1,0 +1,22 @@
+[
+  {
+    "file": "lucius_stop.jpg",
+    "source": "cnn_step_1796739027330_43.jpg",
+    "sha256": "182f4b5bde9b0f0ae602c3966a51549e553a90bc1c5b6a74701e4147da39033d"
+  },
+  {
+    "file": "selected3.jpg",
+    "source": "heroes_marlena_stats_1796739577858_d06381dd.jpg",
+    "sha256": "08cb969e8341d6e138e2e42e91ed61188c530189b3b3087b56e02d275311dde2"
+  },
+  {
+    "file": "selected2_overlay.jpg",
+    "source": "heroes_marlena_stats_1796739582757_5ee4ae37.jpg",
+    "sha256": "d73ffa9987ad50043e48535ec561d21f50381bac566ba988819ca20d1bc66837"
+  },
+  {
+    "file": "selected4_overlay.jpg",
+    "source": "heroes_marlena_stats_1796739588218_e3e69588.jpg",
+    "sha256": "2b08d8d8cfb48c11f80e7c8474e2f8d990220aceeb53a615db33f372385a7c6f"
+  }
+]

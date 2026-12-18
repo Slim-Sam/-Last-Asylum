@@ -1,0 +1,18 @@
+[
+  {
+    "file": "khastar_skill_1.jpg",
+    "member": "screens/cnn_step_1796725487804_38.jpg",
+    "sha256": "d877d5929001796bbe21139c3a2b6c0837508ebe499777dda903d5d7e4cfdf64",
+    "archive_commit": "84496457ef53085c727c10b9dbb4c6cb31cc90db",
+    "archive_path": "helper_data/scans/screens_20261208_173040_df00549a.zip",
+    "archive_blob_sha": "1fdf8624c52484536fd5a259b65cc07c729b64db"
+  },
+  {
+    "file": "khastar_skill_2.jpg",
+    "member": "screens/cnn_step_1796725709838_29.jpg",
+    "sha256": "f4ef720738f2285138786f8ab9ac511e7a348b16d101bce3d26dc0be4dce618f",
+    "archive_commit": "84496457ef53085c727c10b9dbb4c6cb31cc90db",
+    "archive_path": "helper_data/scans/screens_20261208_173040_df00549a.zip",
+    "archive_blob_sha": "1fdf8624c52484536fd5a259b65cc07c729b64db"
+  }
+]

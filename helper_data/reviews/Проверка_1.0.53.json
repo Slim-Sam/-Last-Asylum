@@ -1,0 +1,244 @@
+{
+  "version": "1.0.53",
+  "version_code": 53,
+  "baseline_release": "helper-v1.0.52",
+  "checks": [
+    {
+      "suite": "scripts/test_after_frame_reuse.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 3.09,
+      "log_sha256": "0a0e796b8610e9da1f7f1680671fd6294f7d4eb107c516f162e81fddf33ee115"
+    },
+    {
+      "suite": "scripts/test_app_updater.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.67,
+      "log_sha256": "4437b4adecc21b566bc20e2581bd64c6227a1650dbead1b3b8ee9a443ae23f7a"
+    },
+    {
+      "suite": "scripts/test_benchmark_vision.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.22,
+      "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a"
+    },
+    {
+      "suite": "scripts/test_crash_diagnostics.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.43,
+      "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b"
+    },
+    {
+      "suite": "scripts/test_decision_report.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.82,
+      "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7"
+    },
+    {
+      "suite": "scripts/test_decision_report_capture_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4"
+    },
+    {
+      "suite": "scripts/test_equipment_observations.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.21,
+      "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08"
+    },
+    {
+      "suite": "scripts/test_equipment_route_guard.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.05,
+      "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0"
+    },
+    {
+      "suite": "scripts/test_equipment_table_and_icons.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 4.46,
+      "log_sha256": "732594311ab96eab7cebbd15dc022b21e6e322a64d20c3e21ee135f34c8e6a1b"
+    },
+    {
+      "suite": "scripts/test_equipment_transfer_plan.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.31,
+      "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1"
+    },
+    {
+      "suite": "scripts/test_helper_profile.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.47,
+      "log_sha256": "f5bad0ee894cdbfadf6b5a8fe28b28cbe665d154ea4e614b4e217697a39914a9"
+    },
+    {
+      "suite": "scripts/test_helper_safety.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.72,
+      "log_sha256": "ccc9bbe977f0438e41e4b5a29c0ec21e5ef3b5f006c72f8ea26f1419b816f1dc"
+    },
+    {
+      "suite": "scripts/test_helper_upload.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.48,
+      "log_sha256": "c5f11766248445666e72345721e3ca1207bfb5c40d7a943ec0f031e5584f20b8"
+    },
+    {
+      "suite": "scripts/test_hero_screen.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.35,
+      "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c"
+    },
+    {
+      "suite": "scripts/test_live52_tab_recovery.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 10.1,
+      "log_sha256": "9a4dd4f63d882d9f7d38dd7c4091217ad04b7f62890270ecf58c910815c1c5a7"
+    },
+    {
+      "suite": "scripts/test_marlena_gear_hypothesis.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.02,
+      "log_sha256": "5970ae5be615068d395eec76a912ca0dd59ea976486fad32854325e16abdaa75"
+    },
+    {
+      "suite": "scripts/test_squad_native_masks.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 2.57,
+      "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324"
+    },
+    {
+      "suite": "scripts/test_squad_write_authority.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 0.08,
+      "log_sha256": "64ceedfe1e18aec55c3776e3bf78a2908f379714fa40809f86c0c7e3edd1fde9"
+    },
+    {
+      "suite": "scripts/test_stat_read_skip.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 5.21,
+      "log_sha256": "4450e1c3d70c04f71efe6f8bc07220664cf11a65c90c8ca8b433f07197baa444"
+    },
+    {
+      "suite": "scripts/test_video_recording.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.26,
+      "log_sha256": "e93cc0ce9ff6a0f5a09f5098371a0f9a4efaaec7ae569b12671c396885f06a70"
+    },
+    {
+      "suite": "scripts/test_cnn_vision_and_route.py",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 233.13,
+      "log_sha256": "ccd5bdfd7ed856ef2083a1bdb1890b530cf79eb4466d803b37892bd7b7b7eb8f"
+    },
+    {
+      "suite": "scripts/tests/helper_ui_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 1.16,
+      "log_sha256": "e7b1cc39bbebf110d3665d0b4aee62ce4cad073b7fb08ba4867d772be248fe85"
+    },
+    {
+      "suite": "scripts/tests/helper_browser_test.js",
+      "exit_code": 0,
+      "skip": false,
+      "seconds": 7.69,
+      "log_sha256": "077a47f6d954b58bd1ffd8d1b672e84055ad19646c15d95d43ea754f88d99d7a"
+    }
+  ],
+  "file_sha256": {
+    "asylum_helper_apk/AndroidManifest.xml": "97fd4c44f12ce142f9f78eb7f7388890e3103204a0111ba0f296dd7ecb243aca",
+    "asylum_helper_apk/assets/helper.html": "57c1477959faaac258965db7b510b285b96e7cb1f5a2a0c2da340e94ae7be4fd",
+    "asylum_helper_apk/assets/profile_seed.json": "8ef33ecc612917167b1a3720c63c8a56b79f8d96375f859b3e1f0eab2327bef8",
+    "asylum_helper_apk/assets/helper_data.json": "e0190f231be776df073ccd255b9439a4725dee97e6ec29db9aa44d1a41ca1179",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/VideoDiagnostics.java": "bf72affc0e2eb99d1289c116bcc14b37ebe9e47c279074c5ade69b04fb27398f",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/EquipmentTable.java": "e7263dedd2640d9d0969d737bad6d51d709830adc52a2a5b2cb0a87f556a32e1",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/HeroInspectorEngine.java": "41b2fa64685c856adcc9db6c99b81d382581a1b68b5e9eb7822f0f9305fae7ce",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/RuTextOcrCnn.java": "2c566e92986f8bc73cfe80d2b8247951995e65a177c85a0bbe611a3d80bad42b",
+    "asylum_helper_apk/src/ru/doublejoy/asylumhelper/ProfileDb.java": "f8b9e49ca14ffcc634ead5ebff588ef16a98c6f6041f51c9b89935f7e52ea1ff",
+    ".github/workflows/helper-manual-build.yml": "7c3bd4292af5ad44a6a3bcc056d83550609e425a87742b3753fab17ed1ec6f9e"
+  },
+  "publication_status": "published_verified",
+  "publication": {
+    "source_sha": "0b3b5a290a95c60f503e656b03044b13b6eb8cea",
+    "run_id": 48233348148,
+    "publish_job_id": 148062350694,
+    "run_conclusion": "success",
+    "job_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Расшифровать ключи, собрать и подписать APK 1.0.53",
+        "conclusion": "success"
+      },
+      {
+        "name": "Сверить подпись с версией 1.0.52",
+        "conclusion": "success"
+      },
+      {
+        "name": "Опубликовать закрытый релиз 1.0.53",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-java@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "safe_notices": [
+      "SHA-256 9a60d78dc2f67cc9f92e3daa9c9fd3e799e70809f4142549f585be6a35a656ae",
+      "Подпись v1/v2/v3 совпадает с версией 1.0.52 (b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567)",
+      "Подписанный APK 1.0.53 собран: 1139758 байт"
+    ],
+    "release_id": 474709534,
+    "tag_name": "helper-v1.0.53",
+    "asset_id": 853818857,
+    "asset_name": "Asylum_Helper_1.0.53.apk",
+    "asset_size": 1139758,
+    "asset_sha256": "9a60d78dc2f67cc9f92e3daa9c9fd3e799e70809f4142549f585be6a35a656ae",
+    "asset_url": "https://github.com/Slim-Sam/-Last-Asylum/releases/download/helper-v1.0.53/Asylum_Helper_1.0.53.apk",
+    "signing_certificate_sha256": "b94266aa857ab338016d6be6da596d658c89c26ff403e9a44cb500a1830e1567",
+    "tag_matches_source": true,
+    "latest_verified": true,
+    "package_and_zipalign_verified_by_workflow": true,
+    "device_acceptance": false,
+    "sensitive_run_deleted": true,
+    "deleted_run_http_status": 404
+  }
+}

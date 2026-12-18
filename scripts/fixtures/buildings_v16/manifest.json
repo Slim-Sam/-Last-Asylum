@@ -1,0 +1,166 @@
+{
+ "source": "Видео игрока: телефон 720x1552 (08.12: relics_overview, research_overview, crow_drone_stats) и BlueStacks 720x1280 (16.12, запись 1.0.69). Кадры для обхода v13: Зал реликвий, Гнездо ворона, Лаборатория.",
+ "sha256": {
+  "relics_overview_phone.jpg": "92d95706b32a364299621e7502750cca5f554947467cbe7717822ee3f3ea088f",
+  "relics_gallery_bs.jpg": "58559e7861a4a52839be1a18253f5b7b8869f7996d5d2cb593404c248fc09183",
+  "relics_sr_bs.jpg": "0d4db5d23f2ff0dc7110c4ee98aee97f0492b47ce4f0a0aaa0f4b2947503bbd5",
+  "lab_phone.jpg": "21f757bffea846314a123db90572c5b0f591a3b42f3f192808c10fe052199fe6",
+  "lab_bs.jpg": "8a878578d9587f77218b6125e1c4c7f7ed72285a0c1c6bbf837a3a1ee7fb9645",
+  "lab_branch_bs.jpg": "28a095468cf51b90ace3066b24b4c3dc8aff436de1fd3dac306ce3290cdee16a",
+  "crow_phone.jpg": "f3b593bfc98fe1662c59ea3191a890a7703be103cc9411c2336a749e1655737d",
+  "crow_gear_bs.jpg": "c087f17dfffb9b20b224c4591ae110e3dce885e2a4bd5a744bb3d466d99e6272",
+  "crow_epigraph_bs.jpg": "05f63987d31b172e424fc4425c5b1a3afe4ce84945590fb6b2b43ca59b6bd2e2",
+  "lab_ring_phone.jpg": "1a8bf874892fa0dfe6670ec1d1c2a6bc7bde3c39ed33e61389ef64af09b50201",
+  "city_relics_phone.jpg": "90d1cb6708158155c417fde648e5938532f780aa7df0a97d144996f75c593411",
+  "city_nest_phone.jpg": "ae3f008fbe2b7354719d550f9fd9ac4e4914412c2d89827c6ad5d51b014ff52c",
+  "city_lab_phone.jpg": "591e6ff41c2f1f3178f13c562b3b42947a0e7a3b67f6335bedbad2c7d15b1681",
+  "relics_window_bs.jpg": "52f7c6a6a6ccf30f7e15fe65619f728e085304bfb9b18c4d7dc658dc237b1a36",
+  "crow_grow_closed_bs.jpg": "5ef35f5169e34cc471cc9601580146550a4abf5e3c872f07932a7366a5c82e63"
+ },
+ "titles": {
+  "relics_overview_phone.jpg": "relics",
+  "relics_gallery_bs.jpg": "relics",
+  "relics_sr_bs.jpg": "relics",
+  "lab_phone.jpg": "lab",
+  "lab_bs.jpg": "lab",
+  "lab_branch_bs.jpg": "",
+  "crow_phone.jpg": "crow",
+  "crow_gear_bs.jpg": "crow",
+  "crow_epigraph_bs.jpg": ""
+ },
+ "ring": {
+  "lab_ring_phone.jpg": {
+   "note": "Подробнее · Исследовать · Выживший — ring 1 из 3",
+   "count": 3,
+   "pick": 1,
+   "at": [
+    366,
+    823
+   ]
+  }
+ },
+ "bottom_tabs": {
+  "note": "нижняя полоса Гнезда ворона: середины вкладок x 88/270/450/632, ≈ 38 px от низа (BlueStacks 35, телефон 42)",
+  "crow_gear_bs.jpg": [
+   [
+    88,
+    1245
+   ],
+   [
+    270,
+    1245
+   ],
+   [
+    450,
+    1245
+   ],
+   [
+    632,
+    1245
+   ]
+  ],
+  "crow_phone.jpg": [
+   [
+    88,
+    1510
+   ],
+   [
+    270,
+    1510
+   ],
+   [
+    450,
+    1510
+   ],
+   [
+    632,
+    1510
+   ]
+  ]
+ },
+ "city": {
+  "city_relics_phone.jpg": {
+   "camera": [
+    2032,
+    432
+   ],
+   "note": "точки сценария v13 на корпусах; значки над крышами: лупа Зала реликвий, ворон Гнезда",
+   "buildings": {
+    "relics": [
+     437,
+     641
+    ],
+    "crow": [
+     533,
+     1070
+    ]
+   },
+   "icons": [
+    [
+     435,
+     548
+    ],
+    [
+     532,
+     975
+    ]
+   ]
+  },
+  "city_nest_phone.jpg": {
+   "camera": [
+    2116,
+    548
+   ],
+   "buildings": {
+    "relics": [
+     335,
+     500
+    ],
+    "crow": [
+     431,
+     929
+    ]
+   },
+   "icons": [
+    [
+     337,
+     402
+    ],
+    [
+     430,
+     830
+    ]
+   ]
+  },
+  "city_lab_phone.jpg": {
+   "camera": [
+    2668,
+    788
+   ],
+   "note": "кадр приближен сильнее обычного; s 0,76",
+   "buildings": {
+    "lab": [
+     272,
+     600
+    ]
+   },
+   "icons": [
+    [
+     273,
+     495
+    ]
+   ]
+  }
+ },
+ "readers": {
+  "note": "читатели 16.12 (Зал реликвий, Лаборатория): вкладка по пикселям и числа общего снимка; окно ветки и окно реликвии — для нераспознанного",
+  "relics_window_bs.jpg": {
+   "tab": "ur",
+   "name": "Панацея",
+   "level": 4
+  }
+ },
+ "notes": {
+  "crow_grow_closed_bs.jpg": "Гнездо ворона, «Развитие Ворона» (BlueStacks 16.12): панель закрыта — только синяя кнопка «Развитие Ворона» посередине; обход нажимает её один раз"
+ }
+}

@@ -1,0 +1,805 @@
+{
+  "current_mode": "automatic_same_frame_retry",
+  "manual_stage": {
+    "scope": "Prepared scene-model input resolution dropdown; NO APK build",
+    "presets": [
+      {
+        "width": 96,
+        "height": 128,
+        "experimental": false
+      },
+      {
+        "width": 144,
+        "height": 192,
+        "experimental": true
+      },
+      {
+        "width": 192,
+        "height": 256,
+        "experimental": true
+      }
+    ],
+    "default": "96x128",
+    "preference": "script_settings/scene_model_input_width",
+    "applies": "next HeroInspectorRunner.start only",
+    "model_weights_sha256": "289f22745c85999839a4129bbfb0a2d3da569618a93ccbd422cad77bc8a7b5fb",
+    "weights_retrained": false,
+    "input_change": "real RGB+CoordConv tensor and convolution/pooling/detection grids; not JPEG or capture resize",
+    "safety": {
+      "standard_navigation_coordinates": true,
+      "standard_substate_flags": true,
+      "overlay_flags": "max of standard/selected",
+      "danger_boxes": "union of standard/selected",
+      "confident_standard_scene_conflict": "UNKNOWN",
+      "locked_boundary_veto": true,
+      "arbitrary_resolutions_rejected": true
+    },
+    "observations": [
+      {
+        "fixture": "return_world_720",
+        "input": "96x128",
+        "scene": "WORLD_MAP",
+        "confidence": 0.93,
+        "jvm_ms": 20
+      },
+      {
+        "fixture": "return_world_720",
+        "input": "144x192",
+        "scene": "WORLD_MAP",
+        "confidence": 0.93,
+        "jvm_ms": 51
+      },
+      {
+        "fixture": "return_world_720",
+        "input": "192x256",
+        "scene": "WORLD_MAP",
+        "confidence": 0.93,
+        "jvm_ms": 78
+      },
+      {
+        "fixture": "return_territory_720",
+        "input": "96x128",
+        "scene": "CITY",
+        "confidence": 0.93,
+        "jvm_ms": 13
+      },
+      {
+        "fixture": "return_territory_720",
+        "input": "144x192",
+        "scene": "CITY",
+        "confidence": 0.93,
+        "jvm_ms": 41
+      },
+      {
+        "fixture": "return_territory_720",
+        "input": "192x256",
+        "scene": "CITY",
+        "confidence": 0.93,
+        "jvm_ms": 61
+      },
+      {
+        "fixture": "hero_list_inactive",
+        "input": "96x128",
+        "scene": "HERO_LIST",
+        "confidence": 0.9997166,
+        "jvm_ms": 13
+      },
+      {
+        "fixture": "hero_list_inactive",
+        "input": "144x192",
+        "scene": "HERO_LIST",
+        "confidence": 0.52000487,
+        "jvm_ms": 43
+      },
+      {
+        "fixture": "hero_list_inactive",
+        "input": "192x256",
+        "scene": "UNKNOWN",
+        "confidence": 0.0,
+        "jvm_ms": 56
+      },
+      {
+        "fixture": "tab_stars",
+        "input": "96x128",
+        "scene": "HERO_CARD_STARS",
+        "confidence": 0.9996326,
+        "jvm_ms": 19
+      },
+      {
+        "fixture": "tab_stars",
+        "input": "144x192",
+        "scene": "UNKNOWN",
+        "confidence": 0.0,
+        "jvm_ms": 38
+      },
+      {
+        "fixture": "tab_stars",
+        "input": "192x256",
+        "scene": "UNKNOWN",
+        "confidence": 0.0,
+        "jvm_ms": 52
+      },
+      {
+        "fixture": "tab_awaken",
+        "input": "96x128",
+        "scene": "HERO_CARD_AWAKEN",
+        "confidence": 0.9768523,
+        "jvm_ms": 11
+      },
+      {
+        "fixture": "tab_awaken",
+        "input": "144x192",
+        "scene": "HERO_CARD_AWAKEN",
+        "confidence": 0.7001834,
+        "jvm_ms": 35
+      },
+      {
+        "fixture": "tab_awaken",
+        "input": "192x256",
+        "scene": "HERO_CARD_AWAKEN",
+        "confidence": 0.63459873,
+        "jvm_ms": 54
+      },
+      {
+        "fixture": "em43_celia_skill_1_720",
+        "input": "96x128",
+        "scene": "HERO_CARD_STARS",
+        "confidence": 0.49612638,
+        "jvm_ms": 12
+      },
+      {
+        "fixture": "em43_celia_skill_1_720",
+        "input": "144x192",
+        "scene": "HERO_CARD_SKILL",
+        "confidence": 0.9418089,
+        "jvm_ms": 35
+      },
+      {
+        "fixture": "em43_celia_skill_1_720",
+        "input": "192x256",
+        "scene": "HERO_CARD_STARS",
+        "confidence": 0.66542614,
+        "jvm_ms": 54
+      },
+      {
+        "fixture": "em48_ulfrid_skill_720",
+        "input": "96x128",
+        "scene": "HERO_CARD_SKILL",
+        "confidence": 0.90496886,
+        "jvm_ms": 11
+      },
+      {
+        "fixture": "em48_ulfrid_skill_720",
+        "input": "144x192",
+        "scene": "HERO_CARD_SKILL",
+        "confidence": 0.56287163,
+        "jvm_ms": 35
+      },
+      {
+        "fixture": "em48_ulfrid_skill_720",
+        "input": "192x256",
+        "scene": "HERO_CARD_SKILL",
+        "confidence": 0.6005114,
+        "jvm_ms": 54
+      },
+      {
+        "fixture": "griffith_skill_stop_360",
+        "input": "96x128",
+        "scene": "HERO_CARD_SKILL",
+        "confidence": 0.48014823,
+        "jvm_ms": 10
+      },
+      {
+        "fixture": "griffith_skill_stop_360",
+        "input": "144x192",
+        "scene": "HERO_CARD_SKILL",
+        "confidence": 0.67115635,
+        "jvm_ms": 33
+      },
+      {
+        "fixture": "griffith_skill_stop_360",
+        "input": "192x256",
+        "scene": "HERO_CARD_STARS",
+        "confidence": 0.6761845,
+        "jvm_ms": 54
+      }
+    ],
+    "observation_limit": "Regression fixtures, not a new held-out evaluation. Griffith is original 360x640 diagnostic JPEG, not native 720x1280; scores do not reproduce the live capture.",
+    "legacy_default_parity": {
+      "reference_commit": "b05e81f",
+      "frames": 8,
+      "passed": true,
+      "comparison": "exact scene/confidence/probabilities/flags/all boxes versus unmodified SceneUiCnn compiled alongside new implementation"
+    },
+    "suites": [
+      {
+        "suite": "app_updater",
+        "command": [
+          "python",
+          "scripts/test_app_updater.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.41,
+        "log_sha256": "f1324a922548a6526bbb6595a028ade1ffa892f8f3d7dd5f7e602728d1851627",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "crash_diagnostics",
+        "command": [
+          "python",
+          "scripts/test_crash_diagnostics.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.39,
+        "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "decision_report",
+        "command": [
+          "python",
+          "scripts/test_decision_report.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.72,
+        "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "equipment_observations",
+        "command": [
+          "python",
+          "scripts/test_equipment_observations.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.25,
+        "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "helper_profile",
+        "command": [
+          "python",
+          "scripts/test_helper_profile.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.34,
+        "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "helper_upload",
+        "command": [
+          "python",
+          "scripts/test_helper_upload.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 2.78,
+        "log_sha256": "fc786b3de49a306490b38de5426b6877aac533deb7adda5d1357aa0937458499",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "benchmark_vision",
+        "command": [
+          "python",
+          "scripts/test_benchmark_vision.py"
+        ],
+        "exit_code": 0,
+        "seconds": 0.23,
+        "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "cnn_vision_and_route",
+        "command": [
+          "python",
+          "scripts/test_cnn_vision_and_route.py"
+        ],
+        "exit_code": 0,
+        "seconds": 223.88,
+        "log_sha256": "4317d6b5b1f759d00ae4a4221c24a50b03cef80be3665073a45f06c88e0f7d45",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "decision_report_capture_guard",
+        "command": [
+          "python",
+          "scripts/test_decision_report_capture_guard.py"
+        ],
+        "exit_code": 0,
+        "seconds": 0.04,
+        "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "equipment_route_guard",
+        "command": [
+          "python",
+          "scripts/test_equipment_route_guard.py"
+        ],
+        "exit_code": 0,
+        "seconds": 0.06,
+        "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "equipment_table_and_icons",
+        "command": [
+          "python",
+          "scripts/test_equipment_table_and_icons.py"
+        ],
+        "exit_code": 0,
+        "seconds": 4.58,
+        "log_sha256": "4553ce2c9460bdf0bf4be7e5e699b5da4741a46051136759c7f8a79a3bd179aa",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "helper_safety",
+        "command": [
+          "python",
+          "scripts/test_helper_safety.py"
+        ],
+        "exit_code": 0,
+        "seconds": 1.56,
+        "log_sha256": "080823ad49b553276dc4684ec1928f1f9d826875cb4ce9f3e30f2e7995925b1a",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "hero_screen",
+        "command": [
+          "python",
+          "scripts/test_hero_screen.py"
+        ],
+        "exit_code": 0,
+        "seconds": 1.35,
+        "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "video_recording",
+        "command": [
+          "python",
+          "scripts/test_video_recording.py"
+        ],
+        "exit_code": 0,
+        "seconds": 1.19,
+        "log_sha256": "dd9a98289621b7bc92130526a64acbeaa84fca415a200267d51cbe71f51e4ea2",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "squad_write_authority",
+        "command": [
+          "python",
+          "scripts/test_squad_write_authority.py"
+        ],
+        "exit_code": 0,
+        "seconds": 0.08,
+        "log_sha256": "64ceedfe1e18aec55c3776e3bf78a2908f379714fa40809f86c0c7e3edd1fde9",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "account_map",
+        "command": [
+          "node",
+          "scripts/test_account_map.cjs"
+        ],
+        "exit_code": 0,
+        "seconds": 25.35,
+        "log_sha256": "0126b761d23069ff17046be179646ff4e5ece08b77c8b324d29c65f0fd566d0a",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "helper_ui",
+        "command": [
+          "node",
+          "scripts/tests/helper_ui_test.js"
+        ],
+        "exit_code": 0,
+        "seconds": 0.87,
+        "log_sha256": "18b32e17fd8105c2d7cb7682a88f8fa7f0cdff64dcf8e977afc159aec30c775b",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "squad_native_masks",
+        "command": [
+          "python",
+          "scripts/test_squad_native_masks.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 2.87,
+        "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "equipment_transfer_plan",
+        "command": [
+          "python",
+          "scripts/test_equipment_transfer_plan.py"
+        ],
+        "exit_code": 0,
+        "seconds": 1.25,
+        "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "after_frame_reuse",
+        "command": [
+          "python3",
+          "scripts/test_after_frame_reuse.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.87,
+        "log_sha256": "0f3ffaab632520dd53114cad05d85045175c8ea4d8a02f98f93d04240d6ab526",
+        "passed": true,
+        "skipped": false
+      }
+    ],
+    "result": {
+      "passed": 20,
+      "skipped": 0,
+      "failed": 0,
+      "helper_safety_tests": 28,
+      "apk_built": false,
+      "full_android_compilation": false,
+      "phone_test": false,
+      "full_route_at_experimental_sizes": false,
+      "griffith_live_fix_proven": false
+    }
+  },
+  "auto_stage": {
+    "scope": "Automatic same-bitmap model-resolution retries; supersedes manual choice; no APK",
+    "source_before_change": "6a75cb2",
+    "manual_ui_and_bridge_removed": true,
+    "old_preference_ignored": true,
+    "standard_input": "96x128",
+    "extra_inputs": [
+      "144x192",
+      "192x256"
+    ],
+    "trigger": "UNKNOWN or confidence < .55; no baseline error/helper/system/top-banner veto",
+    "consensus": "144 and 192 must agree on known non-LOCKED scene, each confidence >= .75 and <= 1; confident standard UNKNOWN cannot be overruled",
+    "safety": "accepted recovery: standard navigation/substate evidence, union of all three danger detectors, error/overlay veto from any pass; rejected recovery does not contaminate standard native evidence",
+    "independent_confirmation": "engine WAIT then same recovered scene from a new sourceRef; no route advance for repeated source; bounded 4 attempts",
+    "capture_and_provenance": "all three resizes use same Bitmap and capture id, engine dispatcher runs at most once; next confirmation uses fresh capture, not a new traversal",
+    "model_weights_sha256": "289f22745c85999839a4129bbfb0a2d3da569618a93ccbd422cad77bc8a7b5fb",
+    "weights_retrained": false,
+    "real_fixture_results": [
+      {
+        "fixture": "return_world_720",
+        "trace": "96x128:WORLD_MAP@0.93;standard",
+        "scene": "WORLD_MAP",
+        "recovered": false
+      },
+      {
+        "fixture": "return_territory_720",
+        "trace": "96x128:CITY@0.93;standard",
+        "scene": "CITY",
+        "recovered": false
+      },
+      {
+        "fixture": "hero_list_inactive",
+        "trace": "96x128:HERO_LIST@0.9997166;standard",
+        "scene": "HERO_LIST",
+        "recovered": false
+      },
+      {
+        "fixture": "tab_stars",
+        "trace": "96x128:HERO_CARD_STARS@0.9996326;standard",
+        "scene": "HERO_CARD_STARS",
+        "recovered": false
+      },
+      {
+        "fixture": "tab_awaken",
+        "trace": "96x128:HERO_CARD_AWAKEN@0.9768523;standard",
+        "scene": "HERO_CARD_AWAKEN",
+        "recovered": false
+      },
+      {
+        "fixture": "em43_celia_skill_1_720",
+        "trace": "96x128:HERO_CARD_STARS@0.49612638;144x192:HERO_CARD_SKILL@0.9418089;192x256:HERO_CARD_STARS@0.66542614;no_agreement",
+        "scene": "HERO_CARD_STARS",
+        "recovered": false
+      },
+      {
+        "fixture": "em48_ulfrid_skill_720",
+        "trace": "96x128:HERO_CARD_SKILL@0.90496886;standard",
+        "scene": "HERO_CARD_SKILL",
+        "recovered": false
+      },
+      {
+        "fixture": "griffith_skill_stop_360",
+        "trace": "96x128:HERO_CARD_SKILL@0.48014823;144x192:HERO_CARD_SKILL@0.67115635;192x256:HERO_CARD_STARS@0.6761845;no_agreement",
+        "scene": "HERO_CARD_SKILL",
+        "recovered": false
+      }
+    ],
+    "first_regression": "Celia native-path false danger zone leaked from rejected high-resolution inference; fixed by returning unchanged standard evidence on no-agreement and keeping explicit error/overlay veto; regression test added",
+    "suites": [
+      {
+        "suite": "app_updater",
+        "command": [
+          "python",
+          "scripts/test_app_updater.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.48,
+        "log_sha256": "dd9b92e2a2231d5426cd407d74110c2aa508184073814bbecc8fe3bf81cb6cfe",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "crash_diagnostics",
+        "command": [
+          "python",
+          "scripts/test_crash_diagnostics.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.21,
+        "log_sha256": "22d2af583631f40bb6b9ecd7599f8eca9a4708bea291481add5169a649be8e9b",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "decision_report",
+        "command": [
+          "python",
+          "scripts/test_decision_report.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.78,
+        "log_sha256": "679a5c8d52e209fc2a48fe00262f9bea219508a23acc2a8333042eca8d4430d7",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "equipment_observations",
+        "command": [
+          "python",
+          "scripts/test_equipment_observations.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.2,
+        "log_sha256": "bcc094d647ce719d3b3fdc9257cfaaaca612fed23d954164c4f8f8d945720a08",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "helper_profile",
+        "command": [
+          "python",
+          "scripts/test_helper_profile.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.36,
+        "log_sha256": "cc4b0064302f89f9ce0d068295c63c5e496b978078d364f5fd8ae91e3ea612c7",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "helper_upload",
+        "command": [
+          "python",
+          "scripts/test_helper_upload.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 2.25,
+        "log_sha256": "c85ffb0f87959591de74e8d1342fdcc3b6b9900e387409ab03c4a9ca4a711bab",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "benchmark_vision",
+        "command": [
+          "python",
+          "scripts/test_benchmark_vision.py"
+        ],
+        "exit_code": 0,
+        "seconds": 0.18,
+        "log_sha256": "3bf567bba04ed5ee6d7781ee9e14c4c6a1a88a56e15b2884690d817887849e1a",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "cnn_vision_and_route",
+        "command": [
+          "python",
+          "scripts/test_cnn_vision_and_route.py"
+        ],
+        "exit_code": 0,
+        "seconds": 253.89,
+        "log_sha256": "56191e3794ce2fc19c6f49057241e4a38f37f441b39c154371ea928662eecf51",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "decision_report_capture_guard",
+        "command": [
+          "python",
+          "scripts/test_decision_report_capture_guard.py"
+        ],
+        "exit_code": 0,
+        "seconds": 0.04,
+        "log_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "equipment_route_guard",
+        "command": [
+          "python",
+          "scripts/test_equipment_route_guard.py"
+        ],
+        "exit_code": 0,
+        "seconds": 0.05,
+        "log_sha256": "921b60a7fd52e978fbb551cacd29df2d6708879400278e1fcc70fceeb0c6f8e0",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "equipment_table_and_icons",
+        "command": [
+          "python",
+          "scripts/test_equipment_table_and_icons.py"
+        ],
+        "exit_code": 0,
+        "seconds": 4.5,
+        "log_sha256": "73b94775a8c8049f38f0b679b08ade4bf4566f45905c428f3e737789b4963f9f",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "helper_safety",
+        "command": [
+          "python",
+          "scripts/test_helper_safety.py"
+        ],
+        "exit_code": 0,
+        "seconds": 1.59,
+        "log_sha256": "418bed88e19408af9b0eedec6c3b78d242e57cd5350ea88c38f5b578fdb25bf4",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "hero_screen",
+        "command": [
+          "python",
+          "scripts/test_hero_screen.py"
+        ],
+        "exit_code": 0,
+        "seconds": 1.27,
+        "log_sha256": "efc420de17ba94e77e16fa29413f265717b5672f37b318b352615b188178e56c",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "video_recording",
+        "command": [
+          "python",
+          "scripts/test_video_recording.py"
+        ],
+        "exit_code": 0,
+        "seconds": 1.19,
+        "log_sha256": "072452a3fdf741132d3d53dc60273a39b10acfd94996afe376604df7608c0d8f",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "squad_write_authority",
+        "command": [
+          "python",
+          "scripts/test_squad_write_authority.py"
+        ],
+        "exit_code": 0,
+        "seconds": 0.08,
+        "log_sha256": "bbf90f83c14390b63f344d80307c5dff68229de407d24d3b889010ac92cb7137",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "account_map",
+        "command": [
+          "node",
+          "scripts/test_account_map.cjs"
+        ],
+        "exit_code": 0,
+        "seconds": 28.31,
+        "log_sha256": "0126b761d23069ff17046be179646ff4e5ece08b77c8b324d29c65f0fd566d0a",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "helper_ui",
+        "command": [
+          "node",
+          "scripts/tests/helper_ui_test.js"
+        ],
+        "exit_code": 0,
+        "seconds": 0.89,
+        "log_sha256": "715060b31d2719447c7e43454d02273e42fd6a9459f9c806206a35024678d3ee",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "squad_native_masks",
+        "command": [
+          "python",
+          "scripts/test_squad_native_masks.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 2.67,
+        "log_sha256": "eebf57ad04558ab3e67ca27d938de27968b918c1f9fb6ddfa1011305e4745324",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "equipment_transfer_plan",
+        "command": [
+          "python",
+          "scripts/test_equipment_transfer_plan.py"
+        ],
+        "exit_code": 0,
+        "seconds": 1.24,
+        "log_sha256": "c71c7685771552da998eafe52aaedf675fb9d916f154d31f517f29350e0dbda1",
+        "passed": true,
+        "skipped": false
+      },
+      {
+        "suite": "after_frame_reuse",
+        "command": [
+          "python3",
+          "scripts/test_after_frame_reuse.py",
+          "/tmp/helper-env/json.jar"
+        ],
+        "exit_code": 0,
+        "seconds": 1.82,
+        "log_sha256": "9e93898f90da6a28db053f0c8f9f429eb7e3cdd42487b03baa55171e30f28e7a",
+        "passed": true,
+        "skipped": false
+      }
+    ],
+    "result": {
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "helper_safety_tests": 28,
+      "apk_built": false,
+      "full_android_compilation": false,
+      "phone_test": false,
+      "griffith_live_fix_proven": false
+    }
+  }
+}

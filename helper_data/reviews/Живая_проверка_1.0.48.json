@@ -1,0 +1,762 @@
+{
+  "version": "1.0.48",
+  "device_dates_are_source_labels": true,
+  "sources": [
+    {
+      "commit": "e0cb9cde337d2c08e1888fec9adbc7c83363e4b9",
+      "path": "helper_data/logs/log_20261208_202942_64e708f1.json",
+      "blob_sha": "d79d67f672ffbb27facc64aeb48b4683ce2cd930",
+      "bytes": 1589535,
+      "sha256": "1705e0a96bb0a77556be2a9fda089c5fe207f88c71f9ab07b67ebb65b729d750"
+    },
+    {
+      "commit": "25f91a6cca8b2ec675880eb0884307bd0bd4e39c",
+      "path": "helper_data/logs/log_20261208_203003_4e68adc1.json",
+      "blob_sha": "838949e6a76671e916d118307eb544ed404b4c1e",
+      "bytes": 1589534,
+      "sha256": "5bc405e24433435fc6cd610291f666c29b9e80d61e29d7d9c420f0e6c636f5cf"
+    },
+    {
+      "commit": "26f59cb5e75ea206b17daea1fc10de10f0ff928f",
+      "path": "helper_data/scans/screens_20261208_202937_c3449564.zip",
+      "blob_sha": "2e9d0d63132e2e9b58db146605f6c46e1f63cf47",
+      "bytes": 2115931,
+      "sha256": "a24467e564886bc32afc30ae69bd0be2c5f8ed323fe2cd2ea064e285407cd5f0"
+    }
+  ],
+  "checks": {
+    "zip_crc_ok": true,
+    "jpeg_count": 82,
+    "journal_steps": 280,
+    "root_heroes": 27,
+    "cnn_heroes": 14,
+    "complete": 13,
+    "profile_difference_keys": [
+      "diagnostics"
+    ],
+    "same_runs_not_six": true
+  },
+  "latest_changes": [
+    {
+      "t": "08.12 19:55",
+      "what": "Обновление APK: скачана и проверена версия v1.0.48 (1105 КБ)"
+    },
+    {
+      "t": "08.12 19:56",
+      "what": "Нейрообход CNN запущен"
+    },
+    {
+      "t": "08.12 20:03",
+      "what": "Добавлен герой (CNN): «Ульфрид»"
+    },
+    {
+      "t": "08.12 20:05",
+      "what": "Нейрообход CNN завершён (стоп, шагов 203, героев 14): Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты"
+    },
+    {
+      "t": "08.12 20:06",
+      "what": "Нейрообход CNN запущен"
+    },
+    {
+      "t": "08.12 20:08",
+      "what": "Нейрообход CNN завершён (стоп, шагов 38, героев 14): Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты"
+    },
+    {
+      "t": "08.12 20:27",
+      "what": "Нейрообход CNN запущен"
+    },
+    {
+      "t": "08.12 20:29",
+      "what": "Нейрообход CNN завершён (стоп, шагов 39, героев 14): Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты"
+    }
+  ],
+  "stop_steps": [
+    {
+      "t": "20:05:48",
+      "phase": "cnn",
+      "report_session": "cb19cf87-2e8a-4a6b-8cea-67e2f795feaf",
+      "report_step": 203,
+      "found": "scene=HERO_CARD_SKILL (p=0.75526804), topBanner=0.00, errModal=false",
+      "verdict": "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты",
+      "tap": "СТОП: нажатия запрещены",
+      "screen": "cnn_step_1796735148805_203.jpg",
+      "skill_diagnostic": {
+        "input_width": 720,
+        "input_height": 1280,
+        "width400_key": "0:11/30:11:11:11:14",
+        "description_level": 11,
+        "description_max": 30,
+        "selected_slot": 0,
+        "badges": [
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.22685185074806213,
+            "right": 0.8333333134651184,
+            "full_raw": "я",
+            "full_value": -1,
+            "template_value": 11,
+            "template_reject": 4,
+            "slot": 1,
+            "strict_value": 11,
+            "pixel_x": 47,
+            "pixel_y": 157,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.2222222238779068,
+            "right": 0.7638888955116272,
+            "full_raw": ".11",
+            "full_value": 11,
+            "template_value": 11,
+            "template_reject": 4,
+            "slot": 2,
+            "strict_value": 11,
+            "pixel_x": 597,
+            "pixel_y": 157,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.22685185074806213,
+            "right": 0.7685185074806213,
+            "full_raw": "1.1",
+            "full_value": 1,
+            "template_value": 11,
+            "template_reject": 8,
+            "slot": 3,
+            "strict_value": 11,
+            "pixel_x": 47,
+            "pixel_y": 321,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.2222222238779068,
+            "right": 0.7638888955116272,
+            "full_raw": "ел1",
+            "full_value": 1,
+            "template_value": 11,
+            "template_reject": 27.843610763549805,
+            "slot": 4,
+            "strict_value": -1,
+            "pixel_x": 597,
+            "pixel_y": 321,
+            "pixel_width": 75,
+            "pixel_height": 24
+          }
+        ],
+        "observed_scene": "HERO_CARD_SKILL",
+        "scene_confidence": 0.7552680373191833,
+        "expected_hero": "Люциус",
+        "identity_confirmed": true,
+        "pending_tab": 2,
+        "sub_phase": "HERO_SUBTABS",
+        "blocking_error": false,
+        "helper_overlay": false,
+        "system_overlay": 0.03741703927516937,
+        "top_banner": 5.325216625351459e-05,
+        "name_raw": "люциус",
+        "name_confidence": 0.9656665921211243,
+        "name_match": "Люциус",
+        "name_occluded": false,
+        "identity_reason": "native_name"
+      }
+    },
+    {
+      "t": "20:08:18",
+      "phase": "cnn",
+      "report_session": "1627b417-76bd-400e-9e75-bf5555c31aba",
+      "report_step": 37,
+      "found": "scene=HERO_CARD_SKILL (p=0.7544485), topBanner=0.00, errModal=false",
+      "verdict": "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты",
+      "tap": "СТОП: нажатия запрещены",
+      "screen": "cnn_step_1796735298453_38.jpg",
+      "skill_diagnostic": {
+        "input_width": 720,
+        "input_height": 1280,
+        "width400_key": "0:11/30:11:11:11:14",
+        "description_level": 11,
+        "description_max": 30,
+        "selected_slot": 0,
+        "badges": [
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.22685185074806213,
+            "right": 0.8333333134651184,
+            "full_raw": "я",
+            "full_value": -1,
+            "template_value": 11,
+            "template_reject": 4,
+            "slot": 1,
+            "strict_value": 11,
+            "pixel_x": 47,
+            "pixel_y": 157,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.2222222238779068,
+            "right": 0.7638888955116272,
+            "full_raw": ".11",
+            "full_value": 11,
+            "template_value": 11,
+            "template_reject": 4,
+            "slot": 2,
+            "strict_value": 11,
+            "pixel_x": 597,
+            "pixel_y": 157,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.22685185074806213,
+            "right": 0.7685185074806213,
+            "full_raw": "1.1",
+            "full_value": 1,
+            "template_value": 11,
+            "template_reject": 8,
+            "slot": 3,
+            "strict_value": 11,
+            "pixel_x": 47,
+            "pixel_y": 321,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.2222222238779068,
+            "right": 0.7638888955116272,
+            "full_raw": "ел1",
+            "full_value": 1,
+            "template_value": 11,
+            "template_reject": 27.843610763549805,
+            "slot": 4,
+            "strict_value": -1,
+            "pixel_x": 597,
+            "pixel_y": 321,
+            "pixel_width": 75,
+            "pixel_height": 24
+          }
+        ],
+        "observed_scene": "HERO_CARD_SKILL",
+        "scene_confidence": 0.7544484734535217,
+        "expected_hero": "Люциус",
+        "identity_confirmed": true,
+        "pending_tab": 2,
+        "sub_phase": "HERO_SUBTABS",
+        "blocking_error": false,
+        "helper_overlay": false,
+        "system_overlay": 0.04748028516769409,
+        "top_banner": 3.476678466540761e-05,
+        "name_raw": "люциус",
+        "name_confidence": 0.9939255714416504,
+        "name_match": "Люциус",
+        "name_occluded": false,
+        "identity_reason": "native_name"
+      }
+    },
+    {
+      "t": "20:29:14",
+      "phase": "cnn",
+      "report_session": "b2ed5690-a2f8-4292-a691-35e16c224f22",
+      "report_step": 38,
+      "found": "scene=HERO_CARD_SKILL (p=0.7639648), topBanner=0.00, errModal=false",
+      "verdict": "Шаг 9: уровни/звёзды навыков не прочитаны полностью — стоп без отметки полноты",
+      "tap": "СТОП: нажатия запрещены",
+      "screen": "cnn_step_1796736554775_39.jpg",
+      "skill_diagnostic": {
+        "input_width": 720,
+        "input_height": 1280,
+        "width400_key": "0:11/30:11:11:11:14",
+        "description_level": 11,
+        "description_max": 30,
+        "selected_slot": 0,
+        "badges": [
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.22685185074806213,
+            "right": 0.8333333134651184,
+            "full_raw": "я",
+            "full_value": -1,
+            "template_value": 11,
+            "template_reject": 4,
+            "slot": 1,
+            "strict_value": 11,
+            "pixel_x": 47,
+            "pixel_y": 157,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.2222222238779068,
+            "right": 0.7638888955116272,
+            "full_raw": ".11",
+            "full_value": 11,
+            "template_value": 11,
+            "template_reject": 4,
+            "slot": 2,
+            "strict_value": 11,
+            "pixel_x": 597,
+            "pixel_y": 157,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.22685185074806213,
+            "right": 0.7685185074806213,
+            "full_raw": "1.1",
+            "full_value": 1,
+            "template_value": 11,
+            "template_reject": 8,
+            "slot": 3,
+            "strict_value": 11,
+            "pixel_x": 47,
+            "pixel_y": 321,
+            "pixel_width": 75,
+            "pixel_height": 24
+          },
+          {
+            "single_digit": false,
+            "left_artwork": false,
+            "left": 0.2222222238779068,
+            "right": 0.7638888955116272,
+            "full_raw": "ел1",
+            "full_value": 1,
+            "template_value": 11,
+            "template_reject": 27.843610763549805,
+            "slot": 4,
+            "strict_value": -1,
+            "pixel_x": 597,
+            "pixel_y": 321,
+            "pixel_width": 75,
+            "pixel_height": 24
+          }
+        ],
+        "observed_scene": "HERO_CARD_SKILL",
+        "scene_confidence": 0.7639647722244263,
+        "expected_hero": "Люциус",
+        "identity_confirmed": true,
+        "pending_tab": 2,
+        "sub_phase": "HERO_SUBTABS",
+        "blocking_error": false,
+        "helper_overlay": false,
+        "system_overlay": 0.04412326216697693,
+        "top_banner": 4.018100298708305e-05,
+        "name_raw": "люциус",
+        "name_confidence": 0.9924156069755554,
+        "name_match": "Люциус",
+        "name_occluded": false,
+        "identity_reason": "native_name"
+      }
+    }
+  ],
+  "harper_stat_sum_checks": {
+    "attack": {
+      "total": 70395,
+      "bonus_sum": 70391,
+      "difference": 4,
+      "tolerance": 4,
+      "original_total": 70395,
+      "original_bonus_sum": 70391,
+      "original_difference": 4,
+      "accepted": true,
+      "source": "chart_dialog"
+    },
+    "health": {
+      "total": 8116987,
+      "bonus_sum": 8116985,
+      "difference": 2,
+      "tolerance": 4,
+      "original_total": 8116987,
+      "original_bonus_sum": 8116985,
+      "original_difference": 2,
+      "accepted": true,
+      "source": "chart_dialog"
+    },
+    "defense": {
+      "total": 63717,
+      "bonus_sum": 63715,
+      "difference": 2,
+      "tolerance": 4,
+      "original_total": 63717,
+      "original_bonus_sum": 63715,
+      "original_difference": 2,
+      "accepted": true,
+      "source": "chart_dialog"
+    },
+    "leadership": {
+      "total": 454,
+      "bonus_sum": 454,
+      "difference": 0,
+      "tolerance": 4,
+      "original_total": 454,
+      "original_bonus_sum": 454,
+      "original_difference": 0,
+      "accepted": true,
+      "source": "chart_dialog"
+    }
+  },
+  "exported_stat_difference_counts": {
+    "3": 11,
+    "2": 18,
+    "0": 15,
+    "1": 11,
+    "4": 1
+  },
+  "heroes": [
+    {
+      "name": "Марлена",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          35,
+          35,
+          35,
+          35,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 35,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Даскал",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          23,
+          30,
+          21,
+          30,
+          1
+        ],
+        "stars": [
+          4,
+          3,
+          3,
+          4,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Синтия",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          12,
+          14,
+          13,
+          11,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Анни",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          10,
+          9,
+          9,
+          9,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Клэр",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          25,
+          25,
+          25,
+          30,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Красная Леди",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          10,
+          10,
+          10,
+          8,
+          1
+        ],
+        "stars": [
+          2,
+          2,
+          3,
+          2,
+          1
+        ],
+        "max_level": 25,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Шэдоу",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          10,
+          10,
+          10,
+          10,
+          0
+        ],
+        "stars": [
+          2,
+          2,
+          2,
+          1,
+          0
+        ],
+        "max_level": 15,
+        "slot5_unlocked": false
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Джокер",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          8,
+          8,
+          8,
+          8,
+          0
+        ],
+        "stars": [
+          2,
+          2,
+          1,
+          1,
+          0
+        ],
+        "max_level": 10,
+        "slot5_unlocked": false
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Белла",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          20,
+          20,
+          20,
+          20,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Люциус",
+      "inspection_complete": false,
+      "skills": null,
+      "skill_reader_revision": null
+    },
+    {
+      "name": "Зоя",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          24,
+          24,
+          24,
+          24,
+          1
+        ],
+        "stars": [
+          2,
+          2,
+          3,
+          2,
+          1
+        ],
+        "max_level": 25,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Артур",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          25,
+          30,
+          25,
+          30,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Харпер",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          21,
+          30,
+          25,
+          30,
+          1
+        ],
+        "stars": [
+          3,
+          3,
+          3,
+          3,
+          1
+        ],
+        "max_level": 30,
+        "slot5_unlocked": true
+      },
+      "skill_reader_revision": 3
+    },
+    {
+      "name": "Ульфрид",
+      "inspection_complete": true,
+      "skills": {
+        "levels": [
+          1,
+          1,
+          1,
+          1,
+          0
+        ],
+        "stars": [
+          2,
+          2,
+          1,
+          1,
+          0
+        ],
+        "max_level": 10,
+        "slot5_unlocked": false
+      },
+      "skill_reader_revision": 3
+    }
+  ],
+  "viewed_screens": [
+    {
+      "member": "screens/cnn_step_1796735148805_203.jpg",
+      "sha256": "3b85319211d748155c44f4327e9b9f84cebd67515ec807d740d3d2e73c3e9f93"
+    },
+    {
+      "member": "screens/cnn_step_1796735298453_38.jpg",
+      "sha256": "b78e513f0d0d338c5bd5e74723eff1206c1cfa58daa54b74f969b7429617b0d0"
+    },
+    {
+      "member": "screens/cnn_step_1796736554775_39.jpg",
+      "sha256": "a791c6150dfe4c17a3df6960601925470827157c8312ed574860bf8fb11b3cff"
+    },
+    {
+      "member": "screens/cnn_step_1796735034603_164.jpg",
+      "sha256": "c7f96a5e40f966ad7e8ffdc3053dc4f02138c5b2c1c5412c232f962c3602857a"
+    }
+  ],
+  "findings": [
+    "Harper accepted unchanged 70395/70391 difference4 with tolerance4, complete=true.",
+    "Three distinct runs STOP on Lucius fourth skill badge: strict_value=-1, template11 reject27.8436. Native/width360 strict keys absent; width400 proposes wrong fourth level14.",
+    "Manual Lucius images show 11/11/11/11 and fifth Lv1, selected description11/30. These are observations, not permission to write values.",
+    "Ulfrid is genuinely shown by name/portrait in skill screenshot. Saved levels1/1/1/1/0 agree with visible levels and locked fifth slot; exported max_level10 does not match selected description1/1. EquipmentTable.readHeroSkillsTab fallback maxLv<=1 explains this derived10; current completeness check did not flag it."
+  ],
+  "limits": [
+    "Only4 of82 JPEG manually viewed. No native bitmap replay, test suite, build or code fix in this task.",
+    "No Khastar, Stellar, Grenwald, locked boundary or confirmed WORLD reached in the three48runs.",
+    "No saved profile/squad/hero values edited or imported.",
+    "No new build authorization; previous48 build request already fulfilled."
+  ]
+}

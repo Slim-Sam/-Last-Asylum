@@ -1,0 +1,432 @@
+{
+  "warning": "READ-ONLY: small same-player related frames, partially single-example classes, no independent validation, no taps or transition verification.",
+  "manifest_sha256": "6891a38954a146cd53aaac08062e0f366e8e4ae92760f88c51e2ecc36ca5fa80",
+  "scene_weight_sha256": "641b5419e5302cfaf62bb70b9a1b9b50d4f36704326cfc63fc6121cd11780283",
+  "target_weight_sha256": "72be17a5e47dd1b969e768f29ee6d44715a03c587e68406cd7a94b7834fb0713",
+  "threshold": 0.99,
+  "iou_match": 0.3,
+  "train_frames": 10,
+  "holdout_frames": 8,
+  "scene_training_crops": 1870,
+  "synthetic_other_examples": 360,
+  "target_training_crops": 8355,
+  "target_train_original_boxes": {
+    "hero_navigation_button": 3,
+    "all_tab_active": 2,
+    "all_tab_inactive": 1
+  },
+  "mined_train_only": [
+    {
+      "background": 43
+    },
+    {
+      "background": 8
+    }
+  ],
+  "scene_iterations": 64,
+  "target_iterations": 87,
+  "scene_limit_reached": false,
+  "target_limit_reached": false,
+  "scene_evaluation": {
+    "frames": 8,
+    "top1_correct": 7,
+    "accepted_correct": 7,
+    "accepted_incorrect": 0,
+    "abstained": 1
+  },
+  "target_evaluation": {
+    "hero_navigation_button": {
+      "ground_truth": 2,
+      "matched": 2,
+      "false_detections": 0,
+      "negative_frames": 6,
+      "negative_frames_with_detections": 0
+    },
+    "all_tab_active": {
+      "ground_truth": 2,
+      "matched": 2,
+      "false_detections": 0,
+      "negative_frames": 6,
+      "negative_frames_with_detections": 0
+    },
+    "all_tab_inactive": {
+      "ground_truth": 0,
+      "matched": 0,
+      "false_detections": 6,
+      "negative_frames": 8,
+      "negative_frames_with_detections": 3
+    }
+  },
+  "synthetic_ood": [
+    {
+      "gray": 0,
+      "forced_scene": "other",
+      "score": 0.854671
+    },
+    {
+      "gray": 128,
+      "forced_scene": "other",
+      "score": 0.999999
+    },
+    {
+      "gray": 255,
+      "forced_scene": "other",
+      "score": 1.0
+    }
+  ],
+  "frames": [
+    {
+      "image": "step_1796453200346_1.jpg",
+      "source": "queue_archive",
+      "scene_expected": "city_or_map",
+      "scene_predicted": "city_or_map",
+      "scene_score": 0.9997,
+      "scene_accepted": true,
+      "windows": 5051,
+      "classes": {
+        "hero_navigation_button": {
+          "expected": 1,
+          "matched": 1,
+          "detections": 1,
+          "false_detections": 0,
+          "boxes": [
+            {
+              "xyxy_normalized": [
+                0.0,
+                0.89687,
+                0.24444,
+                1.0
+              ],
+              "score": 0.999995
+            }
+          ]
+        },
+        "all_tab_active": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_inactive": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        }
+      }
+    },
+    {
+      "image": "002.jpg",
+      "source": "video1",
+      "scene_expected": "city_or_map",
+      "scene_predicted": "city_or_map",
+      "scene_score": 0.999987,
+      "scene_accepted": true,
+      "windows": 6154,
+      "classes": {
+        "hero_navigation_button": {
+          "expected": 1,
+          "matched": 1,
+          "detections": 1,
+          "false_detections": 0,
+          "boxes": [
+            {
+              "xyxy_normalized": [
+                0.0,
+                0.91495,
+                0.24444,
+                1.0
+              ],
+              "score": 0.999597
+            }
+          ]
+        },
+        "all_tab_active": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_inactive": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 1,
+          "false_detections": 1,
+          "boxes": [
+            {
+              "xyxy_normalized": [
+                0.38889,
+                0.05799,
+                0.55,
+                0.11469
+              ],
+              "score": 0.99606
+            }
+          ]
+        }
+      }
+    },
+    {
+      "image": "012.jpg",
+      "source": "video2",
+      "scene_expected": "heroes_list",
+      "scene_predicted": "heroes_list",
+      "scene_score": 0.999992,
+      "scene_accepted": true,
+      "windows": 6154,
+      "classes": {
+        "hero_navigation_button": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_active": {
+          "expected": 1,
+          "matched": 1,
+          "detections": 1,
+          "false_detections": 0,
+          "boxes": [
+            {
+              "xyxy_normalized": [
+                0.06944,
+                0.12242,
+                0.26944,
+                0.19201
+              ],
+              "score": 0.999697
+            }
+          ]
+        },
+        "all_tab_inactive": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        }
+      }
+    },
+    {
+      "image": "Screenshot_2026-12-05-19-12-03-710_com.phs.global.jpg",
+      "source": "phone",
+      "scene_expected": "heroes_list",
+      "scene_predicted": "heroes_list",
+      "scene_score": 0.99999,
+      "scene_accepted": true,
+      "windows": 6259,
+      "classes": {
+        "hero_navigation_button": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_active": {
+          "expected": 1,
+          "matched": 1,
+          "detections": 1,
+          "false_detections": 0,
+          "boxes": [
+            {
+              "xyxy_normalized": [
+                0.06944,
+                0.12179,
+                0.26944,
+                0.19103
+              ],
+              "score": 0.999587
+            }
+          ]
+        },
+        "all_tab_inactive": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        }
+      }
+    },
+    {
+      "image": "003.jpg",
+      "source": "video2",
+      "scene_expected": "other",
+      "scene_predicted": "other",
+      "scene_score": 0.999443,
+      "scene_accepted": true,
+      "windows": 6154,
+      "classes": {
+        "hero_navigation_button": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_active": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_inactive": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 2,
+          "false_detections": 2,
+          "boxes": [
+            {
+              "xyxy_normalized": [
+                0.0,
+                0.36727,
+                0.2,
+                0.43686
+              ],
+              "score": 0.999416
+            },
+            {
+              "xyxy_normalized": [
+                0.8,
+                0.36727,
+                1.0,
+                0.43686
+              ],
+              "score": 0.994442
+            }
+          ]
+        }
+      }
+    },
+    {
+      "image": "015.jpg",
+      "source": "video2",
+      "scene_expected": "other",
+      "scene_predicted": "other",
+      "scene_score": 0.999999,
+      "scene_accepted": true,
+      "windows": 6154,
+      "classes": {
+        "hero_navigation_button": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_active": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_inactive": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        }
+      }
+    },
+    {
+      "image": "Screenshot_2026-12-05-17-46-32-567_com.phs.global.jpg",
+      "source": "phone",
+      "scene_expected": "other",
+      "scene_predicted": "other",
+      "scene_score": 0.999998,
+      "scene_accepted": true,
+      "windows": 6259,
+      "classes": {
+        "hero_navigation_button": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_active": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_inactive": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        }
+      }
+    },
+    {
+      "image": "Screenshot_2026-12-05-17-43-52-245_ru.doublejoy.asylumhelper.jpg",
+      "source": "phone",
+      "scene_expected": "other",
+      "scene_predicted": "city_or_map",
+      "scene_score": 0.854597,
+      "scene_accepted": false,
+      "windows": 6259,
+      "classes": {
+        "hero_navigation_button": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_active": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 0,
+          "false_detections": 0,
+          "boxes": []
+        },
+        "all_tab_inactive": {
+          "expected": 0,
+          "matched": 0,
+          "detections": 3,
+          "false_detections": 3,
+          "boxes": [
+            {
+              "xyxy_normalized": [
+                0.08611,
+                0.53077,
+                0.33056,
+                0.61538
+              ],
+              "score": 0.998905
+            },
+            {
+              "xyxy_normalized": [
+                0.51667,
+                0.53077,
+                0.76111,
+                0.61538
+              ],
+              "score": 0.997174
+            },
+            {
+              "xyxy_normalized": [
+                0.25833,
+                0.53077,
+                0.50278,
+                0.61538
+              ],
+              "score": 0.995925
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

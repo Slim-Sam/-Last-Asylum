@@ -1,0 +1,3955 @@
+{
+ "source": "helper_data/logs/log_20261215_185349_2b7ee848.json (profile.cnn_heroes, сокращено); chart_sections (крит, перезарядка, урон) — из screens_20261215_185139_7984e672/manifest.json",
+ "cnn_heroes": [
+  {
+   "name": "Марлена",
+   "rarity": "UR",
+   "attack": "99515",
+   "awaken_level": 23,
+   "squad": "1",
+   "skills": {
+    "levels": [
+     36,
+     36,
+     36,
+     36,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "MR",
+     "level": 60,
+     "stars": 5,
+     "bm": 355823,
+     "card_base_atk": 11404,
+     "hero_bonus_atk_exact": 12904.54,
+     "base_stats_summary": "Атака героя: +11404.54; Защита героя: +7663.75; Атака героя↑: +15%; Шанс крита↑: +30%",
+     "item_name": "Меч (MR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "MR",
+     "level": 60,
+     "stars": 5,
+     "bm": 418328,
+     "card_base_atk": 7743,
+     "hero_bonus_atk_exact": 9243.69,
+     "base_stats_summary": "Атака героя: +7743.69; Здоровье героя: +503117.63; Атака героя↑: +15%; Сопротивление урону: +12%",
+     "item_name": "Наручи (MR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 193507,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +1142.9; Здоровье героя: +400715.87; Защита героя↑: +8.5%; Здоровье героя↑: +8.5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 163798,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +2287.8; Здоровье героя: +240426.37; Защита героя↑: +8.5%; Здоровье героя↑: +8.5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "41.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "40.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "10.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "10.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Даскал",
+   "rarity": "UR",
+   "attack": "63263",
+   "awaken_level": null,
+   "squad": "1",
+   "skills": {
+    "levels": [
+     24,
+     30,
+     25,
+     30,
+     1
+    ],
+    "stars": [
+     4,
+     3,
+     4,
+     4,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 133993,
+     "card_base_atk": 3436,
+     "hero_bonus_atk_exact": 3936.68,
+     "base_stats_summary": "Атака героя: +3436.68; Защита героя: +2291.8; Атака героя↑: +8.5%; Шанс крита↑: +17%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 172090,
+     "card_base_atk": 2291,
+     "hero_bonus_atk_exact": 2791.79,
+     "base_stats_summary": "Атака героя: +2291.79; Здоровье героя: +160284.53; Атака героя↑: +8.5%; Сопротивление урону: +6.8%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 56,
+     "stars": 3,
+     "bm": 378072,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +2914.35; Здоровье героя: +918480.57; Защита героя↑: +13%; Здоровье героя↑: +13%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 52,
+     "stars": 2,
+     "bm": 266082,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +4302.25; Здоровье героя: +431645.05; Защита героя↑: +11.5%; Здоровье героя↑: +11.5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "23.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "22.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "10.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "10.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Синтия",
+   "rarity": "UR",
+   "attack": "67903",
+   "awaken_level": 1,
+   "squad": "2",
+   "skills": {
+    "levels": [
+     12,
+     14,
+     13,
+     11,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 20,
+     "stars": 0,
+     "bm": 72639,
+     "card_base_atk": 1771,
+     "hero_bonus_atk_exact": 2021.8,
+     "base_stats_summary": "Атака героя: +1771.8; Защита героя: +1184.5; Атака героя↑: +5%; Шанс крита↑: +10%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 20,
+     "stars": 0,
+     "bm": 93185,
+     "card_base_atk": 1181,
+     "hero_bonus_atk_exact": 1431.5,
+     "base_stats_summary": "Атака героя: +1181.5; Здоровье героя: +82776.7; Атака героя↑: +5%; Сопротивление урону: +4%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 20,
+     "stars": 0,
+     "bm": 97873,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +590.2; Здоровье героя: +206946.2; Защита героя↑: +5%; Здоровье героя↑: +5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 20,
+     "stars": 0,
+     "bm": 82762,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +1182.5; Здоровье героя: +124168.5; Защита героя↑: +5%; Здоровье героя↑: +5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "13.5%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "12.5%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "10.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "10.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-рейнджера ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Анни",
+   "rarity": "UR",
+   "attack": "67067",
+   "awaken_level": 1,
+   "squad": "3",
+   "skills": {
+    "levels": [
+     10,
+     9,
+     9,
+     9,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 30890,
+     "card_base_atk": 886,
+     "hero_bonus_atk_exact": 886.9,
+     "base_stats_summary": "Атака героя: +886.9; Защита героя: +589.2; Атака героя↑: +2.5%; Шанс крита↑: +5%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 34585,
+     "card_base_atk": 590,
+     "hero_bonus_atk_exact": 590.2,
+     "base_stats_summary": "Атака героя: +590.2; Здоровье героя: +41388.8; Атака героя↑: +2.5%; Сопротивление урону: +2%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 17590,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +295.6; Здоровье героя: +103474.1; Защита героя↑: +2.5%; Здоровье героя↑: +2.5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 13458,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +592.2; Здоровье героя: +62085.2; Защита героя↑: +2.5%; Здоровье героя↑: +2.5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "6.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "5.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "10.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "10.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-колдуна ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Клэр",
+   "rarity": "UR",
+   "attack": "63464",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     25,
+     25,
+     25,
+     30,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 5225,
+     "card_base_atk": 190,
+     "hero_bonus_atk_exact": 190.6,
+     "base_stats_summary": "Атака героя: +190.6; Защита героя: +126.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 4881,
+     "card_base_atk": 127,
+     "hero_bonus_atk_exact": 127,
+     "base_stats_summary": "Атака героя: +127; Здоровье героя: +8895.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 7047,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +61.5; Здоровье героя: +22238.2; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 6158,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +125.1; Здоровье героя: +13345.1; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "10.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "10.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Красная Леди",
+   "rarity": "UR",
+   "attack": "68203",
+   "awaken_level": null,
+   "squad": "2",
+   "skills": {
+    "levels": [
+     10,
+     10,
+     10,
+     8,
+     1
+    ],
+    "stars": [
+     2,
+     2,
+     3,
+     2,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 20,
+     "stars": 0,
+     "bm": 72639,
+     "card_base_atk": 1771,
+     "hero_bonus_atk_exact": 2021.8,
+     "base_stats_summary": "Атака героя: +1771.8; Защита героя: +1184.5; Атака героя↑: +5%; Шанс крита↑: +10%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 20,
+     "stars": 0,
+     "bm": 93185,
+     "card_base_atk": 1181,
+     "hero_bonus_atk_exact": 1431.5,
+     "base_stats_summary": "Атака героя: +1181.5; Здоровье героя: +82776.7; Атака героя↑: +5%; Сопротивление урону: +4%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 20,
+     "stars": 0,
+     "bm": 97873,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +590.2; Здоровье героя: +206946.2; Защита героя↑: +5%; Здоровье героя↑: +5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 20,
+     "stars": 0,
+     "bm": 82762,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +1182.5; Здоровье героя: +124168.5; Защита героя↑: +5%; Здоровье героя↑: +5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "13.5%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "12.5%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "10.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "10.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-рейнджера ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Шэдоу",
+   "rarity": "UR",
+   "attack": "47057",
+   "awaken_level": 0,
+   "squad": "2",
+   "skills": {
+    "levels": [
+     10,
+     10,
+     10,
+     10,
+     0
+    ],
+    "stars": [
+     2,
+     2,
+     2,
+     1,
+     0
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 11,
+     "stars": 0,
+     "bm": 50877,
+     "card_base_atk": 1372,
+     "hero_bonus_atk_exact": 1622.7,
+     "base_stats_summary": "Атака героя: +1372.7; Защита героя: +916.4; Атака героя↑: +3.875%; Шанс крита↑: +7.75%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 11,
+     "stars": 0,
+     "bm": 56615,
+     "card_base_atk": 915,
+     "hero_bonus_atk_exact": 1165.4,
+     "base_stats_summary": "Атака героя: +915.4; Здоровье героя: +64151.7; Атака героя↑: +3.875%; Сопротивление урону: +3.1%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 20,
+     "stars": 0,
+     "bm": 97873,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +590.2; Здоровье героя: +206946.2; Защита героя↑: +5%; Здоровье героя↑: +5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 20,
+     "stars": 0,
+     "bm": 82762,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +1182.5; Здоровье героя: +124168.5; Защита героя↑: +5%; Здоровье героя↑: +5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "8.7%",
+     "rows": []
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-рейнджера ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Джокер",
+   "rarity": "UR",
+   "attack": "56885",
+   "awaken_level": null,
+   "squad": "3",
+   "skills": {
+    "levels": [
+     8,
+     8,
+     8,
+     8,
+     0
+    ],
+    "stars": [
+     2,
+     2,
+     1,
+     1,
+     0
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 30890,
+     "card_base_atk": 886,
+     "hero_bonus_atk_exact": 886.9,
+     "base_stats_summary": "Атака героя: +886.9; Защита героя: +589.2; Атака героя↑: +2.5%; Шанс крита↑: +5%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 34585,
+     "card_base_atk": 590,
+     "hero_bonus_atk_exact": 590.2,
+     "base_stats_summary": "Атака героя: +590.2; Здоровье героя: +41388.8; Атака героя↑: +2.5%; Сопротивление урону: +2%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 17590,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +295.6; Здоровье героя: +103474.1; Защита героя↑: +2.5%; Здоровье героя↑: +2.5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 13458,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +592.2; Здоровье героя: +62085.2; Защита героя↑: +2.5%; Здоровье героя↑: +2.5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "6.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "5.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-колдуна ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Белла",
+   "rarity": "SSR",
+   "attack": "41606",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     20,
+     20,
+     20,
+     20,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 5225,
+     "card_base_atk": 190,
+     "hero_bonus_atk_exact": 190.6,
+     "base_stats_summary": "Атака героя: +190.6; Защита героя: +126.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 4881,
+     "card_base_atk": 127,
+     "hero_bonus_atk_exact": 127,
+     "base_stats_summary": "Атака героя: +127; Здоровье героя: +8895.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 7047,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +61.5; Здоровье героя: +22238.2; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 6158,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +125.1; Здоровье героя: +13345.1; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Люциус",
+   "rarity": "SSR",
+   "attack": "41381",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     11,
+     11,
+     11,
+     11,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 5225,
+     "card_base_atk": 190,
+     "hero_bonus_atk_exact": 190.6,
+     "base_stats_summary": "Атака героя: +190.6; Защита героя: +126.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 4881,
+     "card_base_atk": 127,
+     "hero_bonus_atk_exact": 127,
+     "base_stats_summary": "Атака героя: +127; Здоровье героя: +8895.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 7047,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +61.5; Здоровье героя: +22238.2; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 2,
+     "stars": 0,
+     "bm": 6775,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +137.8; Здоровье героя: +14679.5; Получаемый от монстра урон↓: +2.75%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Гриффит",
+   "rarity": "SSR",
+   "attack": "41478",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     5,
+     5,
+     5,
+     1,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 5225,
+     "card_base_atk": 190,
+     "hero_bonus_atk_exact": 190.6,
+     "base_stats_summary": "Атака героя: +190.6; Защита героя: +126.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 1,
+     "stars": 0,
+     "bm": 5101,
+     "card_base_atk": 131,
+     "hero_bonus_atk_exact": 131.4,
+     "base_stats_summary": "Атака героя: +131.4; Здоровье героя: +9338.9; Урон по монстрам↑: +2.625%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 7047,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +61.5; Здоровье героя: +22238.2; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 11883,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +190.6; Здоровье героя: +20018.1; Получаемый от монстра урон↓: +3.75%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-рейнджера ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Хастар",
+   "rarity": "SSR",
+   "attack": "43383",
+   "awaken_level": null,
+   "squad": "3",
+   "skills": {
+    "levels": [
+     5,
+     5,
+     5,
+     5,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 30890,
+     "card_base_atk": 886,
+     "hero_bonus_atk_exact": 886.9,
+     "base_stats_summary": "Атака героя: +886.9; Защита героя: +589.2; Атака героя↑: +2.5%; Шанс крита↑: +5%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 34585,
+     "card_base_atk": 590,
+     "hero_bonus_atk_exact": 590.2,
+     "base_stats_summary": "Атака героя: +590.2; Здоровье героя: +41388.8; Атака героя↑: +2.5%; Сопротивление урону: +2%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 17590,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +295.6; Здоровье героя: +103474.1; Защита героя↑: +2.5%; Здоровье героя↑: +2.5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 13458,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +592.2; Здоровье героя: +62085.2; Защита героя↑: +2.5%; Здоровье героя↑: +2.5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "6.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "5.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-колдуна ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Селия",
+   "rarity": "SSR",
+   "attack": "47749",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     15,
+     15,
+     12,
+     11,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 5225,
+     "card_base_atk": 190,
+     "hero_bonus_atk_exact": 190.6,
+     "base_stats_summary": "Атака героя: +190.6; Защита героя: +126.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 8879,
+     "card_base_atk": 189,
+     "hero_bonus_atk_exact": 189.6,
+     "base_stats_summary": "Атака героя: +189.6; Здоровье героя: +13345.1; Урон по монстрам↑: +3.75%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 13232,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +97.3; Здоровье героя: +33362.2; Получаемый от монстра урон↓: +3.75%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 11883,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +190.6; Здоровье героя: +20018.1; Получаемый от монстра урон↓: +3.75%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Эш",
+   "rarity": "SSR",
+   "attack": "52852",
+   "awaken_level": null,
+   "squad": "2",
+   "skills": {
+    "levels": [
+     4,
+     4,
+     4,
+     3,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 10,
+     "stars": 0,
+     "bm": 49337,
+     "card_base_atk": 1329,
+     "hero_bonus_atk_exact": 1579.3,
+     "base_stats_summary": "Атака героя: +1329.3; Защита героя: +885.9; Атака героя↑: +3.75%; Шанс крита↑: +7.5%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 10,
+     "stars": 0,
+     "bm": 54898,
+     "card_base_atk": 886,
+     "hero_bonus_atk_exact": 1136.9,
+     "base_stats_summary": "Атака героя: +886.9; Здоровье героя: +62081.2; Атака героя↑: +3.75%; Сопротивление урону: +3%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 10,
+     "stars": 0,
+     "bm": 36571,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +441.4; Здоровье героя: +155210.2; Защита героя↑: +3.75%; Здоровье героя↑: +3.75%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 10,
+     "stars": 0,
+     "bm": 23544,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +887.9; Здоровье героя: +93126.9; Защита героя↑: +3.75%; Здоровье героя↑: +3.75%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "8.5%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "7.5%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-рейнджера ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Стеллар",
+   "rarity": "SSR",
+   "attack": "46709",
+   "awaken_level": null,
+   "squad": "3",
+   "skills": {
+    "levels": [
+     4,
+     4,
+     4,
+     4,
+     1
+    ],
+    "stars": [
+     2,
+     2,
+     3,
+     2,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 30890,
+     "card_base_atk": 886,
+     "hero_bonus_atk_exact": 886.9,
+     "base_stats_summary": "Атака героя: +886.9; Защита героя: +589.2; Атака героя↑: +2.5%; Шанс крита↑: +5%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 20,
+     "stars": 0,
+     "bm": 12901,
+     "card_base_atk": 254,
+     "hero_bonus_atk_exact": 254.1,
+     "base_stats_summary": "Атака героя: +254.1; Здоровье героя: +17794.1; Урон по монстрам↑: +5%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 17590,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +295.6; Здоровье героя: +103474.1; Защита героя↑: +2.5%; Здоровье героя↑: +2.5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 13458,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +592.2; Здоровье героя: +62085.2; Защита героя↑: +2.5%; Здоровье героя↑: +2.5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "6.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "5.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-колдуна ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Дюран",
+   "rarity": "SR",
+   "attack": "39148",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     2,
+     2,
+     2,
+     0,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     0,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 9404,
+     "card_base_atk": 283,
+     "hero_bonus_atk_exact": 283.9,
+     "base_stats_summary": "Атака героя: +283.9; Защита героя: +192.6; Урон по монстрам↑: +3.75%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 8879,
+     "card_base_atk": 189,
+     "hero_bonus_atk_exact": 189.6,
+     "base_stats_summary": "Атака героя: +189.6; Здоровье героя: +13345.1; Урон по монстрам↑: +3.75%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 13232,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +97.3; Здоровье героя: +33362.2; Получаемый от монстра урон↓: +3.75%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 11883,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +190.6; Здоровье героя: +20018.1; Получаемый от монстра урон↓: +3.75%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Кессо",
+   "rarity": "SSR",
+   "attack": "47450",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     1,
+     1,
+     1,
+     1,
+     0
+    ],
+    "stars": [
+     2,
+     2,
+     2,
+     1,
+     0
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 5225,
+     "card_base_atk": 190,
+     "hero_bonus_atk_exact": 190.6,
+     "base_stats_summary": "Атака героя: +190.6; Защита героя: +126.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 4881,
+     "card_base_atk": 127,
+     "hero_bonus_atk_exact": 127,
+     "base_stats_summary": "Атака героя: +127; Здоровье героя: +8895.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 7047,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +61.5; Здоровье героя: +22238.2; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 6158,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +125.1; Здоровье героя: +13345.1; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Сивир",
+   "rarity": "SSR",
+   "attack": "47192",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     1,
+     1,
+     1,
+     1,
+     0
+    ],
+    "stars": [
+     2,
+     2,
+     2,
+     1,
+     0
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 5225,
+     "card_base_atk": 190,
+     "hero_bonus_atk_exact": 190.6,
+     "base_stats_summary": "Атака героя: +190.6; Защита героя: +126.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 4881,
+     "card_base_atk": 127,
+     "hero_bonus_atk_exact": 127,
+     "base_stats_summary": "Атака героя: +127; Здоровье героя: +8895.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 7047,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +61.5; Здоровье героя: +22238.2; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 6158,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +125.1; Здоровье героя: +13345.1; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Гренвальд",
+   "rarity": "SSR",
+   "attack": "48951",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     3,
+     3,
+     3,
+     3,
+     0
+    ],
+    "stars": [
+     2,
+     2,
+     2,
+     1,
+     0
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 9404,
+     "card_base_atk": 283,
+     "hero_bonus_atk_exact": 283.9,
+     "base_stats_summary": "Атака героя: +283.9; Защита героя: +192.6; Урон по монстрам↑: +3.75%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 8879,
+     "card_base_atk": 189,
+     "hero_bonus_atk_exact": 189.6,
+     "base_stats_summary": "Атака героя: +189.6; Здоровье героя: +13345.1; Урон по монстрам↑: +3.75%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 13232,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +97.3; Здоровье героя: +33362.2; Получаемый от монстра урон↓: +3.75%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 11883,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +190.6; Здоровье героя: +20018.1; Получаемый от монстра урон↓: +3.75%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-колдуна ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Бестар",
+   "rarity": "SSR",
+   "attack": "47410",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     2,
+     2,
+     2,
+     2,
+     0
+    ],
+    "stars": [
+     2,
+     2,
+     2,
+     1,
+     0
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 9404,
+     "card_base_atk": 283,
+     "hero_bonus_atk_exact": 283.9,
+     "base_stats_summary": "Атака героя: +283.9; Защита героя: +192.6; Урон по монстрам↑: +3.75%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 4881,
+     "card_base_atk": 127,
+     "hero_bonus_atk_exact": 127,
+     "base_stats_summary": "Атака героя: +127; Здоровье героя: +8895.1; Урон по монстрам↑: +2.5%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 7047,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +61.5; Здоровье героя: +22238.2; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 0,
+     "stars": 0,
+     "bm": 6158,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +125.1; Здоровье героя: +13345.1; Получаемый от монстра урон↓: +2.5%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-рейнджера ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Кафа",
+   "rarity": "SR",
+   "attack": "40115",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     1,
+     1,
+     1,
+     0,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     0,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 9404,
+     "card_base_atk": 283,
+     "hero_bonus_atk_exact": 283.9,
+     "base_stats_summary": "Атака героя: +283.9; Защита героя: +192.6; Урон по монстрам↑: +3.75%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 8879,
+     "card_base_atk": 189,
+     "hero_bonus_atk_exact": 189.6,
+     "base_stats_summary": "Атака героя: +189.6; Здоровье героя: +13345.1; Урон по монстрам↑: +3.75%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 13232,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +97.3; Здоровье героя: +33362.2; Получаемый от монстра урон↓: +3.75%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 20,
+     "stars": 0,
+     "bm": 17608,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +256.1; Здоровье героя: +26690.2; Получаемый от монстра урон↓: +5%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-колдуна ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Уильям",
+   "rarity": "SR",
+   "attack": "33474",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     1,
+     1,
+     1,
+     0,
+     1
+    ],
+    "stars": [
+     2,
+     2,
+     2,
+     0,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 20,
+     "stars": 0,
+     "bm": 13581,
+     "card_base_atk": 379,
+     "hero_bonus_atk_exact": 379.2,
+     "base_stats_summary": "Атака героя: +379.2; Защита героя: +255.1; Урон по монстрам↑: +5%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 20,
+     "stars": 0,
+     "bm": 12901,
+     "card_base_atk": 254,
+     "hero_bonus_atk_exact": 254.1,
+     "base_stats_summary": "Атака героя: +254.1; Здоровье героя: +17794.1; Урон по монстрам↑: +5%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 20,
+     "stars": 0,
+     "bm": 19388,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +129.1; Здоровье героя: +44482.4; Получаемый от монстра урон↓: +5%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 20,
+     "stars": 0,
+     "bm": 17608,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +256.1; Здоровье героя: +26690.2; Получаемый от монстра урон↓: +5%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Робин",
+   "rarity": "SR",
+   "attack": "35076",
+   "awaken_level": null,
+   "squad": "",
+   "skills": {
+    "levels": [
+     2,
+     2,
+     2,
+     0,
+     1
+    ],
+    "stars": [
+     2,
+     2,
+     2,
+     0,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 15,
+     "stars": 0,
+     "bm": 10692,
+     "card_base_atk": 331,
+     "hero_bonus_atk_exact": 331.6,
+     "base_stats_summary": "Атака героя: +331.6; Защита героя: +221.4; Урон по монстрам↑: +4.375%",
+     "item_name": "Меч (SSR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 10,
+     "stars": 0,
+     "bm": 8879,
+     "card_base_atk": 189,
+     "hero_bonus_atk_exact": 189.6,
+     "base_stats_summary": "Атака героя: +189.6; Здоровье героя: +13345.1; Урон по монстрам↑: +3.75%",
+     "item_name": "Наручи (SSR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 20,
+     "stars": 0,
+     "bm": 19388,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +129.1; Здоровье героя: +44482.4; Получаемый от монстра урон↓: +5%",
+     "item_name": "Броня (SSR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "SSR",
+     "level": 20,
+     "stars": 0,
+     "bm": 17608,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +256.1; Здоровье героя: +26690.2; Получаемый от монстра урон↓: +5%",
+     "item_name": "Сапоги (SSR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "1.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-рейнджера ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Зоя",
+   "rarity": "UR",
+   "attack": "94368",
+   "awaken_level": null,
+   "squad": "1",
+   "skills": {
+    "levels": [
+     24,
+     24,
+     24,
+     24,
+     1
+    ],
+    "stars": [
+     2,
+     2,
+     3,
+     2,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 60,
+     "stars": 4,
+     "bm": 324827,
+     "card_base_atk": 10695,
+     "hero_bonus_atk_exact": 12195.06,
+     "base_stats_summary": "Атака героя: +10695.06; Защита героя: +7190.75; Атака героя↑: +14.5%; Шанс крита↑: +29%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 60,
+     "stars": 4,
+     "bm": 385685,
+     "card_base_atk": 7270,
+     "hero_bonus_atk_exact": 8770.7,
+     "base_stats_summary": "Атака героя: +7270.7; Здоровье героя: +470008.53; Атака героя↑: +14.5%; Сопротивление урону: +11.6%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 193507,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +1142.9; Здоровье героя: +400715.87; Защита героя↑: +8.5%; Здоровье героя↑: +8.5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 163798,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +2287.8; Здоровье героя: +240426.37; Защита героя↑: +8.5%; Здоровье героя↑: +8.5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "40.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "39.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "10.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "10.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Артур",
+   "rarity": "UR",
+   "attack": "57744",
+   "awaken_level": 0,
+   "squad": "1",
+   "skills": {
+    "levels": [
+     25,
+     30,
+     25,
+     30,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 135870,
+     "card_base_atk": 3536,
+     "hero_bonus_atk_exact": 4036.68,
+     "base_stats_summary": "Атака героя: +3536.68; Защита героя: +2291.8; Атака героя↑: +8.6%; Шанс крита↑: +17.2%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 172090,
+     "card_base_atk": 2291,
+     "hero_bonus_atk_exact": 2791.79,
+     "base_stats_summary": "Атака героя: +2291.79; Здоровье героя: +160284.53; Атака героя↑: +8.5%; Сопротивление урону: +6.8%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 52,
+     "stars": 2,
+     "bm": 322047,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +2255.1; Здоровье героя: +715747; Защита героя↑: +11.5%; Здоровье героя↑: +11.5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 52,
+     "stars": 2,
+     "bm": 266082,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +4302.25; Здоровье героя: +431645.05; Защита героя↑: +11.5%; Здоровье героя↑: +11.5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "23.2%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "22.2%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "10.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "10.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Харпер",
+   "rarity": "UR",
+   "attack": "70510",
+   "awaken_level": null,
+   "squad": "1",
+   "skills": {
+    "levels": [
+     21,
+     30,
+     25,
+     30,
+     1
+    ],
+    "stars": [
+     3,
+     3,
+     3,
+     3,
+     1
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 133993,
+     "card_base_atk": 3436,
+     "hero_bonus_atk_exact": 3936.68,
+     "base_stats_summary": "Атака героя: +3436.68; Защита героя: +2291.8; Атака героя↑: +8.5%; Шанс крита↑: +17%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 172090,
+     "card_base_atk": 2291,
+     "hero_bonus_atk_exact": 2791.79,
+     "base_stats_summary": "Атака героя: +2291.79; Здоровье героя: +160284.53; Атака героя↑: +8.5%; Сопротивление урону: +6.8%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 193507,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +1142.9; Здоровье героя: +400715.87; Защита героя↑: +8.5%; Здоровье героя↑: +8.5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 44,
+     "stars": 0,
+     "bm": 163798,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +2287.8; Здоровье героя: +240426.37; Защита героя↑: +8.5%; Здоровье героя↑: +8.5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "23.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "22.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "10.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "10.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-воина ↑",
+     "total": "11.3%",
+     "rows": []
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ульфрид",
+   "rarity": "UR",
+   "attack": "43895",
+   "awaken_level": null,
+   "squad": "3",
+   "skills": {
+    "levels": [
+     1,
+     1,
+     1,
+     1,
+     0
+    ],
+    "stars": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 30890,
+     "card_base_atk": 886,
+     "hero_bonus_atk_exact": 886.9,
+     "base_stats_summary": "Атака героя: +886.9; Защита героя: +589.2; Атака героя↑: +2.5%; Шанс крита↑: +5%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 34585,
+     "card_base_atk": 590,
+     "hero_bonus_atk_exact": 590.2,
+     "base_stats_summary": "Атака героя: +590.2; Здоровье героя: +41388.8; Атака героя↑: +2.5%; Сопротивление урону: +2%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 17590,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +295.6; Здоровье героя: +103474.1; Защита героя↑: +2.5%; Здоровье героя↑: +2.5%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 0,
+     "stars": 0,
+     "bm": 13458,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +592.2; Здоровье героя: +62085.2; Защита героя↑: +2.5%; Здоровье героя↑: +2.5%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "6.0%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "5.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-колдуна ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Луи",
+   "rarity": "UR",
+   "attack": "45924",
+   "awaken_level": null,
+   "squad": "2",
+   "skills": {
+    "levels": [
+     1,
+     1,
+     1,
+     1,
+     0
+    ],
+    "stars": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "equipment_slots": {
+    "tl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 10,
+     "stars": 0,
+     "bm": 49337,
+     "card_base_atk": 1329,
+     "hero_bonus_atk_exact": 1579.3,
+     "base_stats_summary": "Атака героя: +1329.3; Защита героя: +885.9; Атака героя↑: +3.75%; Шанс крита↑: +7.5%",
+     "item_name": "Меч (UR)"
+    },
+    "bl": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 10,
+     "stars": 0,
+     "bm": 54898,
+     "card_base_atk": 886,
+     "hero_bonus_atk_exact": 1136.9,
+     "base_stats_summary": "Атака героя: +886.9; Здоровье героя: +62081.2; Атака героя↑: +3.75%; Сопротивление урону: +3%",
+     "item_name": "Наручи (UR)"
+    },
+    "tr": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 10,
+     "stars": 0,
+     "bm": 36571,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +441.4; Здоровье героя: +155210.2; Защита героя↑: +3.75%; Здоровье героя↑: +3.75%",
+     "item_name": "Броня (UR)"
+    },
+    "br": {
+     "equipped": true,
+     "rarity": "UR",
+     "level": 10,
+     "stars": 0,
+     "bm": 23544,
+     "card_base_atk": 0,
+     "hero_bonus_atk_exact": 0,
+     "base_stats_summary": "Защита героя: +887.9; Здоровье героя: +93126.9; Защита героя↑: +3.75%; Здоровье героя↑: +3.75%",
+     "item_name": "Сапоги (UR)"
+    }
+   },
+   "chart_sections": [
+    {
+     "title": "Шанс крита ↑",
+     "total": "8.5%",
+     "rows": [
+      {
+       "label": "Снаряжение",
+       "value": "7.5%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "1.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон крита ↑",
+     "total": "3.0%",
+     "rows": [
+      {
+       "label": "Бонус Ворона",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Скорость перезарядки навыков",
+     "total": "0.0%",
+     "rows": [
+      {
+       "label": "Навык",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон героя-рейнджера ↑",
+     "total": "8.2%",
+     "rows": [
+      {
+       "label": "Бонус технологий",
+       "value": "3.0%"
+      },
+      {
+       "label": "Бонус Ворона",
+       "value": "5.2%"
+      },
+      {
+       "label": "Бонус зданий",
+       "value": "0.0%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эксклюзивного оружия",
+       "value": "0.0%"
+      },
+      {
+       "label": "Бонус эры",
+       "value": "0.0%"
+      }
+     ]
+    },
+    {
+     "title": "Урон монстрам ↑",
+     "total": "1.6%",
+     "rows": [
+      {
+       "label": "Бонус зданий",
+       "value": "1.6%"
+      },
+      {
+       "label": "Оформление",
+       "value": "0.0%"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

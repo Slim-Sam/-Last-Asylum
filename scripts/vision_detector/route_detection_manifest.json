@@ -1,0 +1,666 @@
+{
+  "format": "route-three-target-detection-v1",
+  "warning": "Approximate labels. Same player, correlated sessions; not independent. Detection is observation only, never action authority.",
+  "classes": [
+    "stats_chart",
+    "equipment_info",
+    "equipment_slot"
+  ],
+  "samples": [
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-10-41-706_com.phs.global.jpg",
+      "sha256": "7e3af15d40381158d4cf70fbe8abde4a928248dfef9a4ef6c966ba4969695d8a",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": []
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-12-03-710_com.phs.global.jpg",
+      "sha256": "0ce690ed6fae9fd136e9c268e6c97cbcb4e99c1e2a643c7cd95edd04205c5a42",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": []
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-12-44-282_com.phs.global.jpg",
+      "sha256": "949c550e1c2c3be7f77088fc96bcabaa4fd6d00e8287bae1f9e09dabb9908bf7",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": []
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-17-46-23-541_com.phs.global.jpg",
+      "sha256": "f96510939315baf54ebb392083b44ddd037e8b6d2d47702799010d75227c8b75",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": [
+        {
+          "class": "stats_chart",
+          "xyxy": [
+            0.89779,
+            0.06378,
+            0.97376,
+            0.09885
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04558,
+            0.2398,
+            0.19475,
+            0.30931
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80249,
+            0.2398,
+            0.95304,
+            0.30931
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04558,
+            0.37309,
+            0.19475,
+            0.4426
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80249,
+            0.37309,
+            0.95304,
+            0.4426
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-33-38-146_com.phs.global.jpg",
+      "sha256": "14c052d60c093666e9e41074d09cabe79cf294a6088870fc466a94c42cb7ff10",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": [
+        {
+          "class": "equipment_info",
+          "xyxy": [
+            0.72652,
+            0.40816,
+            0.77762,
+            0.43431
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-34-11-672_com.phs.global.jpg",
+      "sha256": "58ef29c7349ab96553eb0b0af5ec8672c689851665432ec335feef10b799cef3",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": [
+        {
+          "class": "equipment_info",
+          "xyxy": [
+            0.72652,
+            0.40816,
+            0.77762,
+            0.43431
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/heroes_sweep_br_unknown_1796378781752_325a8314.jpg",
+      "sha256": "7beceb4dacd3c428a5debf022ae25dcbd8648b5fa1d08f186d0b5c10122c91e7",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": [
+        {
+          "class": "equipment_info",
+          "xyxy": [
+            0.72639,
+            0.28594,
+            0.78333,
+            0.31797
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/heroes_sweep_tl_unknown_1796378717265_13745855.jpg",
+      "sha256": "8074a8484c31ecbb76357108049314d56ff606ec9798162f936c340015788d5b",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": [
+        {
+          "class": "equipment_info",
+          "xyxy": [
+            0.72639,
+            0.35547,
+            0.78056,
+            0.3875
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/step_1796378689327_1.jpg",
+      "sha256": "24e3276a3ae3d1d61c5d3d0c87ed7a957a943ab0ea2b997988ac0dcc770fb573",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": []
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/step_1796378774578_9.jpg",
+      "sha256": "a62b27c58124b2b43791ed8ba5b81df2515b0f7319c64637a051d366ab64ef6b",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": [
+        {
+          "class": "stats_chart",
+          "xyxy": [
+            0.9,
+            0.01094,
+            0.975,
+            0.05312
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.20625,
+            0.19722,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.20625,
+            0.95556,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.37031,
+            0.19722,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.37031,
+            0.95556,
+            0.45469
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/step_1796378832592_17.jpg",
+      "sha256": "d2e2f99e87b4c92b57fa866a2857299251f8a2c8a2d2b7b502d85619d2821987",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": [
+        {
+          "class": "stats_chart",
+          "xyxy": [
+            0.9,
+            0.01094,
+            0.975,
+            0.05312
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.20625,
+            0.19722,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.20625,
+            0.95556,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.37031,
+            0.19722,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.37031,
+            0.95556,
+            0.45469
+          ]
+        }
+      ]
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/step_1796378877471_22.jpg",
+      "sha256": "2d13cfc1d5ac1b08d88ba0cc001cb31dce5818ea140aad79e4149a41abdd08ac",
+      "split": "train",
+      "group": "player-related-training",
+      "review_scope": "all_three_target_classes",
+      "boxes": [
+        {
+          "class": "stats_chart",
+          "xyxy": [
+            0.9,
+            0.01094,
+            0.975,
+            0.05312
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.20625,
+            0.19722,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.20625,
+            0.95556,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.37031,
+            0.19722,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.37031,
+            0.95556,
+            0.45469
+          ]
+        }
+      ]
+    },
+    {
+      "source": "queue_archive",
+      "image": "heroes_sweep_bl_unknown_1796453210197_894a2adc.jpg",
+      "sha256": "844323bbe31eff26bb6a2c1f3c5c3e9ad024022022a047246004173abbdb661f",
+      "split": "holdout",
+      "group": "same_player_later_session_related",
+      "review_scope": "all_three_target_classes",
+      "note": "Есть похожий значок ! в заголовке — он НЕ искомый значок у базовых характеристик.",
+      "boxes": [
+        {
+          "class": "equipment_info",
+          "xyxy": [
+            0.72639,
+            0.35547,
+            0.78333,
+            0.3875
+          ]
+        }
+      ]
+    },
+    {
+      "source": "queue_archive",
+      "image": "heroes_sweep_bl_unknown_1796453352580_f90e1bcd.jpg",
+      "sha256": "44df2b13543f15818c0ff2d0ba5c61415334f12df848260a15f81e40fa7dafa3",
+      "split": "holdout",
+      "group": "same_player_later_session_related",
+      "review_scope": "all_three_target_classes",
+      "note": "Есть похожий значок ! в заголовке — он НЕ искомый значок у базовых характеристик.",
+      "boxes": [
+        {
+          "class": "equipment_info",
+          "xyxy": [
+            0.72639,
+            0.28594,
+            0.78333,
+            0.31797
+          ]
+        }
+      ]
+    },
+    {
+      "source": "queue_archive",
+      "image": "heroes_sweep_br_unknown_1796453341895_b11d9cd3.jpg",
+      "sha256": "1353935074f547e3a4ab4d01cd059ad081d0d142a45d020b125d280a29fe75e8",
+      "split": "holdout",
+      "group": "same_player_later_session_related",
+      "review_scope": "all_three_target_classes",
+      "note": "Есть похожий значок ! в заголовке — он НЕ искомый значок у базовых характеристик.",
+      "boxes": [
+        {
+          "class": "equipment_info",
+          "xyxy": [
+            0.72639,
+            0.28594,
+            0.78333,
+            0.31797
+          ]
+        }
+      ]
+    },
+    {
+      "source": "queue_archive",
+      "image": "heroes_sweep_tl_unknown_1796453231301_9ffe1634.jpg",
+      "sha256": "20d13e85cf86469aa184a3c4ea63c9119fe726c5caa59261131a01e45f0a1a84",
+      "split": "holdout",
+      "group": "same_player_later_session_related",
+      "review_scope": "all_three_target_classes",
+      "note": "Есть похожий значок ! в заголовке — он НЕ искомый значок у базовых характеристик.",
+      "boxes": [
+        {
+          "class": "equipment_info",
+          "xyxy": [
+            0.72639,
+            0.35547,
+            0.78333,
+            0.3875
+          ]
+        }
+      ]
+    },
+    {
+      "source": "queue_archive",
+      "image": "step_1796453200346_1.jpg",
+      "sha256": "05f023ce5e02dddfe0fd34ccc86cd2d47c88998f6f927707302e4babddc7abde",
+      "split": "holdout",
+      "group": "same_player_later_session_related",
+      "review_scope": "all_three_target_classes",
+      "note": "Город: ни один из трёх классов не размечен как присутствующий.",
+      "boxes": []
+    },
+    {
+      "source": "queue_archive",
+      "image": "step_1796453226055_3.jpg",
+      "sha256": "d0558a61bd0d1cef6611be52e11423d0c1cb8131442c8d55809f61dcdcde7213",
+      "split": "holdout",
+      "group": "same_player_later_session_related",
+      "review_scope": "all_three_target_classes",
+      "note": "В кадре Помощник перекрывает имя. Эксклюзивное оружие в центре тоже отмечено как слот.",
+      "boxes": [
+        {
+          "class": "stats_chart",
+          "xyxy": [
+            0.9,
+            0.01094,
+            0.975,
+            0.05312
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.20625,
+            0.19722,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.20625,
+            0.95556,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.37031,
+            0.19722,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.37031,
+            0.95556,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.41667,
+            0.34063,
+            0.59444,
+            0.44062
+          ]
+        }
+      ]
+    },
+    {
+      "source": "queue_archive",
+      "image": "step_1796453248434_5.jpg",
+      "sha256": "f06cefd824999797c9b2e1fd384941cc5f940625f51a05ecbb0552ca8652322b",
+      "split": "holdout",
+      "group": "same_player_later_session_related",
+      "review_scope": "all_three_target_classes",
+      "note": "В кадре Помощник перекрывает имя.",
+      "boxes": [
+        {
+          "class": "stats_chart",
+          "xyxy": [
+            0.9,
+            0.01094,
+            0.975,
+            0.05312
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.20625,
+            0.19722,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.20625,
+            0.95556,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.37031,
+            0.19722,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.37031,
+            0.95556,
+            0.45469
+          ]
+        }
+      ]
+    },
+    {
+      "source": "queue_archive",
+      "image": "step_1796453300933_10.jpg",
+      "sha256": "a89cdaa73f5298ef0e2bdd1e5bd9d5de8e71c6fd2a8b103a0db28a36cf08c21c",
+      "split": "holdout",
+      "group": "same_player_later_session_related",
+      "review_scope": "all_three_target_classes",
+      "note": "В кадре Помощник перекрывает имя.",
+      "boxes": [
+        {
+          "class": "stats_chart",
+          "xyxy": [
+            0.9,
+            0.01094,
+            0.975,
+            0.05312
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.20625,
+            0.19722,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.20625,
+            0.95556,
+            0.29219
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04444,
+            0.37031,
+            0.19722,
+            0.45469
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80278,
+            0.37031,
+            0.95556,
+            0.45469
+          ]
+        }
+      ]
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-33-05-942_com.phs.global.jpg",
+      "sha256": "5dcf8da37bd486a31572362f06aed4e52d8d6ade79a3a57e3967dcdd9f215e90",
+      "split": "holdout",
+      "group": "same_player_tooltip_related",
+      "review_scope": "all_three_target_classes",
+      "note": "Подсказка открыта; наличие рамки не разрешает нажатий.",
+      "boxes": [
+        {
+          "class": "stats_chart",
+          "xyxy": [
+            0.89779,
+            0.06378,
+            0.97376,
+            0.09885
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04558,
+            0.2398,
+            0.19475,
+            0.30931
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80249,
+            0.2398,
+            0.95304,
+            0.30931
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.04558,
+            0.37309,
+            0.19475,
+            0.4426
+          ]
+        },
+        {
+          "class": "equipment_slot",
+          "xyxy": [
+            0.80249,
+            0.37309,
+            0.95304,
+            0.4426
+          ]
+        }
+      ]
+    }
+  ]
+}

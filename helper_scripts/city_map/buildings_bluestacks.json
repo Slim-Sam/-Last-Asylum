@@ -1,0 +1,772 @@
+{
+ "format": 2,
+ "device": "BlueStacks 720x1280",
+ "origin": "Город → отдаление до упора → «в угол» (вверх-влево до упора). Координата = пиксель кадра 720x1280 этого вида; дальше края — продолжение карты.",
+ "source": "3 обхода city_sweep v2 от 14.12 (helper_data/scans/screens_20261214_205527/205950/210355), 51 кадр склеен по SIFT (scripts/vision_detector/building_id/register_frames.py)",
+ "camera_by_cell": {
+  "r01_c01": [
+   -6.8,
+   -5.3
+  ],
+  "r01_c02": [
+   508.2,
+   -5.3
+  ],
+  "r01_c03": [
+   1019.9,
+   -5.2
+  ],
+  "r01_c04": [
+   1535.8,
+   -5.2
+  ],
+  "r01_c05": [
+   2042.2,
+   -5.1
+  ],
+  "r01_c06": [
+   2550.7,
+   -5.1
+  ],
+  "r02_c01": [
+   3.6,
+   636.6
+  ],
+  "r02_c02": [
+   501.6,
+   636.6
+  ],
+  "r02_c03": [
+   1019.8,
+   636.7
+  ],
+  "r02_c04": [
+   1530.0,
+   636.8
+  ],
+  "r02_c05": [
+   2042.8,
+   636.8
+  ],
+  "r02_c06": [
+   2550.6,
+   636.8
+  ],
+  "r03_c01": [
+   3.3,
+   1214.1
+  ],
+  "r03_c02": [
+   512.7,
+   1214.4
+  ],
+  "r03_c03": [
+   1029.6,
+   1214.7
+  ],
+  "r03_c04": [
+   1543.6,
+   1214.7
+  ],
+  "r03_c05": [
+   2050.8,
+   1214.7
+  ],
+  "r03_c06": [
+   2528.4,
+   1209.5
+  ],
+  "r04_c01": [
+   504.1,
+   1214.1
+  ]
+ },
+ "camera_note": "Положение камеры после клеток змейки city_sweep v2 (step_x 0.5, step_y 0.35); разброс между тремя обходами — до 32 px",
+ "swipe": "шаг змейки ≈ 510–520 px по x и 633–644 px по y",
+ "buildings": [
+  {
+   "n": 0,
+   "code": "ruins",
+   "name": "Руины (стройка)",
+   "building_id": 0,
+   "copy": 1,
+   "x": 421,
+   "y": 461
+  },
+  {
+   "n": 1,
+   "code": "tavern",
+   "name": "Таверна",
+   "building_id": 5008,
+   "copy": 1,
+   "x": 646,
+   "y": 510
+  },
+  {
+   "n": 2,
+   "code": "herb_garden",
+   "name": "Цветник",
+   "building_id": 1019,
+   "copy": 1,
+   "x": 335,
+   "y": 601
+  },
+  {
+   "n": 3,
+   "code": "herb_garden",
+   "name": "Цветник",
+   "building_id": 1019,
+   "copy": 2,
+   "x": 439,
+   "y": 638
+  },
+  {
+   "n": 4,
+   "code": "herb_garden",
+   "name": "Цветник",
+   "building_id": 1019,
+   "copy": 3,
+   "x": 329,
+   "y": 693
+  },
+  {
+   "n": 5,
+   "code": "herb_garden",
+   "name": "Цветник",
+   "building_id": 1019,
+   "copy": 4,
+   "x": 439,
+   "y": 735
+  },
+  {
+   "n": 6,
+   "code": "herb_garden",
+   "name": "Цветник",
+   "building_id": 1019,
+   "copy": 5,
+   "x": 335,
+   "y": 784
+  },
+  {
+   "n": 7,
+   "code": "herb_store",
+   "name": "Травяной склад",
+   "building_id": 5025,
+   "copy": 1,
+   "x": 598,
+   "y": 674
+  },
+  {
+   "n": 8,
+   "code": "sanctuary",
+   "name": "Святилище",
+   "building_id": 1001,
+   "copy": 1,
+   "x": 866,
+   "y": 656
+  },
+  {
+   "n": 9,
+   "code": "grain_store",
+   "name": "Зерновой склад",
+   "building_id": 5023,
+   "copy": 1,
+   "x": 884,
+   "y": 455
+  },
+  {
+   "n": 10,
+   "code": "wood_store",
+   "name": "Древесный склад",
+   "building_id": 5024,
+   "copy": 1,
+   "x": 1037,
+   "y": 552
+  },
+  {
+   "n": 11,
+   "code": "farm",
+   "name": "Ферма",
+   "building_id": 1016,
+   "copy": 1,
+   "x": 866,
+   "y": 272
+  },
+  {
+   "n": 12,
+   "code": "farm",
+   "name": "Ферма",
+   "building_id": 1016,
+   "copy": 2,
+   "x": 963,
+   "y": 272
+  },
+  {
+   "n": 13,
+   "code": "farm",
+   "name": "Ферма",
+   "building_id": 1016,
+   "copy": 3,
+   "x": 884,
+   "y": 345
+  },
+  {
+   "n": 14,
+   "code": "farm",
+   "name": "Ферма",
+   "building_id": 1016,
+   "copy": 4,
+   "x": 982,
+   "y": 357
+  },
+  {
+   "n": 15,
+   "code": "residence",
+   "name": "Резиденция",
+   "building_id": 5021,
+   "copy": 1,
+   "x": 720,
+   "y": 857
+  },
+  {
+   "n": 16,
+   "code": "builder",
+   "name": "Хижина строителя",
+   "building_id": 5031,
+   "copy": 1,
+   "x": 933,
+   "y": 857
+  },
+  {
+   "n": 17,
+   "code": "scout",
+   "name": "Отряд разведки",
+   "building_id": 5033,
+   "copy": 1,
+   "x": 482,
+   "y": 943
+  },
+  {
+   "n": 18,
+   "code": "scout",
+   "name": "Отряд разведки",
+   "building_id": 5033,
+   "copy": 2,
+   "x": 640,
+   "y": 1010
+  },
+  {
+   "n": 19,
+   "code": "scout",
+   "name": "Отряд разведки",
+   "building_id": 5033,
+   "copy": 3,
+   "x": 756,
+   "y": 1059
+  },
+  {
+   "n": 20,
+   "code": "monument",
+   "name": "Монумент",
+   "building_id": 5038,
+   "copy": 1,
+   "x": 1012,
+   "y": 1010
+  },
+  {
+   "n": 21,
+   "code": "sawmill",
+   "name": "Лесопилка",
+   "building_id": 1017,
+   "copy": 1,
+   "x": 1209,
+   "y": 370
+  },
+  {
+   "n": 22,
+   "code": "sawmill",
+   "name": "Лесопилка",
+   "building_id": 1017,
+   "copy": 2,
+   "x": 1160,
+   "y": 443
+  },
+  {
+   "n": 23,
+   "code": "sawmill",
+   "name": "Лесопилка",
+   "building_id": 1017,
+   "copy": 3,
+   "x": 1276,
+   "y": 418
+  },
+  {
+   "n": 24,
+   "code": "sawmill",
+   "name": "Лесопилка",
+   "building_id": 1017,
+   "copy": 4,
+   "x": 1221,
+   "y": 516
+  },
+  {
+   "n": 25,
+   "code": "sawmill",
+   "name": "Лесопилка",
+   "building_id": 1017,
+   "copy": 5,
+   "x": 1324,
+   "y": 498
+  },
+  {
+   "n": 26,
+   "code": "antidote_ws",
+   "name": "Мастерская противоядий",
+   "building_id": 1027,
+   "copy": 1,
+   "x": 1373,
+   "y": 620
+  },
+  {
+   "n": 27,
+   "code": "antidote_ws",
+   "name": "Мастерская противоядий",
+   "building_id": 1027,
+   "copy": 2,
+   "x": 1263,
+   "y": 668
+  },
+  {
+   "n": 28,
+   "code": "antidote_ws",
+   "name": "Мастерская противоядий",
+   "building_id": 1027,
+   "copy": 3,
+   "x": 1361,
+   "y": 723
+  },
+  {
+   "n": 29,
+   "code": "antidote_ws",
+   "name": "Мастерская противоядий",
+   "building_id": 1027,
+   "copy": 4,
+   "x": 1257,
+   "y": 766
+  },
+  {
+   "n": 30,
+   "code": "antidote_ws",
+   "name": "Мастерская противоядий",
+   "building_id": 1027,
+   "copy": 5,
+   "x": 1349,
+   "y": 815
+  },
+  {
+   "n": 31,
+   "code": "merchant",
+   "name": "Кочевой торговец",
+   "building_id": 5040,
+   "copy": 1,
+   "x": 1117,
+   "y": 705
+  },
+  {
+   "n": 32,
+   "code": "lord_statue",
+   "name": "Статуя лорда",
+   "building_id": 5056,
+   "copy": 1,
+   "x": 1166,
+   "y": 955
+  },
+  {
+   "n": 33,
+   "code": "walls",
+   "name": "Стены",
+   "building_id": 1002,
+   "copy": 1,
+   "x": 1404,
+   "y": 955
+  },
+  {
+   "n": 34,
+   "code": "iron_ws",
+   "name": "Мастерская железного рудника",
+   "building_id": 0,
+   "copy": 1,
+   "x": 1989,
+   "y": 760
+  },
+  {
+   "n": 35,
+   "code": "iron_ws",
+   "name": "Мастерская железного рудника",
+   "building_id": 0,
+   "copy": 2,
+   "x": 1904,
+   "y": 808
+  },
+  {
+   "n": 36,
+   "code": "iron_ws",
+   "name": "Мастерская железного рудника",
+   "building_id": 0,
+   "copy": 3,
+   "x": 2074,
+   "y": 796
+  },
+  {
+   "n": 37,
+   "code": "iron_ws",
+   "name": "Мастерская железного рудника",
+   "building_id": 0,
+   "copy": 4,
+   "x": 2160,
+   "y": 870
+  },
+  {
+   "n": 38,
+   "code": "furnace",
+   "name": "Пылающая печь",
+   "building_id": 0,
+   "copy": 1,
+   "x": 1983,
+   "y": 918
+  },
+  {
+   "n": 39,
+   "code": "watchtower",
+   "name": "Сторожевая башня",
+   "building_id": 5049,
+   "copy": 1,
+   "x": 1739,
+   "y": 1052
+  },
+  {
+   "n": 40,
+   "code": "stable",
+   "name": "Личная конюшня",
+   "building_id": 5051,
+   "copy": 1,
+   "x": 2466,
+   "y": 735
+  },
+  {
+   "n": 41,
+   "code": "relic_hall",
+   "name": "Зал реликвий",
+   "building_id": 5039,
+   "copy": 1,
+   "x": 2393,
+   "y": 961
+  },
+  {
+   "n": 42,
+   "code": "alliance_stable",
+   "name": "Конюшня альянса",
+   "building_id": 5052,
+   "copy": 1,
+   "x": 2893,
+   "y": 1028
+  },
+  {
+   "n": 43,
+   "code": "explorer_camp",
+   "name": "Лагерь исследователя",
+   "building_id": 5002,
+   "copy": 1,
+   "x": 1483,
+   "y": 1271
+  },
+  {
+   "n": 44,
+   "code": "gear_ws",
+   "name": "Мастерская снаряжения",
+   "building_id": 1008,
+   "copy": 1,
+   "x": 1739,
+   "y": 1405
+  },
+  {
+   "n": 45,
+   "code": "secret_ops",
+   "name": "Центр тайных операций",
+   "building_id": 5029,
+   "copy": 1,
+   "x": 1977,
+   "y": 1265
+  },
+  {
+   "n": 46,
+   "code": "smelter",
+   "name": "Плавильный цех",
+   "building_id": 5042,
+   "copy": 1,
+   "x": 1233,
+   "y": 1380
+  },
+  {
+   "n": 47,
+   "code": "smelter",
+   "name": "Плавильный цех",
+   "building_id": 5042,
+   "copy": 2,
+   "x": 1141,
+   "y": 1460
+  },
+  {
+   "n": 48,
+   "code": "smelter",
+   "name": "Плавильный цех",
+   "building_id": 5042,
+   "copy": 3,
+   "x": 1239,
+   "y": 1496
+  },
+  {
+   "n": 49,
+   "code": "smelter",
+   "name": "Плавильный цех",
+   "building_id": 5042,
+   "copy": 4,
+   "x": 1141,
+   "y": 1576
+  },
+  {
+   "n": 50,
+   "code": "smelter",
+   "name": "Плавильный цех",
+   "building_id": 5042,
+   "copy": 5,
+   "x": 1060,
+   "y": 1515
+  },
+  {
+   "n": 51,
+   "code": "weaving_ws",
+   "name": "Ткацкая мастерская",
+   "building_id": 5043,
+   "copy": 1,
+   "x": 1337,
+   "y": 1448
+  },
+  {
+   "n": 52,
+   "code": "weaving_ws",
+   "name": "Ткацкая мастерская",
+   "building_id": 5043,
+   "copy": 2,
+   "x": 1440,
+   "y": 1521
+  },
+  {
+   "n": 53,
+   "code": "weaving_ws",
+   "name": "Ткацкая мастерская",
+   "building_id": 5043,
+   "copy": 3,
+   "x": 1343,
+   "y": 1582
+  },
+  {
+   "n": 54,
+   "code": "weaving_ws",
+   "name": "Ткацкая мастерская",
+   "building_id": 5043,
+   "copy": 4,
+   "x": 1550,
+   "y": 1582
+  },
+  {
+   "n": 55,
+   "code": "weaving_ws",
+   "name": "Ткацкая мастерская",
+   "building_id": 5043,
+   "copy": 5,
+   "x": 1459,
+   "y": 1637
+  },
+  {
+   "n": 56,
+   "code": "falcon",
+   "name": "Соколиная башня",
+   "building_id": 1006,
+   "copy": 1,
+   "x": 1245,
+   "y": 1722
+  },
+  {
+   "n": 57,
+   "code": "training",
+   "name": "Полигон",
+   "building_id": 1020,
+   "copy": 1,
+   "x": 1751,
+   "y": 1710
+  },
+  {
+   "n": 58,
+   "code": "training",
+   "name": "Полигон",
+   "building_id": 1020,
+   "copy": 2,
+   "x": 1635,
+   "y": 1771
+  },
+  {
+   "n": 59,
+   "code": "training",
+   "name": "Полигон",
+   "building_id": 1020,
+   "copy": 3,
+   "x": 1855,
+   "y": 1771
+  },
+  {
+   "n": 60,
+   "code": "training",
+   "name": "Полигон",
+   "building_id": 1020,
+   "copy": 4,
+   "x": 1751,
+   "y": 1832
+  },
+  {
+   "n": 61,
+   "code": "alliance_hall",
+   "name": "Зал альянса",
+   "building_id": 1010,
+   "copy": 1,
+   "x": 1501,
+   "y": 1905
+  },
+  {
+   "n": 62,
+   "code": "soldier_shelter",
+   "name": "Солдатский приют",
+   "building_id": 5055,
+   "copy": 1,
+   "x": 1715,
+   "y": 2045
+  },
+  {
+   "n": 63,
+   "code": "barracks",
+   "name": "Казарма",
+   "building_id": 5006,
+   "copy": 1,
+   "x": 1904,
+   "y": 1941
+  },
+  {
+   "n": 64,
+   "code": "infirmary",
+   "name": "Лазарет",
+   "building_id": 1004,
+   "copy": 1,
+   "x": 1904,
+   "y": 1600
+  },
+  {
+   "n": 65,
+   "code": "infirmary",
+   "name": "Лазарет",
+   "building_id": 1004,
+   "copy": 2,
+   "x": 2020,
+   "y": 1533
+  },
+  {
+   "n": 66,
+   "code": "infirmary",
+   "name": "Лазарет",
+   "building_id": 1004,
+   "copy": 3,
+   "x": 2013,
+   "y": 1661
+  },
+  {
+   "n": 67,
+   "code": "infirmary",
+   "name": "Лазарет",
+   "building_id": 1004,
+   "copy": 4,
+   "x": 2111,
+   "y": 1600
+  },
+  {
+   "n": 68,
+   "code": "raven_ws",
+   "name": "Мастерская ворона",
+   "building_id": 5034,
+   "copy": 1,
+   "x": 2180,
+   "y": 1135
+  },
+  {
+   "n": 69,
+   "code": "raven_nest",
+   "name": "Гнездо ворона",
+   "building_id": 5036,
+   "copy": 1,
+   "x": 2472,
+   "y": 1295
+  },
+  {
+   "n": 70,
+   "code": "arena",
+   "name": "Арена",
+   "building_id": 5010,
+   "copy": 1,
+   "x": 2222,
+   "y": 1466
+  },
+  {
+   "n": 71,
+   "code": "barracks",
+   "name": "Казарма",
+   "building_id": 5006,
+   "copy": 2,
+   "x": 2405,
+   "y": 1600
+  },
+  {
+   "n": 72,
+   "code": "barracks",
+   "name": "Казарма",
+   "building_id": 5006,
+   "copy": 3,
+   "x": 2649,
+   "y": 1454
+  },
+  {
+   "n": 73,
+   "code": "barracks",
+   "name": "Казарма",
+   "building_id": 5006,
+   "copy": 4,
+   "x": 2173,
+   "y": 1783
+  },
+  {
+   "n": 74,
+   "code": "epigraph_ws",
+   "name": "Мастерская эпиграфов",
+   "building_id": 5035,
+   "copy": 1,
+   "x": 2685,
+   "y": 1173
+  },
+  {
+   "n": 75,
+   "code": "lab",
+   "name": "Исследовательская лаборатория",
+   "building_id": 1007,
+   "copy": 1,
+   "x": 2893,
+   "y": 1283
+  }
+ ]
+}

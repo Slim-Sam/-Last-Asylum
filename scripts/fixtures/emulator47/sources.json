@@ -1,0 +1,22 @@
+[
+  {
+    "file": "harper_attack_plus4_1.jpg",
+    "sha256": "4809e8c38d5b4de98586f415068282f1bb6e079e3ef715c805dbb7aedd6c68a2",
+    "member": "screens/cnn_step_1796732854184_108.jpg",
+    "archive_blob": "26942b388e561a2005beba0e9547542eb2b772ba",
+    "log_blob": "7247430e690756b4ec4ea740f00dd39189c81462",
+    "expected_total": 70395,
+    "expected_sum": 70391,
+    "difference": 4
+  },
+  {
+    "file": "harper_attack_plus4_2.jpg",
+    "sha256": "95776eb3fd56038113f5edfd31178932bd8fcfe65062d54d98bce91db89a76d8",
+    "member": "screens/cnn_step_1796733286670_49.jpg",
+    "archive_blob": "26942b388e561a2005beba0e9547542eb2b772ba",
+    "log_blob": "7247430e690756b4ec4ea740f00dd39189c81462",
+    "expected_total": 70395,
+    "expected_sum": 70391,
+    "difference": 4
+  }
+]

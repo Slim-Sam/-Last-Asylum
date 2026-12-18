@@ -1,0 +1,82 @@
+{
+ "note": "Finding 43: real 14.12 report JPEGs (640 px wide, restored to 720x1280 in the test). Шэдоу not awakened: «Пробуждение» tab Lv.0.",
+ "samples": [
+  {
+   "image": "scripts/fixtures/live64_awaken/marlena_awaken_s3_006.jpg",
+   "sha256": "0325b9ea831ec3f81ebaab469cddb491c3fef4b1294a2c72d6427b606b30df67",
+   "source": "report_f7940bff-1590-40a7-b31d-54f7aa57ae54",
+   "step": 6,
+   "frame": "before.jpg"
+  },
+  {
+   "image": "scripts/fixtures/live64_awaken/marlena_stats_s3_007.jpg",
+   "sha256": "c3c0b0a3643c98304e7ebf17e55d8134bf99450a36a21af097c06f763111f09b",
+   "source": "report_f7940bff-1590-40a7-b31d-54f7aa57ae54",
+   "step": 7,
+   "frame": "before.jpg"
+  },
+  {
+   "image": "scripts/fixtures/live64_awaken/sh_s1_203_after.jpg",
+   "sha256": "87f9f235d661fe8f4fbcf2736273509d03e1a7e6234540f3b37f70401b5b3a5b",
+   "source": "report_98bbba94-342f-4c00-b410-34bdb615adf5 (14.12, 1.0.63, 720x1280)",
+   "step": 203,
+   "frame": "outcome/after.jpg"
+  },
+  {
+   "image": "scripts/fixtures/live64_awaken/sh_s1_204.jpg",
+   "sha256": "f88c422cc135220baad08bfdf40686df2c5970b852552e6d18e655ae0026859f",
+   "source": "report_98bbba94-342f-4c00-b410-34bdb615adf5 (14.12, 1.0.63, 720x1280)",
+   "step": 204,
+   "frame": "before.jpg"
+  },
+  {
+   "image": "scripts/fixtures/live64_awaken/sh_s2_033_after.jpg",
+   "sha256": "022c2ef0e36861d3a4b47c08b72ca05cdb9322dee663a98f5c303f2c24d29378",
+   "source": "report_ebdbab8f-4257-49dc-82eb-a404db267262",
+   "step": 33,
+   "frame": "outcome/after.jpg"
+  },
+  {
+   "image": "scripts/fixtures/live64_awaken/sh_s2_034.jpg",
+   "sha256": "5300aedf75a6c97f64f789dabda67c5285e2b1b31a240aa2f3ce9ba75486a5d6",
+   "source": "report_ebdbab8f-4257-49dc-82eb-a404db267262",
+   "step": 34,
+   "frame": "before.jpg"
+  },
+  {
+   "image": "scripts/fixtures/live64_awaken/sh_s3_035_after.jpg",
+   "sha256": "5b2bb46c2cd79014f292beea05799893892e7ba76fa750a4c6b7cc5a5c9f16e4",
+   "source": "report_f7940bff-1590-40a7-b31d-54f7aa57ae54",
+   "step": 35,
+   "frame": "outcome/after.jpg"
+  },
+  {
+   "image": "scripts/fixtures/live64_awaken/sh_s3_036.jpg",
+   "sha256": "d1333a2edc55f64ac2ac1313d4b1316c679fafd6ca6c18a0241366e507cf196a",
+   "source": "report_f7940bff-1590-40a7-b31d-54f7aa57ae54",
+   "step": 36,
+   "frame": "before.jpg"
+  },
+  {
+   "image": "scripts/fixtures/live64_awaken/sh_skill_s3_035.jpg",
+   "sha256": "78974334800680a109b7c6df2097171fa03fe7471b38f7dd1fc50bceffe7658b",
+   "source": "report_f7940bff-1590-40a7-b31d-54f7aa57ae54",
+   "step": 35,
+   "frame": "before.jpg"
+  },
+  {
+   "image": "scripts/fixtures/live64_awaken/sh_stars_s3_031.jpg",
+   "sha256": "226d1fa4fd29d8a88da2c3179f09c0268ff1c0908a01138461b69c6e3146df50",
+   "source": "report_f7940bff-1590-40a7-b31d-54f7aa57ae54",
+   "step": 31,
+   "frame": "before.jpg"
+  },
+  {
+   "image": "scripts/fixtures/live64_awaken/sh_stats_s3_030.jpg",
+   "sha256": "9d09fbc59fb404a96616c6b0d6c7d5f5373a1245b10525bcc4a639b24da1681b",
+   "source": "report_f7940bff-1590-40a7-b31d-54f7aa57ae54",
+   "step": 30,
+   "frame": "before.jpg"
+  }
+ ]
+}

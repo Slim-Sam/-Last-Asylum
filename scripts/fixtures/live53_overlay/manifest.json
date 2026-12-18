@@ -1,0 +1,118 @@
+{
+  "note": "Clean stats cards visually checked in two new sessions on the same hero/device. Older third-session stars card is a route guard. All validation is correlated/reused, NOT blind accuracy. Audit miniatures were not optimizer constraints. Resizes/brightness and synthetic overlays are not device evidence.",
+  "samples": [
+    {
+      "image": "scripts/fixtures/live53_overlay/lucius_stats_a.jpg",
+      "sha256": "cdf8144777b273bebe87d4a6db0596e10ae38accf853bb41a0bbccfaf1347ac6",
+      "group": "b5f896d3-8171-4f29-bcc1-ac99246fa6bb",
+      "split": "recovery_train",
+      "source": "helper_data/decision_reports/report_b5f896d3-8171-4f29-bcc1-ac99246fa6bb_1a0da1804a8bcfa17de11f2ec9bdd7e32657ece2d146c5b5a5e375b1c33550cc_1.zip::raw/000034/before.jpg",
+      "overlay_system_or_helper": 0,
+      "scene": "HERO_CARD_STATS"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/lucius_stats_b.jpg",
+      "sha256": "e335036be40361ab9fdf639621887994752fd007cbc4eedb8010151e9603cce1",
+      "group": "30203028-1bfa-4c96-aea6-4784ee85e273",
+      "split": "validation_correlated",
+      "source": "helper_data/decision_reports/report_30203028-1bfa-4c96-aea6-4784ee85e273_9a69b422e899892139f5e8469375ffc54831109a9a09e6b117af8e67405b9124_1.zip::raw/000035/before.jpg",
+      "overlay_system_or_helper": 0,
+      "scene": "HERO_CARD_STATS"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/lucius_stars.jpg",
+      "sha256": "eb3626442e61151e482df2bf43b0ddba8a7e6ee314c8ccf02ede58036f3b02ee",
+      "group": "257dfd42-d9c1-4076-a2af-7536823eccce",
+      "split": "route_guard",
+      "scene": "HERO_CARD_STARS",
+      "overlay_system_or_helper": 0,
+      "source": "report_257dfd42-d9c1-4076-a2af-7536823eccce_4cf0cae725e87d1330fe0570e8999a83a912fe3b8a37c44c17fd4f164804eece_2.zip::raw/000269/before.jpg"
+    }
+  ],
+  "audit_frames": [
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793603312_35.jpg",
+      "sha256": "31288f7b1eb64d426985f86206c204888c01e6601f661e48db16bb0cc948e8a4",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793603312_35.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793604039_36.jpg",
+      "sha256": "62d3fe55bf38c420b59e0abf8af18b28eb2532e80ed6da40192b24148cb6bcbf",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793604039_36.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793604794_37.jpg",
+      "sha256": "149ae4b9e22e3ad70500368f58759656279950df434b3a7b212cbb222e5b7d0c",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793604794_37.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793605528_38.jpg",
+      "sha256": "0a533deffe5da1b857d487d09a48f7f135c0ca834fc4877f8b322a340b1209c7",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793605528_38.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793606449_39.jpg",
+      "sha256": "4fab070abb79840bb9f3b146fafbed002ef710f3879e9d05aeb192b87222987c",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793606449_39.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793607209_40.jpg",
+      "sha256": "ac36b83cffb59b278641da03462886f3ced5b4526ab865bf125be202c884d98e",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793607209_40.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793607984_41.jpg",
+      "sha256": "93f91971c71b9cb93d3b336decbd5a5f24816631a229244e68e2007129a60c6a",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793607984_41.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793804979_35.jpg",
+      "sha256": "148505b72f8b0b0ed0141bc86629f0120b56a78f3e0b98a5f1a1a74de0a51a6b",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793804979_35.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793805720_36.jpg",
+      "sha256": "4b7deb87fcf94dfaaf3699a15600ac84388879787321f693031f8fdee1bb00e4",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793805720_36.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793806457_37.jpg",
+      "sha256": "d9de89a94047aec1f86242e8712a97db49ea83ca31dadac836687e887d763646",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793806457_37.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793807216_38.jpg",
+      "sha256": "8b296938387c5ea9d2e5de3a93686dc8ccec1526f6fd93287760f8f551972e70",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793807216_38.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793807971_39.jpg",
+      "sha256": "c9187147c6cfbd9bb69ca3112b761dc203448b0a1167b843b2ad206b3e2298ae",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793807971_39.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793808717_40.jpg",
+      "sha256": "2e60b67ef1737f7ee606f0e8199c7d3ea1a501d81d421fb1cb451d27d279d982",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793808717_40.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    },
+    {
+      "image": "scripts/fixtures/live53_overlay/cnn_step_1796793809483_41.jpg",
+      "sha256": "b383d3b8dcefc85b25f83d7aec67c5df9d84d27e3e6449a4b95a23478d8df63f",
+      "source": "helper_data/scans/screens_20261209_122335_c74098bf.zip::screens/cnn_step_1796793809483_41.jpg",
+      "role": "correlated post-fit audit; not training constraints"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schema": 5,
+  "id": "city_sanct",
+  "title": "Святилище",
+  "version": 1,
+  "steps": [
+    {
+      "op": "scene",
+      "want": "CITY",
+      "tries": 5
+    },
+    {
+      "op": "visit",
+      "key": "sanct",
+      "name": "Святилище",
+      "x": 845,
+      "y": 672,
+      "wait": 2200,
+      "open": [
+        {
+          "sub": "boost",
+          "ring": 1,
+          "ring_of": 4,
+          "title": "boost",
+          "tabs": [
+            [
+              -302,
+              95
+            ],
+            [
+              -95,
+              95
+            ]
+          ],
+          "tab_keys": [
+            "battle",
+            "economy"
+          ],
+          "expand": [
+            0,
+            1
+          ],
+          "scrolls": [
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,314 @@
+{
+  "format": "hero-entry-research-v1",
+  "warning": "Small related player/sessions, approximate labels, not independent. Observation only, never authorization to act.",
+  "classes": [
+    "hero_navigation_button",
+    "all_tab_active",
+    "all_tab_inactive"
+  ],
+  "scenes": [
+    "city_or_map",
+    "heroes_list",
+    "other"
+  ],
+  "samples": [
+    {
+      "source": "video1",
+      "image": "001.jpg",
+      "sha256": "e6d6bbc9f44cd9b712d5a24d28bc7d83ca01d9fd35b4238f5197cc4924d952b9",
+      "split": "train",
+      "scene": "city_or_map",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [
+        {
+          "class": "hero_navigation_button",
+          "xyxy": [
+            0.0,
+            0.9,
+            0.245,
+            1.0
+          ]
+        }
+      ],
+      "note": "Карта; видна кнопка Герой."
+    },
+    {
+      "source": "previous_archive",
+      "image": "screens/step_1796378689327_1.jpg",
+      "sha256": "24e3276a3ae3d1d61c5d3d0c87ed7a957a943ab0ea2b997988ac0dcc770fb573",
+      "split": "train",
+      "scene": "city_or_map",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [
+        {
+          "class": "hero_navigation_button",
+          "xyxy": [
+            0.0,
+            0.9,
+            0.245,
+            1.0
+          ]
+        }
+      ],
+      "note": "Город, панель Помогатора частично перекрывает верх экрана."
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-10-41-706_com.phs.global.jpg",
+      "sha256": "7e3af15d40381158d4cf70fbe8abde4a928248dfef9a4ef6c966ba4969695d8a",
+      "split": "train",
+      "scene": "city_or_map",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [
+        {
+          "class": "hero_navigation_button",
+          "xyxy": [
+            0.0,
+            0.9,
+            0.245,
+            1.0
+          ]
+        }
+      ],
+      "note": "Карта."
+    },
+    {
+      "source": "video1",
+      "image": "003.jpg",
+      "sha256": "a0f3d42e0652059557bf460bee031afe82a53af00d9e0ba3d68fb91138889e9e",
+      "split": "train",
+      "scene": "heroes_list",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [
+        {
+          "class": "all_tab_active",
+          "xyxy": [
+            0.033,
+            0.128,
+            0.256,
+            0.18
+          ]
+        }
+      ],
+      "note": "Список героев, Все активна; кадры одного видео связаны."
+    },
+    {
+      "source": "video1",
+      "image": "005.jpg",
+      "sha256": "b2a5a50d7a0cf1e39ea626e5310cdb95827ac12568d6ed7e7070d577fbe2ef87",
+      "split": "train",
+      "scene": "heroes_list",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [
+        {
+          "class": "all_tab_active",
+          "xyxy": [
+            0.033,
+            0.128,
+            0.256,
+            0.18
+          ]
+        }
+      ],
+      "note": "Список героев, Все активна; кадры одного видео связаны."
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-12-44-282_com.phs.global.jpg",
+      "sha256": "949c550e1c2c3be7f77088fc96bcabaa4fd6d00e8287bae1f9e09dabb9908bf7",
+      "split": "train",
+      "scene": "heroes_list",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [
+        {
+          "class": "all_tab_inactive",
+          "xyxy": [
+            0.033,
+            0.132,
+            0.256,
+            0.179
+          ]
+        }
+      ],
+      "note": "Список героев: Все не активна; других независимых примеров этого состояния нет."
+    },
+    {
+      "source": "video1",
+      "image": "006.jpg",
+      "sha256": "c948215b9366e6677289497be852beff65502ad5e5821634d907d127db121124",
+      "split": "train",
+      "scene": "other",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [],
+      "note": "Другой игровой экран, кнопки входа и вкладки списка нет."
+    },
+    {
+      "source": "video1",
+      "image": "009.jpg",
+      "sha256": "b207da5e1eb4db617ae4aee6b90271b3492d03bda1f7c5edf875bdedf41ba105",
+      "split": "train",
+      "scene": "other",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [],
+      "note": "Другой игровой экран, кнопки входа и вкладки списка нет."
+    },
+    {
+      "source": "video1",
+      "image": "024.jpg",
+      "sha256": "8711b3e9c0e63e961b2b0924345b7c386988cf7ea7ae32e0562e684649d6b564",
+      "split": "train",
+      "scene": "other",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [],
+      "note": "Другой игровой экран, кнопки входа и вкладки списка нет."
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-17-46-23-541_com.phs.global.jpg",
+      "sha256": "f96510939315baf54ebb392083b44ddd037e8b6d2d47702799010d75227c8b75",
+      "split": "train",
+      "scene": "other",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [],
+      "note": "Карточка героя, не список."
+    },
+    {
+      "source": "queue_archive",
+      "image": "step_1796453200346_1.jpg",
+      "sha256": "05f023ce5e02dddfe0fd34ccc86cd2d47c88998f6f927707302e4babddc7abde",
+      "split": "holdout",
+      "scene": "city_or_map",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [
+        {
+          "class": "hero_navigation_button",
+          "xyxy": [
+            0.0,
+            0.9,
+            0.245,
+            1.0
+          ]
+        }
+      ],
+      "note": "Город из другого сохранённого прохода, но того же аккаунта."
+    },
+    {
+      "source": "video1",
+      "image": "002.jpg",
+      "sha256": "1e3acc091b96f4a1ede861b1ad49423ac69fe985aaf27c8ac616cb14a762f744",
+      "split": "holdout",
+      "scene": "city_or_map",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [
+        {
+          "class": "hero_navigation_button",
+          "xyxy": [
+            0.0,
+            0.9,
+            0.245,
+            1.0
+          ]
+        }
+      ],
+      "note": "Карта; соседний кадр того же видео — не независимая проверка."
+    },
+    {
+      "source": "video2",
+      "image": "012.jpg",
+      "sha256": "88f7d10f7be9a60d9d6c55e6ffd289834042e22d07b176c3657fc69c7b19e5b0",
+      "split": "holdout",
+      "scene": "heroes_list",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [
+        {
+          "class": "all_tab_active",
+          "xyxy": [
+            0.033,
+            0.128,
+            0.256,
+            0.18
+          ]
+        }
+      ],
+      "note": "Список Все; тот же игровой сеанс."
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-19-12-03-710_com.phs.global.jpg",
+      "sha256": "0ce690ed6fae9fd136e9c268e6c97cbcb4e99c1e2a643c7cd95edd04205c5a42",
+      "split": "holdout",
+      "scene": "heroes_list",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [
+        {
+          "class": "all_tab_active",
+          "xyxy": [
+            0.033,
+            0.128,
+            0.256,
+            0.18
+          ]
+        }
+      ],
+      "note": "Список Все на том же аккаунте."
+    },
+    {
+      "source": "video2",
+      "image": "003.jpg",
+      "sha256": "68047d1f082971be8f04a8c4ac9e19d8c271be148d186363e1cd59d3ce0699e7",
+      "split": "holdout",
+      "scene": "other",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [],
+      "note": "Окно предмета или карточка героя, это не список."
+    },
+    {
+      "source": "video2",
+      "image": "015.jpg",
+      "sha256": "4c1f4fea640ded56d9e6cfeb3fda08e43968f4764daab6eb76a0e644b320706a",
+      "split": "holdout",
+      "scene": "other",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [],
+      "note": "Окно предмета или карточка героя, это не список."
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-17-46-32-567_com.phs.global.jpg",
+      "sha256": "a4a40edb0910d831cdb827f0b422e3c38e038fe5b87eb1fd5f6252d00bb001be",
+      "split": "holdout",
+      "scene": "other",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [],
+      "note": "Окно характеристик, это не список."
+    },
+    {
+      "source": "phone",
+      "image": "Screenshot_2026-12-05-17-43-52-245_ru.doublejoy.asylumhelper.jpg",
+      "sha256": "400f6a7decd20fea8dbc8db45f371ee593932f8960cf3882785b623f7bcac979",
+      "split": "holdout",
+      "scene": "other",
+      "scope": "three_target_reviewed",
+      "group": "same-player-correlated",
+      "boxes": [],
+      "note": "Экран другого приложения; текст не аннотируется и не сохраняется."
+    }
+  ]
+}
