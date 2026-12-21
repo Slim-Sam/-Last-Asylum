@@ -853,6 +853,17 @@ nav button.on span{color:#3c556e;opacity:1}
       <div id="gear-heroes-note" class="la-subnote"></div>
       <button class="act green" id="gear-save" onclick="gearSave()">Сохранить и построить план</button>
       <div id="gear-plan" style="margin-top:8px"></div>
+      <div id="gear-demo" style="display:none; margin-top:8px">
+        <div class="la-sheet-hdr"><span>Демо состояний (предпросмотр)</span><small>без устройства</small></div>
+        <div class="la-subnote">Показывает, как выглядят состояния, журнал и блокировки переодевания. <b>Не запускает автоматику</b>: на телефоне эти состояния создаёт настоящий исполнитель при запуске скрипта с плашки «Скрипт ▼» или из набора.</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px">
+          <button type="button" class="act" id="demo-transfer" onclick="gearDemo('transfer')">Демо: перенос</button>
+          <button type="button" class="act" id="demo-restore" onclick="gearDemo('restore')">Демо: возврат</button>
+          <button type="button" class="act gray" id="demo-stop" onclick="gearDemo('stop')">Демо: прервать</button>
+          <button type="button" class="act gray" id="demo-reset" onclick="gearDemo('reset')">Сброс в «готово»</button>
+        </div>
+        <div id="gear-demo-msg" class="la-subnote" role="status"></div>
+      </div>
       <div class="la-subnote">Пустой слот-источник пропускается; вещь получателя при замене остаётся в инвентаре игры. До первого жеста Помощник осматривает всех десяти героев и сверяет каждый слот с сохранённым снимком; любое расхождение, неоднозначная строка списка или неожиданное окно — немедленный стоп с причиной, без повторов. Повторный перенос и возврат без завершённого переноса блокируются. После прерывания автоматически ничего не продолжается — нужен новый запуск и осмотр.</div>
     </div>
 
@@ -2921,6 +2932,164 @@ function gearRender(state, plan){
   if (plan) gearRenderPlan(plan);
   gearFillSelects(state);
 }
+/* ---- Предпросмотр: зеркала HeroGearRotationPlan для блокировок/планов и демо-прогон состояний ---- */
+function gearItemSame(a, b){ /* зеркало Item.sameAs */
+  if (!a || !b) return false;
+  if ((a.state|0) !== (b.state|0)) return false;
+  if (a.state === 0) return true;
+  if (a.state === 2) return false;
+  if (a.rarity !== b.rarity || (a.level|0) !== (b.level|0) || (a.bm|0) !== (b.bm|0)) return false;
+  const sa = (a.stars == null ? -1 : a.stars|0), sb = (b.stars == null ? -1 : b.stars|0);
+  if (sa >= 0 && sb >= 0 && sa !== sb) return false;
+  const ta = (a.stage == null ? -1 : a.stage|0), tb = (b.stage == null ? -1 : b.stage|0);
+  if (ta >= 0 && tb >= 0 && ta !== tb) return false;
+  return true;
+}
+function gearTransferBlocked(st){ /* зеркало HeroGearRotationPlan.transferBlocked */
+  if (!st) return 'настройки не сохранены';
+  const ph = String(st.phase || ''), op = String(st.op || '');
+  if (ph === 'transferring') return 'перенос уже выполняется';
+  if (ph === 'restoring') return 'сейчас идёт возврат экипировки — дождись или прерви';
+  if (ph === 'transferred') return 'перенос уже выполнен — сначала «Вернуть экипировку по базе»';
+  if (ph === 'stopped' && op === 'restore') return 'возврат был прерван и не завершён — сначала заверши «Вернуть экипировку по базе»';
+  return null;
+}
+function gearRestoreBlocked(st){ /* зеркало HeroGearRotationPlan.restoreBlocked */
+  if (!st) return 'настройки не сохранены';
+  const ph = String(st.phase || ''), op = String(st.op || '');
+  if (ph === 'transferred') return null;
+  if (ph === 'transferring') return 'перенос ещё выполняется — возврат рано';
+  if (ph === 'restoring') return 'возврат уже выполняется';
+  if (ph === 'restored') return 'экипировка уже возвращена по базе';
+  if (ph === 'stopped' && op === 'transfer') return 'перенос был прерван и не завершён — возврат без завершённого переноса запрещён';
+  if (ph === 'stopped') return null;
+  return 'перенос не выполнялся — возвращать пока нечего (сначала «Перенести экипировку»)';
+}
+function gearExpectedAfterTransfer(cfg, snap){ /* зеркало HeroGearRotationPlan.expectedAfterTransfer */
+  const SLOTS = ['tl','bl','tr','br'];
+  const exp = JSON.parse(JSON.stringify(snap || {}));
+  const src = (cfg && cfg.sources) || [], dst = (cfg && cfg.recipients) || [];
+  for (let p = 0; p < 5; p++) {
+    const sk = src[p], dk = dst[p];
+    const sHero = (snap || {})[sk], dHero = (snap || {})[dk];
+    if (!sHero || !dHero) continue;
+    const sSlots = sHero.slots || [], dSlots = dHero.slots || [];
+    const nS = [], nD = [];
+    for (let i = 0; i < 4; i++) {
+      const s = sSlots[i] || null, d = dSlots[i] || null;
+      // получатель надел вещь источника (пустой слот-источник ничего не меняет)
+      nD[i] = (s && s.state === 1) ? JSON.parse(JSON.stringify(s))
+        : (d ? JSON.parse(JSON.stringify(d)) : {state:2, slot:SLOTS[i]});
+      // источники: слоты, из которых вещь ушла, становятся пустыми
+      nS[i] = (s && s.state === 1) ? {state:0, slot:SLOTS[i]}
+        : (s ? JSON.parse(JSON.stringify(s)) : {state:2, slot:SLOTS[i]});
+    }
+    exp[sk] = {name: sHero.name || sk, slots: nS};
+    exp[dk] = {name: dHero.name || dk, slots: nD};
+  }
+  return exp;
+}
+function gearRestorePlan(snapshot, actual){ /* зеркало HeroGearRotationPlan.restorePlan */
+  const SLOTS = ['tl','bl','tr','br'], out = [];
+  for (const k of Object.keys(snapshot || {})) {
+    const wSlots = (snapshot[k] || {}).slots || [];
+    const aHero = (actual || {})[k], hSlots = (aHero && aHero.slots) || [];
+    for (let i = 0; i < 4; i++) {
+      const w = wSlots[i] || null, h = hSlots[i] || null;
+      if (h && w && gearItemSame(h, w)) continue;
+      let action = 'blocked', reason = 'состояние слота не подтверждено', target = null, current = null;
+      if (h && w && h.state !== 2 && w.state !== 2) {
+        if (h.state === 1 && w.state === 0) { action = 'unequip'; current = h; }
+        else if (h.state === 0 && w.state === 1) { action = 'equip'; target = w; }
+        else if (h.state === 1 && w.state === 1) { action = 'replace'; current = h; target = w; }
+      }
+      out.push({hero:k, slot:SLOTS[i], action:action, reason:reason, target:target, current:current});
+    }
+  }
+  return out;
+}
+function gearDemo(action){
+  const msg = document.getElementById('gear-demo-msg');
+  const say = t => { if (msg) msg.innerHTML = t; };
+  const res = gearStateLoad();
+  let st = (res && res.ok) ? res.state : null;
+  if (!st) { say('❌ Сначала выбери героев в списках и нажми «Сохранить и построить план».'); return; }
+  const save = () => { try { localStorage.setItem(GEAR_LS_KEY, JSON.stringify(st)); } catch(e){} };
+  const done = t => { save(); gearRender(st, gearTransferPlan(st.config, st.snapshot)); say(t); };
+  const jrn = [];
+  const entry = (hero, heroName, slot, act, before, after, note) =>
+    jrn.push({hero:hero, hero_name:heroName, slot:slot, slot_name:gearSlotName(slot), action:act, before:before, after:after, frame:'', ok:true, note:note});
+  if (action === 'reset') {
+    st.phase = 'ready'; st.op = ''; st.reason = '';
+    st.journal = []; st.expected = JSON.parse(JSON.stringify(st.snapshot));
+    st.progress = {pair:0, slot:0, move:0, sub:''};
+    done('Сброшено: состояние «готово», журнал очищен, ожидание = снимок.');
+    return;
+  }
+  if (action === 'stop') {
+    if (st.phase === 'transferring') st.op = 'transfer';
+    else if (st.phase === 'restoring') st.op = 'restore';
+    else { say('⛔ Прерывать нечего: сейчас «' + gearPhaseText(st).transfer.split(':')[0] + '» — выполняется только по кнопкам демо.'); return; }
+    st.phase = 'stopped';
+    st.reason = 'демо: операция прервана вручную (в приложении — стоп по причине расхождения)';
+    done('⏹ Состояние «остановлено»: ' + (st.op === 'transfer' ? 'перенос' : 'возврат') + ' — ' + esc(st.reason) + '. Автопродолжения нет: нужен новый запуск.');
+    return;
+  }
+  if (action === 'transfer') {
+    if (st.phase !== 'transferring') {
+      const b = gearTransferBlocked(st);
+      if (b) { say('⛔ Запуск переноса заблокирован: ' + esc(b) + '.'); return; }
+      st.phase = 'transferring'; st.op = 'transfer'; st.reason = '';
+      st.journal = []; st.progress = {pair:0, slot:0, move:0, sub:'перенос выполняется'};
+      done('▶ Демо-перенос выполняется… Нажми «Демо: перенос» ещё раз — завершит; «Демо: прервать» — покажет стоп.');
+      return;
+    }
+    const plan = gearTransferPlan(st.config, st.snapshot);
+    for (const mv of plan) {
+      if (mv.action === 'skip') entry(mv.src, mv.src_name, mv.slot, 'skip', 'пусто', 'пусто', mv.reason);
+      else if (mv.action === 'move') {
+        entry(mv.src, mv.src_name, mv.slot, 'unequip', gearItemDescr(mv.item), 'пусто', '«Удалить» подтверждён: слот пуст, вещь в инвентаре игры');
+        entry(mv.dst, mv.dst_name, mv.slot, 'replace', mv.displaced ? gearItemDescr(mv.displaced) : 'пусто',
+          gearItemDescr(mv.item), mv.displaced ? 'вытесненная вещь сохранена в инвентаре игры' : 'слот получателя был пуст');
+      } else entry(mv.src, mv.src_name, mv.slot, 'blocked', '', '', mv.reason);
+    }
+    st.journal = jrn;
+    st.expected = gearExpectedAfterTransfer(st.config, st.snapshot);
+    st.phase = 'transferred'; st.op = ''; st.reason = '';
+    st.progress = {pair:5, slot:0, move:0, sub:'перенос завершён'};
+    done('✅ Демо-перенос завершён: состояние «перенос выполнен», журнал — ' + jrn.length + ' записей (пары 1→1…5→5).');
+    return;
+  }
+  if (action === 'restore') {
+    if (st.phase !== 'restoring') {
+      const b = gearRestoreBlocked(st);
+      if (b) { say('⛔ Запуск возврата заблокирован: ' + esc(b) + '.'); return; }
+      st.phase = 'restoring'; st.op = 'restore'; st.reason = '';
+      st.journal = []; st.progress = {pair:0, slot:0, move:0, sub:'возврат выполняется'};
+      done('▶ Демо-возврат выполняется… Нажми «Демо: возврат» ещё раз — завершит; «Демо: прервать» — покажет стоп.');
+      return;
+    }
+    const moves = gearRestorePlan(st.snapshot, st.expected || st.snapshot);
+    let blockedMv = null;
+    for (const mv of moves) if (mv.action === 'blocked') { blockedMv = mv; break; }
+    if (blockedMv) {
+      st.phase = 'stopped'; st.op = 'restore'; st.reason = blockedMv.reason;
+      done('⛔ Демо-возврат остановлен: ' + gearSlotName(blockedMv.slot) + ' — ' + esc(blockedMv.reason) + '.');
+      return;
+    }
+    for (const mv of moves) {
+      if (mv.action === 'unequip') entry(mv.hero, (st.snapshot[mv.hero] || {}).name || mv.hero, mv.slot, 'unequip', gearItemDescr(mv.current), 'пусто', 'возвращаем по базе: лишнее снято');
+      else if (mv.action === 'equip') entry(mv.hero, (st.snapshot[mv.hero] || {}).name || mv.hero, mv.slot, 'equip', 'пусто', gearItemDescr(mv.target), 'возвращаем по базе: исходная вещь надета');
+      else if (mv.action === 'replace') entry(mv.hero, (st.snapshot[mv.hero] || {}).name || mv.hero, mv.slot, 'replace', gearItemDescr(mv.current), gearItemDescr(mv.target), 'возвращаем по базе: замена на исходную вещь');
+    }
+    st.journal = jrn;
+    st.expected = JSON.parse(JSON.stringify(st.snapshot));
+    st.phase = 'restored'; st.op = ''; st.reason = '';
+    st.progress = {pair:5, slot:0, move:0, sub:'возврат завершён'};
+    done('✅ Демо-возврат завершён: обе пятёрки сверены с базой, состояние «возврат завершён», журнал — ' + jrn.length + ' записей.');
+    return;
+  }
+}
 function gearOpen(){
   try {
     gearRenderAll();
@@ -2931,6 +3100,8 @@ function gearOpen(){
 function gearRenderAll(){
   const note = document.getElementById('gear-storage-note');
   if (note) note.style.display = gearIsReal() ? 'none' : '';
+  const demo = document.getElementById('gear-demo');
+  if (demo) demo.style.display = gearIsReal() ? 'none' : '';
   gearRenderLists(gearHeroes());
   const res = gearStateLoad();
   if (res && res.ok) gearRender(res.state, res.plan || []);

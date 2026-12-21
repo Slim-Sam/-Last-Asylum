@@ -7,6 +7,22 @@ const {JSDOM, VirtualConsole} = require('jsdom');
 
 const html = fs.readFileSync(path.join(__dirname, '../../asylum_helper_apk/assets/helper.html'), 'utf8');
 const data = fs.readFileSync(path.join(__dirname, '../../asylum_helper_apk/assets/helper_data.json'), 'utf8');
+// Герои для предпросмотра переодевания (по схеме getVerifiedHeroes): 5+5, у первого источник пустой слот Меча.
+function gearTestHeroes(){
+  const mk = (code, name, emptyTl) => ({
+    hero_code: code,
+    name: name,
+    slots: ['tl','bl','tr','br'].map((sk, idx) => {
+      if (emptyTl && idx === 0) return {slot_key: sk, equipped: false, rarity: 'EMPTY'};
+      return {slot_key: sk, equipped: true, rarity: (idx % 2 ? 'UR' : 'MR'), level: 40 + idx,
+              bm: 100000 + Number(code.slice(1)) * 10 + idx, item_name_ru: 'Вещь ' + sk};
+    })
+  });
+  const out = [];
+  for (let i = 1; i <= 5; i++) out.push(mk('H0' + i, 'Источник ' + i, i === 1));
+  for (let i = 6; i <= 10; i++) out.push(mk('H' + i, 'Получатель ' + i, false));
+  return out;
+}
 let saved = '';
 let oldResolutionCalls = 0;
 const uiErrors = [];
@@ -221,6 +237,72 @@ assert(!doc.getElementById('acc-fresh-line').textContent.includes('26'));
 w.renderCl();
 assert(!w.isOwned('Эш'), 'manual checklist is not proof of ownership');
 assert(doc.getElementById('custhero'), 'manual checklist still works for an unread account');
+// Демо переодевания в предпросмотре: сохранение двух пятёрок, состояния, журнал, блокировки.
+w.AndroidHost.getVerifiedHeroes = () => JSON.stringify({ok:true, total_count:10, heroes: gearTestHeroes()});
+w.refreshVerifiedHeroes();
+w.gearRenderAll();
+assert.notStrictEqual(doc.getElementById('gear-demo').style.display, 'none', 'демо-панель видна только в предпросмотре');
+const gkey = 'helper_gear_rotation_v1';
+const gst = () => JSON.parse(w.localStorage.getItem(gkey));
+for (let i = 1; i <= 5; i++) {
+  doc.getElementById('gear-src-' + i).value = 'H0' + i;
+  doc.getElementById('gear-dst-' + i).value = 'H' + (i + 5);
+}
+w.gearSave();
+assert.strictEqual(gst().phase, 'ready', 'после сохранения — «готово», снимок на месте');
+assert.strictEqual(gst().config.sources.length, 5);
+w.gearDemo('transfer');
+assert.strictEqual(gst().phase, 'transferring', 'демо-перенос стартовал');
+w.gearDemo('transfer');
+{
+  const s = gst();
+  assert.strictEqual(s.phase, 'transferred', 'демо-перенос завершён');
+  assert(s.journal.length >= 30, 'журнал переноса: ' + s.journal.length + ' записей');
+  assert(s.journal.some(j => j.action === 'skip'), 'пустой слот-источник пропущен в журнале');
+  assert(s.journal.some(j => j.action === 'replace' && j.before && j.before !== 'пусто'), 'вытесненная вещь отражена в журнале');
+  assert.notDeepStrictEqual(s.expected, s.snapshot, 'ожидание после переноса отличается от снимка');
+}
+w.gearDemo('transfer');
+assert.match(doc.getElementById('gear-demo-msg').textContent, /перенос уже выполнен/, 'повторный перенос блокируется');
+w.gearDemo('restore');
+assert.strictEqual(gst().phase, 'restoring', 'демо-возврат стартовал');
+w.gearDemo('restore');
+{
+  const s = gst();
+  assert.strictEqual(s.phase, 'restored', 'демо-возврат завершён');
+  assert(s.journal.length > 0, 'журнал возврата непуст');
+  assert.deepStrictEqual(s.expected, s.snapshot, 'после возврата ожидание = снимку базы');
+}
+w.gearDemo('restore');
+assert.match(doc.getElementById('gear-demo-msg').textContent, /уже возвращена/, 'повторный возврат блокируется');
+// Стоп-ветки: прерванный перенос блокирует возврат; прерванный возврат блокирует новый перенос.
+w.gearDemo('reset');
+assert.strictEqual(gst().phase, 'ready');
+w.gearDemo('transfer');
+w.gearDemo('stop');
+{
+  const s = gst();
+  assert.strictEqual(s.phase, 'stopped');
+  assert.strictEqual(s.op, 'transfer');
+}
+w.gearDemo('restore');
+assert.match(doc.getElementById('gear-demo-msg').textContent, /перенос был прерван/, 'возврат без завершённого переноса запрещён');
+w.gearDemo('transfer');
+w.gearDemo('restore');
+assert.match(doc.getElementById('gear-demo-msg').textContent, /перенос ещё выполняется/, 'возврат во время переноса рано');
+w.gearDemo('transfer');
+w.gearDemo('restore');
+w.gearDemo('stop');
+{
+  const s = gst();
+  assert.strictEqual(s.phase, 'stopped');
+  assert.strictEqual(s.op, 'restore');
+}
+w.gearDemo('transfer');
+assert.match(doc.getElementById('gear-demo-msg').textContent, /возврат был прерван/, 'новый перенос при прерванном возврате запрещён');
+w.gearDemo('restore');
+w.gearDemo('restore');
+assert.strictEqual(gst().phase, 'restored', 'повторный запуск возврата после остановки доводит до конца');
 w.AndroidHost.getVerifiedHeroes=()=>JSON.stringify({ok:true,heroes:[{name:'Марлена',cnn_inspected:true,bm:'123',squad:'1',squad_source:'hero_inspector'}]});
 w.switchTab('scripts');
 const oldTimeout=w.setTimeout;
