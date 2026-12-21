@@ -61,7 +61,7 @@ const sectionOf = id => doc.getElementById(id).closest('main > section').id;
 for (const id of ['cnn-heroes-list','hero-search','hero-cls-filter','squad-view','acc-fresh-line','pb','ph','pt','cal','s-guide','cnn-scan-summary']) {
   assert.strictEqual(sectionOf(id),'s-map',id+' belongs to profile');
 }
-for (const id of ['hero-script-cleanup','script-settings-status','recognition-auto-mode','upload-settings-button','updbtn','equipment-test-result']) {
+for (const id of ['hero-script-cleanup','script-settings-status','recognition-auto-mode','upload-settings-button','updbtn','equipment-test-result','sets-storage-note','sets-list','sets-editor','sets-status','sets-source','sets-order','sets-available']) {
   assert.strictEqual(sectionOf(id),'s-settings',id+' belongs to settings');
 }
 for (const id of ['scripts-list','decision-report-list','decision-report-content']) {
@@ -121,6 +121,44 @@ w.onUpdateStatus('Обновлений нет',false,false);
 assert.strictEqual(doc.getElementById('updbtn').disabled,false);
 doc.querySelector('#scripts-list [onclick="window.triggerGoToGame()"]').click();
 assert.strictEqual(gameCalls,1,'script entry still opens game via native bridge');
+// Наборы скриптов: создание/порядок/источник в интерфейсе; запуска здесь нет — он только на плашке.
+{
+  const note = doc.getElementById('sets-storage-note');
+  assert.strictEqual(note.style.display, '', 'без моста видна пометка «только в этом браузере»');
+  assert.match(doc.getElementById('sets-source-wrap').textContent, /Источник «Обход города»/);
+  assert.match(doc.getElementById('sets-list').textContent, /Наборов ещё нет/);
+  doc.getElementById('sets-add').click();
+  const ed = doc.getElementById('sets-editor');
+  assert.strictEqual(ed.style.display, '', 'редактор открылся');
+  doc.getElementById('sets-title').value = 'Ночной обход';
+  let avail = doc.querySelectorAll('#sets-available button');
+  assert.ok(avail.length >= 2, 'пул скриптов для добавления: ' + avail.length);
+  avail[0].click();
+  avail = doc.querySelectorAll('#sets-available button');
+  avail[0].click();
+  assert.strictEqual(doc.querySelectorAll('#sets-order .sets-orow').length, 2, 'два скрипта в порядке');
+  doc.querySelectorAll('#sets-order .sets-orow button')[1].click(); // ▼ первого ряда
+  doc.getElementById('sets-save').click();
+  const rows = doc.querySelectorAll('#sets-list .sets-row');
+  assert.strictEqual(rows.length, 1, 'набор в списке');
+  assert.match(rows[0].textContent, /Ночной обход/);
+  assert.match(rows[0].textContent, /· 2 скр\./, 'счётчик скриптов в строке');
+  assert.strictEqual(ed.style.display, 'none', 'редактор закрылся после сохранения');
+  assert.match(doc.getElementById('sets-status').textContent, /Запуск — на плашке/);
+  const srcBtns = doc.querySelectorAll('#sets-source button');
+  assert.strictEqual(srcBtns.length, 2, 'источник: Авто + набор');
+  srcBtns[1].click();
+  assert.match(doc.querySelectorAll('#sets-source button')[1].textContent, /✓/, 'источник переключен на набор');
+  doc.querySelector('#sets-list .sets-row button').click(); // ✎
+  assert.strictEqual(ed.style.display, '', 'правка: редактор открылся');
+  assert.strictEqual(doc.getElementById('sets-title').value, 'Ночной обход', 'правка подставляет название');
+  doc.getElementById('sets-cancel').click();
+  assert.strictEqual(ed.style.display, 'none', 'отмена закрывает редактор');
+  doc.querySelectorAll('#sets-list .sets-row button')[1].click(); // ✕
+  assert.strictEqual(doc.querySelectorAll('#sets-list .sets-row').length, 0, 'набор удалён');
+  assert.match(doc.querySelectorAll('#sets-source button')[0].textContent, /Авто/, 'после удаления источник сброшен');
+  assert.ok(!doc.getElementById('sets-list').innerHTML.includes('\u25b6'), 'запуска в интерфейсе нет — только на плашке');
+}
 w.switchTab('map');
 doc.querySelector('[onclick="testEquipmentStorage()"]').click();
 assert.strictEqual(doc.getElementById('equipment-test-result').textContent, 'Тест пройден');

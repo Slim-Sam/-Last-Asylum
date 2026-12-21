@@ -846,6 +846,24 @@ nav button.on span{color:#3c556e;opacity:1}
       <div class="la-subnote">Снимки успешного героя удаляются уже во время обхода — как только на карточке подтверждён следующий герой; остальные успешные снимки — после завершения или остановки обхода. Для таблицы характеристик и навыков дополнительно требуется успешное завершение чтения героя. Ошибки и неподтверждённые шаги сохраняются для отчёта, текст и данные героев остаются. Без галочки — снимки не удаляются до отправки. Настройка действует со следующего запуска скрипта через «Скрипт ▼ → Обход героев» в игре.</div>
       <div id="script-settings-status" role="status" class="muted"></div>
       <div class="la-subnote" id="recognition-auto-mode" style="margin-top:12px">Разрешение модели экрана выбирается автоматически: если 96 × 128 не даёт уверенного ответа, Помощник проверяет тот же кадр на 144 × 192 и 192 × 256. Если дополнительные ответы противоречат друг другу, нажатия по ним не разрешаются; после согласованного ответа нужен новый подтверждающий кадр. Перезапускать обход и выбирать разрешение вручную не нужно.</div>
+      <div class="la-sheet-hdr" style="margin-top:16px"><span>Наборы скриптов</span><small>создание и порядок</small></div>
+      <div id="sets-storage-note" class="la-subnote" style="display:none">⚠ Наборы сохраняются <b>только в этом браузере</b>: здесь нет подключения к хранилищу Помощника. В приложении они сохраняются в локальное хранилище Помощника (общее с плашкой) и остаются после закрытия.</div>
+      <div class="la-subnote" id="sets-source-wrap">Источник «Обход города»: <span id="sets-source"></span></div>
+      <div id="sets-list" style="margin-top:6px"></div>
+      <button type="button" class="act gray" id="sets-add" onclick="setsEditorOpen()">＋ Создать набор</button>
+      <div id="sets-editor" style="display:none; margin-top:8px; border-top:1px solid #334155; padding-top:8px">
+        <div class="row">
+          <input id="sets-title" maxlength="60" placeholder="Название набора">
+          <button type="button" class="act gray" id="sets-cancel" onclick="setsEditorClose()">Отмена</button>
+        </div>
+        <div class="la-subnote" id="sets-order-label">Порядок выполнения (▲▼ — порядок, ✕ — убрать):</div>
+        <div id="sets-order"></div>
+        <div class="la-subnote">Добавить скрипт:</div>
+        <div id="sets-available"></div>
+        <button type="button" class="act green" id="sets-save" onclick="setsEditorSave()" style="margin-top:6px">💾 Сохранить набор</button>
+      </div>
+      <div id="sets-status" role="status" class="muted"></div>
+      <div class="la-subnote">Набор запускается на плашке: «Скрипт ▼» → «🧩 Наборы скриптов» → ▶. Здесь — только создание, порядок и источник обхода города.</div>
     </div>
     <div class="la-sheet" id="storage-diagnostics">
       <div class="la-sheet-hdr"><span>Служебная диагностика</span><small>хранилище</small></div>
@@ -871,7 +889,7 @@ nav button.on span{color:#3c556e;opacity:1}
         <div><b>Вернуть экипировку по базе</b><div class="muted">Возврат обеих пятёрок по записям базы после завершённого переноса</div></div>
         <button type="button" class="act gray" onclick="gearOpen()">Состояние</button>
       </div>
-      <p class="muted">Запуск обоих: на плашке «Скрипт ▼» → кнопка скрипта, либо добавь скрипт в набор («Наборы скриптов») — набор выполняет скрипты строго по порядку. Создание или выбор набора само по себе переодевание не запускает: только явное включение скрипта в набор и запуск.</p>
+      <p class="muted">Запуск обоих: на плашке «Скрипт ▼» → кнопка скрипта, либо добавь скрипт в набор — раздел «Наборы скриптов» в Настройках скриптов (создание и порядок здесь, запуск — на плашке); набор выполняет скрипты строго по порядку. Создание или выбор набора само по себе переодевание не запускает: только явное включение скрипта в набор и запуск.</p>
       <button type="button" class="act gray" onclick="switchTab('settings')">Настройки скриптов</button>
     </div>
 
@@ -3289,7 +3307,215 @@ function gearRenderAll(){
     if (st) st.innerHTML = '⚠ ' + esc(res.error || 'состояние не прочитано');
   }
 }
+
+/* Наборы скриптов (21.12): создание/порядок/источник здесь; запуск — только на плашке.
+   На устройстве мост scriptSets* пишет в общий с плашкой script_settings; в предпросмотре
+   (моста нет) — localStorage с честной пометкой «только в этом браузере». */
+const SETS_POOL_FALLBACK = [
+  {id:'city_sweep',title:'Обход города'},{id:'city_profile',title:'Профиль (VIP, аватар, общий БМ)'},
+  {id:'city_temple',title:'Храм'},{id:'city_hall',title:'Зал чести'},{id:'city_res',title:'Резиденция'},
+  {id:'city_sanct',title:'Святилище'},{id:'city_lord',title:'Статуя лорда'},{id:'city_relics',title:'Зал реликвий'},
+  {id:'city_crow',title:'Гнездо ворона'},{id:'city_lab',title:'Лаборатория'},
+  {id:'gear_transfer',title:'Перенести экипировку'},{id:'gear_restore',title:'Вернуть экипировку по базе'}
+];
+let setsMem = null;
+let setsEdit = null;
+function setsNative(){
+  try { return !!(typeof AndroidHost !== 'undefined' && AndroidHost && typeof AndroidHost.scriptSetsLoad === 'function'); }
+  catch(e) { return false; }
+}
+function setsOrderOf(text){
+  try {
+    const t = (typeof text === 'string') ? JSON.parse(text) : text;
+    return (t && Array.isArray(t.steps) ? t.steps : []).filter(x => x && x.op === 'run' && x.id).map(x => x.id);
+  } catch(e) { return []; }
+}
+function setsTextOf(id, title, order){
+  return JSON.stringify({schema:6, id:id, title:title, version:1, steps:order.map(sid => ({op:'run', id:sid}))});
+}
+function setsLoad(){
+  if (setsMem) return setsMem;
+  const st = {sets: [], source: 'auto', native: setsNative()};
+  if (st.native) {
+    try {
+      const r = JSON.parse(AndroidHost.scriptSetsLoad());
+      if (r && r.ok) {
+        st.sets = (r.sets || []).map(o => ({id: o.id, title: o.title, order: setsOrderOf(o.text)}));
+        st.source = r.source || 'auto';
+      } else { st.native = false; }
+    } catch(e) { st.native = false; }
+  }
+  if (!st.native) {
+    try {
+      const raw = localStorage.getItem('scriptSets');
+      if (raw) { const p = JSON.parse(raw); st.sets = p.sets || []; st.source = p.source || 'auto'; }
+    } catch(e) {}
+  }
+  if (st.source !== 'auto' && !st.sets.some(x => x.id === st.source)) st.source = 'auto';
+  setsMem = st;
+  return st;
+}
+function setsPersist(cb){
+  const st = setsMem;
+  if (st.native) {
+    try {
+      const payload = st.sets.map(x => ({id: x.id, title: x.title, text: setsTextOf(x.id, x.title, x.order)}));
+      const r = JSON.parse(AndroidHost.scriptSetsSave(JSON.stringify(payload), st.source));
+      if (r && r.ok) { cb(true, ''); return; }
+      cb(false, (r && r.error) || 'нет ответа хранилища');
+    } catch(e) { cb(false, String(e)); }
+    return;
+  }
+  try { localStorage.setItem('scriptSets', JSON.stringify({sets: st.sets, source: st.source})); cb(true, ''); }
+  catch(e) { cb(false, String(e)); }
+}
+function setsFail(err){
+  setsMem = null; setsLoad(); setsRender();
+  setsStatus('Не удалось сохранить: ' + err);
+}
+function setsStatus(msg){
+  const el = document.getElementById('sets-status');
+  if (el) el.textContent = msg || '';
+}
+function setsPool(){
+  try {
+    if (setsNative()) {
+      const r = JSON.parse(AndroidHost.scriptList());
+      if (r && r.ok && Array.isArray(r.scripts) && r.scripts.length) return r.scripts;
+    }
+  } catch(e) {}
+  const base = SETS_POOL_FALLBACK.slice();
+  setsLoad().sets.forEach(x => { if (!base.some(b => b.id === x.id)) base.push({id: x.id, title: x.title}); });
+  return base;
+}
+function setsRender(){
+  const st = setsLoad();
+  const note = document.getElementById('sets-storage-note');
+  if (note) note.style.display = st.native ? 'none' : '';
+  const src = document.getElementById('sets-source');
+  if (src) {
+    const opts = [['auto', 'Авто (как раньше)']].concat(st.sets.map(x => [x.id, x.title]));
+    src.innerHTML = opts.map(o =>
+      '<button type="button" class="act ' + (st.source === o[0] ? 'green' : 'gray') + '" data-src="' + esc(o[0]) +
+      '" onclick="setsPickSource(this)">' + esc(o[1]) + (st.source === o[0] ? ' ✓' : '') + '</button>').join(' ');
+  }
+  const list = document.getElementById('sets-list');
+  if (list) {
+    list.innerHTML = st.sets.length ? st.sets.map(x =>
+      '<div class="sets-row" data-id="' + esc(x.id) + '" style="display:flex;gap:6px;align-items:center;margin-top:4px">' +
+      '<span style="flex:1;min-width:0">' + esc(x.title) + ' <span class="muted">· ' + x.order.length + ' скр.</span></span>' +
+      '<button type="button" class="act gray" onclick="setsEditorEdit(this)" title="Изменить">✎</button>' +
+      '<button type="button" class="act gray" onclick="setsDelete(this)" title="Удалить">✕</button></div>').join('')
+      : '<div class="la-subnote">Наборов ещё нет — жми «＋ Создать набор».</div>';
+  }
+}
+function setsPickSource(btn){
+  const st = setsMem || setsLoad();
+  st.source = btn.getAttribute('data-src');
+  setsPersist(ok => {
+    if (!ok) { setsFail('источник'); return; }
+    setsRender(); setsStatus('Источник «Обход города» сохранён');
+  });
+}
+function setsEditorOpen(){
+  setsEdit = {id: null, title: '', order: []};
+  setsEditorShow();
+}
+function setsEditorEdit(btn){
+  const row = btn.closest('.sets-row');
+  const id = row ? row.getAttribute('data-id') : '';
+  const rec = setsLoad().sets.find(x => x.id === id);
+  if (!rec) return;
+  setsEdit = {id: rec.id, title: rec.title, order: rec.order.slice()};
+  setsEditorShow();
+}
+function setsEditorShow(){
+  const ed = document.getElementById('sets-editor');
+  if (!ed || !setsEdit) return;
+  document.getElementById('sets-title').value = setsEdit.title;
+  ed.style.display = '';
+  setsEditorRender();
+}
+function setsEditorClose(){
+  setsEdit = null;
+  const ed = document.getElementById('sets-editor');
+  if (ed) ed.style.display = 'none';
+}
+function setsEditorRender(){
+  if (!setsEdit) return;
+  const pool = setsPool();
+  const titleBy = {};
+  pool.forEach(x => { titleBy[x.id] = x.title; });
+  const ord = document.getElementById('sets-order');
+  if (ord) {
+    ord.innerHTML = setsEdit.order.length ? setsEdit.order.map((sid, i) =>
+      '<div class="sets-orow" style="display:flex;gap:4px;align-items:center;margin-top:2px">' +
+      '<button type="button" class="act gray" onclick="setsMove(' + i + ',-1)">▲</button>' +
+      '<button type="button" class="act gray" onclick="setsMove(' + i + ',1)">▼</button>' +
+      '<span style="flex:1;min-width:0">' + esc(titleBy[sid] || sid) + '</span>' +
+      '<button type="button" class="act gray" onclick="setsDrop(' + i + ')">✕</button></div>').join('')
+      : '<div class="la-subnote">Пока пусто — добавь скрипты ниже.</div>';
+  }
+  const avail = document.getElementById('sets-available');
+  if (avail) {
+    const rest = pool.filter(x => setsEdit.order.indexOf(x.id) < 0);
+    avail.innerHTML = rest.length ? rest.map(x =>
+      '<button type="button" class="act gray" style="display:block;width:100%;text-align:left;margin-top:2px" onclick="setsAppend(\'' +
+      esc(x.id) + '\')">＋ ' + esc(x.title) + '</button>').join('')
+      : '<div class="la-subnote">Все скрипты уже в наборе.</div>';
+  }
+}
+function setsAppend(sid){
+  if (setsEdit && setsEdit.order.indexOf(sid) < 0) { setsEdit.order.push(sid); setsEditorRender(); }
+}
+function setsDrop(i){
+  if (!setsEdit) return;
+  setsEdit.order.splice(i, 1);
+  setsEditorRender();
+}
+function setsMove(i, d){
+  if (!setsEdit) return;
+  const a = setsEdit.order, j = i + d;
+  if (j < 0 || j >= a.length) return;
+  const t = a[i]; a[i] = a[j]; a[j] = t;
+  setsEditorRender();
+}
+function setsEditorSave(){
+  if (!setsEdit) return;
+  const st = setsMem || setsLoad();
+  const title = String(document.getElementById('sets-title').value || '').trim().slice(0, 60);
+  if (!title) { setsStatus('Название набора пустое'); return; }
+  if (!setsEdit.order.length) { setsStatus('Сначала добавь скрипты в набор'); return; }
+  let id = setsEdit.id;
+  if (!id) {
+    id = 'set_' + Date.now().toString(36);
+    while (st.sets.some(x => x.id === id)) id = 'set_' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+  }
+  const rec = {id: id, title: title, order: setsEdit.order.slice()};
+  const idx = st.sets.findIndex(x => x.id === id);
+  if (idx >= 0) st.sets[idx] = rec; else st.sets.push(rec);
+  setsPersist(ok => {
+    if (!ok) { setsFail('набор «' + title + '»'); return; }
+    setsEditorClose(); setsRender();
+    setsStatus('Набор «' + title + '» сохранён (' + rec.order.length + ' скриптов). Запуск — на плашке.');
+  });
+}
+function setsDelete(btn){
+  const st = setsMem || setsLoad();
+  const row = btn.closest('.sets-row');
+  const id = row ? row.getAttribute('data-id') : '';
+  const rec = st.sets.find(x => x.id === id);
+  if (!rec) return;
+  st.sets = st.sets.filter(x => x.id !== id);
+  if (st.source === id) st.source = 'auto';
+  setsPersist(ok => {
+    if (!ok) { setsFail('удаление'); return; }
+    setsRender(); setsStatus('Набор «' + rec.title + '» удалён');
+  });
+}
+
 try { gearRenderAll(); } catch(e) { console.warn('gear init', e); }
+try { setsRender(); } catch(e) { console.warn('sets init', e); }
 </script>
 </body>
 </html>

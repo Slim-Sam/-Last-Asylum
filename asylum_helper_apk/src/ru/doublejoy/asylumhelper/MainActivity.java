@@ -341,6 +341,85 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Наборы скриптов (21.12): общий JSON с плашкой (script_settings: sets + city_sweep_source). */
+        @JavascriptInterface
+        public String scriptSetsLoad() {
+            try {
+                android.content.SharedPreferences p = getSharedPreferences("script_settings", 0);
+                JSONObject out = new JSONObject();
+                out.put("ok", true);
+                out.put("sets", new org.json.JSONArray(p.getString("sets", "[]")));
+                out.put("source", p.getString("city_sweep_source", "auto"));
+                return out.toString();
+            } catch (Exception e) {
+                try {
+                    return new JSONObject().put("ok", false).put("error", String.valueOf(e)).toString();
+                } catch (Exception e2) {
+                    return "{\"ok\":false}";
+                }
+            }
+        }
+
+        /**
+         * Полная запись наборов и источника обхода города. Каждый набор валидируется
+         * HelperScript.parse (схема 6, шаги run) — битый JSON не записывается.
+         */
+        @JavascriptInterface
+        public String scriptSetsSave(String setsJson, String source) {
+            try {
+                org.json.JSONArray arr = new org.json.JSONArray(setsJson == null ? "[]" : setsJson);
+                java.util.ArrayList<String> ids = new java.util.ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) return gearErr("набор " + (i + 1) + ": не объект");
+                    HelperScript parsed = HelperScript.parse(o.optString("text", ""), "набор");
+                    if (parsed == null || parsed.id == null || parsed.id.isEmpty()) {
+                        return gearErr("набор " + (i + 1) + ": нет id");
+                    }
+                    ids.add(parsed.id);
+                }
+                String src = (source == null || source.isEmpty()) ? "auto" : source;
+                if (!"auto".equals(src) && !ids.contains(src)) {
+                    return gearErr("источник обхода города не среди наборов");
+                }
+                android.content.SharedPreferences.Editor ed = getSharedPreferences("script_settings", 0).edit();
+                ed.putString("sets", arr.toString());
+                ed.putString("city_sweep_source", src);
+                ed.apply();
+                return new JSONObject().put("ok", true).toString();
+            } catch (Exception e) {
+                try {
+                    return new JSONObject().put("ok", false).put("error", String.valueOf(e)).toString();
+                } catch (Exception e2) {
+                    return "{\"ok\":false}";
+                }
+            }
+        }
+
+        /** Пул скриптов для редактора наборов: загруженные из GitHub + сами наборы игрока. */
+        @JavascriptInterface
+        public String scriptList() {
+            try {
+                org.json.JSONArray out = new org.json.JSONArray();
+                java.util.ArrayList<String> seen = new java.util.ArrayList<>();
+                for (HelperScript sc : RemoteScripts.available(MainActivity.this)) {
+                    out.put(new JSONObject().put("id", sc.id).put("title", sc.title));
+                    seen.add(sc.id);
+                }
+                for (HelperScript sc : ScriptSets.load(MainActivity.this)) {
+                    if (seen.contains(sc.id)) continue;
+                    out.put(new JSONObject().put("id", sc.id).put("title", sc.title));
+                }
+                return new JSONObject().put("ok", true).put("scripts", out).toString();
+            } catch (Exception e) {
+                try {
+                    return new JSONObject().put("ok", false).put("error", String.valueOf(e)).toString();
+                } catch (Exception e2) {
+                    return "{\"ok\":false}";
+                }
+            }
+        }
+
         @JavascriptInterface
         public String getVerifiedHeroes() {
             try {

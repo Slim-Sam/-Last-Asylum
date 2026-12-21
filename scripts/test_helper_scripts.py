@@ -68,10 +68,16 @@ def static_checks():
     # 17.12: наборы скриптов — источник обхода города и запуск набора
     assert 'HelperScript toRun=sc;' in lst and '"city_sweep".equals(sc.id)&&!"auto".equals(citySweepSource)' in lst, 'city sweep respects the configured source (auto or a set)'
     assert 'else if(menu==8)setsMenu(card);' in overlay and 'private void setsMenu(LinearLayout card)' in overlay, '«Наборы скриптов» menu exists'
-    assert 'ScriptSets.create(t,new ArrayList<>(setOrder))' in overlay, 'set editor saves an ordered set'
+    # 21.12: редактирование наборов переехало в интерфейс хелпера — на плашке только запуск
+    assert 'ScriptSets.create(' not in overlay and 'setEditor' not in overlay, 'set editing lives in the helper UI, not on the panel'
+    assert 'reloadCitySource()' in overlay and '"\\u25b6 "+s.title' in overlay, 'panel runs sets and re-reads the shared city source'
+    main = (ROOT / 'asylum_helper_apk/src/ru/doublejoy/asylumhelper/MainActivity.java').read_text(encoding='utf-8')
+    assert 'public String scriptSetsLoad()' in main and 'public String scriptSetsSave(String setsJson, String source)' in main, 'helper bridge reads/writes script_settings sets'
+    assert 'HelperScript.parse(o.optString(\"text\", \"\"), \"набор\")' in main, 'set text validated by HelperScript.parse before write'
+    assert 'public String scriptList()' in main, 'editor gets the script pool from the bridge'
     auto = overlay[overlay.index('private void autoMenu'):overlay.index('private boolean play(')]
     assert 'startOrStopScript' not in auto and 'startOrStopCnnSweep' not in auto and 'fetchScripts' not in auto, '«Ещё» has no script buttons'
-    assert overlay.count('startOrStopScript(') == 3 and overlay.count('RemoteScripts.available(') == 2, 'scripts start only from the «Скрипт» list and sets menu'
+    assert overlay.count('startOrStopScript(') == 3 and overlay.count('RemoteScripts.available(') == 1, 'scripts start only from the «Скрипт» list and sets menu'
     assert overlay.count('v->startOrStopCnnSweep()') == 1, 'hero sweep starts only from the «Скрипт» list (stop bar uses its own lambda)'
     # loader: private repo check, sha, schema validation; no raw.githubusercontent / arbitrary URLs
     assert 'ProfileUploader.checkPrivate(token)' in remote
