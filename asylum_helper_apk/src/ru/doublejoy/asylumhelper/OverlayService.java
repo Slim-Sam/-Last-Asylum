@@ -622,7 +622,7 @@ public class OverlayService extends Service {
      * GitHub) и с 16.12 «Король демонов» (пока только план состава и вещей). Чужие id в список не попадают.
      * Повторное нажатие на идущий — стоп.
      */
-    static final String[] SCRIPT_IDS={"city_sweep","city_profile","city_temple","city_hall","city_res","city_sanct","city_lord","city_relics","city_crow","city_lab"};
+    static final String[] SCRIPT_IDS={"city_sweep","city_profile","city_temple","city_hall","city_res","city_sanct","city_lord","city_relics","city_crow","city_lab","gear_transfer","gear_restore"};
     private void scriptList(LinearLayout card){
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(4);card.addView(box,bp);
         boolean runningCnn=cnnInspector!=null&&cnnInspector.running(),finishingCnn=cnnInspector!=null&&!runningCnn;

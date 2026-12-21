@@ -18,9 +18,11 @@ final class DigitOcr {
 
     private DigitOcr() {}
 
-    /** Чернильность пикселя: mode 0 — жёлтая строка БМ, 1 — белые цифры статов. */
+    /** Чернильность пикселя: mode 0 — жёлтая строка БМ, 1 — белые цифры статов,
+     *  2 — строго белые, 3 — тёмно-синие цифры БМ в строках списка замены (запрос 19.12). */
     private static boolean ink(int mode, int r, int g, int b) {
         if (mode == 0) return r >= 200 && g >= 145 && b <= g - 55 && r >= g;
+        if (mode == 3) return r <= 140 && b >= r && (b - r) >= 10;
         // строго белое: «Lv.N» реликвий — светло-голубой фон SR (185,216,237) и сиреневый SSR не попадают
         if (mode == 2) return r >= 205 && g >= 205 && b >= 205 && Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) <= 30;
         return r >= 185 && g >= 185 && b >= 185 && Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) <= 45;

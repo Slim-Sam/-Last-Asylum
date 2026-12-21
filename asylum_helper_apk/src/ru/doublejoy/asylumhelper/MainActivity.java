@@ -14,6 +14,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.util.AtomicFile;
 import java.io.ByteArrayInputStream;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import android.widget.Toast;
 
@@ -264,6 +265,80 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getScans() {
             try{return ProfileUploader.pendingNames(MainActivity.this).toString();}catch(Exception e){return "null";}
+        }
+
+        /** Настройки и состояние переодевания (19.12): общий файл «script_settings» с плашкой. */
+        @JavascriptInterface
+        public String gearRotationLoad() {
+            try {
+                JSONObject out = new JSONObject();
+                JSONObject st = GearRotationStore.load(MainActivity.this);
+                out.put("ok", true);
+                out.put("state", st == null ? JSONObject.NULL : st);
+                if (st != null) {
+                    JSONObject cfg = st.optJSONObject("config");
+                    JSONObject snap = st.optJSONObject("snapshot");
+                    out.put("plan", HeroGearRotationPlan.transferPlan(cfg, snap));
+                } else {
+                    out.put("plan", new org.json.JSONArray());
+                }
+                return out.toString();
+            } catch (Exception e) {
+                try {
+                    return new JSONObject().put("ok", false).put("error", String.valueOf(e)).toString();
+                } catch (Exception e2) {
+                    return "{\"ok\":false}";
+                }
+            }
+        }
+
+        /**
+         * Сохранение двух пятёрок: валидация (ровно пять, без повторов и пересечений), снимок
+         * исходного состояния из базы и состояние «готово». Ошибка возвращается с причиной.
+         */
+        @JavascriptInterface
+        public String gearRotationSave(String sourcesJson, String recipientsJson) {
+            try {
+                JSONObject old = GearRotationStore.load(MainActivity.this);
+                if (old != null) {
+                    String ph = old.optString("phase", "");
+                    if (HeroGearRotationPlan.PH_TRANSFERRING.equals(ph)
+                            || HeroGearRotationPlan.PH_RESTORING.equals(ph)) {
+                        return gearErr("операция переодевания выполняется — дождись завершения или останови её (запуск прерванного скрипта пометит его остановленным)");
+                    }
+                }
+                JSONObject cfg = new JSONObject();
+                cfg.put("sources", new JSONArray(sourcesJson));
+                cfg.put("recipients", new JSONArray(recipientsJson));
+                JSONObject heroesUi = ProfileDb.get(MainActivity.this).verifiedHeroesUiJson();
+                String bad = HeroGearRotationPlan.validateConfig(cfg, heroesUi);
+                if (bad != null) return gearErr(bad);
+                JSONObject snap;
+                try {
+                    snap = HeroGearRotationPlan.buildSnapshot(cfg, heroesUi);
+                } catch (IllegalArgumentException e) {
+                    return gearErr(e.getMessage());
+                }
+                JSONObject state = HeroGearRotationPlan.newState(cfg, snap);
+                if (!GearRotationStore.save(MainActivity.this, state)) {
+                    return gearErr("не удалось сохранить настройки в хранилище Помощника");
+                }
+                JSONObject out = new JSONObject();
+                out.put("ok", true);
+                out.put("state", state);
+                out.put("plan", HeroGearRotationPlan.transferPlan(cfg, snap));
+                return out.toString();
+            } catch (Exception e) {
+                return gearErr("сбой сохранения: " + e);
+            }
+        }
+
+        private String gearErr(String msg) {
+            try {
+                return new JSONObject().put("ok", false).put("error", msg).toString();
+            } catch (Exception e) {
+                return "{\"ok\":false}";
+            }
         }
 
         @JavascriptInterface

@@ -1,0 +1,17 @@
+{
+  "description": "Кадры записи 07.12 (helper_data, коммит b1806d9, heroes_marlena_stats) для читателя переодевания: диалог «Экипировать снаряжение» с «Удалить/Заменить» и список замены с четырьмя строками. 720x1280.",
+  "frames": {
+    "gear_dialog": {
+      "file": "gear_dialog_0712.png",
+      "sha256": "3a4560348bd6c1810eee014764ef990803e4af42336d666f111be2fa05eba5f8",
+      "source": "videos/heroes_marlena_stats_1796651784994_9b01fc77.mp4 @4s",
+      "shows": "Меч (UR) Уровень 20/44, БМ 72,639; красная «Удалить», синяя «Заменить»"
+    },
+    "gear_list": {
+      "file": "gear_list_0712.png",
+      "sha256": "647e59cabbcd31e4e85f98de61044c3f50a0cc77fc2f2995626173f7629dcc13",
+      "source": "videos/heroes_marlena_stats_1796651807415_73daf35d.mp4 @10s",
+      "shows": "текущий Меч (UR) Lv.10 БМ 49,337; строки: UR Lv.60 324,827 / UR Lv.44 135,870 / UR Lv.44 133,993 / UR Lv.44 (БМ обрезан)"
+    }
+  }
+}

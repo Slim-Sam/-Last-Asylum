@@ -38,7 +38,13 @@ final class HelperScript {
      * их по порядку — один за другим. Это данные, не код: APK выполняет только известные шаги. Глубина вложенности
      * ограничена ({@link ScriptRunner#MAX_RUN_DEPTH}), циклы отклоняются.
      */
-    static final int SCHEMA = 6;
+    /**
+     * 7 (19.12) — шаги gear_transfer / gear_restore: «Перенести экипировку» и «Вернуть экипировку
+     * по базе» выполняются отдельным исполнителем ({@link GearRotationExecutor}) со сверкой каждого
+     * кадра. APK 1.0.75 знает схему 6 и такой скрипт отклонит («обнови APK»), оставив встроенные
+     * скрипты без изменений.
+     */
+    static final int SCHEMA = 7;
     static final int MAX_BYTES = 64 * 1024;
     static final int MAX_STEPS = 60;
     /** Верхняя оценка числа жестов/снимков за прогон: защита от бесконечного обхода. */
@@ -81,6 +87,7 @@ final class HelperScript {
             if (schema < 4 && "profile".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": profile — только в схеме 4");
             if (schema < 5 && "visit".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": visit — только в схеме 5");
             if (schema < 6 && "run".equals(st.optString("op"))) throw new IllegalArgumentException("шаг " + (i + 1) + ": run — только в схеме 6 (наборы скриптов)");
+            if (schema < 7 && ("gear_transfer".equals(st.optString("op")) || "gear_restore".equals(st.optString("op")))) throw new IllegalArgumentException("шаг " + (i + 1) + ": переодевание — только в схеме 7 (обнови APK)");
             try { actions += validateStep(st); }
             catch (IllegalArgumentException e) { throw new IllegalArgumentException("шаг " + (i + 1) + ": " + e.getMessage()); }
         }
@@ -162,6 +169,11 @@ final class HelperScript {
                 if (!rid.matches(ID_RE)) throw new IllegalArgumentException("run.id: [a-z0-9_], до 40 символов");
                 return 1;
             }
+            // 19.12: переодевание героев — исполняет GearRotationExecutor, не набор жестов;
+            // верхняя оценка жестов (1200) укладывается в MAX_ACTIONS, схема — только 7.
+            case "gear_transfer":
+            case "gear_restore":
+                return 1200;
             default:
                 throw new IllegalArgumentException("неизвестный шаг «" + op + "»");
         }

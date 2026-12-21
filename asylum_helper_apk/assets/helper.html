@@ -827,13 +827,33 @@ nav button.on span{color:#3c556e;opacity:1}
   <!-- ==================== СКРИПТЫ ==================== -->
   <section id="s-scripts" aria-label="Скрипты">
     <div class="la-sheet" id="scripts-list" style="margin-bottom:14px">
-      <div class="la-sheet-hdr"><span>Скрипты</span><small>1 доступен</small></div>
+      <div class="la-sheet-hdr"><span>Скрипты</span><small>3 доступен</small></div>
       <div class="plate-top">
         <div><b>Скрипт → Обход героев</b><div class="muted">Обход героев, характеристик, навыков и снаряжения</div></div>
         <button type="button" class="act" onclick="window.triggerGoToGame()">В игру</button>
       </div>
       <p class="muted">Запуск: «В игру» → на плашке Помощника «Скрипт ▼» → «Обход героев». Переход в игру сам по себе не запускает обход.</p>
+      <div class="plate-top">
+        <div><b>Перенести экипировку</b><div class="muted">Пять источников → пять получателей, пары по порядку списков, четыре слота каждого героя</div></div>
+        <button type="button" class="act" onclick="gearOpen()">Настроить</button>
+      </div>
+      <div class="plate-top">
+        <div><b>Вернуть экипировку по базе</b><div class="muted">Возврат обеих пятёрок по записям базы после завершённого переноса</div></div>
+        <button type="button" class="act gray" onclick="gearOpen()">Состояние</button>
+      </div>
+      <p class="muted">Запуск обоих: на плашке «Скрипт ▼» → кнопка скрипта, либо добавь скрипт в набор («Наборы скриптов») — набор выполняет скрипты строго по порядку. Создание или выбор набора само по себе переодевание не запускает: только явное включение скрипта в набор и запуск.</p>
       <button type="button" class="act gray" onclick="switchTab('settings')">Настройки скриптов</button>
+    </div>
+
+    <div class="la-sheet" id="gear-rotation" style="margin-bottom:14px">
+      <div class="la-sheet-hdr"><span>Переодевание героев</span><small>две пятёрки · пары 1→1…5→5</small></div>
+      <div id="gear-status" role="status" class="muted">Состояние не прочитано</div>
+      <div id="gear-storage-note" class="la-subnote" style="display:none">⚠ Настройки сохраняются <b>только в этом браузере</b>: здесь нет подключения к хранилищу Помощника. В приложении они сохраняются в локальное хранилище Помощника (общее с плашкой) и остаются после закрытия.</div>
+      <div id="gear-lists" style="margin-top:8px"></div>
+      <div id="gear-heroes-note" class="la-subnote"></div>
+      <button class="act green" id="gear-save" onclick="gearSave()">Сохранить и построить план</button>
+      <div id="gear-plan" style="margin-top:8px"></div>
+      <div class="la-subnote">Пустой слот-источник пропускается; вещь получателя при замене остаётся в инвентаре игры. До первого жеста Помощник осматривает всех десяти героев и сверяет каждый слот с сохранённым снимком; любое расхождение, неоднозначная строка списка или неожиданное окно — немедленный стоп с причиной, без повторов. Повторный перенос и возврат без завершённого переноса блокируются. После прерывания автоматически ничего не продолжается — нужен новый запуск и осмотр.</div>
     </div>
 
     <div class="la-sheet" id="script-reports">
@@ -2659,6 +2679,267 @@ if (ov) ov.onclick = window.triggerGoToGame;
 ovSync();
 
 restoreProfile();
+
+/* ---------- Переодевание героев (19.12): настройки двух пятёрок, план, состояние ----------
+   На Android сохранение идёт мостом AndroidHost в общее хранилище «script_settings»
+   (авторитет — HeroGearRotationPlan в APK); в браузере — только localStorage с честной пометкой. */
+const GEAR_LS_KEY = 'helper_gear_rotation_v1';
+function gearIsReal(){ try { return typeof AndroidHost !== 'undefined' && typeof AndroidHost.gearRotationSave === 'function'; } catch(e){ return false; } }
+function gearHeroes(){
+  try {
+    let hs = (typeof VERIFIED_DB !== 'undefined' && Array.isArray(VERIFIED_DB.heroes) && VERIFIED_DB.heroes.length)
+      ? VERIFIED_DB.heroes : null;
+    if (!hs) { const raw = AH.getVerifiedHeroes ? AH.getVerifiedHeroes() : ''; const o = JSON.parse(raw || '{}'); hs = (o && o.heroes) || []; }
+    return hs;
+  } catch(e) { return []; }
+}
+function gearHeroKey(h){ return String((h && h.hero_code) || '').trim() || String((h && h.name) || '').trim(); }
+function gearSlotName(k){ return ({tl:'Меч',bl:'Наручи',tr:'Броня',br:'Сапоги'})[k] || k; }
+function gearItemDescr(it){
+  if (!it) return '';
+  if (it.state === 0) return 'пусто';
+  if (it.state === 2) return 'неизвестно';
+  let s = (it.item ? it.item + ' ' : '') + (it.rarity || '?') + ' ' + (it.level != null ? it.level : '?');
+  if (it.bm) s += ' · БМ ' + it.bm;
+  return s;
+}
+/* Валидация: ровно пять + пять, все из базы, без повторов и пересечений (как в HeroGearRotationPlan). */
+function gearValidate(src, dst, heroes){
+  if (!Array.isArray(src) || !Array.isArray(dst)) return 'нужны два списка по пять героев';
+  if (src.length !== 5 || dst.length !== 5) return 'нужно ровно 5 источников и 5 получателей (сейчас ' + src.length + ' и ' + dst.length + ')';
+  const known = {};
+  heroes.forEach(h => { const k = gearHeroKey(h); if (k && !(k in known)) known[k] = h; });
+  if (!Object.keys(known).length) return 'в базе нет прочитанных героев — сначала обход героев';
+  const lists = [src, dst], names = ['источники', 'получатели'];
+  for (let l = 0; l < 2; l++) {
+    const seen = {};
+    for (let i = 0; i < 5; i++) {
+      const k = String(lists[l][i] || '');
+      if (!k) return names[l] + ': место ' + (i + 1) + ' не заполнено';
+      if (!(k in known)) return names[l] + ': «' + k + '» не найден в базе прочитанных героев';
+      if (k in seen) return names[l] + ': герой повторяется (места ' + (seen[k] + 1) + ' и ' + (i + 1) + ') — пары должны быть однозначны';
+      seen[k] = i;
+    }
+  }
+  for (const k of src) if (dst.indexOf(k) >= 0) return 'герой «' + gearItemName(known[k]) + '» и в источниках, и в получателях — такая схема небезопасна';
+  return null;
+}
+function gearItemName(h){ return h ? String(h.name || '') : ''; }
+/* Снимок из прочитанных героев: непрочитанный слот — отказ, а не «пусто». */
+function gearSnapshot(src, dst, heroes){
+  const byKey = {};
+  heroes.forEach(h => { const k = gearHeroKey(h); if (k && !(k in byKey)) byKey[k] = h; });
+  const snap = {};
+  const keys = src.concat(dst);
+  for (const k of keys) {
+    const h = byKey[k];
+    if (!h) throw new Error('герой «' + k + '» исчез из базы');
+    const arr = Array.isArray(h.slots) ? h.slots : [];
+    const bySlot = {};
+    arr.forEach(sl => { if (sl && sl.slot_key) bySlot[sl.slot_key] = sl; });
+    const slots = [];
+    for (const sk of ['tl','bl','tr','br']) {
+      const raw = bySlot[sk];
+      if (!raw) throw new Error((h.name || k) + ': слот «' + gearSlotName(sk) + '» не прочитан в базе');
+      const eq = raw.equipped === true || (raw.rarity && raw.rarity !== 'EMPTY');
+      if (!eq) { slots.push({state:0, slot:sk}); continue; }
+      const rarity = String(raw.rarity || ''), level = (raw.level != null ? raw.level : -1), bm = (raw.bm || 0);
+      if (!rarity || rarity === 'EMPTY' || level < 0 || !bm) {
+        throw new Error((h.name || k) + ': слот «' + gearSlotName(sk) + '» — вещь без подтверждённых признаков (редкость/уровень/БМ)');
+      }
+      slots.push({state:1, slot:sk, rarity:rarity, level:level, bm:bm, item:String(raw.item_name_ru || '')});
+    }
+    snap[k] = {name: String(h.name || ''), slots: slots};
+  }
+  return snap;
+}
+function gearSlotState(snap, hero, slot){
+  const h = snap[hero];
+  if (!h || !Array.isArray(h.slots)) return null;
+  const i = ['tl','bl','tr','br'].indexOf(slot);
+  return i >= 0 ? h.slots[i] : null;
+}
+/* План переноса: пары 1→1…5→5, слоты Меч/Наручи/Броня/Сапоги (зеркало HeroGearRotationPlan.transferPlan). */
+function gearTransferPlan(cfg, snap){
+  const out = [];
+  for (let p = 0; p < 5; p++) {
+    const sk = cfg.sources[p], dk = cfg.recipients[p];
+    for (const slot of ['tl','bl','tr','br']) {
+      const s = gearSlotState(snap, sk, slot), d = gearSlotState(snap, dk, slot);
+      const mv = {pair:p+1, src:sk, src_name:(snap[sk]||{}).name||sk, dst:dk, dst_name:(snap[dk]||{}).name||dk,
+                  slot:slot, slot_name:gearSlotName(slot)};
+      if (!s || !d || s.state === 2 || d.state === 2) { mv.action = 'blocked'; mv.reason = 'исходное состояние слота не подтверждено'; }
+      else if (s.state === 0) { mv.action = 'skip'; mv.reason = 'слот-источник пуст'; }
+      else { mv.action = 'move'; mv.item = s; mv.displaced = (d.state === 1 ? d : null); }
+      out.push(mv);
+    }
+  }
+  return out;
+}
+function gearPhaseText(state){
+  if (!state) return {transfer:'настройки не сохранены', restore:'—'};
+  const ph = String(state.phase || ''), op = String(state.op || ''), reason = String(state.reason || '');
+  let t;
+  if (ph === 'transferring') t = 'перенос выполняется…';
+  else if (ph === 'transferred') t = 'перенос завершён ✓';
+  else if (ph === 'restoring') t = 'возврат выполняется…';
+  else if (ph === 'restored') t = 'перенос выполнен, возврат завершён ✓';
+  else if (ph === 'stopped' && op === 'transfer') t = 'перенос остановлен: ' + (reason || 'без причины');
+  else if (ph === 'stopped' && op === 'restore') t = 'возврат остановлен: ' + (reason || 'без причины');
+  else t = 'готово к переносу (не выполнялся)';
+  let r;
+  if (ph === 'restored') r = 'возврат завершён ✓';
+  else if (ph === 'restoring') r = 'возврат выполняется…';
+  else if (ph === 'stopped' && op === 'restore') r = 'возврат остановлен: ' + (reason || 'без причины');
+  else if (ph === 'transferred') r = 'ожидает запуска — перенос завершён';
+  else if (ph === 'stopped' && op === 'transfer') r = 'заблокирован: возврат без завершённого переноса запрещён';
+  else r = 'не требуется — сначала перенос';
+  return {transfer:t, restore:r};
+}
+function gearStateLocal(){
+  try { const raw = localStorage.getItem(GEAR_LS_KEY); return raw ? JSON.parse(raw) : null; } catch(e) { return null; }
+}
+function gearStateLoad(){
+  if (gearIsReal()) {
+    try { const o = JSON.parse(AndroidHost.gearRotationLoad() || '{}'); return (o && o.ok) ? o : {ok:false, error:'не прочитано'}; } catch(e) { return {ok:false, error:String(e)}; }
+  }
+  const st = gearStateLocal();
+  if (!st) return {ok:true, state:null, plan:[]};
+  let plan = [];
+  try { plan = gearTransferPlan(st.config, st.snapshot); } catch(e) {}
+  return {ok:true, state:st, plan:plan, local:true};
+}
+function gearCollect(){
+  const src = [], dst = [];
+  for (let i = 1; i <= 5; i++) {
+    const a = document.getElementById('gear-src-' + i), b = document.getElementById('gear-dst-' + i);
+    src.push(a ? a.value : ''); dst.push(b ? b.value : '');
+  }
+  return {sources:src, recipients:dst};
+}
+function gearSave(){
+  const box = document.getElementById('gear-plan');
+  try {
+    const cfg = gearCollect();
+    const heroes = gearHeroes();
+    const bad = gearValidate(cfg.sources, cfg.recipients, heroes);
+    if (bad) { box.innerHTML = '<div class="la-subnote" style="color:#fca5a5">❌ ' + esc(bad) + '</div>'; return; }
+    let snap;
+    try { snap = gearSnapshot(cfg.sources, cfg.recipients, heroes); }
+    catch(e) { box.innerHTML = '<div class="la-subnote" style="color:#fca5a5">❌ ' + esc(e.message) + '</div>'; return; }
+    if (gearIsReal()) {
+      let res;
+      try { res = JSON.parse(AndroidHost.gearRotationSave(JSON.stringify(cfg.sources), JSON.stringify(cfg.recipients)) || '{}'); }
+      catch(e) { res = {ok:false, error:String(e)}; }
+      if (!res || !res.ok) { box.innerHTML = '<div class="la-subnote" style="color:#fca5a5">❌ ' + esc((res && res.error) || 'не сохранилось') + '</div>'; return; }
+      gearRender(res.state, res.plan || []);
+      box.insertAdjacentHTML('afterbegin', '<div class="la-subnote" style="color:#86efac">✅ Настройки и снимок сохранены в хранилище Помощника</div>');
+      return;
+    }
+    const state = {schema:1, config:cfg, snapshot:snap, expected:snap,
+      progress:{pair:0, slot:0, move:0, sub:''}, phase:'ready', op:'', reason:'', journal:[],
+      updated:Date.now(), browser_only:true};
+    try { localStorage.setItem(GEAR_LS_KEY, JSON.stringify(state)); }
+    catch(e) { box.innerHTML = '<div class="la-subnote" style="color:#fca5a5">❌ Браузер не даёт хранилище: ' + esc(e.message) + '</div>'; return; }
+    gearRender(state, gearTransferPlan(cfg, snap));
+    box.insertAdjacentHTML('afterbegin', '<div class="la-subnote" style="color:#fde68a">⚠ Сохранено только в браузере (см. пометку выше)</div>');
+  } catch(e) {
+    box.innerHTML = '<div class="la-subnote" style="color:#fca5a5">❌ ' + esc(String(e && e.message || e)) + '</div>';
+  }
+}
+function gearRenderLists(heroes){
+  const box = document.getElementById('gear-lists');
+  if (!box) return;
+  const usable = heroes.filter(h => Array.isArray(h.slots) && h.slots.length >= 4);
+  const hidden = heroes.length - usable.length;
+  const note = document.getElementById('gear-heroes-note');
+  if (note) {
+    note.textContent = hidden > 0
+      ? hidden + ' героев скрыты: у них не прочитаны все четыре слота снаряжения — сначала обход героев.'
+      : '';
+  }
+  if (!usable.length) {
+    box.innerHTML = '<div class="la-subnote">Нет героев с полностью прочитанным снаряжением — запусти «Обход героев» на плашке.</div>';
+    return;
+  }
+  const opts = h => '<option value="' + esc(gearHeroKey(h)) + '">' + esc(h.name || gearHeroKey(h))
+    + (h.bm ? ' · ' + esc(h.bm) : '') + '</option>';
+  const html = usable.map(h => opts(h)).join('');
+  let t = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
+  for (let i = 1; i <= 5; i++) {
+    t += '<label class="muted" style="display:block">Источник ' + i + '<select id="gear-src-' + i + '" style="width:100%;margin-top:2px">' + html + '</select></label>';
+  }
+  for (let i = 1; i <= 5; i++) {
+    t += '<label class="muted" style="display:block">Получатель ' + i + '<select id="gear-dst-' + i + '" style="width:100%;margin-top:2px">' + html + '</select></label>';
+  }
+  t += '</div><div class="la-subnote">Порядок списков задаёт пары: источник 1 → получатель 1, …, 5 → 5.</div>';
+  box.innerHTML = t;
+}
+function gearFillSelects(state){
+  if (!state || !state.config) return;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  (state.config.sources || []).forEach((v, i) => set('gear-src-' + (i + 1), v));
+  (state.config.recipients || []).forEach((v, i) => set('gear-dst-' + (i + 1), v));
+}
+function gearRenderPlan(plan){
+  const box = document.getElementById('gear-plan');
+  if (!box) return;
+  if (!Array.isArray(plan) || !plan.length) { box.innerHTML = ''; return; }
+  let t = '<div class="la-sheet-hdr" style="margin-top:6px"><span>План переноса</span><small>пары по порядку списков</small></div>';
+  let pair = 0;
+  for (const mv of plan) {
+    if (mv.pair !== pair) {
+      pair = mv.pair;
+      t += '<div style="margin-top:6px"><b>' + pair + '. ' + esc(mv.src_name) + ' → ' + esc(mv.dst_name) + '</b></div>';
+    }
+    const slot = esc(mv.slot_name);
+    if (mv.action === 'move') {
+      t += '<div class="muted">• ' + slot + ': ' + esc(gearItemDescr(mv.item))
+        + (mv.displaced ? ' → вытесняет ' + esc(gearItemDescr(mv.displaced)) + ' (сохранится в инвентаре)' : ' → слот получателя пуст')
+        + '</div>';
+    } else if (mv.action === 'skip') {
+      t += '<div class="muted">• ' + slot + ': пропущен (' + esc(mv.reason || 'пусто') + ')</div>';
+    } else {
+      t += '<div style="color:#fca5a5">• ' + slot + ': ' + esc(mv.reason || 'заблокировано') + '</div>';
+    }
+  }
+  box.innerHTML = t;
+}
+function gearRender(state, plan){
+  const st = document.getElementById('gear-status');
+  const ph = gearPhaseText(state);
+  if (st) {
+    let html = '<b>Перенос:</b> ' + esc(ph.transfer) + ' · <b>Возврат:</b> ' + esc(ph.restore);
+    if (state && state.browser_only) html += ' · <span style="color:#fde68a">хранится только в браузере</span>';
+    if (state && Array.isArray(state.journal) && state.journal.length) {
+      const tail = state.journal.slice(-3).map(j =>
+        esc((j.hero_name || j.hero || '') + ' · ' + (j.slot_name || j.slot || '') + ' — ' + j.action + (j.ok === false ? ' (не подтверждено)' : '')));
+      html += '<div class="la-subnote">Журнал (последние ' + tail.length + ' из ' + state.journal.length + '):<br>' + tail.join('<br>') + '</div>';
+    }
+    st.innerHTML = html;
+  }
+  if (plan) gearRenderPlan(plan);
+  gearFillSelects(state);
+}
+function gearOpen(){
+  try {
+    gearRenderAll();
+    const el = document.getElementById('gear-rotation');
+    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({block:'start'});
+  } catch(e) { console.warn(e); }
+}
+function gearRenderAll(){
+  const note = document.getElementById('gear-storage-note');
+  if (note) note.style.display = gearIsReal() ? 'none' : '';
+  gearRenderLists(gearHeroes());
+  const res = gearStateLoad();
+  if (res && res.ok) gearRender(res.state, res.plan || []);
+  else if (res) {
+    const st = document.getElementById('gear-status');
+    if (st) st.innerHTML = '⚠ ' + esc(res.error || 'состояние не прочитано');
+  }
+}
+try { gearRenderAll(); } catch(e) { console.warn('gear init', e); }
 </script>
 </body>
 </html>

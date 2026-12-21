@@ -73,7 +73,9 @@ public class HelperScriptTest {
         }
         int scriptFiles = 0;
         for (File f : repoDir.listFiles()) if (f.getName().endsWith(".json")) scriptFiles++;
-        ok(scriptFiles == subIds.length + 1, "в helper_scripts: «Обход города» + " + subIds.length + " подскриптов (обход героев встроен в APK)");
+        // 19.12: к публикуемым добавлены два скрипта переодевания героев (схема 7).
+        ok(scriptFiles == subIds.length + 3, "в helper_scripts: «Обход города» + " + subIds.length
+            + " подскриптов + 2 скрипта переодевания (обход героев встроен в APK)");
         ok(new JSONObject(read(new File(repoDir, "city_sweep.json"))).getInt("schema") == 5, "обход города — схема 5 (шаг visit; APK 1.0.68 его отклонит и оставит встроенный)");
         // 17.12: схема 6 — шаг run (наборы скриптов).
         ok(rejects(wrap("{\"op\":\"run\",\"id\":\"city_temple\"}"), "схеме 6"), "run в схеме 1 — отказ (нужен APK с наборами)");
@@ -83,7 +85,10 @@ public class HelperScriptTest {
         ok("profile".equals(city.steps.getJSONObject(1).getString("op")), "обход города: сразу после «город» — профиль (аватар → мощь → «Подробности мощи»), до отдаления");
 
         // --- отказы ---
-        ok(rejects("{\"schema\":7,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
+        ok(rejects("{\"schema\":8,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"wait\",\"ms\":1}]}", "схемы"), "чужая версия схемы — отказ (нужно обновить APK)");
+        // 19.12: схема 7 — шаги переодевания gear_transfer/gear_restore.
+        ok(HelperScript.parse("{\"schema\":7,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"gear_transfer\"}]}", "test").steps.length() == 1, "gear_transfer в схеме 7 — принят");
+        ok(rejects("{\"schema\":6,\"id\":\"t\",\"title\":\"x\",\"version\":1,\"steps\":[{\"op\":\"gear_transfer\"}]}", "схеме 7"), "gear_transfer в схеме 6 — отказ (нужен обновлённый APK)");
         // --- разведка зданий (схема 2, шаг probe) ---
         String probeOk = "{\"op\":\"probe\",\"key\":\"bld\",\"max\":6}";
         ok(rejects(wrap(probeOk), "схеме 3"), "probe в схеме 1 — отказ (старый APK такой скрипт не знает)");

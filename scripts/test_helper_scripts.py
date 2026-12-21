@@ -64,7 +64,7 @@ def static_checks():
     assert 'Герои (авто' not in overlay, 'old hero-sweep buttons removed'
     lst = overlay[overlay.index('private void scriptList'):overlay.index('private void modelsMenu')]
     assert lst.count('startOrStopCnnSweep()') == 1 and lst.count('startOrStopScript(toRun)') == 1 and '"▶ Обход героев"' in lst, 'heroes + city-sweep run from the «Скрипт» list'
-    assert 'static final String[] SCRIPT_IDS={"city_sweep","city_profile","city_temple","city_hall","city_res","city_sanct","city_lord","city_relics","city_crow","city_lab"};' in overlay and 'contains(sc0.id))continue;' in lst, 'our city scripts are listed'
+    assert 'static final String[] SCRIPT_IDS={"city_sweep","city_profile","city_temple","city_hall","city_res","city_sanct","city_lord","city_relics","city_crow","city_lab","gear_transfer","gear_restore"};' in overlay and 'contains(sc0.id))continue;' in lst, 'city + gear-rotation scripts are listed'
     # 17.12: наборы скриптов — источник обхода города и запуск набора
     assert 'HelperScript toRun=sc;' in lst and '"city_sweep".equals(sc.id)&&!"auto".equals(citySweepSource)' in lst, 'city sweep respects the configured source (auto or a set)'
     assert 'else if(menu==8)setsMenu(card);' in overlay and 'private void setsMenu(LinearLayout card)' in overlay, '«Наборы скриптов» menu exists'
@@ -167,7 +167,11 @@ def static_checks():
     assert 'case "visit": new Visit(st).begin(); break;' in runner
     assert 'a.fix = CityLocator.get(ctx).locate(px, bw, bh, CityLocator.uiTop(a.avatarTop, bw));' in runner
     hs = (SRC / 'HelperScript.java').read_text(encoding='utf-8')
-    assert 'static final int SCHEMA = 6;' in hs and 'double dyMax = "relics".equals(e.optString("title")) ? 220 : 160;' in hs and 'if (!(dy >= 40 && dy <= dyMax))' in hs, 'tabs only in the strip(s) under the title'
+    assert 'static final int SCHEMA = 7;' in hs and 'double dyMax = "relics".equals(e.optString("title")) ? 220 : 160;' in hs and 'if (!(dy >= 40 && dy <= dyMax))' in hs, 'tabs only in the strip(s) under the title'
+    # 19.12: schema 7 — шаги переодевания и встроенные скрипты
+    assert '"gear_transfer"' in (ROOT / 'asylum_helper_apk/assets/scripts/gear_transfer.json').read_text(encoding='utf-8')
+    assert '"gear_restore"' in (ROOT / 'asylum_helper_apk/assets/scripts/gear_restore.json').read_text(encoding='utf-8')
+    assert 'case "gear_transfer":' in hs and 'case "gear_restore":' in hs, 'gear ops known to the parser'
     # 17.12: schema 6 — step run (script sets)
     assert 'case "run":' in hs and 'run.id: [a-z0-9_]' in hs, 'step run is validated'
     assert 'if (!(dy >= -70 && dy <= -20))' in hs and 'if (!"crow".equals(e.optString("title"))) throw' in hs, 'raven nest: only the bottom tab strip, never «Улучшить»'

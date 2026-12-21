@@ -146,6 +146,8 @@ final class ScriptRunner {
             case "profile": new Profile(st).begin(); break;
             case "visit": new Visit(st).begin(); break;
             case "run": runStep(st); break;
+            case "gear_transfer": gearStep(st, false); break;
+            case "gear_restore": gearStep(st, true); break;
             default: stop(false, "Неизвестный шаг «" + op + "»"); // parse() already refuses these
         }
     }
@@ -163,6 +165,173 @@ final class ScriptRunner {
         cur = sub;
         stepIndex = -1;
         after(st.optLong("wait", 400));
+    }
+
+    // ---------- переодевание героев (19.12): отдельный исполнитель, свои кадры и сверки ----------
+
+    private GearRotationExecutor gearExec;
+    private JSONObject gearStepJson;
+    private SceneUiCnn gearSceneCnn;
+    private HeroIdCnn gearHeroCnn;
+    private RuTextOcrCnn gearOcr;
+
+    /**
+     * Шаг gear_transfer / gear_restore: проверка настроек, состояния и актуальности снимка по базе,
+     * затем цикл «кадр → чтение → одно действие» через {@link GearRotationExecutor}. Ни одного
+     * собственного нажатия: только guarded-путь touch/back и подтверждение каждого результата.
+     */
+    private void gearStep(final JSONObject st, final boolean restore) {
+        gearStepJson = st;
+        JSONObject state = GearRotationStore.load(ctx);
+        if (state == null) {
+            stop(false, "Настройки переодевания не сохранены: открой Помощник, выбери пять источников и пять получателей");
+            return;
+        }
+        String phase = state.optString("phase", "");
+        String op = state.optString("op", "");
+        // Прошлый прогон умер на середине: помечаем прерванным — автомат возобновится только после
+        // нового осмотра всех десяти героев (правило «после прерывания нет авто-продолжения»).
+        if ("transferring".equals(phase) || "restoring".equals(phase)) {
+            try {
+                state.put("phase", HeroGearRotationPlan.PH_STOPPED);
+                state.put("op", "transferring".equals(phase)
+                    ? HeroGearRotationPlan.OP_TRANSFER : HeroGearRotationPlan.OP_RESTORE);
+                state.put("reason", "прошлый прогон прерван — нужен новый осмотр и подтверждение");
+                state.put("updated", System.currentTimeMillis());
+                GearRotationStore.save(ctx, state);
+            } catch (Exception ignored) {}
+            phase = state.optString("phase", "");
+            op = state.optString("op", "");
+        }
+        String block = restore
+            ? HeroGearRotationPlan.restoreBlocked(phase, op)
+            : HeroGearRotationPlan.transferBlocked(phase, op);
+        if (block != null) { stop(false, block); return; }
+        // Свежий запуск (готово/возвращено): ожидаемое состояние = снимок, прогресс с нуля.
+        if (HeroGearRotationPlan.PH_READY.equals(phase) || HeroGearRotationPlan.PH_RESTORED.equals(phase)) {
+            try {
+                JSONObject snapForExp = state.optJSONObject("snapshot");
+                state.put("expected", snapForExp != null ? new JSONObject(snapForExp.toString()) : null);
+                JSONObject pr = new JSONObject();
+                pr.put("pair", 0); pr.put("slot", 0); pr.put("move", 0); pr.put("sub", "");
+                state.put("progress", pr);
+                GearRotationStore.save(ctx, state);
+            } catch (Exception ignored) {}
+        }
+        JSONObject heroesUi;
+        try {
+            heroesUi = ProfileDb.get(ctx).verifiedHeroesUiJson();
+        } catch (Exception e) {
+            stop(false, "База героев недоступна: " + e);
+            return;
+        }
+        String stale = HeroGearRotationPlan.staleness(state.optJSONObject("snapshot"), heroesUi);
+        if (stale != null) {
+            stop(false, stale + " — пересохрани настройки переодевания в Помощнике");
+            return;
+        }
+        try {
+            gearSceneCnn = SceneUiCnn.get(ctx);
+            gearHeroCnn = HeroIdCnn.get(ctx);
+            gearOcr = RuTextOcrCnn.get(ctx);
+        } catch (Exception e) {
+            stop(false, "Модели распознавания недоступны: " + e);
+            return;
+        }
+        gearExec = new GearRotationExecutor(gearHost(), restore, state);
+        setStatus(restore
+            ? "Возврат по базе: предварительный осмотр десяти героев"
+            : "Перенос экипировки: предварительный осмотр десяти героев");
+        gearTick();
+    }
+
+    private GearRotationExecutor.Host gearHost() {
+        return new GearRotationExecutor.Host() {
+            @Override public void journal(JSONObject entry) {
+                GearRotationStore.appendJournal(ctx, entry);
+            }
+            @Override public void phase(String phase, String op, String reason) {
+                GearRotationStore.update(ctx, phase, op, reason);
+            }
+            @Override public void note(String s) {
+                ScriptRunner.this.note(s);
+            }
+        };
+    }
+
+    /** Кадр → чтение в рабочем потоке → решение автомата в главном → одно действие. */
+    private void gearTick() {
+        if (stopped || gearExec == null) return;
+        frame(bm -> {
+            final Bitmap frame = bm;
+            Handler w = worker;
+            if (w == null) { bm.recycle(); stop(false, "Рабочий поток скрипта недоступен"); return; }
+            w.post(() -> {
+                final GearScreenReader.Obs obs = readGearFrame(frame);
+                main.post(() -> {
+                    if (stopped || gearExec == null) return;
+                    GearRotationExecutor.Act act = gearExec.onObs(obs);
+                    persistGear();
+                    gearApply(act);
+                });
+            });
+        });
+    }
+
+    private void gearApply(GearRotationExecutor.Act act) {
+        if (act == null) { stop(false, "Пустое действие автомата переодевания"); return; }
+        switch (act.kind) {
+            case GearRotationExecutor.Act.TAP:
+                setStatus(act.why);
+                touch(act.x, act.y, act.x, act.y, 60, 0, () -> post(this::gearTick, 900));
+                break;
+            case GearRotationExecutor.Act.SWIPE:
+                setStatus(act.why);
+                touch(act.x, act.y, act.x2, act.y2, 600, 0, () -> post(this::gearTick, 1100));
+                break;
+            case GearRotationExecutor.Act.BACK:
+                setStatus(act.why);
+                back(() -> post(this::gearTick, BACK_SETTLE_MS));
+                break;
+            case GearRotationExecutor.Act.FINISH:
+                note(act.why);
+                persistGear();
+                gearExec = null;
+                after(gearStepJson != null ? gearStepJson.optLong("wait", 800) : 800);
+                break;
+            default: // STOP и всё прочее: состояние сохранено, без повторов
+                persistGear();
+                gearExec = null;
+                stop(false, act.why);
+                break;
+        }
+    }
+
+    /** Чтение кадра в рабочем потоке (кадр всегда перерабатывается); сбой чтения — пустое наблюдение. */
+    private GearScreenReader.Obs readGearFrame(Bitmap frame) {
+        GearScreenReader.Obs obs;
+        try {
+            obs = GearScreenReader.read(frame, gearSceneCnn, gearHeroCnn, gearOcr,
+                gearExec != null ? gearExec.slotHint() : null, true, true);
+        } catch (Throwable e) {
+            obs = new GearScreenReader.Obs();
+            obs.note = "чтение кадра: " + e;
+        }
+        frame.recycle();
+        return obs;
+    }
+
+    /** Ожидаемое состояние и прогресс — после каждого решения автомата (снимок потери — не страшен). */
+    private void persistGear() {
+        if (gearExec == null) return;
+        try {
+            JSONObject st = GearRotationStore.load(ctx);
+            if (st == null) return;
+            st.put("expected", gearExec.expectedJson());
+            st.put("progress", gearExec.progressJson());
+            st.put("updated", System.currentTimeMillis());
+            GearRotationStore.save(ctx, st);
+        } catch (Exception ignored) {}
     }
 
     private void after(long waitMs) { post(this::nextStep, Math.max(0, waitMs)); }
