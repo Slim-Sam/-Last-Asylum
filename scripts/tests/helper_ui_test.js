@@ -252,6 +252,18 @@ assert(doc.getElementById('gear-pair-add'), 'кнопка «+» есть');
 for (let i = 0; i < 4; i++) w.gearPairAdd();
 assert.strictEqual(doc.querySelectorAll('.gear-pair').length, 5, 'пять пар после «+»');
 assert.strictEqual(doc.getElementById('gear-pair-add').disabled, true, 'на пяти парах «+» отключён');
+// Регрессия: клик по закрытому полю открывает список (data-kind/data-idx на поле), выбор — закрывает.
+{
+  const c0 = doc.getElementById('gear-pick-src-0-cur');
+  c0.click();
+  const p0 = doc.getElementById('gear-pick-src-0-pop');
+  assert.strictEqual(p0.style.display, 'block', 'клик по полю открывает список героев');
+  assert.ok(p0.querySelectorAll('.gear-pick-row').length >= 10, 'в списке есть герои');
+  p0.querySelectorAll('.gear-pick-row')[1].click();
+  assert.strictEqual(p0.style.display, 'none', 'выбор героя закрывает список');
+  assert.ok(doc.getElementById('gear-pick-src-0-cur').textContent.includes('Источник 2'),
+    'после выбора в поле имя выбранного героя');
+}
 for (let i = 0; i < 5; i++) {
   w.gearPickSet('src', i, 'H0' + (i + 1));
   w.gearPickSet('dst', i, 'H' + (i + 6));

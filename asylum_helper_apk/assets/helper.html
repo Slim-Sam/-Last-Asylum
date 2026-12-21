@@ -2969,7 +2969,8 @@ function gearPickHtml(kind, i, heroes){
       '<span class="gear-pick-comp muted">' + esc(gearComposition(h)) + '</span></span></div>';
   }).join('');
   return '<div class="gear-pick" id="' + id + '">' +
-    '<div class="gear-pick-cur" id="' + id + '-cur" onclick="gearPickToggle(this)"></div>' +
+    '<div class="gear-pick-cur" id="' + id + '-cur" data-kind="' + kind + '" data-idx="' + i +
+      '" onclick="gearPickToggle(this)"></div>' +
     '<div class="gear-pick-pop" id="' + id + '-pop" style="display:none">' + rows + '</div></div>';
 }
 function gearRenderLists(heroes){
