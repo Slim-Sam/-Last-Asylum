@@ -167,6 +167,14 @@ final class HelperScript {
             case "run": {
                 String rid = st.optString("id", "");
                 if (!rid.matches(ID_RE)) throw new IllegalArgumentException("run.id: [a-z0-9_], до 40 символов");
+                JSONObject pr = st.optJSONObject("pairs");
+                if (pr != null) {
+                    JSONArray ps = pr.optJSONArray("sources"), pd = pr.optJSONArray("recipients");
+                    if (ps == null || pd == null || ps.length() != pd.length()
+                            || (ps.length() != 1 && ps.length() != 5)) {
+                        throw new IllegalArgumentException("run.pairs: два списка по 1 или 5 героев");
+                    }
+                }
                 return 1;
             }
             // 19.12: переодевание героев — исполняет GearRotationExecutor, не набор жестов;

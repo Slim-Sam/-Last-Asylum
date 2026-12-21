@@ -159,6 +159,59 @@ assert.strictEqual(gameCalls,1,'script entry still opens game via native bridge'
   assert.match(doc.querySelectorAll('#sets-source button')[0].textContent, /Авто/, 'после удаления источник сброшен');
   assert.ok(!doc.getElementById('sets-list').innerHTML.includes('\u25b6'), 'запуска в интерфейсе нет — только на плашке');
 }
+// Сценарий переодевания: два «Перенести» с разными парами + один «Вернуть» (шаги замораживают пары).
+{
+  w.AndroidHost.getVerifiedHeroes = () => JSON.stringify({ok:true, total_count:10, heroes: gearTestHeroes()});
+  w.gearSetPairs(5);
+  for (let i = 0; i < 5; i++) {
+    w.gearPickSet('src', i, 'H0' + (i + 1));
+    w.gearPickSet('dst', i, 'H' + (i + 6));
+  }
+  doc.getElementById('sets-add').click();
+  doc.getElementById('sets-title').value = 'Снять и вернуть';
+  const btnFor = id => [...doc.querySelectorAll('#sets-available button')]
+    .find(b => (b.getAttribute('onclick') || '').includes("'" + id + "'"));
+  btnFor('gear_transfer').click();
+  assert.match(doc.getElementById('sets-status').textContent, /Шаг запомнил пары/, 'пары запомнились при добавлении');
+  w.gearSetPairs(1);
+  w.gearPickSet('src', 0, 'H02');
+  w.gearPickSet('dst', 0, 'H7');
+  btnFor('gear_transfer').click();
+  btnFor('gear_restore').click();
+  let orows = doc.querySelectorAll('#sets-order .sets-orow');
+  assert.strictEqual(orows.length, 3, 'три шага: два переноса и возврат');
+  assert.match(orows[0].textContent, /Перенести экипировку · .*→/, 'первый шаг показывает свои пары');
+  assert.match(orows[1].textContent, /→/, 'второй шаг показывает пару');
+  assert.ok(!orows[2].textContent.includes('→'), 'возврат — без пар');
+  doc.getElementById('sets-save').click();
+  const saved = w.setsLoad().sets.find(x => x.title === 'Снять и вернуть');
+  assert.ok(saved, 'набор сохранён');
+  assert.strictEqual(saved.steps.length, 3, 'три шага в состоянии');
+  assert.strictEqual(saved.steps[0].pairs.sources.length, 5, 'первый перенос помнит пять пар');
+  assert.strictEqual(saved.steps[0].pairs.sources[0], 'H01');
+  assert.strictEqual(saved.steps[0].pairs.recipients[4], 'H10');
+  assert.strictEqual(saved.steps[1].pairs.sources.length, 1, 'второй перенос — одна пара');
+  assert.strictEqual(saved.steps[1].pairs.sources[0], 'H02');
+  assert.strictEqual(saved.steps[1].pairs.recipients[0], 'H7');
+  assert.strictEqual(saved.steps[2].pairs, undefined, 'возврат без пар');
+  const raw = JSON.parse(w.localStorage.getItem('scriptSets') || '{"sets":[]}');
+  const txt = (raw.sets.find(x => x.title === 'Снять и вернуть') || {}).text || '';
+  assert.match(txt, /"schema":7/, 'набор с переодеванием пишется схемой 7');
+  assert.match(txt, /"pairs":\{"sources":\["H01"/, 'пары живут внутри текста шага');
+  // без заполненных пар «Перенести» в набор не добавляется
+  doc.querySelector('#sets-list .sets-row button').click(); // ✎
+  w.gearSetPairs(1);
+  w.gearPickSet('src', 0, '');
+  w.gearPickSet('dst', 0, '');
+  btnFor('gear_transfer').click();
+  assert.match(doc.getElementById('sets-status').textContent, /Сначала настрой пары/, 'без пар — отказ с подсказкой');
+  assert.strictEqual(doc.querySelectorAll('#sets-order .sets-orow').length, 3, 'шаг не добавился');
+  doc.getElementById('sets-cancel').click();
+  doc.querySelectorAll('#sets-list .sets-row button')[1].click(); // ✕ — убрать за собой
+  assert.strictEqual(doc.querySelectorAll('#sets-list .sets-row').length, 0, 'тестовый набор удалён');
+  w.gearPicksClear();          // не тащим выбранные пары в чужие блоки теста
+  w.gearSetPairs(1);
+}
 w.switchTab('map');
 doc.querySelector('[onclick="testEquipmentStorage()"]').click();
 assert.strictEqual(doc.getElementById('equipment-test-result').textContent, 'Тест пройден');

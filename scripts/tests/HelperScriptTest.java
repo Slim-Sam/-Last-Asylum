@@ -1619,6 +1619,27 @@ public class HelperScriptTest {
             }
             ok(HelperScript.parse(read(new File(repoDir, "city_sweep.json")), "repo").version >= 13, "обход города v13");
         }
+        // --- шаг набора с замороженными парами переодевания (21.12) ---
+        String setGear = "{\"schema\":7,\"id\":\"sg\",\"title\":\"Набор\",\"version\":1,\"steps\":["
+            + "{\"op\":\"run\",\"id\":\"gear_transfer\",\"pairs\":{\"sources\":[\"H01\"],\"recipients\":[\"H07\"]}},"
+            + "{\"op\":\"run\",\"id\":\"gear_restore\"}]}";
+        HelperScript sg = HelperScript.parse(setGear, "test");
+        ok(sg.steps.length() == 2, "набор с переодеванием разобран");
+        ok(sg.steps.optJSONObject(0).optJSONObject("pairs") != null
+                && sg.steps.optJSONObject(0).optJSONObject("pairs").optJSONArray("sources").length() == 1,
+            "пары первого шага сохранены в steps");
+        ok(sg.steps.optJSONObject(1).optJSONObject("pairs") == null, "шаг возврата — без пар");
+        ok(rejects("{\"schema\":7,\"id\":\"sg2\",\"title\":\"Н\",\"version\":1,\"steps\":["
+                + "{\"op\":\"run\",\"id\":\"gear_transfer\",\"pairs\":{\"sources\":[\"H01\",\"H02\"],\"recipients\":[\"H07\"]}}]}",
+            "run.pairs"), "две пары в шаге отклоняются");
+        ok(rejects("{\"schema\":6,\"id\":\"sg3\",\"title\":\"Н\",\"version\":1,\"steps\":["
+                + "{\"op\":\"gear_transfer\"}]}",
+            "переодевание"), "прямой шаг переодевания — только в схеме 7");
+        HelperScript sg4 = HelperScript.parse("{\"schema\":6,\"id\":\"sg4\",\"title\":\"Н\",\"version\":1,\"steps\":["
+            + "{\"op\":\"run\",\"id\":\"gear_transfer\",\"pairs\":{\"sources\":[\"H01\"],\"recipients\":[\"H07\"]}}]}", "test");
+        ok(sg4.steps.optJSONObject(0).optJSONObject("pairs") != null,
+            "набор схемы 6 со вложенным переодеванием разрешён (схему держит сам скрипт)");
+
         System.out.println("HelperScriptTest PASS (" + n + ")");
     }
     /** Обход вкладки на модели списка (см. тест «обход»); changeIdx ≥ 0 — у этой строки значение на 1.00 больше.

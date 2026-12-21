@@ -123,6 +123,17 @@ final class GearRotationExecutor {
         for (String d : recipients) if (d != null && !d.isEmpty()) preOrder.add(d);
         if (restoreMode) {
             this.restoreMoves = HeroGearRotationPlan.restorePlan(this.snapshot, this.expected);
+            // Набор: переносы до последнего ждали в очереди — отмена каждой группы, в обратном порядке.
+            JSONArray pend = state.optJSONArray("pendingRestore");
+            if (pend != null) {
+                for (int i = pend.length() - 1; i >= 0; i--) {
+                    JSONArray group = pend.optJSONArray(i);
+                    if (group != null) for (int j = 0; j < group.length(); j++) {
+                        JSONObject mv = group.optJSONObject(j);
+                        if (mv != null) this.restoreMoves.put(mv);
+                    }
+                }
+            }
         }
     }
 

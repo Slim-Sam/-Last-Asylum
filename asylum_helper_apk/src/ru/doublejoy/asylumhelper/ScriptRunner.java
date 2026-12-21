@@ -161,6 +161,7 @@ final class ScriptRunner {
         if (sub == null) { stop(false, "Набор: скрипт «" + rid + "» не найден среди доступных"); return; }
         note("run → " + sub.id + " v" + sub.version);
         setStatus("Набор: «" + sub.title + "»");
+        runPairsJson = st.optJSONObject("pairs");
         runStack.push(new Object[]{cur, stepIndex});
         cur = sub;
         stepIndex = -1;
@@ -171,9 +172,60 @@ final class ScriptRunner {
 
     private GearRotationExecutor gearExec;
     private JSONObject gearStepJson;
+    private JSONObject runPairsJson; // пары шага run, ведущего в переодевание (читает gearStep)
     private SceneUiCnn gearSceneCnn;
     private HeroIdCnn gearHeroCnn;
     private RuTextOcrCnn gearOcr;
+
+    /**
+     * Состояние для шага набора с замороженными парами: валидация пар, снимок с ТЕКУЩЕЙ базы,
+     * fresh «готово». Незавершённый прошлый перенос (phase=transferred) уезжает в pendingRestore
+     * группой отмены — «Вернуть» в конце набора вернёт все переносы (последний первым).
+     * Черновик карточки (draft) сохраняем: после набора карточка показывает свои пары.
+     */
+    private String inlinePairsState(JSONObject st, JSONObject old) {
+        try {
+            JSONObject pairs = st.optJSONObject("pairs");
+            if (pairs == null) return "у шага «Перенести экипировку» не запомнились пары — удали шаг и добавь заново";
+            JSONObject cfg = new JSONObject();
+            cfg.put("sources", pairs.getJSONArray("sources"));
+            cfg.put("recipients", pairs.getJSONArray("recipients"));
+            JSONObject heroesUi = ProfileDb.get(ctx).verifiedHeroesUiJson();
+            String bad = HeroGearRotationPlan.validateConfig(cfg, heroesUi);
+            if (bad != null) return "пары шага: " + bad;
+            JSONObject snap;
+            try {
+                snap = HeroGearRotationPlan.buildSnapshot(cfg, heroesUi);
+            } catch (IllegalArgumentException e) {
+                return "пары шага: " + e.getMessage();
+            }
+            JSONObject fresh = HeroGearRotationPlan.newState(cfg, snap);
+            if (old != null) {
+                if (old.optJSONObject("draft") != null) {
+                    fresh.put("draft", old.optJSONObject("draft"));
+                } else if (old.optJSONObject("config") != null) {
+                    JSONObject dr = new JSONObject();
+                    dr.put("config", old.optJSONObject("config"));
+                    dr.put("snapshot", old.optJSONObject("snapshot"));
+                    fresh.put("draft", dr);
+                }
+                if (HeroGearRotationPlan.PH_TRANSFERRED.equals(old.optString("phase"))) {
+                    JSONArray pend = new JSONArray();
+                    JSONArray prev = old.optJSONArray("pendingRestore");
+                    if (prev != null) for (int i = 0; i < prev.length(); i++) pend.put(prev.get(i));
+                    pend.put(HeroGearRotationPlan.restorePlan(
+                        old.optJSONObject("snapshot"), old.optJSONObject("expected")));
+                    fresh.put("pendingRestore", pend);
+                }
+            }
+            if (!GearRotationStore.save(ctx, fresh)) {
+                return "не удалось сохранить состояние шага в хранилище Помощника";
+            }
+            return null;
+        } catch (Exception e) {
+            return "пары шага не разобраны: " + e;
+        }
+    }
 
     /**
      * Шаг gear_transfer / gear_restore: проверка настроек, состояния и актуальности снимка по базе,
@@ -183,6 +235,15 @@ final class ScriptRunner {
     private void gearStep(final JSONObject st, final boolean restore) {
         gearStepJson = st;
         JSONObject state = GearRotationStore.load(ctx);
+        // Шаг набора со своими парами (заморожены в редакторе набора): свежее состояние по ним.
+        // Пары лежат либо на самом шаге переодевания, либо на шаге run, который его вызвал.
+        JSONObject pairsStep = st.has("pairs") ? st : (restore ? null : runPairsJson);
+        if (!restore && pairsStep != null) {
+            runPairsJson = null;
+            String inlineErr = inlinePairsState(pairsStep, state);
+            if (inlineErr != null) { stop(false, inlineErr); return; }
+            state = GearRotationStore.load(ctx);
+        }
         if (state == null) {
             stop(false, "Настройки переодевания не сохранены: открой Помощник, выбери пять источников и пять получателей");
             return;

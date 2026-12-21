@@ -239,6 +239,13 @@ def static_checks():
     assert end.index('restoreReaderSurface()') < end.index('drain.post(') and 'current.finish' in end
     assert 'drainsPending == 0 && SystemClock.elapsedRealtime() - owner.startedAtMs() >= VideoCodecs.SEGMENT_MS' in cap
     assert 'SEGMENT_MS = 30_000' in (SRC / 'VideoCodecs.java').read_text(encoding='utf-8')
+    # 21.12: шаг набора замораживает пары переодевания; возврат накупает отмены всех переносов
+    runner_src = (SRC / 'ScriptRunner.java').read_text(encoding='utf-8')
+    assert 'st.has("pairs")' in runner_src and 'inlinePairsState' in runner_src, 'шаг набора со своими парами'
+    exec_src = (SRC / 'GearRotationExecutor.java').read_text(encoding='utf-8')
+    assert 'pendingRestore' in exec_src, 'возврат накупает отмены переносов набора'
+    helper_src = (ROOT / 'asylum_helper_apk/assets/helper.html').read_text(encoding='utf-8')
+    assert 'setsPairsBrief' in helper_src and 'setsStepsOf' in helper_src, 'пары шага видны и переживают перезагрузку'
     print('OK  static checks')
 
 

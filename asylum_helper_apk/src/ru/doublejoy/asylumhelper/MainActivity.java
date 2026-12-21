@@ -273,6 +273,17 @@ public class MainActivity extends Activity {
             try {
                 JSONObject out = new JSONObject();
                 JSONObject st = GearRotationStore.load(MainActivity.this);
+                if (st != null && st.optJSONObject("draft") != null) {
+                    // После запуска набора карточка показывает свои (черновиковые) пары, статус — общий.
+                    JSONObject dr = st.optJSONObject("draft");
+                    JSONObject uiState = new JSONObject(st.toString());
+                    if (dr.optJSONObject("config") != null) uiState.put("config", dr.optJSONObject("config"));
+                    if (dr.optJSONObject("snapshot") != null) {
+                        uiState.put("snapshot", dr.optJSONObject("snapshot"));
+                        uiState.put("expected", dr.optJSONObject("snapshot"));
+                    }
+                    st = uiState;
+                }
                 out.put("ok", true);
                 out.put("state", st == null ? JSONObject.NULL : st);
                 if (st != null) {

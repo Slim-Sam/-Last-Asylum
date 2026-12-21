@@ -3323,14 +3323,24 @@ function setsNative(){
   try { return !!(typeof AndroidHost !== 'undefined' && AndroidHost && typeof AndroidHost.scriptSetsLoad === 'function'); }
   catch(e) { return false; }
 }
-function setsOrderOf(text){
+function setsStepsOf(text){
   try {
     const t = (typeof text === 'string') ? JSON.parse(text) : text;
-    return (t && Array.isArray(t.steps) ? t.steps : []).filter(x => x && x.op === 'run' && x.id).map(x => x.id);
+    return (t && Array.isArray(t.steps) ? t.steps : []).filter(x => x && x.op === 'run' && x.id)
+      .map(x => (x.pairs && Array.isArray(x.pairs.sources) && Array.isArray(x.pairs.recipients))
+        ? {id: x.id, pairs: {sources: x.pairs.sources.slice(), recipients: x.pairs.recipients.slice()}}
+        : {id: x.id});
   } catch(e) { return []; }
 }
-function setsTextOf(id, title, order){
-  return JSON.stringify({schema:6, id:id, title:title, version:1, steps:order.map(sid => ({op:'run', id:sid}))});
+function setsTextOf(id, title, steps){
+  const ops = steps.map(st => {
+    const step = {op:'run', id: st.id};
+    if (st.pairs) step.pairs = {sources: st.pairs.sources, recipients: st.pairs.recipients};
+    return step;
+  });
+  // Шаги переодевания живут только в схеме 7 — набор с ними пишем схемой 7.
+  const schema = ops.some(x => x.id === 'gear_transfer' || x.id === 'gear_restore') ? 7 : 6;
+  return JSON.stringify({schema:schema, id:id, title:title, version:1, steps:ops});
 }
 function setsLoad(){
   if (setsMem) return setsMem;
@@ -3339,7 +3349,7 @@ function setsLoad(){
     try {
       const r = JSON.parse(AndroidHost.scriptSetsLoad());
       if (r && r.ok) {
-        st.sets = (r.sets || []).map(o => ({id: o.id, title: o.title, order: setsOrderOf(o.text)}));
+        st.sets = (r.sets || []).map(o => ({id: o.id, title: o.title, steps: setsStepsOf(o.text)}));
         st.source = r.source || 'auto';
       } else { st.native = false; }
     } catch(e) { st.native = false; }
@@ -3347,7 +3357,14 @@ function setsLoad(){
   if (!st.native) {
     try {
       const raw = localStorage.getItem('scriptSets');
-      if (raw) { const p = JSON.parse(raw); st.sets = p.sets || []; st.source = p.source || 'auto'; }
+      if (raw) {
+        const p = JSON.parse(raw);
+        // Единый формат с телефоном: записи {id, title, text} → шаги с парами.
+        st.sets = (p.sets || []).map(o => ({id: o.id, title: o.title,
+          steps: (o.text !== undefined) ? setsStepsOf(o.text)
+            : (Array.isArray(o.steps) ? o.steps : [])}));
+        st.source = p.source || 'auto';
+      }
     } catch(e) {}
   }
   if (st.source !== 'auto' && !st.sets.some(x => x.id === st.source)) st.source = 'auto';
@@ -3358,15 +3375,18 @@ function setsPersist(cb){
   const st = setsMem;
   if (st.native) {
     try {
-      const payload = st.sets.map(x => ({id: x.id, title: x.title, text: setsTextOf(x.id, x.title, x.order)}));
+      const payload = st.sets.map(x => ({id: x.id, title: x.title, text: setsTextOf(x.id, x.title, x.steps)}));
       const r = JSON.parse(AndroidHost.scriptSetsSave(JSON.stringify(payload), st.source));
       if (r && r.ok) { cb(true, ''); return; }
       cb(false, (r && r.error) || 'нет ответа хранилища');
     } catch(e) { cb(false, String(e)); }
     return;
   }
-  try { localStorage.setItem('scriptSets', JSON.stringify({sets: st.sets, source: st.source})); cb(true, ''); }
-  catch(e) { cb(false, String(e)); }
+  try {
+    const payload = st.sets.map(x => ({id: x.id, title: x.title, text: setsTextOf(x.id, x.title, x.steps)}));
+    localStorage.setItem('scriptSets', JSON.stringify({sets: payload, source: st.source}));
+    cb(true, '');
+  } catch(e) { cb(false, String(e)); }
 }
 function setsFail(err){
   setsMem = null; setsLoad(); setsRender();
@@ -3402,7 +3422,7 @@ function setsRender(){
   if (list) {
     list.innerHTML = st.sets.length ? st.sets.map(x =>
       '<div class="sets-row" data-id="' + esc(x.id) + '" style="display:flex;gap:6px;align-items:center;margin-top:4px">' +
-      '<span style="flex:1;min-width:0">' + esc(x.title) + ' <span class="muted">· ' + x.order.length + ' скр.</span></span>' +
+      '<span style="flex:1;min-width:0">' + esc(x.title) + ' <span class="muted">· ' + x.steps.length + ' скр.</span></span>' +
       '<button type="button" class="act gray" onclick="setsEditorEdit(this)" title="Изменить">✎</button>' +
       '<button type="button" class="act gray" onclick="setsDelete(this)" title="Удалить">✕</button></div>').join('')
       : '<div class="la-subnote">Наборов ещё нет — жми «＋ Создать набор».</div>';
@@ -3417,7 +3437,7 @@ function setsPickSource(btn){
   });
 }
 function setsEditorOpen(){
-  setsEdit = {id: null, title: '', order: []};
+  setsEdit = {id: null, title: '', steps: []};
   setsEditorShow();
 }
 function setsEditorEdit(btn){
@@ -3425,7 +3445,7 @@ function setsEditorEdit(btn){
   const id = row ? row.getAttribute('data-id') : '';
   const rec = setsLoad().sets.find(x => x.id === id);
   if (!rec) return;
-  setsEdit = {id: rec.id, title: rec.title, order: rec.order.slice()};
+  setsEdit = {id: rec.id, title: rec.title, steps: JSON.parse(JSON.stringify(rec.steps))};
   setsEditorShow();
 }
 function setsEditorShow(){
@@ -3447,34 +3467,62 @@ function setsEditorRender(){
   pool.forEach(x => { titleBy[x.id] = x.title; });
   const ord = document.getElementById('sets-order');
   if (ord) {
-    ord.innerHTML = setsEdit.order.length ? setsEdit.order.map((sid, i) =>
+    ord.innerHTML = setsEdit.steps.length ? setsEdit.steps.map((step, i) =>
       '<div class="sets-orow" style="display:flex;gap:4px;align-items:center;margin-top:2px">' +
       '<button type="button" class="act gray" onclick="setsMove(' + i + ',-1)">▲</button>' +
       '<button type="button" class="act gray" onclick="setsMove(' + i + ',1)">▼</button>' +
-      '<span style="flex:1;min-width:0">' + esc(titleBy[sid] || sid) + '</span>' +
+      '<span style="flex:1;min-width:0">' + esc(setsStepLabel(step, titleBy)) + '</span>' +
       '<button type="button" class="act gray" onclick="setsDrop(' + i + ')">✕</button></div>').join('')
       : '<div class="la-subnote">Пока пусто — добавь скрипты ниже.</div>';
   }
   const avail = document.getElementById('sets-available');
   if (avail) {
-    const rest = pool.filter(x => setsEdit.order.indexOf(x.id) < 0);
-    avail.innerHTML = rest.length ? rest.map(x =>
+    avail.innerHTML = pool.length ? pool.map(x =>
       '<button type="button" class="act gray" style="display:block;width:100%;text-align:left;margin-top:2px" onclick="setsAppend(\'' +
       esc(x.id) + '\')">＋ ' + esc(x.title) + '</button>').join('')
-      : '<div class="la-subnote">Все скрипты уже в наборе.</div>';
+      : '<div class="la-subnote">Пул скриптов пуст.</div>';
   }
 }
+function setsHeroNames(){
+  const m = {};
+  try { gearHeroes().forEach(h => { m[gearHeroKey(h)] = h.name; }); } catch(e) {}
+  return m;
+}
+function setsPairsBrief(step){
+  const nm = setsHeroNames(), pr = step.pairs;
+  const one = i => (nm[pr.sources[i]] || pr.sources[i]) + ' \u2192 ' + (nm[pr.recipients[i]] || pr.recipients[i]);
+  return one(0) + (pr.sources.length > 1 ? ' +' + (pr.sources.length - 1) : '');
+}
+function setsStepLabel(step, titleBy){
+  const t = titleBy[step.id] || step.id;
+  return step.pairs ? t + ' \u00b7 ' + setsPairsBrief(step) : t;
+}
 function setsAppend(sid){
-  if (setsEdit && setsEdit.order.indexOf(sid) < 0) { setsEdit.order.push(sid); setsEditorRender(); }
+  if (!setsEdit) return;
+  const step = {id: sid};
+  if (sid === 'gear_transfer') {
+    const cfg = gearCollect();
+    const bad = gearValidate(cfg.sources, cfg.recipients, gearHeroes());
+    if (bad) { setsStatus('\u274c Сначала настрой пары в карточке «Переодевание героев»: ' + bad); return; }
+    const n = cfg.sources.length;
+    if (n !== 1 && n !== 5) {
+      setsStatus('\u274c Шаг запоминает 1 или 5 пар \u2014 сейчас ' + n + ' (кнопки «+»/«−» в карточке)');
+      return;
+    }
+    step.pairs = {sources: cfg.sources.slice(), recipients: cfg.recipients.slice()};
+  }
+  setsEdit.steps.push(step);
+  setsEditorRender();
+  setsStatus(step.pairs ? 'Шаг запомнил пары: ' + setsPairsBrief(step) : '');
 }
 function setsDrop(i){
   if (!setsEdit) return;
-  setsEdit.order.splice(i, 1);
+  setsEdit.steps.splice(i, 1);
   setsEditorRender();
 }
 function setsMove(i, d){
   if (!setsEdit) return;
-  const a = setsEdit.order, j = i + d;
+  const a = setsEdit.steps, j = i + d;
   if (j < 0 || j >= a.length) return;
   const t = a[i]; a[i] = a[j]; a[j] = t;
   setsEditorRender();
@@ -3484,19 +3532,19 @@ function setsEditorSave(){
   const st = setsMem || setsLoad();
   const title = String(document.getElementById('sets-title').value || '').trim().slice(0, 60);
   if (!title) { setsStatus('Название набора пустое'); return; }
-  if (!setsEdit.order.length) { setsStatus('Сначала добавь скрипты в набор'); return; }
+  if (!setsEdit.steps.length) { setsStatus('Сначала добавь скрипты в набор'); return; }
   let id = setsEdit.id;
   if (!id) {
     id = 'set_' + Date.now().toString(36);
     while (st.sets.some(x => x.id === id)) id = 'set_' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
   }
-  const rec = {id: id, title: title, order: setsEdit.order.slice()};
+  const rec = {id: id, title: title, steps: setsEdit.steps};
   const idx = st.sets.findIndex(x => x.id === id);
   if (idx >= 0) st.sets[idx] = rec; else st.sets.push(rec);
   setsPersist(ok => {
     if (!ok) { setsFail('набор «' + title + '»'); return; }
     setsEditorClose(); setsRender();
-    setsStatus('Набор «' + title + '» сохранён (' + rec.order.length + ' скриптов). Запуск — на плашке.');
+    setsStatus('Набор «' + title + '» сохранён (' + rec.steps.length + ' скриптов). Запуск — на плашке.');
   });
 }
 function setsDelete(btn){
