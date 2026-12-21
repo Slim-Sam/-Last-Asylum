@@ -61,10 +61,10 @@ const sectionOf = id => doc.getElementById(id).closest('main > section').id;
 for (const id of ['cnn-heroes-list','hero-search','hero-cls-filter','squad-view','acc-fresh-line','pb','ph','pt','cal','s-guide','cnn-scan-summary']) {
   assert.strictEqual(sectionOf(id),'s-map',id+' belongs to profile');
 }
-for (const id of ['hero-script-cleanup','script-settings-status','recognition-auto-mode','upload-settings-button','updbtn','equipment-test-result','sets-storage-note','sets-list','sets-editor','sets-status','sets-source','sets-order','sets-available']) {
+for (const id of ['upload-settings-button','updbtn','equipment-test-result']) {
   assert.strictEqual(sectionOf(id),'s-settings',id+' belongs to settings');
 }
-for (const id of ['scripts-list','decision-report-list','decision-report-content']) {
+for (const id of ['scripts-list','script-settings','hero-script-cleanup','script-settings-status','recognition-auto-mode','sets-storage-note','sets-list','sets-editor','sets-status','sets-source','sets-order','sets-available','decision-report-list','decision-report-content']) {
   assert.strictEqual(sectionOf(id),'s-scripts',id+' belongs to scripts');
 }
 assert.strictEqual(sectionOf('cl'),'s-scan');
@@ -92,8 +92,8 @@ w.switchTab('prof');
 assert.strictEqual(doc.querySelector('main > section.on').id,'s-map','legacy hero links resolve to combined profile');
 doc.querySelector('#s-map [onclick="switchTab(\'scripts\')"]').click();
 assert.strictEqual(doc.querySelector('main > section.on').id,'s-scripts');
-doc.querySelector('#s-scripts [onclick="switchTab(\'settings\')"]').click();
-assert.strictEqual(doc.querySelector('main > section.on').id,'s-settings');
+assert.strictEqual(sectionOf('script-settings'),'s-scripts','настройки и наборы скриптов — на вкладке Скрипты, без перехода');
+assert.strictEqual(sectionOf('gear-rotation'),'s-scripts','переодевание остаётся рядом со скриптами');
 let cleanupSetting=false,cleanupWrites=0;
 w.AndroidHost.heroScriptCleanupEnabled=()=>cleanupSetting;
 w.AndroidHost.setHeroScriptCleanupEnabled=value=>{cleanupSetting=value;cleanupWrites++;return true;};

@@ -837,7 +837,34 @@ nav button.on span{color:#3c556e;opacity:1}
       <button class="act gray" id="upload-settings-button" onclick="AH.uploadSettings()">Токен / Репозиторий GitHub</button>
       <button class="act gray" id="updbtn" onclick="window.triggerUpdateApk()">Обновить</button>
     </div>
-    <div class="la-sheet" id="script-settings">
+    <div class="la-sheet" id="storage-diagnostics">
+      <div class="la-sheet-hdr"><span>Служебная диагностика</span><small>хранилище</small></div>
+      <button class="act gray" onclick="testEquipmentStorage()">Проверить хранилище доспехов</button>
+      <div id="equipment-test-result" class="muted" style="margin:6px 0"></div>
+    </div>
+  </section>
+
+  <!-- ==================== СКРИПТЫ ==================== -->
+  <section id="s-scripts" aria-label="Скрипты">
+    <div class="la-sheet" id="scripts-list" style="margin-bottom:14px">
+      <div class="la-sheet-hdr"><span>Скрипты</span><small>3 доступен</small></div>
+      <div class="plate-top">
+        <div><b>Скрипт → Обход героев</b><div class="muted">Обход героев, характеристик, навыков и снаряжения</div></div>
+        <button type="button" class="act" onclick="window.triggerGoToGame()">В игру</button>
+      </div>
+      <p class="muted">Запуск: «В игру» → на плашке Помощника «Скрипт ▼» → «Обход героев». Переход в игру сам по себе не запускает обход.</p>
+      <div class="plate-top">
+        <div><b>Перенести экипировку</b><div class="muted">Пары «источник → получатель»: от одной до пяти (добавляй кнопкой «+»), четыре слота каждого героя</div></div>
+        <button type="button" class="act" onclick="gearOpen()">Настроить</button>
+      </div>
+      <div class="plate-top">
+        <div><b>Вернуть экипировку по базе</b><div class="muted">Возврат обеих пятёрок по записям базы после завершённого переноса</div></div>
+        <button type="button" class="act gray" onclick="gearOpen()">Состояние</button>
+      </div>
+      <p class="muted">Запуск обоих: на плашке «Скрипт ▼» → кнопка скрипта, либо добавь скрипт в набор — раздел «Наборы скриптов» в Настройках скриптов (создание и порядок здесь, запуск — на плашке); набор выполняет скрипты строго по порядку. Создание или выбор набора само по себе переодевание не запускает: только явное включение скрипта в набор и запуск.</p>
+    </div>
+
+    <div class="la-sheet" id="script-settings" style="margin-bottom:14px">
       <div class="la-sheet-hdr"><span>Настройки скриптов</span><small>для следующего запуска</small></div>
       <label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px;cursor:pointer">
         <input type="checkbox" id="hero-script-cleanup" checked style="width:20px;min-width:20px;height:20px;margin:2px 0">
@@ -865,34 +892,6 @@ nav button.on span{color:#3c556e;opacity:1}
       <div id="sets-status" role="status" class="muted"></div>
       <div class="la-subnote">Набор запускается на плашке: «Скрипт ▼» → «🧩 Наборы скриптов» → ▶. Здесь — только создание, порядок и источник обхода города.</div>
     </div>
-    <div class="la-sheet" id="storage-diagnostics">
-      <div class="la-sheet-hdr"><span>Служебная диагностика</span><small>хранилище</small></div>
-      <button class="act gray" onclick="testEquipmentStorage()">Проверить хранилище доспехов</button>
-      <div id="equipment-test-result" class="muted" style="margin:6px 0"></div>
-    </div>
-  </section>
-
-  <!-- ==================== СКРИПТЫ ==================== -->
-  <section id="s-scripts" aria-label="Скрипты">
-    <div class="la-sheet" id="scripts-list" style="margin-bottom:14px">
-      <div class="la-sheet-hdr"><span>Скрипты</span><small>3 доступен</small></div>
-      <div class="plate-top">
-        <div><b>Скрипт → Обход героев</b><div class="muted">Обход героев, характеристик, навыков и снаряжения</div></div>
-        <button type="button" class="act" onclick="window.triggerGoToGame()">В игру</button>
-      </div>
-      <p class="muted">Запуск: «В игру» → на плашке Помощника «Скрипт ▼» → «Обход героев». Переход в игру сам по себе не запускает обход.</p>
-      <div class="plate-top">
-        <div><b>Перенести экипировку</b><div class="muted">Пары «источник → получатель»: от одной до пяти (добавляй кнопкой «+»), четыре слота каждого героя</div></div>
-        <button type="button" class="act" onclick="gearOpen()">Настроить</button>
-      </div>
-      <div class="plate-top">
-        <div><b>Вернуть экипировку по базе</b><div class="muted">Возврат обеих пятёрок по записям базы после завершённого переноса</div></div>
-        <button type="button" class="act gray" onclick="gearOpen()">Состояние</button>
-      </div>
-      <p class="muted">Запуск обоих: на плашке «Скрипт ▼» → кнопка скрипта, либо добавь скрипт в набор — раздел «Наборы скриптов» в Настройках скриптов (создание и порядок здесь, запуск — на плашке); набор выполняет скрипты строго по порядку. Создание или выбор набора само по себе переодевание не запускает: только явное включение скрипта в набор и запуск.</p>
-      <button type="button" class="act gray" onclick="switchTab('settings')">Настройки скриптов</button>
-    </div>
-
     <div class="la-sheet" id="gear-rotation" style="margin-bottom:14px">
       <div class="la-sheet-hdr"><span>Переодевание героев</span><small>1–5 пар · четыре слота</small></div>
       <div id="gear-status" role="status" class="muted">Состояние не прочитано</div>
