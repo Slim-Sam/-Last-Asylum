@@ -648,6 +648,7 @@ nav button.on span{color:#3c556e;opacity:1}
 .gear-hrow-gear{display:flex;gap:5px;flex-wrap:wrap;flex:1;min-width:0}
 .gear-chip{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 5px;border:1.5px solid #94a3b8;border-radius:7px;background:#f8fafc;min-width:42px}
 .gear-chip-ico{font-size:15px;line-height:1.1}
+.gear-chip-ico img{width:34px;height:34px;object-fit:contain;display:block;border-radius:4px}
 .gear-chip-stars{font-size:9.5px;line-height:1;color:#f0b429;letter-spacing:-1px;white-space:nowrap}
 .gear-chip-empty{opacity:.6}
 .gear-chip-empty .gear-chip-stars{color:#94a3b8}
@@ -2962,8 +2963,10 @@ function gearGearChips(h){
     const r = String(x.rarity || '').toUpperCase();
     const n = parseInt(String(x.star_label || '').split('★')[0], 10) || 0;
     const stars = n > 0 ? '★'.repeat(Math.min(n, 5)) : '—';
+    const icon = 'assets/gear_icons/' + sk + '_' + r.toLowerCase() + '.png';
     return '<span class="gear-chip" style="border-color:' + (rarColor[r] || '#94a3b8') + '">' +
-      '<span class="gear-chip-ico">' + emoji[sk] + '</span>' +
+      '<span class="gear-chip-ico"><img src="' + icon + '" alt="" ' +
+      'onerror="this.replaceWith(document.createTextNode(&apos;' + emoji[sk] + '&apos;))"></span>' +
       '<span class="gear-chip-stars">' + stars + '</span></span>';
   }).join('');
 }

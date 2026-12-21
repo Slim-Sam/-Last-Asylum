@@ -91,7 +91,25 @@ window.AndroidHost = {
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path.split('?', 1)[0] not in ('/', '/helper.html'):
+        route = self.path.split('?', 1)[0]
+        if route.startswith('/assets/'):
+            rel = route[len('/assets/'):]
+            target = (ASSETS / rel).resolve()
+            if '..' in Path(rel).parts or ASSETS.resolve() not in target.parents and target != ASSETS.resolve():
+                self.send_error(404); return
+            if not target.is_file():
+                self.send_error(404); return
+            ctype = {'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg',
+                     'webp': 'image/webp', 'css': 'text/css', 'js': 'text/javascript'}.get(
+                         target.suffix.lstrip('.').lower(), 'application/octet-stream')
+            data = target.read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type', ctype)
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if route not in ('/', '/helper.html'):
             self.send_error(404)
             return
         body = preview_html()
