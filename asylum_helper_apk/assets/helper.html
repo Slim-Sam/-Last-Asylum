@@ -639,14 +639,18 @@ nav button.on span{color:#3c556e;opacity:1}
 .gear-pick-ico{width:40px;height:40px;border-radius:6px;object-fit:cover;display:block}
 .gear-pick-ico-ph{display:block;width:40px;height:40px;border-radius:6px;background:#e2e8f0}
 .gear-pick-name{font-size:12px;line-height:1.25;color:#0f172a;overflow-wrap:anywhere}
-.gear-pick-pop{position:absolute;z-index:40;top:calc(100% + 4px);left:0;right:0;max-height:260px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 20px rgba(15,23,42,.18)}
-.gear-pick-row{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;cursor:pointer;border-bottom:1px solid #eef2f7}
-.gear-pick-row:last-child{border-bottom:none}
-.gear-pick-row:hover{background:#f1f5f9}
-.gear-pick-ico-sm{width:28px;height:28px;border-radius:5px;object-fit:cover;flex:0 0 auto}
-.gear-pick-ico-sm-ph{display:block;background:#e2e8f0}
-.gear-pick-row-txt{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12px;color:#0f172a}
-.gear-pick-comp{font-size:11px}
+/* Окно выбора героя: строка — портрет, имя и доспехи иконками со звёздами. */
+.gear-hrow{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid #d7e3ef;border-radius:8px;margin-bottom:6px;cursor:pointer;background:#fff}
+.gear-hrow:hover{background:#f1f5f9}
+.gear-hrow-ico{width:40px;height:40px;border-radius:6px;object-fit:cover;flex:0 0 auto}
+.gear-hrow-ico-ph{display:block;background:#e2e8f0}
+.gear-hrow-name{flex:0 0 32%;min-width:0;font-weight:700;font-size:13px;color:#0f172a;overflow-wrap:anywhere}
+.gear-hrow-gear{display:flex;gap:5px;flex-wrap:wrap;flex:1;min-width:0}
+.gear-chip{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 5px;border:1.5px solid #94a3b8;border-radius:7px;background:#f8fafc;min-width:42px}
+.gear-chip-ico{font-size:15px;line-height:1.1}
+.gear-chip-stars{font-size:9.5px;line-height:1;color:#f0b429;letter-spacing:-1px;white-space:nowrap}
+.gear-chip-empty{opacity:.6}
+.gear-chip-empty .gear-chip-stars{color:#94a3b8}
 </style>
 </head>
 <body>
@@ -886,6 +890,15 @@ nav button.on span{color:#3c556e;opacity:1}
         <div id="gear-demo-msg" class="la-subnote" role="status"></div>
       </div>
       <div class="la-subnote">Пустой слот-источник пропускается; вещь получателя при замене остаётся в инвентаре игры. До первого жеста Помощник осматривает всех героев настроек и сверяет каждый слот с сохранённым снимком; любое расхождение, неоднозначная строка списка или неожиданное окно — немедленный стоп с причиной, без повторов. Повторный перенос и возврат без завершённого переноса блокируются. После прерывания автоматически ничего не продолжается — нужен новый запуск и осмотр.</div>
+    </div>
+
+    <div class="la-modal" id="gear-hero-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gear-hero-modal-title"
+         onclick="if (event.target === this) gearHeroModalClose()">
+      <div class="la-sheet la-modal-box">
+        <div class="la-sheet-hdr"><span id="gear-hero-modal-title">Выбор героя</span>
+          <button type="button" class="la-modal-x" onclick="gearHeroModalClose()" aria-label="Закрыть">✕</button></div>
+        <div class="la-modal-body" id="gear-hero-modal-body"></div>
+      </div>
     </div>
 
     <div class="la-sheet" id="script-reports">
@@ -2892,7 +2905,6 @@ function gearPicksClear(){
 function gearSetPairs(n){
   n = Math.max(1, Math.min(5, (n | 0) || 1));
   gearPairs = n;
-  gearPickCloseAll();
   gearRenderLists(gearHeroes());
 }
 function gearPairAdd(){ if (gearPairs < 5) gearSetPairs(gearPairs + 1); }
@@ -2904,27 +2916,17 @@ function gearPairRemove(i){
   gearPicks.dst.splice(i, 1); gearPicks.dst.push(null);
   gearSetPairs(gearPairs - 1);
 }
-function gearPickCloseAll(){
-  try {
-    document.querySelectorAll('.gear-pick-pop').forEach(p => { p.style.display = 'none'; });
-  } catch(e) {}
-}
 function gearPickSet(kind, i, key){
   if (!gearPicks[kind]) return;
   gearPicks[kind][i] = key || null;
   gearPickRender(kind, i);
 }
+/* Поле открывает не выпадающий список, а модальное окно выбора героя. */
+let gearPickCtx = null;
 function gearPickToggle(el){
   const kind = el.getAttribute('data-kind'), i = parseInt(el.getAttribute('data-idx'), 10) || 0;
-  const pop = document.getElementById('gear-pick-' + kind + '-' + i + '-pop');
-  const wasOpen = pop && pop.style.display !== 'none';
-  gearPickCloseAll();
-  if (pop && !wasOpen) pop.style.display = 'block';
-}
-function gearPickChoose(el){
-  const kind = el.getAttribute('data-kind'), i = parseInt(el.getAttribute('data-idx'), 10) || 0;
-  gearPickSet(kind, i, el.getAttribute('data-key'));
-  gearPickCloseAll();
+  if (!kind || isNaN(i)) return;
+  gearHeroModalOpen(kind, i);
 }
 /* Закрытое поле: сверху иконка, под ней имя — без цифр внутри поля. */
 function gearPickRender(kind, i){
@@ -2943,35 +2945,75 @@ function gearPickRender(kind, i){
                       : '<span class="gear-pick-ico gear-pick-ico-ph"></span>') +
     '<span class="gear-pick-name">' + esc(h.name || key) + '</span>';
 }
-/* Состав доспехов по слотам — вместо непонятных цифр (БМ): только что надето, редкость слота. */
-function gearComposition(h){
-  const names = {tl:'Меч', bl:'Наручи', tr:'Броня', br:'Сапоги'};
+/* Доспехи героя — иконки слотов со звёздами (без цифр БМ и уровней). */
+function gearGearChips(h){
+  const emoji = {tl:'⚔', bl:'🧤', tr:'🛡', br:'👢'};
+  const rarColor = {UR:'#f0b429', MR:'#b45cff', SSR:'#ff7a3c', SR:'#4aa3ff', R:'#7f95ab'};
   const arr = (h && Array.isArray(h.slots)) ? h.slots : [];
   const by = {};
   arr.forEach(x => { if (x && x.slot_key) by[x.slot_key] = x; });
   return ['tl','bl','tr','br'].map(sk => {
     const x = by[sk];
     const eq = x && (x.equipped === true || (x.rarity && x.rarity !== 'EMPTY'));
-    return names[sk] + ': ' + (eq ? String(x.rarity || '?') : '—');
-  }).join(' · ');
+    if (!eq) {
+      return '<span class="gear-chip gear-chip-empty"><span class="gear-chip-ico">' + emoji[sk] +
+        '</span><span class="gear-chip-stars">—</span></span>';
+    }
+    const r = String(x.rarity || '').toUpperCase();
+    const n = parseInt(String(x.star_label || '').split('★')[0], 10) || 0;
+    const stars = n > 0 ? '★'.repeat(Math.min(n, 5)) : '—';
+    return '<span class="gear-chip" style="border-color:' + (rarColor[r] || '#94a3b8') + '">' +
+      '<span class="gear-chip-ico">' + emoji[sk] + '</span>' +
+      '<span class="gear-chip-stars">' + stars + '</span></span>';
+  }).join('');
+}
+/* Модальное окно выбора героя: уже выбранные в парах герои в окно не попадают. */
+function gearHeroModalOpen(kind, idx){
+  const modal = document.getElementById('gear-hero-modal');
+  const body = document.getElementById('gear-hero-modal-body');
+  const title = document.getElementById('gear-hero-modal-title');
+  if (!modal || !body) return;
+  gearPickCtx = {kind: kind, idx: idx};
+  if (title) {
+    title.textContent = 'Выбор героя — ' + (kind === 'src' ? 'источник' : 'получатель') +
+      ', пара ' + (idx + 1);
+  }
+  let heroes = [];
+  try { heroes = gearHeroes().filter(h => Array.isArray(h.slots) && h.slots.length >= 4); } catch(e) {}
+  const taken = {};
+  [gearPicks.src, gearPicks.dst].forEach(arr => (arr || []).forEach(k => { if (k) taken[k] = true; }));
+  const rows = heroes.filter(h => !taken[gearHeroKey(h)]);
+  if (!rows.length) {
+    body.innerHTML = '<div class="la-subnote">Все герои с прочитанным снаряжением уже выбраны в парах — убери кого-нибудь или заверши обход героев.</div>';
+  } else {
+    body.innerHTML = rows.map(h => {
+      const k = gearHeroKey(h);
+      let uri = '';
+      try { uri = heroIconUri(heroIconKey(h)); } catch(e) {}
+      const ico = uri ? '<img class="gear-hrow-ico" alt="" src="' + uri + '">'
+                     : '<span class="gear-hrow-ico gear-hrow-ico-ph"></span>';
+      return '<div class="gear-hrow" data-key="' + esc(k) + '" onclick="gearHeroModalChoose(this)">' + ico +
+        '<span class="gear-hrow-name">' + esc(h.name || k) + '</span>' +
+        '<span class="gear-hrow-gear">' + gearGearChips(h) + '</span></div>';
+    }).join('');
+  }
+  modal.hidden = false;
+}
+function gearHeroModalChoose(el){
+  if (!gearPickCtx) return;
+  gearPickSet(gearPickCtx.kind, gearPickCtx.idx, el.getAttribute('data-key'));
+  gearHeroModalClose();
+}
+function gearHeroModalClose(){
+  const modal = document.getElementById('gear-hero-modal');
+  if (modal) modal.hidden = true;
+  gearPickCtx = null;
 }
 function gearPickHtml(kind, i, heroes){
   const id = 'gear-pick-' + kind + '-' + i;
-  const rows = heroes.map(h => {
-    const k = gearHeroKey(h);
-    let uri = '';
-    try { uri = heroIconUri(heroIconKey(h)); } catch(e) {}
-    const ico = uri ? '<img class="gear-pick-ico-sm" alt="" src="' + uri + '">'
-                    : '<span class="gear-pick-ico-sm gear-pick-ico-sm-ph"></span>';
-    return '<div class="gear-pick-row" data-kind="' + kind + '" data-idx="' + i + '" data-key="' + esc(k) +
-      '" onclick="gearPickChoose(this)">' + ico +
-      '<span class="gear-pick-row-txt"><b>' + esc(h.name || k) + '</b>' +
-      '<span class="gear-pick-comp muted">' + esc(gearComposition(h)) + '</span></span></div>';
-  }).join('');
   return '<div class="gear-pick" id="' + id + '">' +
     '<div class="gear-pick-cur" id="' + id + '-cur" data-kind="' + kind + '" data-idx="' + i +
-      '" onclick="gearPickToggle(this)"></div>' +
-    '<div class="gear-pick-pop" id="' + id + '-pop" style="display:none">' + rows + '</div></div>';
+      '" onclick="gearPickToggle(this)"></div></div>';
 }
 function gearRenderLists(heroes){
   const box = document.getElementById('gear-lists');
@@ -3006,11 +3048,6 @@ function gearRenderLists(heroes){
   box.innerHTML = t;
   for (let i = 0; i < gearPairs; i++) { gearPickRender('src', i); gearPickRender('dst', i); }
 }
-document.addEventListener('click', function(e){
-  try {
-    if (!e.target || !e.target.closest || !e.target.closest('.gear-pick')) gearPickCloseAll();
-  } catch(err) {}
-});
 function gearRenderPlan(plan){
   const box = document.getElementById('gear-plan');
   if (!box) return;

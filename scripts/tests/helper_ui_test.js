@@ -15,7 +15,8 @@ function gearTestHeroes(){
     slots: ['tl','bl','tr','br'].map((sk, idx) => {
       if (emptyTl && idx === 0) return {slot_key: sk, equipped: false, rarity: 'EMPTY'};
       return {slot_key: sk, equipped: true, rarity: (idx % 2 ? 'UR' : 'MR'), level: 40 + idx,
-              bm: 100000 + Number(code.slice(1)) * 10 + idx, item_name_ru: 'Вещь ' + sk};
+              bm: 100000 + Number(code.slice(1)) * 10 + idx, item_name_ru: 'Вещь ' + sk,
+              star_label: ((idx % 5) + 1) + '★.0'};
     })
   });
   const out = [];
@@ -252,15 +253,23 @@ assert(doc.getElementById('gear-pair-add'), 'кнопка «+» есть');
 for (let i = 0; i < 4; i++) w.gearPairAdd();
 assert.strictEqual(doc.querySelectorAll('.gear-pair').length, 5, 'пять пар после «+»');
 assert.strictEqual(doc.getElementById('gear-pair-add').disabled, true, 'на пяти парах «+» отключён');
-// Регрессия: клик по закрытому полю открывает список (data-kind/data-idx на поле), выбор — закрывает.
+// Регрессия: клик по полю открывает МОДАЛЬНОЕ окно; в строках — доспехи иконками со звёздами, без цифр.
 {
   const c0 = doc.getElementById('gear-pick-src-0-cur');
   c0.click();
-  const p0 = doc.getElementById('gear-pick-src-0-pop');
-  assert.strictEqual(p0.style.display, 'block', 'клик по полю открывает список героев');
-  assert.ok(p0.querySelectorAll('.gear-pick-row').length >= 10, 'в списке есть герои');
-  p0.querySelectorAll('.gear-pick-row')[1].click();
-  assert.strictEqual(p0.style.display, 'none', 'выбор героя закрывает список');
+  const modal = doc.getElementById('gear-hero-modal');
+  assert.strictEqual(modal.hidden, false, 'клик по полю открывает окно выбора героя');
+  const rows = modal.querySelectorAll('.gear-hrow');
+  assert.strictEqual(rows.length, 10, 'пока ничего не выбрано — в окне все герои');
+  const r0 = rows[0];
+  assert.ok(r0.querySelector('.gear-hrow-name').textContent.includes('Марлена'), 'имя героя в строке');
+  const chips = r0.querySelectorAll('.gear-chip');
+  assert.strictEqual(chips.length, 4, 'четыре иконки доспехов в строке');
+  assert.ok(chips[0].querySelector('.gear-chip-ico').textContent.length > 0, 'иконка слота есть');
+  assert.match(r0.querySelector('.gear-hrow-gear').textContent, /★/, 'звёзды на доспехах отображаются');
+  assert.ok(!/10001\d/.test(r0.textContent), 'цифр БМ в окне нет');
+  rows[1].click();
+  assert.strictEqual(modal.hidden, true, 'выбор героя закрывает окно');
   assert.ok(doc.getElementById('gear-pick-src-0-cur').textContent.includes('Источник 2'),
     'после выбора в поле имя выбранного героя');
 }
@@ -268,14 +277,15 @@ for (let i = 0; i < 5; i++) {
   w.gearPickSet('src', i, 'H0' + (i + 1));
   w.gearPickSet('dst', i, 'H' + (i + 6));
 }
-// Список выбора: иконка, имя и состав доспехов — без цифр БМ.
+// Все десять уже выбраны парами — в окне никого нет и понятная подсказка.
 {
-  const row0 = doc.querySelector('#gear-pick-src-0-pop .gear-pick-row');
-  assert(row0, 'строка списка героев есть');
-  assert.match(row0.textContent, /Меч:/, 'строка показывает состав доспехов');
-  assert.match(row0.textContent, /Наручи:/, 'состав по всем слотам');
-  assert.ok(row0.textContent.includes('Марлена'), 'в строке имя героя');
-  assert.ok(!/10001\d/.test(row0.textContent), 'цифр БМ в списке нет');
+  doc.getElementById('gear-pick-src-0-cur').click();
+  const modal = doc.getElementById('gear-hero-modal');
+  assert.strictEqual(modal.hidden, false, 'окно открывается');
+  assert.strictEqual(modal.querySelectorAll('.gear-hrow').length, 0, 'выбранные в окне не показываются');
+  assert.match(modal.textContent, /уже выбраны/, 'подсказка, когда всех разобрали');
+  w.gearHeroModalClose();
+  assert.strictEqual(modal.hidden, true, 'кнопка ✕ закрывает окно');
 }
 // Закрытое поле: иконка сверху, имя под ней, без цифр.
 {
@@ -347,6 +357,17 @@ assert(doc.getElementById('gear-pair-add') && !doc.getElementById('gear-pair-add
   'после удаления «+» снова доступен');
 w.gearPickSet('src', 0, 'H02');
 w.gearPickSet('dst', 0, 'H7');
+// Исключение: выбранные в парах герои в окне выбора не показываются.
+{
+  doc.getElementById('gear-pick-src-0-cur').click();
+  const modal = doc.getElementById('gear-hero-modal');
+  const txt = modal.textContent;
+  assert.strictEqual(modal.hidden, false, 'окно открылось');
+  assert.ok(!txt.includes('Источник 2'), 'выбранный источник не в окне');
+  assert.ok(!txt.includes('Получатель 7'), 'выбранный получатель не в окне');
+  assert.ok(txt.includes('Марлена'), 'остальные герои в окне есть');
+  w.gearHeroModalClose();
+}
 w.gearSave();
 {
   const s = gst();
