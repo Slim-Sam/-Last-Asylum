@@ -245,9 +245,32 @@ w.gearRenderAll();
 assert.notStrictEqual(doc.getElementById('gear-demo').style.display, 'none', 'демо-панель видна только в предпросмотре');
 const gkey = 'helper_gear_rotation_v1';
 const gst = () => JSON.parse(w.localStorage.getItem(gkey));
-for (let i = 1; i <= 5; i++) {
-  doc.getElementById('gear-src-' + i).value = 'H0' + i;
-  doc.getElementById('gear-dst-' + i).value = 'H' + (i + 5);
+// Структура: по умолчанию одна пара; «+» добавляет до пяти; каждая пара — два пикера.
+assert(doc.getElementById('gear-pick-src-0') && doc.getElementById('gear-pick-dst-0'), 'пикиры пары на месте');
+assert.strictEqual(doc.querySelectorAll('.gear-pair').length, 1, 'по умолчанию одна пара');
+assert(doc.getElementById('gear-pair-add'), 'кнопка «+» есть');
+for (let i = 0; i < 4; i++) w.gearPairAdd();
+assert.strictEqual(doc.querySelectorAll('.gear-pair').length, 5, 'пять пар после «+»');
+assert.strictEqual(doc.getElementById('gear-pair-add').disabled, true, 'на пяти парах «+» отключён');
+for (let i = 0; i < 5; i++) {
+  w.gearPickSet('src', i, 'H0' + (i + 1));
+  w.gearPickSet('dst', i, 'H' + (i + 6));
+}
+// Список выбора: иконка, имя и состав доспехов — без цифр БМ.
+{
+  const row0 = doc.querySelector('#gear-pick-src-0-pop .gear-pick-row');
+  assert(row0, 'строка списка героев есть');
+  assert.match(row0.textContent, /Меч:/, 'строка показывает состав доспехов');
+  assert.match(row0.textContent, /Наручи:/, 'состав по всем слотам');
+  assert.ok(row0.textContent.includes('Марлена'), 'в строке имя героя');
+  assert.ok(!/10001\d/.test(row0.textContent), 'цифр БМ в списке нет');
+}
+// Закрытое поле: иконка сверху, имя под ней, без цифр.
+{
+  const cur0 = doc.getElementById('gear-pick-src-0-cur');
+  assert.match(cur0.innerHTML, /<img class="gear-pick-ico"/, 'в закрытом поле иконка');
+  assert.ok(cur0.textContent.includes('Марлена'), 'под иконкой имя');
+  assert.ok(!/\d{4,}/.test(cur0.textContent), 'в поле нет длинных чисел');
 }
 w.gearSave();
 assert.strictEqual(gst().phase, 'ready', 'после сохранения — «готово», снимок на месте');
@@ -304,23 +327,19 @@ assert.match(doc.getElementById('gear-demo-msg').textContent, /возврат б
 w.gearDemo('restore');
 w.gearDemo('restore');
 assert.strictEqual(gst().phase, 'restored', 'повторный запуск возврата после остановки доводит до конца');
-// Иконки героев рядом с селектами: Марлена (H01) в имени есть в таблице портретов.
-assert(doc.getElementById('gear-ico-src-1'), 'иконка источника 1 на месте');
-assert.notStrictEqual(doc.getElementById('gear-ico-src-1').style.display, 'none',
-  'иконка Марлены видна (селект показывает H01 из сохранённого состояния)');
-assert.match(doc.getElementById('gear-ico-src-1').getAttribute('src') || '', /^data:image\/webp/);
-// Одиночный режим: один герой → другой.
-w.gearSetMode(1);
-assert(doc.getElementById('gear-mode-1') && doc.getElementById('gear-mode-5'), 'кнопки режима на месте');
-assert(!doc.getElementById('gear-src-2'), 'в единичном режиме второй источник не рисуется');
-assert(doc.getElementById('gear-dst-1') && !doc.getElementById('gear-dst-2'), 'в единичном режиме один получатель');
-doc.getElementById('gear-src-1').value = 'H02';
-doc.getElementById('gear-dst-1').value = 'H7';
+// Убирание пар и одиночный поток: 5 → 1 пара, сохранение, демо-перенос/возврат, назад к пяти.
+while (doc.querySelectorAll('.gear-pair').length > 1) w.gearPairRemove(0);
+assert.strictEqual(doc.querySelectorAll('.gear-pair').length, 1, 'осталась одна пара');
+assert(!doc.getElementById('gear-pick-src-1'), 'второй пары нет');
+assert(doc.getElementById('gear-pair-add') && !doc.getElementById('gear-pair-add').disabled,
+  'после удаления «+» снова доступен');
+w.gearPickSet('src', 0, 'H02');
+w.gearPickSet('dst', 0, 'H7');
 w.gearSave();
 {
   const s = gst();
-  assert.strictEqual(s.config.sources.length, 1, 'одиночный: один источник');
-  assert.strictEqual(s.config.recipients.length, 1, 'одиночный: один получатель');
+  assert.strictEqual(s.config.sources.length, 1, 'одиночная пара: один источник');
+  assert.strictEqual(s.config.recipients.length, 1, 'одиночная пара: один получатель');
   assert.strictEqual(s.phase, 'ready', 'одиночное состояние — готово');
   assert.strictEqual(Object.keys(s.snapshot).length, 2, 'одиночный снимок — два героя');
   assert.strictEqual(w.gearStateLoad().plan.length, 4, 'одиночный план — 4 записи');
@@ -339,9 +358,8 @@ w.gearDemo('restore');
   assert.strictEqual(s.phase, 'restored', 'одиночный демо-возврат завершён');
   assert.deepStrictEqual(s.expected, s.snapshot, 'одиночный возврат: ожидание = снимку');
 }
-w.gearSetMode(5);
-assert(doc.getElementById('gear-src-5') && doc.getElementById('gear-dst-5'),
-  'после возврата в режим 5 пар оба списка снова по пять');
+for (let i = 0; i < 4; i++) w.gearPairAdd();
+assert.strictEqual(doc.querySelectorAll('.gear-pair').length, 5, 'снова пять пар после «+»');
 w.AndroidHost.getVerifiedHeroes=()=>JSON.stringify({ok:true,heroes:[{name:'Марлена',cnn_inspected:true,bm:'123',squad:'1',squad_source:'hero_inspector'}]});
 w.switchTab('scripts');
 const oldTimeout=w.setTimeout;

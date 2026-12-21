@@ -626,6 +626,27 @@ nav button.on{
   box-shadow:inset 0 2px 0 #fff,0 4px 10px rgba(0,0,0,.45)
 }
 nav button.on span{color:#3c556e;opacity:1}
+/* Пикиры переодевания: закрытое поле — иконка + имя; открытый список — иконка, имя и состав доспехов. */
+.gear-pair{margin-bottom:8px;border:1px solid #d7e3ef;border-radius:8px;padding:6px 8px 8px;background:#f7fafd}
+.gear-pair-hd{display:flex;justify-content:space-between;align-items:center;font-size:11.5px}
+.gear-pair-del{padding:1px 9px;font-size:13px;line-height:1.4}
+.gear-pair-body{display:flex;gap:8px;align-items:flex-start;margin-top:4px}
+.gear-pick-cell{flex:1;min-width:0}
+.gear-pick-cap{font-size:11px}
+.gear-pair-arrow{padding-top:34px;color:#6b95c2;font-weight:700}
+.gear-pick{position:relative}
+.gear-pick-cur{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:2px;padding:8px 6px;min-height:30px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer;text-align:center}
+.gear-pick-ico{width:40px;height:40px;border-radius:6px;object-fit:cover;display:block}
+.gear-pick-ico-ph{display:block;width:40px;height:40px;border-radius:6px;background:#e2e8f0}
+.gear-pick-name{font-size:12px;line-height:1.25;color:#0f172a;overflow-wrap:anywhere}
+.gear-pick-pop{position:absolute;z-index:40;top:calc(100% + 4px);left:0;right:0;max-height:260px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 20px rgba(15,23,42,.18)}
+.gear-pick-row{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;cursor:pointer;border-bottom:1px solid #eef2f7}
+.gear-pick-row:last-child{border-bottom:none}
+.gear-pick-row:hover{background:#f1f5f9}
+.gear-pick-ico-sm{width:28px;height:28px;border-radius:5px;object-fit:cover;flex:0 0 auto}
+.gear-pick-ico-sm-ph{display:block;background:#e2e8f0}
+.gear-pick-row-txt{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12px;color:#0f172a}
+.gear-pick-comp{font-size:11px}
 </style>
 </head>
 <body>
@@ -834,7 +855,7 @@ nav button.on span{color:#3c556e;opacity:1}
       </div>
       <p class="muted">Запуск: «В игру» → на плашке Помощника «Скрипт ▼» → «Обход героев». Переход в игру сам по себе не запускает обход.</p>
       <div class="plate-top">
-        <div><b>Перенести экипировку</b><div class="muted">Один герой → другой или пять источников → пять получателей (пары по порядку списков), четыре слота каждого героя</div></div>
+        <div><b>Перенести экипировку</b><div class="muted">Пары «источник → получатель»: от одной до пяти (добавляй кнопкой «+»), четыре слота каждого героя</div></div>
         <button type="button" class="act" onclick="gearOpen()">Настроить</button>
       </div>
       <div class="plate-top">
@@ -846,7 +867,7 @@ nav button.on span{color:#3c556e;opacity:1}
     </div>
 
     <div class="la-sheet" id="gear-rotation" style="margin-bottom:14px">
-      <div class="la-sheet-hdr"><span>Переодевание героев</span><small>1 или 5 пар · четыре слота</small></div>
+      <div class="la-sheet-hdr"><span>Переодевание героев</span><small>1–5 пар · четыре слота</small></div>
       <div id="gear-status" role="status" class="muted">Состояние не прочитано</div>
       <div id="gear-storage-note" class="la-subnote" style="display:none">⚠ Настройки сохраняются <b>только в этом браузере</b>: здесь нет подключения к хранилищу Помощника. В приложении они сохраняются в локальное хранилище Помощника (общее с плашкой) и остаются после закрытия.</div>
       <div id="gear-lists" style="margin-top:8px"></div>
@@ -864,7 +885,7 @@ nav button.on span{color:#3c556e;opacity:1}
         </div>
         <div id="gear-demo-msg" class="la-subnote" role="status"></div>
       </div>
-      <div class="la-subnote">Пустой слот-источник пропускается; вещь получателя при замене остаётся в инвентаре игры. До первого жеста Помощник осматривает всех героев настроек (в одиночном режиме — двоих) и сверяет каждый слот с сохранённым снимком; любое расхождение, неоднозначная строка списка или неожиданное окно — немедленный стоп с причиной, без повторов. Повторный перенос и возврат без завершённого переноса блокируются. После прерывания автоматически ничего не продолжается — нужен новый запуск и осмотр.</div>
+      <div class="la-subnote">Пустой слот-источник пропускается; вещь получателя при замене остаётся в инвентаре игры. До первого жеста Помощник осматривает всех героев настроек и сверяет каждый слот с сохранённым снимком; любое расхождение, неоднозначная строка списка или неожиданное окно — немедленный стоп с причиной, без повторов. Повторный перенос и возврат без завершённого переноса блокируются. После прерывания автоматически ничего не продолжается — нужен новый запуск и осмотр.</div>
     </div>
 
     <div class="la-sheet" id="script-reports">
@@ -2718,7 +2739,7 @@ function gearItemDescr(it){
 function gearValidate(src, dst, heroes){
   if (!Array.isArray(src) || !Array.isArray(dst)) return 'нужны два списка: источники и получатели';
   const n = src.length;
-  if (n !== 1 && n !== 5) return 'нужно 1 или 5 героев в каждом списке (сейчас ' + n + ') — выбери режим над списком';
+  if (n < 1 || n > 5) return 'пар должно быть от 1 до 5 (сейчас ' + n + ') — добавляй или убирай пары кнопками «+» и «−»';
   if (dst.length !== n) return 'списки разной длины: ' + n + ' источников и ' + dst.length + ' получателей — пары должны совпадать';
   const known = {};
   heroes.forEach(h => { const k = gearHeroKey(h); if (k && !(k in known)) known[k] = h; });
@@ -2826,9 +2847,9 @@ function gearStateLoad(){
 }
 function gearCollect(){
   const src = [], dst = [];
-  for (let i = 1; i <= gearMode; i++) {
-    const a = document.getElementById('gear-src-' + i), b = document.getElementById('gear-dst-' + i);
-    src.push(a ? a.value : ''); dst.push(b ? b.value : '');
+  for (let i = 0; i < gearPairs; i++) {
+    src.push(gearPicks.src[i] || '');
+    dst.push(gearPicks.dst[i] || '');
   }
   return {sources:src, recipients:dst};
 }
@@ -2862,35 +2883,94 @@ function gearSave(){
     box.innerHTML = '<div class="la-subnote" style="color:#fca5a5">❌ ' + esc(String(e && e.message || e)) + '</div>';
   }
 }
-/* Объём переноса: 1 — один герой → другой; 5 — пять пар по порядку списков. */
-let gearMode = 5;
-function gearSetMode(n){
-  n = (n === 1) ? 1 : 5;
-  if (gearMode === n) return;
-  gearMode = n;
-  gearRenderLists(gearHeroes());
-  try {
-    const res = gearStateLoad();
-    if (res && res.ok && res.state) gearFillSelects(res.state);
-  } catch(e) { console.warn(e); }
-  gearIconSync();
+/* ---- Пары и выбор героев: 1..5 пар (кнопки «+/−»); поле = иконка + имя, список = иконка + имя + состав доспехов ---- */
+let gearPairs = 1;
+let gearPicks = {src: [null, null, null, null, null], dst: [null, null, null, null, null]};
+function gearPicksClear(){
+  gearPicks = {src: [null, null, null, null, null], dst: [null, null, null, null, null]};
 }
-function gearIconSync(){
-  let heroes = [];
-  try { heroes = gearHeroes(); } catch(e) {}
-  const sync = (selId, imgId) => {
-    const sel = document.getElementById(selId), img = document.getElementById(imgId);
-    if (!sel || !img) return;
+function gearSetPairs(n){
+  n = Math.max(1, Math.min(5, (n | 0) || 1));
+  gearPairs = n;
+  gearPickCloseAll();
+  gearRenderLists(gearHeroes());
+}
+function gearPairAdd(){ if (gearPairs < 5) gearSetPairs(gearPairs + 1); }
+function gearPairRemove(i){
+  if (gearPairs <= 1) return;
+  i = i | 0;
+  if (i < 0 || i >= gearPairs) return;
+  gearPicks.src.splice(i, 1); gearPicks.src.push(null);
+  gearPicks.dst.splice(i, 1); gearPicks.dst.push(null);
+  gearSetPairs(gearPairs - 1);
+}
+function gearPickCloseAll(){
+  try {
+    document.querySelectorAll('.gear-pick-pop').forEach(p => { p.style.display = 'none'; });
+  } catch(e) {}
+}
+function gearPickSet(kind, i, key){
+  if (!gearPicks[kind]) return;
+  gearPicks[kind][i] = key || null;
+  gearPickRender(kind, i);
+}
+function gearPickToggle(el){
+  const kind = el.getAttribute('data-kind'), i = parseInt(el.getAttribute('data-idx'), 10) || 0;
+  const pop = document.getElementById('gear-pick-' + kind + '-' + i + '-pop');
+  const wasOpen = pop && pop.style.display !== 'none';
+  gearPickCloseAll();
+  if (pop && !wasOpen) pop.style.display = 'block';
+}
+function gearPickChoose(el){
+  const kind = el.getAttribute('data-kind'), i = parseInt(el.getAttribute('data-idx'), 10) || 0;
+  gearPickSet(kind, i, el.getAttribute('data-key'));
+  gearPickCloseAll();
+}
+/* Закрытое поле: сверху иконка, под ней имя — без цифр внутри поля. */
+function gearPickRender(kind, i){
+  const cur = document.getElementById('gear-pick-' + kind + '-' + i + '-cur');
+  if (!cur) return;
+  const key = gearPicks[kind] ? gearPicks[kind][i] : null;
+  let h = null;
+  try { h = gearHeroes().find(x => gearHeroKey(x) === key) || null; } catch(e) {}
+  if (!key || !h) {
+    cur.innerHTML = '<span class="gear-pick-ico gear-pick-ico-ph"></span><span class="gear-pick-name muted">выбери героя</span>';
+    return;
+  }
+  let uri = '';
+  try { uri = heroIconUri(heroIconKey(h)); } catch(e) {}
+  cur.innerHTML = (uri ? '<img class="gear-pick-ico" alt="" src="' + uri + '">'
+                      : '<span class="gear-pick-ico gear-pick-ico-ph"></span>') +
+    '<span class="gear-pick-name">' + esc(h.name || key) + '</span>';
+}
+/* Состав доспехов по слотам — вместо непонятных цифр (БМ): только что надето, редкость слота. */
+function gearComposition(h){
+  const names = {tl:'Меч', bl:'Наручи', tr:'Броня', br:'Сапоги'};
+  const arr = (h && Array.isArray(h.slots)) ? h.slots : [];
+  const by = {};
+  arr.forEach(x => { if (x && x.slot_key) by[x.slot_key] = x; });
+  return ['tl','bl','tr','br'].map(sk => {
+    const x = by[sk];
+    const eq = x && (x.equipped === true || (x.rarity && x.rarity !== 'EMPTY'));
+    return names[sk] + ': ' + (eq ? String(x.rarity || '?') : '—');
+  }).join(' · ');
+}
+function gearPickHtml(kind, i, heroes){
+  const id = 'gear-pick-' + kind + '-' + i;
+  const rows = heroes.map(h => {
+    const k = gearHeroKey(h);
     let uri = '';
-    try {
-      const key = sel.value;
-      const h = heroes.find(x => gearHeroKey(x) === key);
-      if (h) uri = heroIconUri(heroIconKey(h));
-    } catch(e) {}
-    if (uri) { img.src = uri; img.style.display = ''; }
-    else { img.removeAttribute('src'); img.style.display = 'none'; }
-  };
-  for (let i = 1; i <= 5; i++) { sync('gear-src-' + i, 'gear-ico-src-' + i); sync('gear-dst-' + i, 'gear-ico-dst-' + i); }
+    try { uri = heroIconUri(heroIconKey(h)); } catch(e) {}
+    const ico = uri ? '<img class="gear-pick-ico-sm" alt="" src="' + uri + '">'
+                    : '<span class="gear-pick-ico-sm gear-pick-ico-sm-ph"></span>';
+    return '<div class="gear-pick-row" data-kind="' + kind + '" data-idx="' + i + '" data-key="' + esc(k) +
+      '" onclick="gearPickChoose(this)">' + ico +
+      '<span class="gear-pick-row-txt"><b>' + esc(h.name || k) + '</b>' +
+      '<span class="gear-pick-comp muted">' + esc(gearComposition(h)) + '</span></span></div>';
+  }).join('');
+  return '<div class="gear-pick" id="' + id + '">' +
+    '<div class="gear-pick-cur" id="' + id + '-cur" onclick="gearPickToggle(this)"></div>' +
+    '<div class="gear-pick-pop" id="' + id + '-pop" style="display:none">' + rows + '</div></div>';
 }
 function gearRenderLists(heroes){
   const box = document.getElementById('gear-lists');
@@ -2907,44 +2987,34 @@ function gearRenderLists(heroes){
     box.innerHTML = '<div class="la-subnote">Нет героев с полностью прочитанным снаряжением — запусти «Обход героев» на плашке.</div>';
     return;
   }
-  const opts = h => '<option value="' + esc(gearHeroKey(h)) + '">' + esc(h.name || gearHeroKey(h))
-    + (h.bm ? ' · ' + esc(h.bm) : '') + '</option>';
-  const html = usable.map(h => opts(h)).join('');
-  const row = (kind, i) => {
-    const selId = 'gear-' + kind + '-' + i, imgId = 'gear-ico-' + kind + '-' + i;
-    const lbl = (kind === 'src' ? 'Источник ' : 'Получатель ') + i;
-    return '<label class="muted" style="display:block">' + lbl +
-      '<span style="display:flex;align-items:center;gap:6px;margin-top:2px">' +
-      '<img id="' + imgId + '" alt="" style="width:22px;height:22px;border-radius:4px;object-fit:cover;flex:0 0 auto;display:none">' +
-      '<select id="' + selId + '" style="flex:1;min-width:0" onchange="gearIconSync()">' + html + '</select>' +
-      '</span></label>';
-  };
-  let t = '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">' +
-    '<span class="muted">Объём:</span>' +
-    '<button type="button" class="act' + (gearMode === 5 ? '' : ' gray') + '" id="gear-mode-5" onclick="gearSetMode(5)">5 пар</button>' +
-    '<button type="button" class="act' + (gearMode === 1 ? '' : ' gray') + '" id="gear-mode-1" onclick="gearSetMode(1)">1 пара (герой → герой)</button>' +
-    '</div>';
-  t += '<div style="display:grid;grid-template-columns:' + (gearMode === 1 ? '1fr' : '1fr 1fr') + ';gap:6px">';
-  for (let i = 1; i <= gearMode; i++) t += row('src', i);
-  for (let i = 1; i <= gearMode; i++) t += row('dst', i);
-  t += '</div><div class="la-subnote">' + (gearMode === 1
-    ? 'Один герой → другой: четыре слота этого героя; сохранение зафиксирует одиночный объём.'
-    : 'Порядок списков задаёт пары: источник 1 → получатель 1, …, 5 → 5.') + '</div>';
+  let t = '';
+  for (let i = 0; i < gearPairs; i++) {
+    t += '<div class="gear-pair">' +
+      '<div class="gear-pair-hd muted"><span>Пара ' + (i + 1) + '</span>' +
+      (gearPairs > 1 ? '<button type="button" class="act gray gear-pair-del" onclick="gearPairRemove(' + i + ')" title="Убрать пару">−</button>' : '') +
+      '</div>' +
+      '<div class="gear-pair-body">' +
+        '<div class="gear-pick-cell"><span class="muted gear-pick-cap">источник</span>' + gearPickHtml('src', i, usable) + '</div>' +
+        '<span class="gear-pair-arrow">→</span>' +
+        '<div class="gear-pick-cell"><span class="muted gear-pick-cap">получатель</span>' + gearPickHtml('dst', i, usable) + '</div>' +
+      '</div></div>';
+  }
+  t += '<button type="button" class="act" id="gear-pair-add" onclick="gearPairAdd()"' +
+    (gearPairs >= 5 ? ' disabled' : '') + '>+ добавить пару' + (gearPairs >= 5 ? ' (максимум 5)' : '') + '</button>';
+  t += '<div class="la-subnote" style="margin-top:6px">Пары переносятся по порядку: от пары 1 к паре N, в каждой — все четыре слота. Герой не может быть и в источнике, и в получателе; каждый герой — не больше одной пары. «+» добавляет пару (до пяти), «−» убирает.</div>';
   box.innerHTML = t;
-  gearIconSync();
+  for (let i = 0; i < gearPairs; i++) { gearPickRender('src', i); gearPickRender('dst', i); }
 }
-function gearFillSelects(state){
-  if (!state || !state.config) return;
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-  (state.config.sources || []).forEach((v, i) => set('gear-src-' + (i + 1), v));
-  (state.config.recipients || []).forEach((v, i) => set('gear-dst-' + (i + 1), v));
-  gearIconSync();
-}
+document.addEventListener('click', function(e){
+  try {
+    if (!e.target || !e.target.closest || !e.target.closest('.gear-pick')) gearPickCloseAll();
+  } catch(err) {}
+});
 function gearRenderPlan(plan){
   const box = document.getElementById('gear-plan');
   if (!box) return;
   if (!Array.isArray(plan) || !plan.length) { box.innerHTML = ''; return; }
-  let t = '<div class="la-sheet-hdr" style="margin-top:6px"><span>План переноса</span><small>пары по порядку списков</small></div>';
+  let t = '<div class="la-sheet-hdr" style="margin-top:6px"><span>План переноса</span><small>по порядку пар</small></div>';
   let pair = 0;
   for (const mv of plan) {
     if (mv.pair !== pair) {
@@ -2978,7 +3048,6 @@ function gearRender(state, plan){
     st.innerHTML = html;
   }
   if (plan) gearRenderPlan(plan);
-  gearFillSelects(state);
 }
 /* ---- Предпросмотр: зеркала HeroGearRotationPlan для блокировок/планов и демо-прогон состояний ---- */
 function gearItemSame(a, b){ /* зеркало Item.sameAs */
@@ -3153,7 +3222,15 @@ function gearRenderAll(){
   if (demo) demo.style.display = gearIsReal() ? 'none' : '';
   const res = gearStateLoad();
   const st0 = (res && res.ok) ? res.state : null;
-  gearMode = (st0 && st0.config && Array.isArray(st0.config.sources) && st0.config.sources.length === 1) ? 1 : 5;
+  if (st0 && st0.config && Array.isArray(st0.config.sources) && st0.config.sources.length) {
+    const sc = st0.config.sources || [], dc = st0.config.recipients || [];
+    gearPairs = Math.max(1, Math.min(5, sc.length));
+    gearPicksClear();
+    for (let i = 0; i < gearPairs; i++) {
+      gearPicks.src[i] = sc[i] || null;
+      gearPicks.dst[i] = dc[i] || null;
+    }
+  }
   gearRenderLists(gearHeroes());
   if (res && res.ok) gearRender(res.state, res.plan || []);
   else if (res) {
