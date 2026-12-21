@@ -267,8 +267,10 @@ assert.strictEqual(doc.getElementById('gear-pair-add').disabled, true, 'на п�
   assert.strictEqual(chips.length, 4, 'четыре иконки доспехов в строке');
   assert.ok(chips[0].querySelector('.gear-chip-ico').textContent.length > 0, 'иконка слота есть');
   const chipHtml = w.gearGearChips(w.gearHeroes()[0]);
-  assert.match(chipHtml, /src="assets\/gear_icons\/(tl|bl|tr|br)_(ur|ssr|mr)\.png"/,
-    'чип ссылается на реальную иконку из игры');
+  assert.match(chipHtml, /src="data:image\/png;base64,[A-Za-z0-9+/=]+"/,
+    'чип несёт реальную иконку игры data-URI (CSP img-src data:)');
+  assert.ok(w.GEAR_ICON_DATA && Object.keys(w.GEAR_ICON_DATA).length >= 10,
+    'GEAR_ICON_DATA вшит в страницу');
   assert.match(chipHtml, /onerror="this\.replaceWith\(document\.createTextNode\(&apos;/,
     'если файл не отдастся — на месте эмодзи-фолбэк');
   assert.match(r0.querySelector('.gear-hrow-gear').textContent, /★/, 'звёзды на доспехах отображаются');

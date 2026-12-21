@@ -141,7 +141,9 @@ def main():
         (source_marlena_video(), ['tl_mr', 'bl_mr'], 0.74),
     ]
     qc = []
+    keys_all = []
     for im, keys, strip_top in jobs:
+        keys_all.extend(keys)
         boxes = refine_boxes(im)
         assert len(boxes) == 4
         for box, key in zip(boxes, keys):
@@ -158,6 +160,33 @@ def main():
         sheet.paste(icon, ((idx % 5) * w, (idx // 5) * w))
     sheet.save('/tmp/gear_icons_qc.png')
     print('QC sheet: /tmp/gear_icons_qc.png')
+    inject_data_uris(keys_all)
+
+
+def inject_data_uris(keys):
+    """Вшивает иконки data-URI в helper.html (маркер-блок).
+
+    CSP страницы: img-src data: только — файловые картинки браузер не покажет
+    (так же Preview вшивает портреты героев). Без этого блока чипы падают на
+    эмодзи-фолбэк."""
+    import base64
+    import re
+    data = {k: 'data:image/png;base64,' + base64.b64encode((OUT / f'{k}.png').read_bytes()).decode('ascii')
+            for k in keys}
+    block = ('<!-- gear-icons-data:start -->\n<script>window.GEAR_ICON_DATA=' +
+             json.dumps(data, ensure_ascii=True, separators=(',', ':')) +
+             ';</script>\n<!-- gear-icons-data:end -->')
+    html_path = ROOT / 'asylum_helper_apk/assets/helper.html'
+    html = html_path.read_text(encoding='utf-8')
+    if '<!-- gear-icons-data:start -->' in html:
+        html = re.sub(r'<!-- gear-icons-data:start -->[\s\S]*?<!-- gear-icons-data:end -->',
+                      lambda _m: block, html, count=1)
+    elif '</head>' in html:
+        html = html.replace('</head>', block + '\n</head>', 1)
+    else:
+        html += '\n' + block
+    html_path.write_text(html, encoding='utf-8')
+    print(f'injected GEAR_ICON_DATA: {len(keys)} icons, html {len(html)} chars')
 
 
 if __name__ == '__main__':
