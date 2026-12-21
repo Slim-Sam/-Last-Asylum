@@ -638,6 +638,7 @@ nav button.on span{color:#3c556e;opacity:1}
 .gear-pick-cur{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:2px;padding:8px 6px;min-height:30px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer;text-align:center}
 .gear-pick-ico{width:40px;height:40px;border-radius:6px;object-fit:cover;display:block}
 .gear-pick-ico-ph{display:block;width:40px;height:40px;border-radius:6px;background:#e2e8f0}
+.gear-pick-gear{display:flex;gap:3px;justify-content:center;align-items:flex-end;flex-wrap:wrap;margin-top:4px}
 .gear-pick-name{font-size:12px;line-height:1.25;color:#0f172a;overflow-wrap:anywhere}
 /* Окно выбора героя: строка — портрет, имя и доспехи иконками со звёздами. */
 .gear-hrow{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid #d7e3ef;border-radius:8px;margin-bottom:6px;cursor:pointer;background:#fff}
@@ -2932,7 +2933,7 @@ function gearPickToggle(el){
   if (!kind || isNaN(i)) return;
   gearHeroModalOpen(kind, i);
 }
-/* Закрытое поле: сверху иконка, под ней имя — без цифр внутри поля. */
+/* Закрытое поле: иконка, имя и доспехи героя — без цифр внутри поля. */
 function gearPickRender(kind, i){
   const cur = document.getElementById('gear-pick-' + kind + '-' + i + '-cur');
   if (!cur) return;
@@ -2947,7 +2948,8 @@ function gearPickRender(kind, i){
   try { uri = heroIconUri(heroIconKey(h)); } catch(e) {}
   cur.innerHTML = (uri ? '<img class="gear-pick-ico" alt="" src="' + uri + '">'
                       : '<span class="gear-pick-ico gear-pick-ico-ph"></span>') +
-    '<span class="gear-pick-name">' + esc(h.name || key) + '</span>';
+    '<span class="gear-pick-name">' + esc(h.name || key) + '</span>' +
+    '<span class="gear-pick-gear">' + gearGearChips(h) + '</span>';
 }
 /* Доспехи героя — иконки слотов со звёздами (без цифр БМ и уровней). */
 function gearGearChips(h){

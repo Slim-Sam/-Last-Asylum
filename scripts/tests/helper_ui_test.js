@@ -300,6 +300,8 @@ for (let i = 0; i < 5; i++) {
   assert.match(cur0.innerHTML, /<img class="gear-pick-ico"/, 'в закрытом поле иконка');
   assert.ok(cur0.textContent.includes('Марлена'), 'под иконкой имя');
   assert.ok(!/\d{4,}/.test(cur0.textContent), 'в поле нет длинных чисел');
+  assert.strictEqual(cur0.querySelectorAll('.gear-chip').length, 4, 'доспехи героя в закрытом поле');
+  assert.match(cur0.innerHTML, /src="data:image\/png;base64,/, 'иконки доспехов data-URI в поле');
 }
 w.gearSave();
 assert.strictEqual(gst().phase, 'ready', 'после сохранения — «готово», снимок на месте');
