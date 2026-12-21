@@ -4,11 +4,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Запрос 19.12 — тесты модели переодевания: настройки двух пятёрок (ровно 5+5, уникальность,
- * порядок пар, отказы на пересечениях/неполноте), план переноса (пустой слот-источник — skip,
- * вытесненная вещь сохраняется, порядок 1→1…5→5 и Меч/Наручи/Броня/Сапоги), точный возврат
- * обеих пятёрок по записям базы, блокировки запуска и устаревание снимка.
- * Чистый JSON, без устройства.
+ * Запрос 19.12 — тесты модели переодевания: настройки списков (1 или 5 пар: одиночный перенос
+ * либо пять пятёрок; уникальность, порядок пар, отказы на пересечениях/неполноте/разной длине),
+ * план переноса (пустой слот-источник — skip, вытесненная вещь сохраняется, порядок пар и
+ * Меч/Наручи/Броня/Сапоги), точный возврат по записям базы, блокировки запуска и устаревание
+ * снимка — для обоих режимов. Чистый JSON, без устройства.
  */
 public class HeroGearRotationPlanTest {
 
@@ -128,7 +128,22 @@ public class HeroGearRotationPlanTest {
         check(HeroGearRotationPlan.validateConfig(null, ui) != null, "нет конфига — отказ");
         JSONObject four = cfg(arr("H01", "H02", "H03", "H04"), arr("H06", "H07", "H08", "H09", "H10"));
         String err = HeroGearRotationPlan.validateConfig(four, ui);
-        check(err != null && err.contains("ровно 5"), "4 источника — отказ с «ровно 5», got: " + err);
+        check(err != null && err.contains("1 или 5"), "4 источника — отказ с «1 или 5», got: " + err);
+        JSONObject fourSame = cfg(arr("H01", "H02", "H03", "H04"), arr("H06", "H07", "H08", "H09"));
+        err = HeroGearRotationPlan.validateConfig(fourSame, ui);
+        check(err != null && err.contains("1 или 5"), "4+4 — допустимы только 1 или 5, got: " + err);
+        JSONObject mismatch = cfg(arr("H01"), arr("H06", "H07", "H08", "H09", "H10"));
+        err = HeroGearRotationPlan.validateConfig(mismatch, ui);
+        check(err != null && err.contains("разной длины"), "1+5 — отказ про разную длину, got: " + err);
+        JSONObject zero = cfg(new JSONArray(), new JSONArray());
+        err = HeroGearRotationPlan.validateConfig(zero, ui);
+        check(err != null && err.contains("1 или 5"), "пустые списки — отказ, got: " + err);
+        JSONObject single = cfg(arr("H01"), arr("H06"));
+        check(HeroGearRotationPlan.validateConfig(single, ui) == null, "одиночный 1+1 — проходит");
+        JSONObject singleCross = cfg(arr("H01"), arr("H01"));
+        err = HeroGearRotationPlan.validateConfig(singleCross, ui);
+        check(err != null && err.contains("и в источниках, и в получателях"),
+              "одиночный герой в обоих списках — отказ, got: " + err);
         JSONObject dup = cfg(arr("H01", "H02", "H02", "H04", "H05"),
                              arr("H06", "H07", "H08", "H09", "H10"));
         err = HeroGearRotationPlan.validateConfig(dup, ui);
@@ -262,6 +277,35 @@ public class HeroGearRotationPlanTest {
             "UR 44 101000", "пусто", "frame.png", true, "подтверждено");
         check(je.getBoolean("ok") && je.getString("action").equals("unequip")
               && je.getString("slot_name").length() > 0 && je.has("ts"), "запись журнала полна");
+
+        // ---------------------------------------------------------------- одиночный режим: один герой → другой
+        JSONObject snap1 = HeroGearRotationPlan.buildSnapshot(single, ui);
+        check(snap1.length() == 2, "одиночный снимок — ровно два героя, got " + snap1.length());
+        check(HeroGearRotationPlan.staleness(snap1, ui) == null, "одиночный снимок свежий");
+        JSONArray plan1 = HeroGearRotationPlan.transferPlan(single, snap1);
+        check(plan1.length() == 4, "одиночный план: 1 пара × 4 слота = 4 записи, got " + plan1.length());
+        for (int i = 0; i < plan1.length(); i++) {
+            check(plan1.getJSONObject(i).getInt("pair") == 1, "одиночный план: пара всегда 1");
+        }
+        check("skip".equals(plan1.getJSONObject(0).getString("action")),
+              "H01 · Меч пуст — skip и в одиночном режиме, got: " + plan1.getJSONObject(0));
+        JSONObject exp1 = HeroGearRotationPlan.expectedAfterTransfer(single, snap1);
+        HeroGearRotationPlan.HeroState e01s = HeroGearRotationPlan.HeroState.fromJson("H01", exp1.getJSONObject("H01"));
+        for (int i = 0; i < 4; i++) {
+            check(e01s.slots[i].isEmpty(), "одиночный: H01 слот " + i + " пуст после переноса");
+        }
+        HeroGearRotationPlan.HeroState e06s = HeroGearRotationPlan.HeroState.fromJson("H06", exp1.getJSONObject("H06"));
+        HeroGearRotationPlan.HeroState s01s = HeroGearRotationPlan.HeroState.fromJson("H01", snap1.getJSONObject("H01"));
+        check(e06s.slots[1].isItem() && e06s.slots[1].featuresMatch(s01s.slots[1]),
+              "одиночный: H06 получил вещь H01 в Наручи");
+        JSONArray restore1 = HeroGearRotationPlan.restorePlan(snap1, exp1);
+        check(restore1.length() > 0, "одиночный возврат: план непуст");
+        JSONObject restored1 = new JSONObject(exp1.toString());
+        applyRestore(restored1, restore1);
+        check(sameState(restored1, snap1), "одиночный возврат: оба героя равны снимку базы");
+        JSONObject st1 = HeroGearRotationPlan.newState(single, snap1);
+        check("ready".equals(st1.getString("phase"))
+              && st1.getJSONObject("progress").getInt("pair") == 0, "одиночное состояние готово");
 
         System.out.println("HeroGearRotationPlanTest OK");
     }

@@ -266,9 +266,14 @@ final class HeroGearRotationPlan {
         JSONArray src = cfg.optJSONArray("sources");
         JSONArray dst = cfg.optJSONArray("recipients");
         if (src == null || dst == null) return "нужны два списка: источники и получатели";
-        if (src.length() != TEAM || dst.length() != TEAM) {
-            return "нужно ровно " + TEAM + " источника и " + TEAM + " получателя (сейчас "
-                + src.length() + " и " + dst.length() + ")";
+        int n = src.length();
+        if (n != 1 && n != TEAM) {
+            return "нужно 1 или " + TEAM + " героев в каждом списке (сейчас "
+                + n + ") — одиночный перенос или пять пар";
+        }
+        if (dst.length() != n) {
+            return "списки разной длины: " + n + " источников и " + dst.length()
+                + " получателей — пары должны совпадать";
         }
         Map<String, String> known = heroNames(heroesUi);
         if (known.isEmpty()) return "в базе нет прочитанных героев — сначала обход героев";
@@ -276,7 +281,7 @@ final class HeroGearRotationPlan {
         String[] listNames = {"источники", "получатели"};
         for (int l = 0; l < 2; l++) {
             Map<String, Integer> seen = new LinkedHashMap<>();
-            for (int i = 0; i < TEAM; i++) {
+            for (int i = 0; i < n; i++) {
                 String key = lists[l][i];
                 if (key == null || key.isEmpty()) {
                     return listNames[l] + ": место " + (i + 1) + " не заполнено";
@@ -291,8 +296,10 @@ final class HeroGearRotationPlan {
                 }
             }
         }
-        for (String s : lists[0]) {
-            for (String d : lists[1]) {
+        for (int i = 0; i < n; i++) {
+            String s = lists[0][i];
+            for (int j = 0; j < n; j++) {
+                String d = lists[1][j];
                 if (s.equals(d)) {
                     return "герой «" + known.get(s) + "» и в источниках, и в получателях — "
                         + "такая схема небезопасна, убери его из одного списка";

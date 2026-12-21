@@ -19,7 +19,7 @@ function gearTestHeroes(){
     })
   });
   const out = [];
-  for (let i = 1; i <= 5; i++) out.push(mk('H0' + i, 'Источник ' + i, i === 1));
+  for (let i = 1; i <= 5; i++) out.push(mk('H0' + i, i === 1 ? 'Марлена' : 'Источник ' + i, i === 1));
   for (let i = 6; i <= 10; i++) out.push(mk('H' + i, 'Получатель ' + i, false));
   return out;
 }
@@ -36,6 +36,7 @@ const dom = new JSDOM(html, {
       sceneModelInputWidth: () => { oldResolutionCalls++; throw new Error('retired setting'); },
       setSceneModelInputWidth: () => { oldResolutionCalls++; throw new Error('retired setting'); },
       getScans: () => '[]', toggleOverlay: () => false, toast: () => {}, testEquipmentStorage: () => 'Тест пройден',
+      heroIcon: () => 'data:image/webp;base64,AAAA',
       exportDecisionReport: id => { window.exportedDecisionReport = id; },
       reportSessions: () => JSON.stringify({ok:true,sessions:[{id:'abc',created_ms:1700000000000}]}),
       reportSteps: () => JSON.stringify({ok:true,steps:[{number:1,seen:'<img onerror=bad>',decision:'не распознано',planned_action:'none',target:'нет',outcome:{actual:'none',verification:'not_applicable',explanation:'остановлено'}}]}),
@@ -303,6 +304,44 @@ assert.match(doc.getElementById('gear-demo-msg').textContent, /возврат б
 w.gearDemo('restore');
 w.gearDemo('restore');
 assert.strictEqual(gst().phase, 'restored', 'повторный запуск возврата после остановки доводит до конца');
+// Иконки героев рядом с селектами: Марлена (H01) в имени есть в таблице портретов.
+assert(doc.getElementById('gear-ico-src-1'), 'иконка источника 1 на месте');
+assert.notStrictEqual(doc.getElementById('gear-ico-src-1').style.display, 'none',
+  'иконка Марлены видна (селект показывает H01 из сохранённого состояния)');
+assert.match(doc.getElementById('gear-ico-src-1').getAttribute('src') || '', /^data:image\/webp/);
+// Одиночный режим: один герой → другой.
+w.gearSetMode(1);
+assert(doc.getElementById('gear-mode-1') && doc.getElementById('gear-mode-5'), 'кнопки режима на месте');
+assert(!doc.getElementById('gear-src-2'), 'в единичном режиме второй источник не рисуется');
+assert(doc.getElementById('gear-dst-1') && !doc.getElementById('gear-dst-2'), 'в единичном режиме один получатель');
+doc.getElementById('gear-src-1').value = 'H02';
+doc.getElementById('gear-dst-1').value = 'H7';
+w.gearSave();
+{
+  const s = gst();
+  assert.strictEqual(s.config.sources.length, 1, 'одиночный: один источник');
+  assert.strictEqual(s.config.recipients.length, 1, 'одиночный: один получатель');
+  assert.strictEqual(s.phase, 'ready', 'одиночное состояние — готово');
+  assert.strictEqual(Object.keys(s.snapshot).length, 2, 'одиночный снимок — два героя');
+  assert.strictEqual(w.gearStateLoad().plan.length, 4, 'одиночный план — 4 записи');
+}
+w.gearDemo('transfer');
+w.gearDemo('transfer');
+{
+  const s = gst();
+  assert.strictEqual(s.phase, 'transferred', 'одиночный демо-перенос завершён');
+  assert.strictEqual(s.journal.length, 8, 'одиночный журнал: 4 слота × 2 записи, got ' + s.journal.length);
+}
+w.gearDemo('restore');
+w.gearDemo('restore');
+{
+  const s = gst();
+  assert.strictEqual(s.phase, 'restored', 'одиночный демо-возврат завершён');
+  assert.deepStrictEqual(s.expected, s.snapshot, 'одиночный возврат: ожидание = снимку');
+}
+w.gearSetMode(5);
+assert(doc.getElementById('gear-src-5') && doc.getElementById('gear-dst-5'),
+  'после возврата в режим 5 пар оба списка снова по пять');
 w.AndroidHost.getVerifiedHeroes=()=>JSON.stringify({ok:true,heroes:[{name:'Марлена',cnn_inspected:true,bm:'123',squad:'1',squad_source:'hero_inspector'}]});
 w.switchTab('scripts');
 const oldTimeout=w.setTimeout;

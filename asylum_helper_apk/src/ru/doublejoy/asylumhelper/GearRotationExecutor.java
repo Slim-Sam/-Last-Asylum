@@ -65,6 +65,8 @@ final class GearRotationExecutor {
     private final JSONObject snapshot;
     private final String[] sources = new String[HeroGearRotationPlan.TEAM];
     private final String[] recipients = new String[HeroGearRotationPlan.TEAM];
+    /** Сколько пар реально настроено: 1 (одиночный перенос) или TEAM (пять пар). */
+    private final int pairCount;
     private JSONObject expected;
     private JSONArray restoreMoves = new JSONArray();
     private int restoreIdx;
@@ -105,13 +107,15 @@ final class GearRotationExecutor {
         if (dst != null) for (int i = 0; i < HeroGearRotationPlan.TEAM && i < dst.length(); i++) {
             recipients[i] = dst.optString(i);
         }
+        int n = Math.min(src != null ? src.length() : 0, dst != null ? dst.length() : 0);
+        this.pairCount = (n >= 1 && n <= HeroGearRotationPlan.TEAM) ? n : HeroGearRotationPlan.TEAM;
         JSONObject pr = state.optJSONObject("progress");
         if (pr != null) {
             subStage = "src_done".equals(pr.optString("sub")) ? "src_done" : "";
             pairIdx = pr.optInt("pair", 0);
             slotIdx = pr.optInt("slot", 0);
             restoreIdx = pr.optInt("move", 0);
-            if (pairIdx < 0 || pairIdx >= HeroGearRotationPlan.TEAM) { pairIdx = 0; }
+            if (pairIdx < 0 || pairIdx >= pairCount) { pairIdx = 0; }
             if (slotIdx < 0 || slotIdx >= HeroGearRotationPlan.SLOT_KEYS.length) { slotIdx = 0; }
             if (restoreIdx < 0) restoreIdx = 0;
         }
@@ -327,7 +331,7 @@ final class GearRotationExecutor {
      * (перерыв случился между кадром и сохранением). Всё прочее — стоп.
      */
     private String adoptPendingTransfer(GearScreenReader.Obs o, String hero) {
-        if (pairIdx >= HeroGearRotationPlan.TEAM) return null;
+        if (pairIdx >= pairCount) return null;
         String slot = HeroGearRotationPlan.SLOT_KEYS[slotIdx];
         int si = HeroGearRotationPlan.slotIndex(slot);
         if (o.slots == null || si < 0 || si >= o.slots.length) return null;
@@ -420,7 +424,7 @@ final class GearRotationExecutor {
     // ------------------------------------------------------------------ перенос: основной проход
 
     private Act stMainBegin(GearScreenReader.Obs o) {
-        while (pairIdx < HeroGearRotationPlan.TEAM) {
+        while (pairIdx < pairCount) {
             String src = sources[pairIdx];
             String slot = HeroGearRotationPlan.SLOT_KEYS[slotIdx];
             HeroGearRotationPlan.Item sItem = slotState(src, slot, snapshot);
@@ -930,7 +934,7 @@ final class GearRotationExecutor {
     }
 
     private HeroGearRotationPlan.Item displacedNow() {
-        if (pairIdx >= HeroGearRotationPlan.TEAM) return null;
+        if (pairIdx >= pairCount) return null;
         return slotState(recipients[pairIdx], HeroGearRotationPlan.SLOT_KEYS[slotIdx], snapshot);
     }
 

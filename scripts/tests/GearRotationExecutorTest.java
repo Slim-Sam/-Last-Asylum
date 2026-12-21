@@ -198,6 +198,8 @@ public class GearRotationExecutorTest {
         final JSONObject snapshot;
         final boolean restoreMode;
         final JSONArray restoreMoves;
+        final int preTotal;                     // сколько героев осматривает исполнитель (длина preOrder)
+        final List<String> preHeroes = new ArrayList<String>(); // preOrder исполнителя: источники, затем получатели
         int preServed, rfinalServed, lastKind = -1, steps;
         String faultStage = "", fault = "";
 
@@ -210,6 +212,19 @@ public class GearRotationExecutorTest {
             this.restoreMoves = restore
                 ? HeroGearRotationPlan.restorePlan(state.getJSONObject("snapshot"),
                     state.getJSONObject("expected")) : new JSONArray();
+            // как в исполнителе: сначала источники, затем получатели (пересечений нет — validateConfig)
+            JSONObject cf = state.optJSONObject("config");
+            JSONArray sc = cf != null ? cf.optJSONArray("sources") : null;
+            JSONArray dc = cf != null ? cf.optJSONArray("recipients") : null;
+            if (sc != null) for (int i = 0; i < sc.length(); i++) {
+                String k = sc.optString(i);
+                if (!k.isEmpty()) preHeroes.add(k);
+            }
+            if (dc != null) for (int i = 0; i < dc.length(); i++) {
+                String k = dc.optString(i);
+                if (!k.isEmpty()) preHeroes.add(k);
+            }
+            this.preTotal = preHeroes.size();
         }
 
         /**
@@ -218,12 +233,12 @@ public class GearRotationExecutorTest {
          * счётчики осмотра двигаются здесь — при выдаче карты.
          */
         private String navTarget() {
-            if (preServed < 10) return PRE[preServed++];
+            if (preServed < preTotal) return preHeroes.get(preServed++);
             JSONObject pr = exec.progressJson();
             if (restoreMode) {
                 int mv = pr.optInt("move", 0);
                 if (mv < restoreMoves.length()) return restoreMoves.getJSONObject(mv).getString("hero");
-                return PRE[rfinalServed++];
+                return preHeroes.get(rfinalServed++);
             }
             int pair = Math.min(pr.optInt("pair", 0), 4);
             return "src_done".equals(pr.optString("sub", "")) ? DST[pair] : SRC[pair];
@@ -458,7 +473,56 @@ public class GearRotationExecutorTest {
         check(HeroGearRotationPlan.restoreBlocked(st7.getString("phase"), st7.optString("op")) != null,
             "возврат без переноса — блок");
 
+        // ============================================================ 8. одиночный режим: один герой → другой
+        JSONObject cfg1 = new JSONObject();
+        JSONArray src1 = new JSONArray(), dst1 = new JSONArray();
+        src1.put("H01");
+        dst1.put("H06");
+        cfg1.put("sources", src1);
+        cfg1.put("recipients", dst1);
+        check(HeroGearRotationPlan.validateConfig(cfg1, ui) == null, "одиночный конфиг валиден");
+        JSONObject snap1 = HeroGearRotationPlan.buildSnapshot(cfg1, ui);
+        check(snap1.length() == 2, "одиночный снимок — два героя, got " + snap1.length());
+        JSONObject st1 = HeroGearRotationPlan.newState(cfg1, snap1);
+        Host h8 = new Host();
+        Driver d8 = new Driver(st1, false, copy(snap1), h8);
+        String r8 = d8.run(6000);
+        check(r8.startsWith("FINISH"),
+            "одиночный перенос должен завершиться: " + r8 + " (стадия " + d8.exec.stage() + ")");
+        check(h8.phase.equals("transferred"), "одиночная фаза transferred, got " + h8.phase);
+        HeroGearRotationPlan.HeroState w01s = HeroGearRotationPlan.HeroState.fromJson("H01", d8.world.getJSONObject("H01"));
+        for (int i = 0; i < 4; i++) {
+            check(w01s.slots[i].isEmpty(), "одиночный: H01 слот " + i + " пуст после переноса");
+        }
+        JSONObject exp1 = HeroGearRotationPlan.expectedAfterTransfer(cfg1, snap1);
+        HeroGearRotationPlan.HeroState w06s = HeroGearRotationPlan.HeroState.fromJson("H06", d8.world.getJSONObject("H06"));
+        HeroGearRotationPlan.HeroState e06s = HeroGearRotationPlan.HeroState.fromJson("H06", exp1.getJSONObject("H06"));
+        for (int i = 0; i < 4; i++) {
+            check(w06s.slots[i].sameAs(e06s.slots[i]),
+                "одиночный: H06 слот " + i + " «" + w06s.slots[i].describe() + "» ≠ ожидание «"
+                    + e06s.slots[i].describe() + "»");
+        }
+        JSONObject st1r = HeroGearRotationPlan.newState(cfg1, snap1);
+        st1r.put("expected", exp1);
+        st1r.put("phase", "transferred");
+        st1r.put("op", "transfer");
+        Host h9 = new Host();
+        Driver d9 = new Driver(st1r, true, copy(exp1), h9);
+        String r9 = d9.run(6000);
+        check(r9.startsWith("FINISH"),
+            "одиночный возврат должен завершиться: " + r9 + " (стадия " + d9.exec.stage() + ")");
+        check(h9.phase.equals("restored"), "одиночная фаза restored, got " + h9.phase);
+        for (String k : new String[]{"H01", "H06"}) {
+            HeroGearRotationPlan.HeroState w = HeroGearRotationPlan.HeroState.fromJson(k, d9.world.getJSONObject(k));
+            HeroGearRotationPlan.HeroState s = HeroGearRotationPlan.HeroState.fromJson(k, snap1.getJSONObject(k));
+            for (int i = 0; i < 4; i++) {
+                check(w.slots[i].sameAs(s.slots[i]),
+                    "одиночный возврат: " + k + " слот " + i + " «" + w.slots[i].describe()
+                        + "» ≠ базе «" + s.slots[i].describe() + "»");
+            }
+        }
+
         System.out.println("GearRotationExecutorTest OK (" + d1.steps + " кадров переноса, "
-            + d6.steps + " кадров возврата)");
+            + d6.steps + " кадров возврата, " + d8.steps + " кадров одиночного переноса)");
     }
 }
